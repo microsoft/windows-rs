@@ -726,8 +726,8 @@ fn paint_field(
             surface.text(origin, layout, color, &[]);
         }
 
-        let selection = field.selection();
-        let selection = field.display_offset(selection.start)..field.display_offset(selection.end);
+        let selection = field.projection().show_range(field.selection());
+        let selection = selection.start.get()..selection.end.get();
         // Without focus the selection stays visible in a muted color, as it does while another
         // element searches the field.
         let (fill, text) = if active {

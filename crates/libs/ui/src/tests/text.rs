@@ -257,8 +257,8 @@ pub(super) fn char_point(ui: &mut Ui<Form>, offset: usize) -> Vector2 {
     let field = field(ui);
     let layout = field.document().unwrap().clone();
     let origin = field.origin(bounds, &layout);
-    let caret = layout.caret(offset, false);
-    let next = layout.caret(offset, true);
+    let caret = layout.caret(Shown::new(offset), false);
+    let next = layout.caret(Shown::new(offset), true);
     Vector2::new(
         origin.x + (caret.left + next.left) / 2.0,
         origin.y + (caret.top + caret.bottom) / 2.0,
@@ -270,7 +270,8 @@ pub(super) fn before_char(ui: &mut Ui<Form>, offset: usize) -> Vector2 {
     let middle = char_point(ui, offset);
     let field = field(ui);
     let layout = field.document().unwrap().clone();
-    let width = layout.caret(offset, true).left - layout.caret(offset, false).left;
+    let width =
+        layout.caret(Shown::new(offset), true).left - layout.caret(Shown::new(offset), false).left;
     Vector2::new(middle.x - width / 2.0 + 1.0, middle.y)
 }
 

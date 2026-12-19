@@ -319,14 +319,14 @@ impl Input {
                     TargetKind::TextField {
                         layout,
                         origin,
-                        password,
+                        projection,
                     },
                 ..
             }) = self.submitted.iter().find(|target| {
                 target.id == id && matches!(target.kind, TargetKind::TextField { .. })
             })
         {
-            let (offset, upstream) = text_hit(layout, *origin, password.as_ref(), point);
+            let (offset, upstream) = text_hit(layout, *origin, projection, point);
             effects.edits.push((
                 id,
                 Edit::Point {
@@ -597,7 +597,7 @@ impl Input {
                 TargetKind::TextField {
                     layout,
                     origin,
-                    password,
+                    projection,
                 } => {
                     let unit = Unit::from_clicks(clicks);
                     self.pressed = Some(Press::Select {
@@ -605,7 +605,7 @@ impl Input {
                         unit,
                     });
                     effects.capture = Some(true);
-                    let (offset, upstream) = text_hit(&layout, origin, password.as_ref(), point);
+                    let (offset, upstream) = text_hit(&layout, origin, &projection, point);
                     effects.edits.push((
                         target.id,
                         Edit::Point {

@@ -21,6 +21,7 @@ enum FinderMessage {
     Select(&'static str, Range<usize>),
     Replace(Vec<Range<usize>>, &'static str),
     Set(&'static str),
+    Focus(&'static str),
 }
 
 impl Component for Finder {
@@ -41,6 +42,7 @@ impl Component for Finder {
             FinderMessage::Select(id, range) => cx.select_text(id, range),
             FinderMessage::Replace(ranges, text) => cx.replace_text("editor", ranges, text),
             FinderMessage::Set(value) => self.value = value.into(),
+            FinderMessage::Focus(id) => cx.focus(id),
         }
     }
 
@@ -121,23 +123,44 @@ fn focus_editor(ui: &mut Ui<Finder>) {
     ui.component_mut().selections.clear();
 }
 
+/// Composes `text` in the focused field, with the caret at its end.
+fn compose(ui: &mut Ui<Finder>, text: &str) {
+    let text = text.to_string();
+    let cursor = text.len();
+    send(ui, Event::Compose { text, cursor });
+}
+
 #[test]
-fn a_request_to_a_composing_field_commits_and_cancels_the_composition() {
+fn every_request_in_an_update_names_text_without_the_composition() {
+    let mut ui = finder("abcd");
+    focus_editor(&mut ui);
+    for _ in 0..2 {
+        key(&mut ui, VirtualKey::Right, false);
+    }
+    compose(&mut ui, "xy");
+    // Moving focus away would commit the composition, before the text requests apply.
+    ui.queue(FinderMessage::Focus("query"));
+    ui.queue(FinderMessage::Select("editor", 0..0));
+    ui.queue(FinderMessage::Replace(vec![3..4], "Z"));
+    ui.update();
+    let requests = ui.resolve_requests().unwrap();
+    assert_eq!(requests.cancel, [MAIN]);
+    for call in requests.calls {
+        call();
+    }
+    ui.update();
+    assert_eq!(ui.component().value, "abcZ");
+}
+
+#[test]
+fn a_request_to_a_composing_field_discards_and_cancels_the_composition() {
     let mut ui = finder("one");
     focus_editor(&mut ui);
-    let compose = |ui: &mut Ui<Finder>| {
-        send(
-            ui,
-            Event::Compose {
-                text: "x".to_string(),
-                cursor: 1,
-            },
-        );
-    };
 
+    // The component's text never held the composition, so its ranges name text without it.
     // Focus stays in the field, so only the request tells the host to discard the IME's
     // composition, which would otherwise be committed again.
-    compose(&mut ui);
+    compose(&mut ui, "x");
     ui.queue(FinderMessage::Select("editor", 0..1));
     ui.update();
     let requests = ui.resolve_requests().unwrap();
@@ -146,11 +169,12 @@ fn a_request_to_a_composing_field_commits_and_cancels_the_composition() {
         call();
     }
     ui.update();
-    assert_eq!(ui.component().value, "xone");
+    assert_eq!(ui.component().value, "one");
     assert_eq!(editor(&mut ui).selection(), 0..1);
+    assert!(editor(&mut ui).composition.is_none());
 
-    compose(&mut ui);
-    ui.queue(FinderMessage::Replace(vec![1..4], "two"));
+    compose(&mut ui, "x");
+    ui.queue(FinderMessage::Replace(vec![1..3], "ld"));
     ui.update();
     let requests = ui.resolve_requests().unwrap();
     assert_eq!(requests.cancel, [MAIN]);
@@ -159,6 +183,7 @@ fn a_request_to_a_composing_field_commits_and_cancels_the_composition() {
     }
     ui.update();
     assert!(ui.resolve_requests().is_none());
+    assert_eq!(ui.component().value, "old");
 
     // A request without a composition cancels nothing.
     ui.queue(FinderMessage::Select("editor", 0..1));

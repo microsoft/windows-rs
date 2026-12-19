@@ -298,7 +298,8 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// view scrolls horizontally to the range too.
     ///
     /// Text requests apply in order after a [`focus`](Self::focus) request, and one that finds no
-    /// field is dropped.
+    /// field is dropped. A request discards an IME composition in the field it targets, since
+    /// the field's text, which its ranges name, never held it.
     pub fn select_text(&self, target: impl Into<TextTarget>, range: Range<usize>) {
         let request = TextRequest::Select(target.into().0, range);
         self.requests.text.borrow_mut().push(request);

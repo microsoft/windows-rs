@@ -54,7 +54,7 @@ fn paragraphs_lay_out_like_one_layout() {
         for (offset, _) in text.char_indices().chain([(text.len(), ' ')]) {
             for trailing in [false, true] {
                 let (a, b) = (
-                    document.caret(offset, trailing),
+                    document.caret(Shown::new(offset), trailing),
                     whole.caret(offset, trailing),
                 );
                 assert_rects_near(&[a], &[b]);
@@ -70,7 +70,12 @@ fn paragraphs_lay_out_like_one_layout() {
             for x in [-5.0, 3.0, 40.0, 500.0] {
                 for y in [line.top + 1.0, line.top + line.height - 1.0] {
                     let point = Vector2::new(x, y);
-                    assert_eq!(document.hit(point), whole.hit(point), "{text:?} {point:?}");
+                    let (offset, trailing) = document.hit(point);
+                    assert_eq!(
+                        (offset.get(), trailing),
+                        whole.hit(point),
+                        "{text:?} {point:?}"
+                    );
                 }
             }
         }
@@ -816,8 +821,8 @@ fn queries_measure_the_text_they_reach() {
     assert!(document.measured().1 > len - BATCH);
 
     let document = fresh();
-    let caret = document.caret(len, false);
-    assert_near(caret.top, full.caret(len, false).top);
+    let caret = document.caret(Shown::new(len), false);
+    assert_near(caret.top, full.caret(Shown::new(len), false).top);
 
     let document = fresh();
     let y = full.size().y - 1.0;
@@ -837,7 +842,7 @@ fn queries_measure_the_text_they_reach() {
 
     let document = fresh();
     let (count, end) = document.measured();
-    let last = document.line_at(document.caret(end - 1, false).top + 1.0);
+    let last = document.line_at(document.caret(Shown::new(end - 1), false).top + 1.0);
     assert_eq!(document.measured().0, count);
     assert!(document.next_line(last).is_some());
     assert!(document.measured().0 > count);
@@ -1173,7 +1178,7 @@ fn revealing_text_measures_the_text_it_reaches() {
     let bounds = field_node(&ui).bounds;
     let top = bounds.top + Metrics::STANDARD.field_padding_y;
     let document = field(&mut ui).document().unwrap().clone();
-    let caret = document.caret(len - 10, false).offset(0.0, top);
+    let caret = document.caret(Shown::new(len - 10), false).offset(0.0, top);
     let view = viewport(&ui);
     assert!(
         caret.top >= view.top && caret.bottom <= view.bottom,
@@ -1230,7 +1235,7 @@ fn assert_matches_whole(document: &Document, text: &str, width: f32) {
         for offset in start - 2..=start + 2 {
             for trailing in [false, true] {
                 near(
-                    &document.caret(offset, trailing),
+                    &document.caret(Shown::new(offset), trailing),
                     &whole.caret(offset, trailing),
                 );
             }
@@ -1241,12 +1246,13 @@ fn assert_matches_whole(document: &Document, text: &str, width: f32) {
         );
         assert_eq!(a.len(), b.len());
         a.iter().zip(&b).for_each(|(a, b)| near(a, b));
-        let caret = document.caret(start, false);
+        let caret = document.caret(Shown::new(start), false);
         for x in [-5.0, 0.5, 30.0] {
             for y in [caret.top - 1.0, caret.top + 1.0] {
                 let point = Vector2::new(x, y);
                 let moved = Vector2::new(x, y + shift);
-                assert_eq!(document.hit(point), whole.hit(moved), "{point:?}");
+                let (offset, trailing) = document.hit(point);
+                assert_eq!((offset.get(), trailing), whole.hit(moved), "{point:?}");
             }
         }
     }
@@ -1460,9 +1466,16 @@ fn pieces_place_lines_where_their_layouts_do() {
         .filter(|line| line.range.start >= paragraph.start)
         .take(8)
     {
-        assert_eq!(document.caret(line.range.start, false).top, line.top);
+        assert_eq!(
+            document.caret(Shown::new(line.range.start), false).top,
+            line.top
+        );
         let hit = document.hit(Vector2::new(5.0, line.top + 1.0));
-        assert!(line.range.contains(&hit.0), "{hit:?} {:?}", line.range);
+        assert!(
+            line.range.contains(&hit.0.get()),
+            "{hit:?} {:?}",
+            line.range
+        );
     }
 }
 
@@ -1525,4 +1538,30 @@ fn editing_works_across_the_pieces_of_a_long_paragraph() {
         press(&mut ui, point, clicks, false);
     }
     assert_eq!(field(&mut ui).selection(), 0..expected.len());
+}
+
+#[test]
+fn projections_map_offsets_across_compositions_and_masks() {
+    // "ab|cd" composing "xyz" over "b" displays "axyzcd".
+    let composing = Projection::Composing {
+        replaced: 1..2,
+        inserted: 3,
+        cursor: 1,
+    };
+    assert_eq!(composing.show(0), Shown::new(0));
+    assert_eq!(composing.show(1), Shown::new(1));
+    assert_eq!(composing.show(2), Shown::new(4));
+    assert_eq!(composing.show(4), Shown::new(6));
+    assert_eq!(composing.caret(5), Shown::new(2));
+    assert_eq!(composing.committed(Shown::new(3)), 3);
+
+    // A mask is three bytes for each character, whatever its length.
+    let masked = Projection::Masked(Rope::from("a\u{e9}\u{1F600}b"));
+    assert_eq!(masked.show(0), Shown::new(0));
+    assert_eq!(masked.show(3), Shown::new(6));
+    assert_eq!(masked.show(5), Shown::new(6));
+    assert_eq!(masked.show(7), Shown::new(9));
+    assert_eq!(masked.committed(Shown::new(9)), 7);
+    assert_eq!(masked.committed(Shown::new(10)), 7);
+    assert_eq!(masked.committed(Shown::new(12)), 8);
 }

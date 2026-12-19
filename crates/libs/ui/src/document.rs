@@ -29,6 +29,105 @@
 use super::*;
 use std::rc::Weak;
 
+/// The character a password field displays for each character of its text.
+const MASK: char = '\u{25CF}';
+
+/// A UTF-8 offset into displayed text, which differs from the model text while a composition
+/// replaces the selection or a mask hides each character of a password. A model offset becomes
+/// one only through a [`Projection`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Shown(usize);
+
+impl Shown {
+    /// An offset already in displayed text, as read from that text or reported by assistive
+    /// technology, which reads it.
+    pub fn new(offset: usize) -> Self {
+        Self(offset)
+    }
+
+    pub fn get(self) -> usize {
+        self.0
+    }
+}
+
+/// How a field's displayed text relates to its model text, and the one place offsets cross
+/// between them.
+///
+/// Displayed text is what the field shapes, paints, hit tests, and reports to assistive
+/// technology. A composition shows in place of the selection until committed, and a password
+/// shows a mask for each character; a password field has no IME, so the two never combine.
+/// Every edit that takes a displayed offset commits the composition first, so displayed offsets
+/// map to the text after committing.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Projection {
+    Plain,
+    /// The model text of a password, masked when displayed.
+    Masked(Rope),
+    /// A composition `inserted` bytes long shows in place of `replaced`, with the caret `cursor`
+    /// bytes into it.
+    Composing {
+        replaced: Range<usize>,
+        inserted: usize,
+        cursor: usize,
+    },
+}
+
+/// A mask for each character of `text`.
+pub(crate) fn mask(text: &Rope) -> Rope {
+    let count = text.chars(0..text.len()).count();
+    Rope::from(MASK.to_string().repeat(count))
+}
+
+impl Projection {
+    /// The displayed offset of a model offset. Offsets inside a character round down, and those
+    /// inside a selection a composition replaces move to the composition's start.
+    pub fn show(&self, offset: usize) -> Shown {
+        match self {
+            Self::Plain => Shown(offset),
+            Self::Masked(text) => {
+                let offset = floor_boundary(text, offset);
+                Shown(text.chars(0..offset).count() * MASK.len_utf8())
+            }
+            Self::Composing {
+                replaced, inserted, ..
+            } => Shown(if offset <= replaced.start {
+                offset
+            } else if offset >= replaced.end {
+                offset - replaced.len() + inserted
+            } else {
+                replaced.start
+            }),
+        }
+    }
+
+    pub fn show_range(&self, range: Range<usize>) -> Range<Shown> {
+        self.show(range.start)..self.show(range.end)
+    }
+
+    /// The displayed caret for the model's `caret`, which is in the composition while there is
+    /// one.
+    pub fn caret(&self, caret: usize) -> Shown {
+        match self {
+            Self::Composing {
+                replaced, cursor, ..
+            } => Shown(replaced.start + cursor),
+            _ => self.show(caret),
+        }
+    }
+
+    /// The model offset, after committing the composition, of a displayed offset. A mask stands
+    /// for one character, and an offset inside a mask rounds down.
+    pub fn committed(&self, offset: Shown) -> usize {
+        match self {
+            Self::Masked(text) => (text.chars(0..text.len()))
+                .take(offset.0 / MASK.len_utf8())
+                .map(char::len_utf8)
+                .sum(),
+            _ => offset.0,
+        }
+    }
+}
+
 /// Text shaped one paragraph at a time, so an edit reshapes only the paragraphs it touches and
 /// drawing and queries visit only the paragraphs they need. Offsets are UTF-8 byte offsets into
 /// [`text`](Self::text), and positions are relative to the document origin, with paragraphs
@@ -994,7 +1093,8 @@ impl Document {
 
     /// The caret at the leading or trailing edge of the character starting at `offset`. The
     /// leading edge of the end of the text is after the last character, on the last line.
-    pub fn caret(&self, offset: usize, trailing: bool) -> Rect {
+    pub fn caret(&self, offset: Shown, trailing: bool) -> Rect {
+        let offset = offset.0;
         let index = self.paragraph_at(offset);
         let paragraph = self.paragraph(index);
         let rect = self.layout(index).caret(offset - paragraph.start, trailing);
@@ -1002,14 +1102,47 @@ impl Document {
     }
 
     /// The caret offset nearest a point, as for [`Line::hit`].
-    pub fn hit(&self, point: Vector2) -> (usize, bool) {
+    pub fn hit(&self, point: Vector2) -> (Shown, bool) {
         self.measure_until(|measured| measured.size.y > point.y);
         let index = self.partition_point(|_, top, _| top <= point.y).max(1) - 1;
         let paragraph = self.paragraph(index);
         let (offset, trailing) = self
             .layout(index)
             .hit(Vector2::new(point.x, point.y - paragraph.top));
-        (paragraph.start + offset, trailing)
+        (Shown(paragraph.start + offset), trailing)
+    }
+
+    /// The caret rectangle at an offset. A caret at the end of the text, or `upstream` of a soft
+    /// line break, follows the character before it.
+    pub fn caret_at(&self, offset: Shown, upstream: bool) -> Rect {
+        match self.text.char_before(offset.0) {
+            Some(previous)
+                if (upstream || offset.0 == self.text.len()) && !is_newline(previous) =>
+            {
+                self.caret(Shown(offset.0 - previous.len_utf8()), true)
+            }
+            _ => self.caret(offset, false),
+        }
+    }
+
+    /// `offset`, or the character boundary before it, within the text.
+    pub fn floor(&self, offset: Shown) -> Shown {
+        Shown(floor_boundary(&self.text, offset.0))
+    }
+
+    /// The start of a line, or its end before any newline. The end of a line that wraps without
+    /// a newline is upstream of the break.
+    pub fn line_edge(&self, index: LineIndex, end: bool) -> (Shown, bool) {
+        let line = self.line(index);
+        if !end {
+            (Shown(line.range.start), false)
+        } else if line.newline > 0 {
+            (Shown(line.range.end - line.newline), false)
+        } else if self.next_line(index).is_none() {
+            (Shown(self.text.len()), false)
+        } else {
+            (Shown(line.range.end), true)
+        }
     }
 
     /// The rectangles covering a range of text.
@@ -1040,7 +1173,8 @@ impl Document {
     /// The grapheme clusters of the paragraph holding `offset`. At the start of a soft paragraph,
     /// the clusters of the one before come first, since the whitespace before a soft paragraph
     /// ends the one before.
-    pub fn paragraph_clusters(&self, offset: usize) -> Vec<Cluster> {
+    pub fn paragraph_clusters(&self, offset: Shown) -> Vec<Cluster<Shown>> {
+        let offset = offset.0;
         let index = self.paragraph_at(offset);
         if index > 0 && self.start(index) == offset && self.paragraph(index - 1).shaped.continues {
             let mut clusters = self.clusters_of(index - 1);
@@ -1050,26 +1184,28 @@ impl Document {
         self.clusters_of(index)
     }
 
-    fn clusters_of(&self, index: usize) -> Vec<Cluster> {
+    fn clusters_of(&self, index: usize) -> Vec<Cluster<Shown>> {
         let start = self.start(index);
-        let mut clusters = self.layout(index).clusters();
-        for cluster in &mut clusters {
-            cluster.range = start + cluster.range.start..start + cluster.range.end;
-        }
+        let clusters = self.layout(index).clusters().into_iter();
         clusters
+            .map(|cluster| Cluster {
+                range: Shown(start + cluster.range.start)..Shown(start + cluster.range.end),
+                whitespace: cluster.whitespace,
+            })
+            .collect()
     }
 
     /// The clusters starting before `offset`, nearest first.
-    pub fn clusters_before(&self, offset: usize) -> impl Iterator<Item = Cluster> + '_ {
-        (0..=self.paragraph_at(offset))
+    pub fn clusters_before(&self, offset: Shown) -> impl Iterator<Item = Cluster<Shown>> + '_ {
+        (0..=self.paragraph_at(offset.0))
             .rev()
             .flat_map(|index| self.clusters_of(index).into_iter().rev())
             .filter(move |cluster| cluster.range.start < offset)
     }
 
     /// The clusters ending after `offset`, nearest first.
-    pub fn clusters_after(&self, offset: usize) -> impl Iterator<Item = Cluster> + '_ {
-        (self.paragraph_at(offset)..)
+    pub fn clusters_after(&self, offset: Shown) -> impl Iterator<Item = Cluster<Shown>> + '_ {
+        (self.paragraph_at(offset.0)..)
             .take_while(|&index| self.has(index))
             .flat_map(|index| self.clusters_of(index))
             .filter(move |cluster| cluster.range.end > offset)

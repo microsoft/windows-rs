@@ -150,11 +150,13 @@ pub(crate) struct AccessText {
 impl AccessText {
     /// Snapshots a text field placed at `bounds`, of which `visible` can be seen.
     pub fn new(field: &FieldState, bounds: Rect, visible: Rect, enabled: bool) -> Self {
+        let projection = field.projection();
         let selection = if field.composition.is_some() {
-            field.display_caret()..field.display_caret()
+            let caret = field.display_caret().get();
+            caret..caret
         } else {
-            let selection = field.selection();
-            field.display_offset(selection.start)..field.display_offset(selection.end)
+            let selection = projection.show_range(field.selection());
+            selection.start.get()..selection.end.get()
         };
         let read_only = !enabled || field.on_change.is_none();
         let Some(document) = field.document() else {
@@ -629,11 +631,11 @@ fn line_stops(document: &Document, lines: &AccessLines, index: usize) -> Arc<[f3
     let text = &*document.text().slice(start..end);
     let mut stops: Vec<f32> = text
         .char_indices()
-        .map(|(offset, _)| document.caret(start + offset, false).left)
+        .map(|(offset, _)| document.caret(Shown::new(start + offset), false).left)
         .collect();
     stops.push(match text.char_indices().next_back() {
-        Some((last, _)) => document.caret(start + last, true).left,
-        None => document.caret(start, false).left,
+        Some((last, _)) => document.caret(Shown::new(start + last), true).left,
+        None => document.caret(Shown::new(start), false).left,
     });
     stops.into()
 }

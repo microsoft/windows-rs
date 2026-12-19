@@ -321,17 +321,6 @@ impl Drop for FieldState {
     }
 }
 
-/// The character a password field displays for each character of its text.
-const MASK: char = '\u{25CF}';
-
-/// The offset in `text` of `offset` in its masked display.
-pub(crate) fn unmask(text: &Rope, offset: usize) -> usize {
-    (text.chars(0..text.len()))
-        .take(offset / MASK.len_utf8())
-        .map(char::len_utf8)
-        .sum()
-}
-
 pub(crate) fn floor_boundary(text: &Rope, offset: usize) -> usize {
     let mut offset = offset.min(text.len());
     while !text.is_char_boundary(offset) {
@@ -346,18 +335,6 @@ pub(crate) fn floor_str_boundary(text: &str, offset: usize) -> usize {
         offset -= 1;
     }
     offset
-}
-
-/// The caret rectangle at an offset of a layout. A caret at the end of the text, or `upstream`
-/// of a soft line break, follows the character before it.
-fn caret_rect(line: &Document, offset: usize, upstream: bool) -> Rect {
-    let text = line.text();
-    match text.char_before(offset) {
-        Some(previous) if (upstream || offset == text.len()) && !is_newline(previous) => {
-            line.caret(offset - previous.len_utf8(), true)
-        }
-        _ => line.caret(offset, false),
-    }
 }
 
 impl FieldState {
@@ -650,10 +627,22 @@ impl FieldState {
     /// The text outside a composition as displayed, which masks each character of a password.
     pub fn display_text(&self) -> Rope {
         if self.password {
-            let count = self.text.chars(0..self.text.len()).count();
-            Rope::from(MASK.to_string().repeat(count))
+            mask(&self.text)
         } else {
             self.text.clone()
+        }
+    }
+
+    /// How the displayed text maps to the text: the one place offsets cross between them.
+    pub fn projection(&self) -> Projection {
+        match &self.composition {
+            Some(composition) => Projection::Composing {
+                replaced: self.selection(),
+                inserted: composition.text.len(),
+                cursor: composition.cursor,
+            },
+            None if self.password => Projection::Masked(self.text.clone()),
+            None => Projection::Plain,
         }
     }
 
@@ -729,11 +718,7 @@ impl FieldState {
     /// The caret rectangle relative to `document`, the displayed text.
     pub fn caret_in(&self, document: &Document) -> Rect {
         let upstream = self.upstream && self.composition.is_none();
-        caret_rect(
-            document,
-            self.display_offset(self.display_caret()),
-            upstream,
-        )
+        document.caret_at(self.projection().caret(self.caret), upstream)
     }
 
     /// The caret rectangle relative to the displayed text, and whether that text was still being
@@ -747,16 +732,14 @@ impl FieldState {
     /// the displayed text, and horizontally between the carets at its ends, relative to that
     /// text, and whether it was still being measured: finding the lines can measure more of it,
     /// which changes the field's height.
-    pub fn range_lines(&mut self, range: Range<usize>, text_system: &TextSystem) -> (Rect, bool) {
-        let range = self.display_offset(range.start)..self.display_offset(range.end);
+    pub fn range_lines(&mut self, range: Range<Shown>, text_system: &TextSystem) -> (Rect, bool) {
         let document = self.display(text_system);
         let measuring = document.pending();
-        let clamp = |offset: usize| floor_boundary(document.text(), offset);
-        let first = document.caret(clamp(range.start), false);
+        let first = document.caret(document.floor(range.start), false);
         // The trailing edge of the last character, so a range ending at a line break does not
         // reach the next line.
-        let last = match range.end.checked_sub(1).filter(|_| !range.is_empty()) {
-            Some(last) => document.caret(clamp(last), true),
+        let last = match range.end.get().checked_sub(1).filter(|_| !range.is_empty()) {
+            Some(last) => document.caret(document.floor(Shown::new(last)), true),
             None => first,
         };
         let lines = Rect::new(
@@ -878,33 +861,9 @@ impl FieldState {
         }
     }
 
-    /// The offset in the displayed text of `offset` in the text, which differ in a password
-    /// field: it displays one mask character for each character.
-    /// Offsets past the end or inside a character round down, as text requests do.
-    pub fn display_offset(&self, offset: usize) -> usize {
-        if self.password {
-            let offset = floor_boundary(&self.text, offset);
-            self.text.chars(0..offset).count() * MASK.len_utf8()
-        } else {
-            offset
-        }
-    }
-
-    /// The offset in the text of `offset` in the displayed text, outside a composition.
-    pub fn text_offset(&self, offset: usize) -> usize {
-        if self.password {
-            unmask(&self.text, offset)
-        } else {
-            offset
-        }
-    }
-
-    /// The caret offset within the displayed text, before masking.
-    pub fn display_caret(&self) -> usize {
-        match &self.composition {
-            Some(composition) => self.selection().start + composition.cursor,
-            None => self.caret,
-        }
+    /// The displayed caret.
+    pub fn display_caret(&self) -> Shown {
+        self.projection().caret(self.caret)
     }
 
     pub fn apply(
@@ -996,6 +955,12 @@ impl FieldState {
         }
 
         outcome
+    }
+
+    /// Drops a pending composition without committing it, returning whether there was one.
+    pub fn discard_composition(&mut self) -> bool {
+        self.stale |= self.composition.is_some();
+        self.composition.take().is_some()
     }
 
     /// Commits a pending composition as typed text, for example when focus leaves the field.
@@ -1139,8 +1104,9 @@ impl FieldState {
     /// skipping whitespace.
     fn previous(&mut self, word: bool, text_system: &TextSystem) -> usize {
         let document = self.display(text_system);
+        let projection = self.projection();
         let mut clusters = document
-            .clusters_before(self.display_offset(self.caret))
+            .clusters_before(projection.show(self.caret))
             .peekable();
         let offset = if word {
             while clusters.next_if(|cluster| cluster.whitespace).is_some() {}
@@ -1152,15 +1118,16 @@ impl FieldState {
         } else {
             clusters.next().map(|cluster| cluster.range.start)
         };
-        offset.map_or(0, |offset| self.text_offset(offset))
+        offset.map_or(0, |offset| projection.committed(offset))
     }
 
     /// The end of the cluster after the caret, or with `word`, the start of the word after the
     /// one holding it.
     fn next(&mut self, word: bool, text_system: &TextSystem) -> usize {
         let document = self.display(text_system);
+        let projection = self.projection();
         let mut clusters = document
-            .clusters_after(self.display_offset(self.caret))
+            .clusters_after(projection.show(self.caret))
             .peekable();
         let offset = if word {
             while clusters.next_if(|cluster| !cluster.whitespace).is_some() {}
@@ -1169,7 +1136,7 @@ impl FieldState {
         } else {
             clusters.next().map(|cluster| cluster.range.end)
         };
-        offset.map_or(self.text.len(), |offset| self.text_offset(offset))
+        offset.map_or(self.text.len(), |offset| projection.committed(offset))
     }
 
     fn move_to(&mut self, offset: usize, extend: bool) {
@@ -1211,7 +1178,17 @@ impl FieldState {
         }
         // Words end at newlines, and a long paragraph splits only between a space and a word, so
         // the paragraph holds the whole word.
-        let clusters = self.display(text_system).paragraph_clusters(offset);
+        let projection = self.projection();
+        let clusters = self
+            .display(text_system)
+            .paragraph_clusters(projection.show(offset));
+        let clusters: Vec<_> = (clusters.into_iter())
+            .map(|cluster| Cluster {
+                range: projection.committed(cluster.range.start)
+                    ..projection.committed(cluster.range.end),
+                whitespace: cluster.whitespace,
+            })
+            .collect();
         let text = &self.text;
         let newline = |index: usize| {
             let mut chars = text.chars(clusters[index].range.clone());
@@ -1255,16 +1232,8 @@ impl FieldState {
     /// newline is upstream of the break.
     fn line_edge(&mut self, end: bool, text_system: &TextSystem) -> (usize, bool) {
         let (document, index) = self.caret_line(text_system);
-        let line = document.line(index);
-        if !end {
-            (self.text_offset(line.range.start), false)
-        } else if line.newline > 0 {
-            (self.text_offset(line.range.end - line.newline), false)
-        } else if document.next_line(index).is_none() {
-            (self.text.len(), false)
-        } else {
-            (self.text_offset(line.range.end), true)
-        }
+        let (offset, upstream) = document.line_edge(index, end);
+        (self.projection().committed(offset), upstream)
     }
 
     /// Moves the caret distance down, or up if negative, keeping its horizontal position
@@ -1280,7 +1249,8 @@ impl FieldState {
         } else if y >= document.size().y {
             (self.text.len(), false)
         } else {
-            document.hit(Vector2::new(column, y))
+            let (offset, upstream) = document.hit(Vector2::new(column, y));
+            (self.projection().committed(offset), upstream)
         };
         self.place(offset, upstream, extend);
         self.column = Some(column);

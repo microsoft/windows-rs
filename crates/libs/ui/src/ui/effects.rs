@@ -184,6 +184,23 @@ impl<C: Component> Ui<C> {
         };
         let mut cancel = Vec::new();
         self.prepare();
+        // A field's text never held its composition, so requests that target it discard the
+        // composition rather than commit it, which would move the text they name.
+        for request in &text {
+            if let Some((w, id)) = self.text_target(request)
+                && let NodeKind::TextField(field) = &mut self.windows[w]
+                    .root
+                    .as_mut()
+                    .unwrap()
+                    .find_mut(id)
+                    .unwrap()
+                    .kind
+                && field.discard_composition()
+                && !cancel.contains(&self.windows[w].id)
+            {
+                cancel.push(self.windows[w].id);
+            }
+        }
         // Each request records the window it resolved in, so a composition it commits is
         // cancelled in that window's IME and no other.
         let mut cancelled = |ui: &Self, w: Option<usize>, effects: &mut Effects| {
@@ -210,26 +227,30 @@ impl<C: Component> Ui<C> {
         })
     }
 
-    /// Applies a `Context::select_text` or `Context::replace_text` request to the field holding its
-    /// session, or to the first text field in any window that has its id or handle or is inside an
-    /// element with it.
-    pub(super) fn resolve_text(
-        &mut self,
-        request: TextRequest,
-        effects: &mut Effects,
-    ) -> Option<usize> {
-        let target = match &request {
+    /// The window and field a text request targets: the field holding its session, or the first
+    /// text field in any window that has its id or handle or is inside an element with it.
+    fn text_target(&self, request: &TextRequest) -> Option<(usize, NodeId)> {
+        let target = match request {
             TextRequest::Select(target, _) | TextRequest::Replace(target, ..) => target,
         };
-        let found = self.windows.iter().enumerate().find_map(|(w, window)| {
+        self.windows.iter().enumerate().find_map(|(w, window)| {
             let root = window.root.as_ref()?;
             let id = match target {
                 FieldTarget::Mark(mark) => root.field_marked(mark),
                 FieldTarget::Session(session) => root.field_holding(session),
             };
             Some((w, id?))
-        });
-        let (w, id) = found?;
+        })
+    }
+
+    /// Applies a `Context::select_text` or `Context::replace_text` request to the field it
+    /// targets.
+    pub(super) fn resolve_text(
+        &mut self,
+        request: TextRequest,
+        effects: &mut Effects,
+    ) -> Option<usize> {
+        let (w, id) = self.text_target(&request)?;
         match request {
             TextRequest::Select(_, range) => {
                 for (offset, extend) in [(range.start, false), (range.end, true)] {
@@ -241,6 +262,11 @@ impl<C: Component> Ui<C> {
                     };
                     self.edit(w, id, Some(point), effects);
                 }
+                let root = self.windows[w].root.as_ref().unwrap();
+                let NodeKind::TextField(field) = &root.find(id).unwrap().kind else {
+                    unreachable!()
+                };
+                let range = field.projection().show_range(range);
                 self.reveal_text(w, id, range);
             }
             TextRequest::Replace(_, ranges, text) => {

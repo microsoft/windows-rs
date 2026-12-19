@@ -128,8 +128,8 @@ pub(crate) enum TargetKind {
     TextField {
         layout: Rc<Document>,
         origin: Vector2,
-        /// The text a password field masked in `layout`.
-        password: Option<Rope>,
+        /// How `layout` displays the field's text.
+        projection: Projection,
     },
     /// The text of a label's link on one line, with the link's index in the label.
     Link(usize),
@@ -170,19 +170,16 @@ impl TargetKind {
     }
 }
 
-/// The caret offset in a submitted text layout nearest a point, in the text of a password field
-/// rather than its masked layout.
+/// The caret offset in the text nearest a point in a submitted text layout, mapped by the
+/// projection that displayed it.
 pub(super) fn text_hit(
     layout: &Document,
     origin: Vector2,
-    password: Option<&Rope>,
+    projection: &Projection,
     point: Vector2,
 ) -> (usize, bool) {
     let (offset, upstream) = layout.hit(Vector2::new(point.x - origin.x, point.y - origin.y));
-    match password {
-        Some(text) => (unmask(text, offset), upstream),
-        None => (offset, upstream),
-    }
+    (projection.committed(offset), upstream)
 }
 
 /// An interactive region from the last submitted frame, clipped by its ancestors.
@@ -248,13 +245,13 @@ pub(crate) fn collect_targets(
         NodeKind::TextField(field) => {
             let layout = Rc::clone(field.document().unwrap());
             let origin = field.origin(node.bounds, &layout);
-            let password = field.password.then(|| field.text.clone());
+            let projection = field.projection();
             push(
                 bounds,
                 TargetKind::TextField {
                     layout,
                     origin,
-                    password,
+                    projection,
                 },
             );
         }

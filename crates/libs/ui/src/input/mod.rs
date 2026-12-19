@@ -108,7 +108,7 @@ pub(crate) struct Effects {
     /// A popup to open for a context request, and where to place it.
     pub context: Option<(NodeId, Rect)>,
     /// Ranges of text fields to scroll into view.
-    pub reveals: Vec<(NodeId, Range<usize>)>,
+    pub reveals: Vec<(NodeId, Range<Shown>)>,
     /// Nodes to scroll into view.
     pub shows: Vec<NodeId>,
     pub capture: Option<bool>,
@@ -777,9 +777,10 @@ impl Input {
         match action {
             // Revealing text is reading, so it applies to disabled fields too.
             Action::RevealText(range) => {
-                if let NodeKind::TextField(field) = &node.kind {
-                    let range = field.text_offset(range.start)..field.text_offset(range.end);
-                    effects.reveals.push((id, range));
+                if let NodeKind::TextField(_) = &node.kind {
+                    effects
+                        .reveals
+                        .push((id, Shown::new(range.start)..Shown::new(range.end)));
                 }
             }
             Action::Reveal => effects.shows.push(id),
@@ -820,7 +821,9 @@ impl Input {
             }
             Action::SelectText(range) => {
                 if let NodeKind::TextField(field) = &node.kind {
-                    let range = field.text_offset(range.start)..field.text_offset(range.end);
+                    let projection = field.projection();
+                    let range = Shown::new(range.start)..Shown::new(range.end);
+                    let range = projection.committed(range.start)..projection.committed(range.end);
                     for (offset, extend) in [(range.start, false), (range.end, true)] {
                         let unit = Unit::Char;
                         let upstream = false;

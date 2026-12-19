@@ -68,7 +68,7 @@ impl<C: Component> Ui<C> {
 
     /// Scrolls the views around a text field to show the lines of a range of its displayed
     /// text. A single-line field keeps showing its caret.
-    pub(super) fn reveal_text(&mut self, w: usize, id: NodeId, range: Range<usize>) {
+    pub(super) fn reveal_text(&mut self, w: usize, id: NodeId, range: Range<Shown>) {
         let rect = self.place_in_field(
             w,
             id,

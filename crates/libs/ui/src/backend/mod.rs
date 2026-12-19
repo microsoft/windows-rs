@@ -128,8 +128,8 @@ pub(crate) struct Segment {
 }
 
 /// A grapheme cluster: the unit the caret moves over.
-pub(crate) struct Cluster {
-    pub range: Range<usize>,
+pub(crate) struct Cluster<T = usize> {
+    pub range: Range<T>,
     pub whitespace: bool,
 }
 
