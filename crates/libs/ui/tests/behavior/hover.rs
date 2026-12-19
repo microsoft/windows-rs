@@ -573,7 +573,7 @@ fn an_element_on_top_that_takes_no_presses_covers_what_is_beneath() {
 }
 
 /// A stack that declares a hover handler and a focus handler twice, around a button, then
-/// replaces its frame.
+/// replaces its frame, beside a stack that declares only a click handler, twice.
 struct Replaced {
     told: Vec<&'static str>,
 }
@@ -592,20 +592,32 @@ impl Component for Replaced {
             .on_hover(cx.callback(|_| "hover"))
             .on_focus(cx.callback(|_| "focus"));
         *stack.frame() = Frame::default();
-        stack
-            .name("Stack")
+        let clicked = row()
+            .name("Clicked")
             .width(Length::Fixed(100.0))
             .height(Length::Fixed(100.0))
-            .child(button("Button"))
+            .on_click(cx.message("first click"))
+            .on_click(cx.message("click"));
+        row()
+            .child(
+                stack
+                    .name("Stack")
+                    .width(Length::Fixed(100.0))
+                    .height(Length::Fixed(100.0))
+                    .child(button("Button")),
+            )
+            .child(clicked)
             .into()
     }
 }
 
 #[test]
-fn a_stack_keeps_its_last_hover_and_focus_handlers_apart_from_its_frame() {
+fn a_stack_keeps_its_last_handlers_apart_from_its_frame() {
     let mut ui = Harness::new(Replaced { told: Vec::new() }).size(300.0, 300.0);
     ui.focus(Query::name("Button"));
     assert_eq!(ui.component().told, ["focus"]);
     ui.hover(Query::name("Stack"));
     assert_eq!(ui.component().told, ["focus", "hover"]);
+    ui.click(Query::name("Clicked"));
+    assert_eq!(ui.component().told.last(), Some(&"click"));
 }

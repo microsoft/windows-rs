@@ -101,13 +101,66 @@ pub(crate) enum Behavior {
     Selected,
 }
 
+/// A node's behaviors in declaration order. Most interactive nodes declare one, which is held
+/// without allocating, since every view declares them again.
+#[derive(Clone)]
+pub(crate) enum Behaviors {
+    One(Behavior),
+    Many(Vec<Behavior>),
+}
+
+impl Default for Behaviors {
+    fn default() -> Self {
+        Self::Many(Vec::new())
+    }
+}
+
+impl Behaviors {
+    pub fn iter(&self) -> std::slice::Iter<'_, Behavior> {
+        match self {
+            Self::One(behavior) => std::slice::from_ref(behavior).iter(),
+            Self::Many(behaviors) => behaviors.iter(),
+        }
+    }
+
+    pub fn push(&mut self, behavior: Behavior) {
+        match self {
+            Self::Many(behaviors) if !behaviors.is_empty() => behaviors.push(behavior),
+            Self::Many(_) => *self = Self::One(behavior),
+            Self::One(_) => {
+                if let Self::One(first) = std::mem::take(self) {
+                    *self = Self::Many(vec![first, behavior]);
+                }
+            }
+        }
+    }
+
+    /// Adds `other`'s behaviors after these.
+    pub fn append(&mut self, other: Self) {
+        match other {
+            Self::One(behavior) => self.push(behavior),
+            Self::Many(behaviors) => behaviors
+                .into_iter()
+                .for_each(|behavior| self.push(behavior)),
+        }
+    }
+
+    pub fn retain(&mut self, keep: impl Fn(&Behavior) -> bool) {
+        match self {
+            Self::One(behavior) if !keep(behavior) => *self = Self::default(),
+            Self::One(_) => {}
+            Self::Many(behaviors) => behaviors.retain(keep),
+        }
+    }
+}
+
 /// A description of part of the interface, returned from [`Component::view`].
 pub struct Element {
     pub(crate) key: Option<Key>,
     pub(crate) tag: Option<&'static str>,
     pub(crate) handle: Option<FocusHandle>,
     pub(crate) enabled: bool,
-    pub(crate) behaviors: Vec<Behavior>,
+    pub(crate) behaviors: Behaviors,
     pub(crate) tooltip: Option<String>,
     pub(crate) access_key: Option<char>,
     pub(crate) key_tip: KeyTipPlacement,
@@ -372,7 +425,7 @@ pub struct Frame {
     tag: Option<&'static str>,
     handle: Option<FocusHandle>,
     enabled: Option<bool>,
-    behaviors: Vec<Behavior>,
+    behaviors: Behaviors,
     tooltip: Option<String>,
     access_key: Option<char>,
     key_tip: Option<KeyTipPlacement>,
@@ -393,7 +446,7 @@ impl Frame {
         element.tag = self.tag.or(element.tag);
         element.handle = self.handle.or(element.handle);
         element.enabled &= self.enabled.unwrap_or(true);
-        element.behaviors.extend(self.behaviors);
+        element.behaviors.append(self.behaviors);
         element.tooltip = self.tooltip.or(element.tooltip);
         element.access_key = self.access_key.or(element.access_key);
         element.key_tip = self.key_tip.unwrap_or(element.key_tip);
@@ -428,7 +481,7 @@ impl Frame {
             tag: None,
             handle: None,
             enabled: true,
-            behaviors: Vec::new(),
+            behaviors: Behaviors::default(),
             tooltip: None,
             access_key: None,
             key_tip: KeyTipPlacement::Bottom,
@@ -708,7 +761,7 @@ pub struct Stack {
     frame: Frame,
     data: StackData,
     /// Kept apart from the public frame, so replacing the frame keeps them.
-    behaviors: Vec<Behavior>,
+    behaviors: Behaviors,
 }
 
 framed!(Stack);
@@ -733,7 +786,7 @@ fn stack(axis: Axis) -> Stack {
             corner_radius: Metric::Fixed(0.0),
             children: Vec::new(),
         },
-        behaviors: Vec::new(),
+        behaviors: Behaviors::default(),
     }
 }
 
@@ -944,7 +997,7 @@ impl Stack {
 impl From<Stack> for Element {
     fn from(value: Stack) -> Self {
         let mut element = value.frame.build(Kind::Stack(value.data));
-        element.behaviors.extend(value.behaviors);
+        element.behaviors.append(value.behaviors);
         element
     }
 }
@@ -1792,10 +1845,12 @@ impl From<List> for Element {
         if value.data.tree.is_some() {
             let on_expand = value.data.on_expand.clone();
             let handler = move |press: &mut Routed<KeyPress>| tree_keys(press, on_expand.as_ref());
+            let declared = std::mem::take(&mut value.frame.behaviors);
             value
                 .frame
                 .behaviors
-                .insert(0, Behavior::KeyDefault(Rc::new(handler)));
+                .push(Behavior::KeyDefault(Rc::new(handler)));
+            value.frame.behaviors.append(declared);
         }
         value.frame.build(Kind::List(value.data))
     }

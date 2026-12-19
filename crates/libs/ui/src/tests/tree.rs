@@ -10,9 +10,9 @@ fn declarations_and_nodes_do_not_grow() {
         "{}",
         size_of::<StackProps>()
     );
-    assert!(size_of::<Element>() <= 312, "{}", size_of::<Element>());
+    assert!(size_of::<Element>() <= 320, "{}", size_of::<Element>());
     assert!(size_of::<NodeKind>() <= 256, "{}", size_of::<NodeKind>());
-    assert!(size_of::<Node>() <= 480, "{}", size_of::<Node>());
+    assert!(size_of::<Node>() <= 488, "{}", size_of::<Node>());
 }
 
 fn ids(path: Option<Vec<&Node>>) -> Option<Vec<NodeId>> {

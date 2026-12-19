@@ -14,7 +14,7 @@ pub(crate) struct Node {
     pub handle: Option<FocusHandle>,
     /// Whether the node and all its ancestors are enabled.
     pub enabled: bool,
-    pub behaviors: Vec<Behavior>,
+    pub behaviors: Behaviors,
     pub tooltip: Option<String>,
     pub access_key: Option<char>,
     pub key_tip: KeyTipPlacement,
@@ -714,7 +714,7 @@ impl Node {
             tag: None,
             handle: None,
             enabled: true,
-            behaviors: Vec::new(),
+            behaviors: Behaviors::default(),
             tooltip: None,
             access_key: None,
             key_tip: KeyTipPlacement::Bottom,

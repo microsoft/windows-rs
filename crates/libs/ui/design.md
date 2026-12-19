@@ -166,9 +166,16 @@ Each question about how something should work goes through these steps:
   selected) are `Behavior` values on the node, so input reads them through `Node` accessors
   without matching node kinds, and `StackProps` holds only layout and style. A `Stack` holds the
   last behavior of each kind apart from its public `Frame` and adds them when it becomes an
-  element, so replacing the frame keeps them. `NodeKind` matches in `input/` are 39.
-  `tests/tree.rs` guards `StackProps` (112 bytes on x64), `Element` (312), `NodeKind` (256), and
-  `Node` (480).
+  element, so replacing the frame keeps them. `Behaviors` holds a single behavior inline: a heap
+  list per interactive stack cost one allocation per cell per view, 3% of a stock grid update
+  (4,900 clickable cells, 10% changing). `NodeKind` matches in `input/` are 39. `tests/tree.rs`
+  guards `StackProps` (112 bytes on x64, from 200), `Element` (320, from 400), `NodeKind` (256),
+  and `Node` (488, from 480; the inline behavior is 8 bytes larger than a `Vec`).
+  Done: on that grid with the pointer inside, an update rebuilds the parent table once, 243 us of
+  about 19 ms (1.2%), and the update costs the same as before step 3 within noise (headless,
+  release, 12 interleaved runs). Recording parents during arrange would save most of that walk
+  but couple layout to lookups; reopen if a workload rebuilds the table more than once per
+  frame.
 
 ## Decisions
 
