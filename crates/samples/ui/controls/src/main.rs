@@ -1,24 +1,28 @@
 #![windows_subsystem = "windows"]
 
 //! WinUI controls that windows-ui does not provide, built in the application from its public
-//! stacks, labels, popups, and roles.
+//! stacks, labels, popups, roles, and accessibility state.
 
 mod date;
 mod date_picker;
 mod number_box;
+mod select_all;
 
 use date::Date;
 use date_picker::*;
 use number_box::*;
+use select_all::*;
 use windows_ui::*;
 
 const MUTE: [&str; 3] = ["For 1 hour", "Until tomorrow", "Until I turn it back on"];
+const EXTRAS: [&str; 3] = ["Gift wrap", "Greeting card", "Printed receipt"];
 
 struct Order {
     quantity: NumberBox,
     delivery: DatePicker,
     notify: bool,
     muted: Option<&'static str>,
+    extras: [bool; 3],
     placed: bool,
     dismissed_large: bool,
 }
@@ -29,6 +33,8 @@ enum Message {
     Delivery(DatePickerMessage),
     Notify(bool),
     Mute(&'static str),
+    Extra(usize, bool),
+    AllExtras(bool),
     Place,
     Placed(bool),
     DismissLarge,
@@ -57,6 +63,8 @@ impl Component for Order {
                 self.notify = false;
                 self.muted = Some(until);
             }
+            Message::Extra(index, on) => self.extras[index] = on,
+            Message::AllExtras(on) => self.extras = [on; 3],
             Message::Place => self.placed = true,
             Message::Placed(placed) => self.placed = placed,
             Message::DismissLarge => self.dismissed_large = true,
@@ -111,6 +119,17 @@ impl Component for Order {
         )
         .icon('\u{EA8F}')
         .on_change(cx.callback(Message::Notify));
+        let extras = EXTRAS.iter().enumerate().map(|(index, &name)| {
+            check_box(self.extras[index], name)
+                .on_change(cx.callback(move |on| Message::Extra(index, on)))
+        });
+        let extras = column()
+            .child(select_all(
+                &self.extras,
+                "All extras",
+                cx.callback(Message::AllExtras),
+            ))
+            .child(column().padding_xy(28.0, 0.0).children(extras));
         column()
             .padding(24.0)
             .spacing(20.0)
@@ -127,6 +146,7 @@ impl Component for Order {
                             .view(&mut cx.child(|order: &Self| &order.delivery, Message::Delivery)),
                     ),
             )
+            .child(extras)
             .child(
                 row()
                     .spacing(12.0)
@@ -151,6 +171,7 @@ impl Order {
             delivery: DatePicker::new("Delivery date"),
             notify: true,
             muted: None,
+            extras: [false; 3],
             placed: false,
             dismissed_large: false,
         }
@@ -159,7 +180,7 @@ impl Order {
 
 fn main() -> Result<()> {
     Application::new("Controls")
-        .size(560.0, 560.0)
+        .size(560.0, 680.0)
         .run(Order::new())
 }
 
@@ -185,5 +206,26 @@ mod tests {
         harness.key(VirtualKey::Escape);
         assert!(harness.find(Query::role(Role::ComboBox)).is_focused());
         harness.find(large);
+    }
+
+    #[test]
+    fn all_extras_is_indeterminate_while_some_are_chosen() {
+        let mut harness = Harness::new(Order::new());
+        let all = || Query::name("All extras");
+        let state = |harness: &Harness<Order>| {
+            let all = harness.find(all());
+            assert_eq!(all.role(), Some(Role::CheckBox));
+            all.toggled()
+        };
+        assert_eq!(state(&harness), Some(Toggle::Off));
+        harness.click(Query::name("Greeting card"));
+        assert_eq!(state(&harness), Some(Toggle::Indeterminate));
+        // Clicking an indeterminate box chooses every option, as WinUI's example does.
+        harness.invoke(all());
+        assert_eq!(state(&harness), Some(Toggle::On));
+        assert_eq!(harness.component().extras, [true; 3]);
+        harness.click(all());
+        assert_eq!(state(&harness), Some(Toggle::Off));
+        assert_eq!(harness.component().extras, [false; 3]);
     }
 }

@@ -78,7 +78,7 @@ Each step pairs a seam with an outside-crate proof that deletes the core code it
 | 2 | Routed events along the focus or hit path: listeners from the target outward, then defaults | Control key, pointer, context, and UIA behavior runs through public listeners and defaults; only primitives' own input is matched by kind in `input/`; `Routed` accessors do not grow; routed events are one type | A behavior needs a public accessor only one control uses: it stays a primitive behavior and is recorded |
 | 3 | Behaviors attached to nodes; parent links and an id index | Behavior fields leave `StackProps`; `Element` shrinks under its `size_of` guard; lookups replace tree searches | A behavior is slower to find than a field on the grid or 10 MB document workloads |
 | 4 | Layout seam with per-child data, retained state, children built at layout | Done: `grid` and `responsive` are `Layout` implementations in `controls/`; list rows build through the seam's rebuild; a photo grid and a splitter are outside proofs | A layout needs per-kind cases in the fixpoint |
-| 5 | Declared accessibility semantics; UIA maps them | `access::walk` infers no roles | A control's UIA behavior differs from the live fixtures |
+| 5 | Declared accessibility semantics; UIA maps them | Done: roles carry no state; toggle, selection, and range are declared and patterns follow them; a three-state check box is an outside proof; primitives' default roles stay in `walk` | A control's UIA behavior differs from the live fixtures |
 | 6 | Public text primitives: layout with hit testing and caret geometry, an input and IME client, a text-pattern contract; typed model and display offsets with one map | Text field, text area, and the editor sample are built on them as outside controls; password and field chrome are composite choices | The text field needs a private hook, or an editing feature converts offsets outside the map |
 | 7 | Open theme: app roles, public recipes, chrome as tokens | Tooltip and field chrome are composites; a dense branded theme needs no core change | A stock control needs a painter-owned appearance |
 
@@ -162,8 +162,8 @@ Each question about how something should work goes through these steps:
   reads only those. On a 70x70 grid of clickable cells (9,871 nodes, release), a pointer move
   costs 12 us, against 44 us with searches and per-query scans and 21.7 us before the single hit
   test. The table costs about 180 us to build for that tree, once per changed tree that input
-  reads. A stack's behaviors (click, drag, hover, focus, fit group, focusability, cursor, roving,
-  selected) are `Behavior` values on the node, so input reads them through `Node` accessors
+  reads. A stack's behaviors (click, drag, hover, focus, fit group, focusability, cursor, and
+  roving) are `Behavior` values on the node, so input reads them through `Node` accessors
   without matching node kinds, and `StackProps` holds only layout and style. A `Stack` holds the
   last behavior of each kind apart from its public `Frame` and adds them when it becomes an
   element, so replacing the frame keeps them. `Behaviors` holds a single behavior inline: a heap
@@ -192,6 +192,17 @@ Each question about how something should work goes through these steps:
   layout, and rows see only the list viewport. Library code is 21,244 lines, from 21,109: the
   grid's core cases became a 469-line control and the seam gained typed data, building, and
   rounding; `NodeKind` matches in `input/` stay at 39 and the `size_of` guards are unchanged.
+- **Step 5** (`53e4857092`): `Role` names what an element is and carries no state. Toggle state
+  (`Toggle`: off, on, indeterminate), selection, and a range value are declared with
+  `Framed::toggled`, `selected`, and `range`. Toggle, SelectionItem, and RangeValue patterns exist
+  exactly when their state is declared, and a button, link, or menu item that toggles has no
+  Invoke, as WinUI's ToggleButton. Selection is declared once: `Stack::selected` is gone, and Tab
+  entry into a roving set, `IsSelected`, and `GetSelection` read the same value. The UIA provider
+  reads those states instead of role lists (11 removed from patterns, state events, and getters);
+  Invoke, Selection, and Grid/Table still follow the role, as they describe what an element is. The
+  controls sample's "All extras" box is a three-state check box built outside the crate. Library
+  code is 21,282 lines, from 21,244 (`Toggle`, three builders, two harness queries); the
+  `size_of` guards are unchanged.
 
 ## Decisions
 
@@ -203,7 +214,8 @@ item in rustdoc.
 | Controls are composites (`Framed` plus `From<_> for Element`); no element trait with layout, paint, hit testing, and input | A control needs paint or hit testing a `drawing` inside stacks cannot give, or app controls repeat a workaround |
 | Custom layout is a `Layout` trait (`panel`) with typed child data, retained state, and children built at arrange | A layout needs child-driven invalidation or non-declaration focus order |
 | The list stays a primitive (offset, selection, viewport, pinned header, UIA rows); its rows share the seam's rebuild rather than becoming a `Rows` layout, which would add a node between list and rows in every list match and the UIA tree | A second virtualizing control repeats the list's offset and selection logic |
-| Accessibility is a closed `Role` plus public hooks (`role`, `name`, `value`, `expanded`, `on_set_value`, `on_click`); patterns follow the role | A control needs a pattern the hooks cannot express, or roles grow without bound (step 5) |
+| Accessibility is a closed, stateless `Role` plus declared state and hooks (`toggled`, `selected`, `range`, `name`, `value`, `expanded`, `on_set_value`, `on_click`); Toggle, SelectionItem, and RangeValue follow the declared state; Invoke, Selection, and Grid/Table follow the role | A control needs a pattern the hooks cannot express, or roles grow without bound |
+| Primitives' default roles (a label is text, a field is an edit, a focusable clickable stack is a button, a named stack is a group) stay in `access::walk`. Moving them to declaration time needs a finalize step, since `name`, `on_click`, and `focusable` come in any order, and a role slot on every label; rows and the table's rows stay contextual either way | An app needs to remove a default role, or a default depends on more than the node and its row hint |
 | Repeated components target requests with a `FocusHandle`; string ids stay window-wide | Two ways to address an element confuse apps, or handles burden large row sets |
 | Two-dimensional navigation is model-driven (the calendar grid's `on_key`) | A virtualized grid cannot keep its focused item in the model |
 | Focus within is an event (`Stack::on_focus`), not a query | A composite needs focus state during `view` |
@@ -216,7 +228,7 @@ item in rustdoc.
 | Access keys are one-character KeyTips; the first match in tree order wins | An app needs more than 36 targets in a layer, or underlined mnemonics |
 | Producers are app-side (`samples/ui/maxcpu`): one `spawn` of a wait in flight gives backpressure | A second app repeats the pattern with the same rules |
 | `drawing` (portable, small `Draw`) and `canvas` (full Windows session) both stay; so do `popup` and `popup_with` | One of each pair loses its last user |
-| `on_set_value` is on every frame, not only range roles | No second role (beyond Slider and Spinner) uses it |
+| `on_set_value` is on every frame and sets a declared `range`; without it the range is read-only | An element needs a settable value that is not a range |
 | A split button is a composite of two parts, with no SplitButton role | Screen reader users need one element, or users expect Alt+Down on the primary part |
 | Indeterminate progress is a `drawing` using `Draw::elapsed` and `request_frame` | A control needs time-driven motion a drawing cannot paint, such as moving children |
 | A tree row reads its `TreeItem` from `ViewContext::tree_item` | A row needs tree facts the list does not compute |
@@ -337,9 +349,8 @@ Public API review, decided per step rather than piecemeal:
 
 | Finding | Direction |
 | --- | --- |
-| Selection is declared twice: `Stack::selected` and the `bool` in `Role::Tab`, `ListItem`, `TableRow` | Derive one from the other (step 5) |
 | Control-specific options on building blocks: `Stack::fit_group`, `Drag::fit`, `List::tree`, `List::header`, `Popup::context`, `Popup::beside`, the `TableRow` transform in `walk` | Generalize or move in steps 2-5 |
-| `Role` is closed: an app cannot expose a control type the crate lacks (ToolTip), a three-state check box, or a settable text value outside text fields | Add roles as controls need them (step 5) |
+| `Role` is closed: an app cannot expose a control type the crate lacks (ToolTip) or a settable text value outside text fields | Add roles and state as controls need them |
 | Roving focus is a `Stack` option moving in declaration order | Move to `Frame` when a second app container needs it; spatial navigation when a wrap or grid needs it |
 
 Child component obligations (forgetting one gives no error): `Component::view` takes no inputs,

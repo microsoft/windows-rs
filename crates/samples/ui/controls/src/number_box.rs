@@ -143,7 +143,7 @@ mod tests {
     }
 
     fn spinner() -> Query {
-        Query::matching("a spinner", |e| matches!(e.role(), Some(Role::Spinner)))
+        Query::role(Role::Spinner)
     }
 
     fn value(harness: &Harness<NumberBox>) -> f64 {
