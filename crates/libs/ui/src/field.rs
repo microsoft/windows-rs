@@ -181,22 +181,20 @@ impl Step {
     }
 }
 
-/// What a field takes from the theme's [`Metrics`].
+/// A field's font and declared padding, resolved in the theme's [`Metrics`].
 #[derive(Clone, Copy, PartialEq)]
 struct FieldStyle {
     font: Font,
     padding_x: f32,
     padding_y: f32,
-    min_height: f32,
 }
 
 impl FieldStyle {
-    fn of(metrics: &Metrics) -> Self {
+    fn of(metrics: &Metrics, padding: (Metric, Metric)) -> Self {
         Self {
             font: Font::of(metrics),
-            padding_x: extent(metrics.field_padding_x),
-            padding_y: extent(metrics.field_padding_y),
-            min_height: extent(metrics.control_height),
+            padding_x: metrics.resolve(padding.0),
+            padding_y: metrics.resolve(padding.1),
         }
     }
 }
@@ -220,8 +218,12 @@ pub(crate) struct FieldState {
     pub upstream: bool,
     pub composition: Option<Composition>,
     pub placeholder: Text,
-    /// The theme's font and spacing for fields.
+    /// The theme's font and the declared padding.
     style: FieldStyle,
+    /// The declared styles, with corner radii resolved.
+    pub styles: FieldStyles,
+    /// The change between the styles painted in successive frames.
+    pub fade: Cell<Fade>,
     pub on_change: Option<Callback<Rope>>,
     pub on_select: Option<Callback<TextSelection>>,
     /// The selection last reported to `on_select`.
@@ -346,7 +348,9 @@ impl FieldState {
             upstream: false,
             composition: None,
             placeholder: Text::new(String::new(), Metrics::STANDARD.font_size),
-            style: FieldStyle::of(&Metrics::STANDARD),
+            style: FieldStyle::of(&Metrics::STANDARD, FieldChrome::default().padding),
+            styles: FieldStyles::default(),
+            fade: Cell::default(),
             on_change: None,
             on_select: None,
             reported: TextSelection::default(),
@@ -382,6 +386,8 @@ impl FieldState {
             composition: _,
             placeholder: _,
             style: _,
+            styles: _,
+            fade: _,
             on_change: _,
             on_select: _,
             reported,
@@ -547,10 +553,22 @@ impl FieldState {
             password,
             wrap,
             session,
+            chrome,
         } = data;
         self.adopt(session, multiline, password);
+        let chrome = chrome.map_or_else(FieldChrome::default, |chrome| *chrome);
         // A document in another font is shaped again when it is displayed.
-        self.style = FieldStyle::of(metrics);
+        self.style = FieldStyle::of(metrics, chrome.padding);
+        self.styles = FieldStyles {
+            styles: Styles {
+                rest: chrome.rest,
+                hover: chrome.hover,
+                pressed: Style::new(),
+                disabled: chrome.disabled,
+                corner_radius: metrics.resolve(chrome.corner_radius),
+            },
+            focused: chrome.focused,
+        };
         self.placeholder.update(
             placeholder,
             self.style.font.size,
@@ -812,13 +830,11 @@ impl FieldState {
     }
 
     /// The height of a multi-line field whose text wraps at `width`: its lines, but at least
-    /// [`theme::AREA_LINES`], and its padding. A single-line field is the theme's control
-    /// height, or its line and padding if taller.
+    /// [`theme::AREA_LINES`], and its padding. A single-line field is its line and padding.
     pub fn height(&mut self, width: f32, text_system: &TextSystem) -> f32 {
         let padding = 2.0 * self.style.padding_y;
         if !self.multiline {
-            let line = self.display(text_system).first_line_height();
-            return self.style.min_height.max(line + padding);
+            return self.display(text_system).first_line_height() + padding;
         }
         self.set_wrap(width);
         let document = self.display(text_system);

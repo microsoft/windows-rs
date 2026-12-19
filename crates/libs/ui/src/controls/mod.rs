@@ -4,9 +4,9 @@
 use crate::{
     Align, Arrange, Builder, Callback, Color, Component, Cursor, Drag, DragPhase, Draw, Element,
     Frame, Framed, KeyPress, KeyTipPlacement, Layout, Length, List, Measure, Metric, Panel,
-    PointerMove, Politeness, Popup, RangeValue, Rect, Role, Rounding, Routed, Roving, Stack, Style,
-    Vector2, ViewContext, VirtualKey, column, drawing, icon, label, modal, panel, popup_with, row,
-    scroll_view, span,
+    PointerMove, Politeness, Popup, RangeValue, Rect, Role, Rope, Rounding, Routed, Roving, Stack,
+    Style, TextField, Vector2, ViewContext, VirtualKey, column, drawing, icon, label, modal, panel,
+    popup_with, row, scroll_view, span, text_input,
 };
 
 mod button;
@@ -24,6 +24,7 @@ mod slider;
 mod split_button;
 mod table;
 mod tabs;
+mod text_field;
 mod toggle_switch;
 mod wrap_panel;
 
@@ -42,6 +43,7 @@ pub use slider::*;
 pub use split_button::*;
 pub use table::*;
 pub use tabs::*;
+pub use text_field::*;
 pub use toggle_switch::*;
 pub use wrap_panel::*;
 

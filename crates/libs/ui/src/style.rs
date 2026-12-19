@@ -256,15 +256,17 @@ impl Style {
     }
 }
 
-/// The interaction state used to choose a stack's style. A stack with a click handler has its
-/// own state; other stacks take the state of the nearest such ancestor, so the parts of a control
-/// respond together.
+/// The interaction state used to choose a stack's or a text field's style. A stack with a click
+/// handler has its own state; other stacks take the state of the nearest such ancestor, so the
+/// parts of a control respond together. Only text fields are `Focused`; a stack shows focus with
+/// a ring.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Interaction {
     #[default]
     Rest,
     Hover,
     Pressed,
+    Focused,
     Disabled,
 }
 
@@ -283,7 +285,24 @@ impl Styles {
             Interaction::Rest => self.rest,
             Interaction::Hover => self.hover.over(self.rest),
             Interaction::Pressed => self.pressed.over(self.rest),
+            Interaction::Focused => self.rest,
             Interaction::Disabled => self.disabled.over(self.rest),
+        }
+    }
+}
+
+/// A text field's styles: a stack's, without pressing, and one while it has focus.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct FieldStyles {
+    pub styles: Styles,
+    pub focused: Style,
+}
+
+impl FieldStyles {
+    pub fn resolve(&self, interaction: Interaction) -> Style {
+        match interaction {
+            Interaction::Focused => self.focused.over(self.styles.rest),
+            _ => self.styles.resolve(interaction),
         }
     }
 }

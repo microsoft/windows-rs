@@ -53,12 +53,13 @@ impl Default for Theme {
 
 /// Sizes in device-independent pixels that [`Metric`] roles and label text resolve to.
 ///
-/// Text fields take their font and padding from the metrics; a single-line field is the control
-/// height, or its line and padding if taller. A field shown in another font is shaped again, so a
-/// [`TextSession`] released under one theme and shown under another is not drawn in the old
-/// font. Indicator and scrollbar geometry is fixed rather than a metric: the focus ring (2 + 1
-/// px), a field's underline (1, focused 2), the list selection pill (3 by 16), and scrollbars
-/// (12 track, 6 thumb, 24 minimum).
+/// Text fields take their font from the metrics, and [`text_control`](crate::text_control) pads
+/// them with the field padding roles; a single-line [`text_field`](crate::text_field) is the
+/// control height, or its line and padding if taller. A field shown in another font is shaped
+/// again, so a [`TextSession`] released under one theme and shown under another is not drawn in
+/// the old font. Indicator and scrollbar geometry is fixed rather than a metric: the focus ring
+/// (2 + 1 px), a field's bottom stroke (1, focused 2), the list selection pill (3 by 16), and
+/// scrollbars (12 track, 6 thumb, 24 minimum).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Metrics {
     /// The font of labels that do not set one. A `&'static str`, so labels compare it on every
@@ -134,6 +135,8 @@ impl Metrics {
             Metric::ControlHeight => self.control_height,
             Metric::ControlPaddingX => self.control_padding_x,
             Metric::ControlPaddingY => self.control_padding_y,
+            Metric::FieldPaddingX => self.field_padding_x,
+            Metric::FieldPaddingY => self.field_padding_y,
             Metric::CornerRadius => self.corner_radius,
             Metric::OverlayCornerRadius => self.overlay_corner_radius,
             Metric::CaptionFontSize => self.caption_font_size,
@@ -160,6 +163,10 @@ pub enum Metric {
     ControlPaddingX,
     /// The space between a control's top and bottom edges and its content.
     ControlPaddingY,
+    /// The space between a text field's left and right edges and its text.
+    FieldPaddingX,
+    /// The space above and below a text field's text.
+    FieldPaddingY,
     /// The corners of controls.
     CornerRadius,
     /// The corners of popups, menus, and dialogs.

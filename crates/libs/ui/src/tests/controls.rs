@@ -320,3 +320,92 @@ fn selection_controls_take_clicks_on_their_indicators() {
     assert_eq!(click_indicators(true), (true, true, 1));
     assert_eq!(click_indicators(false), (false, false, 0));
 }
+
+fn chromed(enabled: bool) -> Element {
+    column()
+        .align(Align::Start)
+        .padding(10.0)
+        .child(
+            text_input("")
+                .id("field")
+                .width(Length::Fixed(100.0))
+                .height(Length::Fixed(40.0))
+                .style(Style::new().fill(Color::rgb(255, 0, 0)))
+                .hover(Style::new().fill(Color::rgb(0, 0, 255)))
+                .focused(Style::new().fill(Color::rgb(0, 255, 0)))
+                .disabled(Style::new().fill(Color::rgb(0, 255, 255)))
+                .enabled(enabled),
+        )
+        .into()
+}
+
+#[test]
+fn a_bare_text_input_draws_no_chrome_and_has_no_padding() {
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .child(text_input("").id("bare"))
+            .into()
+    });
+    present(&mut ui);
+    let mut found = None;
+    ui.root(MAIN).visit(&mut |node| {
+        if let (Some("bare"), NodeKind::TextField(field)) = (node.tag, &node.kind) {
+            found = Some((node.bounds, field.document().unwrap().lines()[0].height));
+        }
+    });
+    let (bounds, line) = found.unwrap();
+    // Desired sizes round up to whole pixels.
+    assert_eq!(bounds.height(), line.ceil());
+    let y = (line / 2.0) as u32;
+    let [inside, outside] = colors(&mut ui, [(100, y), (250, y)]);
+    assert_eq!(inside, outside);
+}
+
+#[test]
+fn text_input_chrome_follows_hover_focus_and_disabled() {
+    let (red, blue, green, cyan) = ([255, 0, 0], [0, 0, 255], [0, 255, 0], [0, 255, 255]);
+    let point = [(90, 40)];
+    let mut ui = fixed(chromed);
+    ui.set_animate(false);
+    assert_eq!(colors(&mut ui, point), [red]);
+    send(&mut ui, Event::PointerMove(Vector2::new(90.0, 40.0)));
+    assert_eq!(colors(&mut ui, point), [blue]);
+    click_at(&mut ui, Vector2::new(90.0, 40.0));
+    assert_eq!(colors(&mut ui, point), [green]);
+    send(&mut ui, Event::PointerLeave);
+    assert_eq!(colors(&mut ui, point), [green]);
+
+    let mut ui = fixed(|_| chromed(false));
+    ui.set_animate(false);
+    send(&mut ui, Event::PointerMove(Vector2::new(90.0, 40.0)));
+    assert_eq!(colors(&mut ui, point), [cyan]);
+}
+
+#[test]
+fn a_text_field_keeps_the_control_height_unless_its_minimum_is_cleared() {
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .child(text_field("").id("held").height(Length::Fixed(20.0)))
+            .child(
+                text_field("")
+                    .id("short")
+                    .height(Length::Fixed(20.0))
+                    .min_height(0.0),
+            )
+            .into()
+    });
+    present(&mut ui);
+    let height = |tag| {
+        let mut found = None;
+        ui.root(MAIN).visit(&mut |node| {
+            if node.tag == Some(tag) {
+                found = Some(node.bounds.height());
+            }
+        });
+        found.unwrap()
+    };
+    assert_eq!(height("held"), Metrics::STANDARD.control_height);
+    assert_eq!(height("short"), 20.0);
+}

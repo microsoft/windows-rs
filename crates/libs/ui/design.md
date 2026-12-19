@@ -203,6 +203,15 @@ Each question about how something should work goes through these steps:
   controls sample's "All extras" box is a three-state check box built outside the crate. Library
   code is 21,282 lines, from 21,244 (`Toggle`, three builders, two harness queries); the
   `size_of` guards are unchanged.
+- **Step 6** (in progress): 6a (`8090d4614b`) types displayed offsets and maps them through one
+  projection; an app text request discards the target field's IME composition. 6b makes
+  `text_input` a bare editing primitive with declared chrome, and `text_field`, `text_area`, and
+  `text_control` recipes in `controls/`. The painter draws field chrome through the stack's box
+  painter with the same fades, so fields fade between states; frames of the stock fields in
+  light, dark, and compact themes were compared byte for byte before and after. Library code is
+  21,487 lines, from 21,379 (chrome builders, `FieldStyles`, two padding roles); the `size_of`
+  guards are unchanged. Next: color and highlight runs, then a code view sample and the 10 MB
+  measurements.
 
 ## Decisions
 
@@ -240,8 +249,11 @@ item in rustdoc.
 | No app-defined color roles; apps use `Color::Rgba` or the stock roles | An app repeats the same per-mode `Rgba` in several controls |
 | `Theme::appearance` (`System`, `Light`, `Dark`) chooses the palette and title bars | Apps need appearance per window |
 | `Metrics::font_family` is `&'static str` | Apps load fonts at run time |
-| Field padding is `Metrics::field_padding_x/y`, not roles | An app builds a text-like control that must match the field's padding |
-| Painter chrome geometry is fixed: focus ring, field underline, list selection pill, scrollbar | A style needs another indicator or scrollbar; prefer a hook over more tokens |
+| Field chrome is declared on the editing primitive (`text_input`'s `style`, `hover`, `focused`, `disabled`, `corner_radius`, `padding_xy`) and `text_field`, `text_area`, and the public recipe `text_control` set it; the chrome is boxed on the field's data and does not grow `Style` or `StackProps` | A field needs chrome a `Style` cannot express, or a text control must wrap its field in stacks |
+| Field padding is two `Metric` roles (`FieldPaddingX`, `FieldPaddingY`), separate from control padding as in WinUI | A style needs fields padded like buttons |
+| Disabled beats focused in a field's chrome; a focused field ignores hover | WinUI shows a focused disabled field differently |
+| `text_field`'s control-height minimum is a frame `min_height`, so it holds against a smaller fixed height, as WinUI's `MinHeight` does | Apps size stock fields below the control height and forget `min_height(0.0)` |
+| Painter chrome geometry is fixed: focus ring, a field's bottom stroke thickness (2 while focused), list selection pill, scrollbar | A style needs another indicator or scrollbar; prefer a hook over more tokens |
 | Font sizes are four `Metric` roles from the WinUI type ramp; weight stays per span | A style needs a weight per step, or apps need the other ramp steps |
 | List row heights take a `Metric`; samples use `ControlHeight` | A style needs rows taller or shorter than its controls |
 | No `ViewContext` accessor for the metrics; an app reads the theme it owns | A child component or control library needs a value derived from the metrics |
@@ -360,7 +372,7 @@ first's retained state (untested); and the `ViewContext::child` state closure mu
 the call, since Rust does not infer the borrow through a `let`.
 
 Known gaps: visited links, submenus opening on hover, an open-state look on menu bar titles, fades
-for field and row states, clipping along a stack's own direction, touch panning, and a dialog that
+for row states, clipping along a stack's own direction, touch panning, and a dialog that
 keeps its 320 minimum width in a narrow window. Automation ids repeat across repeated components.
 A field without a `TextSession` keeps its state only while declared, and a session moving between
 two list rows within one layout gets fresh state. An expander builds its content while collapsed.

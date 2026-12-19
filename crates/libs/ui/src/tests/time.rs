@@ -462,6 +462,37 @@ fn state_styles_fade_between_states() {
 }
 
 #[test]
+fn text_field_states_fade_like_stacks() {
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .child(
+                text_input("")
+                    .width(Length::Fixed(100.0))
+                    .height(Length::Fixed(40.0))
+                    .style(Style::new().fill(Color::rgb(255, 0, 0)))
+                    .hover(Style::new().fill(Color::rgb(0, 0, 255))),
+            )
+            .into()
+    });
+    ui.set_animate(true);
+    let points = [(90, 20)];
+    ui.tick(at(8000));
+    assert_eq!(colors(&mut ui, points), [[255, 0, 0]]);
+
+    send(&mut ui, Event::PointerMove(Vector2::new(90.0, 20.0)));
+    ui.tick(at(8000));
+    assert_eq!(colors(&mut ui, points), [[255, 0, 0]]);
+    assert!(ui.animating());
+    ui.tick(at(8041));
+    let [middle] = colors(&mut ui, points);
+    assert!((110..150).contains(&middle[0]) && (110..150).contains(&middle[2]));
+    ui.tick(at(8083));
+    assert_eq!(colors(&mut ui, points), [[0, 0, 255]]);
+    assert!(!ui.animating());
+}
+
+#[test]
 fn a_window_without_area_does_not_animate_a_fade() {
     // The host draws nothing in a minimized window, so a fade there needs no frames.
     let mut ui = fixed(fading_button);

@@ -254,6 +254,32 @@ pub(crate) struct TextFieldData {
     /// Whether a multi-line field wraps its lines to its width.
     pub wrap: bool,
     pub session: Option<TextSession>,
+    /// Boxed, since most declarations are stacks and labels that do not need the space.
+    pub chrome: Option<Box<FieldChrome>>,
+}
+
+/// A text field's declared appearance and the space between its edges and its text.
+#[derive(Clone, Copy)]
+pub(crate) struct FieldChrome {
+    pub rest: Style,
+    pub hover: Style,
+    pub focused: Style,
+    pub disabled: Style,
+    pub corner_radius: Metric,
+    pub padding: (Metric, Metric),
+}
+
+impl Default for FieldChrome {
+    fn default() -> Self {
+        Self {
+            rest: Style::new(),
+            hover: Style::new(),
+            focused: Style::new(),
+            disabled: Style::new(),
+            corner_radius: Metric::Fixed(0.0),
+            padding: (Metric::Fixed(0.0), Metric::Fixed(0.0)),
+        }
+    }
 }
 
 /// Builds content from the component that declared it and an argument known only during layout,
@@ -1742,7 +1768,10 @@ impl<C: Component> ViewContext<C> {
     }
 }
 
-/// A text field. Created with [`text_field`] for one line or [`text_area`] for several.
+/// Editable text. [`text_input`] creates it bare: no background, outline, or padding, so an
+/// application can place it in its own chrome or draw a code view around it. [`text_field`] and
+/// [`text_area`] are the stock text fields, styled by [`text_control`]. The builders below set the
+/// field's styles for each state, as a stack's do; the field fades between them.
 ///
 /// The field displays the declared value. Each edit is reported to the
 /// [`on_change`](Self::on_change) handler, and the next declaration replaces the field's text if
@@ -1767,8 +1796,10 @@ pub struct TextField {
 
 framed!(TextField);
 
-/// Creates a single-line text field displaying `value`.
-pub fn text_field(value: impl Into<Rope>) -> TextField {
+/// Creates a bare single-line text field displaying `value`, with no background, outline, or
+/// padding. Its text is the theme's text color, dimmed while disabled, unless a style sets the
+/// foreground.
+pub fn text_input(value: impl Into<Rope>) -> TextField {
     TextField {
         frame: Frame::default(),
         data: TextFieldData {
@@ -1780,27 +1811,71 @@ pub fn text_field(value: impl Into<Rope>) -> TextField {
             password: false,
             wrap: true,
             session: None,
+            chrome: None,
         },
     }
 }
 
-/// Creates a multi-line text field displaying `value`. Its text wraps to its width unless
-/// [`wrap`](TextField::wrap) turns that off, Enter inserts a newline, and it grows with its
-/// lines, showing at least three; place it in a [`scroll_view`] to limit its height.
-///
-/// Paste and assistive technology's SetValue turn CRLF and CR into `\n`; a single-line field
-/// takes only the first line. Up and Down keep the caret's column, Home and End go to the ends of
-/// the visual line, and Page Up and Page Down move the caret by the visible height of the
-/// enclosing scroll view and scroll it by as much. Edits scroll the caret into view through the
-/// enclosing scroll views. Trailing spaces hang past the wrap width, as DirectWrite lays them
-/// out.
-pub fn text_area(value: impl Into<Rope>) -> TextField {
-    let mut field = text_field(value);
-    field.data.multiline = true;
-    field
-}
-
 impl TextField {
+    /// Makes the field hold several lines. Its text wraps to its width unless
+    /// [`wrap`](Self::wrap) turns that off, Enter inserts a newline, and it grows with its lines,
+    /// showing at least three; place it in a [`scroll_view`] to limit its height. A
+    /// [`password`](Self::password) field stays on one line.
+    ///
+    /// Paste and assistive technology's SetValue turn CRLF and CR into `\n`; a single-line field
+    /// takes only the first line. Up and Down keep the caret's column, Home and End go to the ends
+    /// of the visual line, and Page Up and Page Down move the caret by the visible height of the
+    /// enclosing scroll view and scroll it by as much. Edits scroll the caret into view through
+    /// the enclosing scroll views. Trailing spaces hang past the wrap width, as DirectWrite lays
+    /// them out.
+    pub fn multiline(mut self) -> Self {
+        self.data.multiline = !self.data.password;
+        self
+    }
+
+    fn chrome(&mut self) -> &mut FieldChrome {
+        self.data.chrome.get_or_insert_default()
+    }
+
+    /// Sets the field's style at rest. Its foreground is the color of the text.
+    pub fn style(mut self, style: Style) -> Self {
+        self.chrome().rest = style;
+        self
+    }
+
+    /// Sets the style while the pointer is over the field, applied over the resting style.
+    pub fn hover(mut self, style: Style) -> Self {
+        self.chrome().hover = style;
+        self
+    }
+
+    /// Sets the style while the field has keyboard focus, applied over the resting style. It
+    /// takes precedence over hover. A focused field's bottom stroke is two pixels thick.
+    pub fn focused(mut self, style: Style) -> Self {
+        self.chrome().focused = style;
+        self
+    }
+
+    /// Sets the style while the field is disabled, applied over the resting style.
+    pub fn disabled(mut self, style: Style) -> Self {
+        self.chrome().disabled = style;
+        self
+    }
+
+    /// Rounds the corners of the field's background and outline.
+    pub fn corner_radius(mut self, radius: impl Into<Metric>) -> Self {
+        self.chrome().corner_radius = radius.into();
+        self
+    }
+
+    /// Sets the space between the field's left and right edges and its text, and between its top
+    /// and bottom edges and its text. A single line is centered vertically and has at least that
+    /// space above and below it.
+    pub fn padding_xy(mut self, x: impl Into<Metric>, y: impl Into<Metric>) -> Self {
+        self.chrome().padding = (x.into(), y.into());
+        self
+    }
+
     /// Sets the text shown while the field is empty.
     pub fn placeholder(mut self, text: impl Into<String>) -> Self {
         self.data.placeholder = text.into();
@@ -1810,7 +1885,7 @@ impl TextField {
     /// Sets the handler that receives the edited text, as a [`String`] or a [`Rope`].
     ///
     /// A `String` copies the whole text for each edit, which suits short fields. A large document
-    /// should keep the `Rope` in its model and pass it back to [`text_area`]: an edit then copies
+    /// should keep the `Rope` in its model and pass it back to the field: an edit then copies
     /// only the pieces it touches, and the field recognizes the pieces it already has. A closure
     /// that does not name the type needs an annotation, as in `|text: String|`.
     pub fn on_change<T: From<Rope> + 'static>(mut self, callback: Callback<T>) -> Self {
@@ -1830,7 +1905,7 @@ impl TextField {
         self
     }
 
-    /// Whether a [`text_area`] wraps its lines to its width, which it does by default. Without
+    /// Whether a [`multiline`](Self::multiline) field wraps its lines to its width, which it does by default. Without
     /// wrapping it is as wide as its longest line, and at least as wide as it is arranged; place
     /// it in a [`scroll_view`] that scrolls [horizontally](ScrollView::horizontal) to keep its
     /// caret in view. A single-line field does not wrap either way. The width covers only the

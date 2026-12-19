@@ -336,7 +336,7 @@ fn paint_shadow(painter: &Painter, node: &Node) {
 }
 
 fn paint_contents(painter: &Painter, node: &Node, mut inherited: Inherited) {
-    let Painter { surface, input, .. } = *painter;
+    let Painter { surface, .. } = *painter;
     let bounds = node.bounds;
     let mut ring = None;
     // A disabled subtree dims its text. A stack dims its own, since its styles can say otherwise.
@@ -346,11 +346,7 @@ fn paint_contents(painter: &Painter, node: &Node, mut inherited: Inherited) {
     match &node.kind {
         NodeKind::Stack(..) => ring = paint_stack(painter, node, &mut inherited),
         NodeKind::Panel(_) => {}
-        NodeKind::TextField(field) => {
-            let focused = input.focused() == Some(node.id);
-            let hovered = input.hovered == Some(node.id);
-            paint_field(painter, field, bounds, focused, hovered, node.enabled);
-        }
+        NodeKind::TextField(field) => paint_field(painter, node, field),
         NodeKind::List(list) => {
             paint_list(painter, node.id, list, bounds, &node.children, inherited);
             return;
@@ -441,7 +437,7 @@ fn paint_stack(painter: &Painter, node: &Node, inherited: &mut Inherited) -> Opt
     let from = props.styles.resolve(inherited.from);
     let to = props.styles.resolve(inherited.interaction);
     let radius = props.styles.corner_radius;
-    paint_box(painter, &from, &to, inherited.progress, bounds, radius);
+    paint_box(painter, &from, &to, inherited.progress, bounds, radius, 1.0);
     let (old, new) = inherited.foreground;
     inherited.foreground = (from.foreground.unwrap_or(old), to.foreground.unwrap_or(new));
     input.shows_focus(id).then_some(props.styles.corner_radius)
@@ -525,8 +521,17 @@ fn paint_label(painter: &Painter, node: &Node, inherited: Inherited) {
     }
 }
 
-/// Paints a stack's box partway from one style to another.
-fn paint_box(painter: &Painter, from: &Style, to: &Style, t: f32, bounds: Rect, radius: f32) {
+/// Paints a stack's or a field's box partway from one style to another, with a bottom stroke
+/// `bottom` pixels thick.
+fn paint_box(
+    painter: &Painter,
+    from: &Style,
+    to: &Style,
+    t: f32,
+    bounds: Rect,
+    radius: f32,
+    bottom: f32,
+) {
     let Painter {
         surface, palette, ..
     } = *painter;
@@ -541,12 +546,14 @@ fn paint_box(painter: &Painter, from: &Style, to: &Style, t: f32, bounds: Rect, 
     if let Some(color) = palette.blend(from.bottom_stroke, to.bottom_stroke, t) {
         let edge = Rect::new(
             bounds.left,
-            bounds.bottom - 1.0,
+            bounds.bottom - bottom,
             bounds.right,
             bounds.bottom,
         );
+        let outline = inflate(bounds, -bottom / 2.0);
+        let outline_radius = (radius - bottom / 2.0).max(0.0);
         surface.clip(edge, &mut || {
-            surface.stroke(outline, outline_radius, 1.0, color);
+            surface.stroke(outline, outline_radius, bottom, color);
         });
     }
 }
@@ -658,44 +665,68 @@ fn paint_scrollbar(painter: &Painter, scrollbar: &Scrollbar) {
     );
 }
 
-fn paint_field(
-    painter: &Painter,
-    field: &FieldState,
-    bounds: Rect,
-    focused: bool,
-    hovered: bool,
-    enabled: bool,
-) {
+/// Paints a field's box for its interaction state, then its text, placeholder, selection, and
+/// caret.
+fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
+    let (id, enabled, bounds) = (node.id, node.enabled, node.bounds);
     let Painter {
         surface,
         palette,
         input,
         ..
     } = *painter;
+    let focused = input.focused() == Some(id);
     let active = focused && input.window_focused;
-    let fill = if !enabled {
-        palette.control_fill_disabled
+    let interaction = if !enabled {
+        Interaction::Disabled
     } else if focused {
-        palette.field_fill_focused
-    } else if hovered {
-        palette.field_fill_hover
+        Interaction::Focused
+    } else if input.hovered == Some(id) {
+        Interaction::Hover
     } else {
-        palette.field_fill
+        Interaction::Rest
     };
-    surface.fill(bounds, painter.metrics.corner_radius, fill);
-    surface.stroke(
-        inflate(bounds, -0.5),
-        painter.metrics.corner_radius - 0.5,
-        1.0,
-        palette.control_stroke,
+    let mut step = field.fade.get();
+    let (from, t) = step.step(interaction, painter.now, painter.animate, painter.frame);
+    field.fade.set(step);
+    painter.fading.set(painter.fading.get() || t < 1.0);
+    let (from, to) = (
+        (from, field.styles.resolve(from)),
+        (interaction, field.styles.resolve(interaction)),
     );
+    // The bottom stroke thickens while focused.
+    let bottom = |(interaction, _): (Interaction, Style)| {
+        if interaction == Interaction::Focused {
+            2.0
+        } else {
+            1.0
+        }
+    };
+    let thickness = bottom(from) + (bottom(to) - bottom(from)) * t;
+    let radius = field.styles.styles.corner_radius;
+    paint_box(painter, &from.1, &to.1, t, bounds, radius, thickness);
+    // Text is the theme's text color, dimmed while disabled, unless a style sets it.
+    let foreground = |(interaction, style): (Interaction, Style)| {
+        style
+            .foreground
+            .unwrap_or(if interaction == Interaction::Disabled {
+                Color::TextDisabled
+            } else {
+                Color::Text
+            })
+    };
+    let color = palette
+        .blend(Some(foreground(from)), Some(foreground(to)), t)
+        .unwrap();
 
     let document = field.document().unwrap();
     let origin = field.origin(bounds, document);
+    // Text stays inside the outline when the field has one.
+    let inset = if to.1.stroke.is_some() { 1.0 } else { 0.0 };
     let inner = Rect::new(
-        bounds.left + 1.0,
+        bounds.left + inset,
         bounds.top,
-        bounds.right - 1.0,
+        bounds.right - inset,
         bounds.bottom,
     );
     // Only the paragraphs in the visible part of the field are drawn.
@@ -718,11 +749,6 @@ fn paint_field(
 
         for (paragraph, layout) in &paragraphs {
             let origin = Vector2::new(origin.x, origin.y + paragraph.top);
-            let color = if enabled {
-                palette.text
-            } else {
-                palette.text_disabled
-            };
             surface.text(origin, layout, color, &[]);
         }
 
@@ -763,29 +789,4 @@ fn paint_field(
             );
         }
     });
-
-    // The bottom stroke thickens to the accent color while focused.
-    let (color, thickness) = if focused {
-        (palette.accent, 2.0)
-    } else if enabled {
-        (palette.control_strong_stroke, 1.0)
-    } else {
-        (palette.control_strong_stroke_disabled, 1.0)
-    };
-    surface.clip(
-        Rect::new(
-            bounds.left,
-            bounds.bottom - thickness,
-            bounds.right,
-            bounds.bottom,
-        ),
-        &mut || {
-            surface.stroke(
-                inflate(bounds, -thickness / 2.0),
-                painter.metrics.corner_radius - thickness / 2.0,
-                thickness,
-                color,
-            );
-        },
-    );
 }

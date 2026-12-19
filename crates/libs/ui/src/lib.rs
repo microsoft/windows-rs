@@ -67,13 +67,12 @@ pub use controls::{
     TableColumns, Tabs, ToggleSplitButton, ToggleSwitch, button, check_box, combo_box,
     context_menu, dialog, expander, grid, info_bar, menu, menu_bar, menu_item, menu_separator,
     progress_bar, radio_button, raised, slider, split_button, subtle, surface, table, table_column,
-    tabs, toggle_split_button, toggle_switch, wrap_panel,
+    tabs, text_area, text_control, text_field, toggle_split_button, toggle_switch, wrap_panel,
 };
 pub use element::{
     Align, Builder, Drawing, Element, Frame, Framed, Image, Key, Label, Length, List, Modal, Popup,
     Roving, ScrollView, Span, Stack, TextField, TreeItem, Window, column, drawing, icon, image,
-    label, modal, popup, popup_with, row, scroll_view, span, text_area, text_field, window,
-    windows,
+    label, modal, popup, popup_with, row, scroll_view, span, text_input, window, windows,
 };
 pub use file::{FileChoice, FileDialog};
 pub use image::{ImageSource, Stretch};
