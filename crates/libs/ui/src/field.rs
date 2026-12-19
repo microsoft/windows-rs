@@ -190,9 +190,13 @@ struct FieldStyle {
 }
 
 impl FieldStyle {
-    fn of(metrics: &Metrics, padding: (Metric, Metric)) -> Self {
+    fn of(metrics: &Metrics, chrome: &FieldChrome) -> Self {
+        let padding = chrome.padding;
         Self {
-            font: Font::of(metrics),
+            font: Font {
+                family: chrome.font.unwrap_or(metrics.font_family),
+                ..Font::of(metrics)
+            },
             padding_x: metrics.resolve(padding.0),
             padding_y: metrics.resolve(padding.1),
         }
@@ -350,7 +354,7 @@ impl FieldState {
             upstream: false,
             composition: None,
             placeholder: Text::new(String::new(), Metrics::STANDARD.font_size),
-            style: FieldStyle::of(&Metrics::STANDARD, FieldChrome::default().padding),
+            style: FieldStyle::of(&Metrics::STANDARD, &FieldChrome::default()),
             styles: FieldStyles::default(),
             fade: Cell::default(),
             runs: None,
@@ -563,7 +567,7 @@ impl FieldState {
         self.adopt(session, multiline, password);
         let chrome = chrome.map_or_else(FieldChrome::default, |chrome| *chrome);
         // A document in another font is shaped again when it is displayed.
-        self.style = FieldStyle::of(metrics, chrome.padding);
+        self.style = FieldStyle::of(metrics, &chrome);
         self.styles = FieldStyles {
             styles: Styles {
                 rest: chrome.rest,

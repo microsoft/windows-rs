@@ -409,3 +409,25 @@ fn a_text_field_keeps_the_control_height_unless_its_minimum_is_cleared() {
     assert_eq!(height("held"), Metrics::STANDARD.control_height);
     assert_eq!(height("short"), 20.0);
 }
+
+#[test]
+fn a_text_input_lays_out_in_its_declared_font() {
+    let mut ui = fixed(|mono| {
+        let input = text_input("code").multiline();
+        if mono { input.font("Consolas") } else { input }.into()
+    });
+    let family = |ui: &mut Ui<Static>| {
+        present(ui);
+        let mut family = None;
+        ui.root(MAIN).visit(&mut |node| {
+            if let NodeKind::TextField(field) = &node.kind {
+                family = Some(field.document().unwrap().font().family);
+            }
+        });
+        family.unwrap()
+    };
+    assert_eq!(family(&mut ui), "Consolas");
+    ui.queue(false);
+    ui.update();
+    assert_eq!(family(&mut ui), Metrics::STANDARD.font_family);
+}

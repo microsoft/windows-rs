@@ -79,7 +79,7 @@ Each step pairs a seam with an outside-crate proof that deletes the core code it
 | 3 | Behaviors attached to nodes; parent links and an id index | Behavior fields leave `StackProps`; `Element` shrinks under its `size_of` guard; lookups replace tree searches | A behavior is slower to find than a field on the grid or 10 MB document workloads |
 | 4 | Layout seam with per-child data, retained state, children built at layout | Done: `grid` and `responsive` are `Layout` implementations in `controls/`; list rows build through the seam's rebuild; a photo grid and a splitter are outside proofs | A layout needs per-kind cases in the fixpoint |
 | 5 | Declared accessibility semantics; UIA maps them | Done: roles carry no state; toggle, selection, and range are declared and patterns follow them; a three-state check box is an outside proof; primitives' default roles stay in `walk` | A control's UIA behavior differs from the live fixtures |
-| 6 | Public text primitives: layout with hit testing and caret geometry, an input and IME client, a text-pattern contract; typed model and display offsets with one map | Text field, text area, and the editor sample are built on them as outside controls; password and field chrome are composite choices | The text field needs a private hook, or an editing feature converts offsets outside the map |
+| 6 | Public text primitives: layout with hit testing and caret geometry, an input and IME client, a text-pattern contract; typed model and display offsets with one map | Partly: text field and text area are recipes in `controls/` over the bare `text_input`, and field chrome is declared; displayed offsets are typed and go through one projection; the code view sample colors and highlights its text from outside. Editing state stays in the primitive, so no app-owned caret or selection; password is a primitive option | The text field needs a private hook, or an editing feature converts offsets outside the map |
 | 7 | Open theme: app roles, public recipes, chrome as tokens | Tooltip and field chrome are composites; a dense branded theme needs no core change | A stock control needs a painter-owned appearance |
 
 Steps 2 and 5 are the largest; each needs a real control (table, menu bar) to get simpler before
@@ -213,8 +213,31 @@ Each question about how something should work goes through these steps:
   guards are unchanged. 6c adds color and highlight runs: `TextField::runs` takes a `Builder`
   that the field calls once per paint with the model range of its visible paragraphs, so a large
   document pays only for what it shows. `Builder` is generic in its result for this. Library
-  code is 21,613 lines (`TextRun`, run painting, `Projection::covering`); the `size_of` guards
-  are unchanged. Next: a code view sample and the 10 MB measurements.
+  code is 21,631 lines (`TextRun`, run painting, `Projection::covering`); the `size_of` guards
+  are unchanged. 6d adds `TextField::font` and the code view sample (`samples/ui/code`): a bare
+  `text_input` in Consolas whose runs come from a Rust lexer that saves its line state every
+  16 KB, so a query lexes from the nearest saved line, and an edit drops only the states after
+  the first changed byte. On 10 MB of generated bindings, the first query at the end lexes
+  25 ms; a later screen-sized query takes 0.04 ms; comparing the old and new text after a
+  keystroke takes 0.01 ms, since unchanged rope pieces are shared. Colored text costs 1-2 ms
+  more per frame on WARP than plain (`Harness`, 1000x700, release: wheel 12.2-13.2 against
+  11.8-12.5 ms, keystroke 3.8-4.1 against 1.7-2.1 ms); keeping the query but returning no runs
+  costs the same as plain, so the difference is DirectWrite drawing effects, not the query.
+  Library code is 21,641 lines.
+  Open against the step's proof: an app-owned caret and selection (the reviewer's code view
+  row); `Label::selection`, `Label::caret`, a text input client, and a text pattern over labels
+  were drafted and not built, since editing state stays in the primitive (decision below).
+  Password is a primitive option, not a composite with a reveal button.
+- **Before step 7**, catch up on review findings for steps 4-6, in order: build the photo grid
+  sample (`samples/ui/photos`) against the current API and fix the core gaps it shows (reveal
+  without focus, shape reaching `update` without shared cells, the layout cache reset each view,
+  grid position for declared items, a multi-select decision); port the internal list and table
+  tests through the harness (press at an element, double press, expand with level); correct
+  this charter's claim that layouts keep retained state, `Panel::child_with`'s runtime type check,
+  building `controls/` as an outside crate in CI, and UIA `State` events raised for every declared
+  state; run the `size_of` and workload guards on a quiet machine; close the uncaught mutations
+  under Open items; check the unverified Windows behaviors as one batch; then move host coverage
+  into fake-platform tests, starting with IME.
 
 ## Decisions
 
@@ -251,7 +274,8 @@ item in rustdoc.
 | Severity colors are theme roles, not app tokens | Apps can define their own color roles and no stock control uses these |
 | No app-defined color roles; apps use `Color::Rgba` or the stock roles | An app repeats the same per-mode `Rgba` in several controls |
 | `Theme::appearance` (`System`, `Light`, `Dark`) chooses the palette and title bars | Apps need appearance per window |
-| `Metrics::font_family` is `&'static str` | Apps load fonts at run time |
+| `Metrics::font_family` is `&'static str`; so is a field's `TextField::font`, which replaces it for the text and placeholder | Apps load fonts at run time |
+| Editing state (caret, selection, undo, composition, motions, the `Document`) stays in the `text_input` primitive, as the list keeps its offset and selection; moving it to `controls/` needs per-control retained state that composites do not have, and an app-held state per field would burden every form | A second editor repeats the field's editing logic, or an app needs a caret or selection the field does not draw |
 | Field chrome is declared on the editing primitive (`text_input`'s `style`, `hover`, `focused`, `disabled`, `corner_radius`, `padding_xy`) and `text_field`, `text_area`, and the public recipe `text_control` set it; the chrome is boxed on the field's data and does not grow `Style` or `StackProps` | A field needs chrome a `Style` cannot express, or a text control must wrap its field in stacks |
 | Field padding is two `Metric` roles (`FieldPaddingX`, `FieldPaddingY`), separate from control padding as in WinUI | A style needs fields padded like buttons |
 | Disabled beats focused in a field's chrome; a focused field ignores hover | WinUI shows a focused disabled field differently |
@@ -316,7 +340,7 @@ Risks to the core direction itself:
 | --- | --- | --- |
 | Per-update cost follows view size, not the change | Reviewer's dashboard: one changed label costs about 70% of 125; 3.5 ms per update for 2,600 elements | Not needed yet; decide a subtree boundary with explicit inputs before the public API settles |
 | Animation frames lay out the whole window | `Ui::tick` relays out every node when a `Layout` requests a frame | Measure an animated panel beside the stock grid; scope to the requesting subtree if it shows |
-| Editing is about 18% of the core | `field.rs`, `document.rs`, `rope.rs`, `session.rs`, `ui/text.rs`, `access/text.rs` | Step 6 moves it onto public text primitives |
+| Editing is about 18% of the core | `field.rs`, `document.rs`, `rope.rs`, `session.rs`, `ui/text.rs`, `access/text.rs` | Step 6 kept it in the `text_input` primitive and opened chrome, runs, and font around it; an app-owned editor would need the drafted label caret and input client |
 | Paint cost follows the tree, not the view | Reviewer's dashboard: skipping nodes outside the clip cut streaming CPU from 114 to 81 ms/s (GPUI 84). Paint now skips a node whose `Node::ink`, computed in arrange from bounds, rings, shadows, glyph bounds, and children within their clips, is out of view. Glyph bounds take one DirectWrite metrics call per glyph run, cached per label layout. `GetOverhangMetrics` is cheaper but measures from the layout box, which is unbounded | Hit targets and popups still walk the whole tree. Revisit overhang metrics if layouts get finite boxes for another reason or ink shows in a profile |
 | The platform seam has one implementation | `Platform` is about 30 methods; `Surface::native` exposes Direct2D | A throwaway second backend (wgpu with a shaping crate) before the Mac; record every core change it forces |
 

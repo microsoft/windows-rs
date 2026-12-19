@@ -304,6 +304,7 @@ pub(crate) struct FieldChrome {
     pub disabled: Style,
     pub corner_radius: Metric,
     pub padding: (Metric, Metric),
+    pub font: Option<&'static str>,
 }
 
 impl Default for FieldChrome {
@@ -315,6 +316,7 @@ impl Default for FieldChrome {
             disabled: Style::new(),
             corner_radius: Metric::Fixed(0.0),
             padding: (Metric::Fixed(0.0), Metric::Fixed(0.0)),
+            font: None,
         }
     }
 }
@@ -1912,6 +1914,13 @@ impl TextField {
     /// space above and below it.
     pub fn padding_xy(mut self, x: impl Into<Metric>, y: impl Into<Metric>) -> Self {
         self.chrome().padding = (x.into(), y.into());
+        self
+    }
+
+    /// Sets the font family of the text and placeholder, in place of the theme's, as a code view
+    /// uses a monospaced font.
+    pub fn font(mut self, family: &'static str) -> Self {
+        self.chrome().font = Some(family);
         self
     }
 

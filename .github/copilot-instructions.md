@@ -302,8 +302,9 @@ fixture does not assert width after a rejected toggle.
 `crates/libs/ui` (unpublished, branch `ui-experiment`) is an experimental toolkit that draws its
 own controls with Canvas and windows-text. Samples are in `crates/samples/ui`. Read
 `crates/libs/ui/design.md` before changing the crate or its samples: it holds the invariants, the
-core direction plan, decisions, risks, and open items. Feature behavior is in rustdoc. Update the
-charter in the same change when an invariant, step, decision, or risk changes; never add history.
+core direction plan, decisions, risks, and open items; its "Step status" records the current step
+and what comes next. Feature behavior is in rustdoc. Update the charter in the same change when
+an invariant, step, decision, or risk changes; never add history.
 
 Work one reviewed slice at a time along the core direction. Judge a slice by the simplicity it
 adds (concepts and special cases removed, one implementation per rule, controls on public seams),
