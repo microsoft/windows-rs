@@ -230,8 +230,10 @@ pub(crate) fn collect_targets(
         push(bounds, TargetKind::AccessKey { key, placement });
     }
     if node.enabled
-        && let NodeKind::Stack(props, _) = &node.kind
-        && props.on_hover.is_some()
+        && node
+            .bindings
+            .iter()
+            .any(|binding| matches!(binding, Binding::Hover(_)))
     {
         push(bounds, TargetKind::Hover(node.bounds));
     }

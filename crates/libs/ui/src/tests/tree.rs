@@ -6,11 +6,11 @@ use super::*;
 #[test]
 fn declarations_and_nodes_do_not_grow() {
     assert!(
-        size_of::<StackProps>() <= 200,
+        size_of::<StackProps>() <= 168,
         "{}",
         size_of::<StackProps>()
     );
-    assert!(size_of::<Element>() <= 400, "{}", size_of::<Element>());
+    assert!(size_of::<Element>() <= 368, "{}", size_of::<Element>());
     assert!(size_of::<NodeKind>() <= 256, "{}", size_of::<NodeKind>());
     assert!(size_of::<Node>() <= 480, "{}", size_of::<Node>());
 }

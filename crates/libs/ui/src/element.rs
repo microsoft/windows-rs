@@ -82,13 +82,16 @@ impl From<u32> for Key {
 }
 
 /// A binding declared with [`Framed::on_key`], [`Framed::on_key_press`],
-/// [`Framed::on_key_default`], [`Framed::on_wheel`], or [`Framed::on_pointer_move`].
+/// [`Framed::on_key_default`], [`Framed::on_wheel`], [`Framed::on_pointer_move`],
+/// [`Stack::on_hover`], or [`Stack::on_focus`].
 #[derive(Clone)]
 pub(crate) enum Binding {
     Key(Listener<KeyPress>),
     KeyDefault(Listener<KeyPress>),
     Wheel(Listener<Wheel>),
     Move(Listener<PointerMove>),
+    Hover(Callback<Hover>),
+    Focus(Callback<bool>),
 }
 
 /// A description of part of the interface, returned from [`Component::view`].
@@ -255,8 +258,6 @@ pub(crate) struct StackProps {
     pub elevation: f32,
     pub on_click: Option<Callback<()>>,
     pub on_drag: Option<Callback<Drag>>,
-    pub on_hover: Option<Callback<Hover>>,
-    pub on_focus: Option<Callback<bool>>,
     pub fit_group: Option<usize>,
     pub roving: Option<Roving>,
     pub selected: bool,
@@ -276,8 +277,6 @@ impl StackProps {
             elevation: 0.0,
             on_click: None,
             on_drag: None,
-            on_hover: None,
-            on_focus: None,
             fit_group: None,
             roving: None,
             selected: false,
@@ -721,6 +720,8 @@ macro_rules! framed {
 pub struct Stack {
     frame: Frame,
     data: StackData,
+    on_hover: Option<Callback<Hover>>,
+    on_focus: Option<Callback<bool>>,
 }
 
 framed!(Stack);
@@ -745,6 +746,8 @@ fn stack(axis: Axis) -> Stack {
             corner_radius: Metric::Fixed(0.0),
             children: Vec::new(),
         },
+        on_hover: None,
+        on_focus: None,
     }
 }
 
@@ -862,7 +865,7 @@ impl Stack {
     /// moves under a still pointer is told its new position. A hover handler does not make the
     /// stack take presses or focus.
     pub fn on_hover(mut self, callback: Callback<Hover>) -> Self {
-        self.data.props.on_hover = Some(callback);
+        self.on_hover = Some(callback);
         self
     }
 
@@ -873,7 +876,7 @@ impl Stack {
     /// disabled. A stack that is removed while it holds focus is told with its last handler.
     /// Focus that stays while the window is deactivated has not left.
     pub fn on_focus(mut self, callback: Callback<bool>) -> Self {
-        self.data.props.on_focus = Some(callback);
+        self.on_focus = Some(callback);
         self
     }
 
@@ -945,7 +948,10 @@ impl Stack {
 
 impl From<Stack> for Element {
     fn from(value: Stack) -> Self {
-        value.frame.build(Kind::Stack(value.data))
+        let mut element = value.frame.build(Kind::Stack(value.data));
+        element.bindings.extend(value.on_hover.map(Binding::Hover));
+        element.bindings.extend(value.on_focus.map(Binding::Focus));
+        element
     }
 }
 

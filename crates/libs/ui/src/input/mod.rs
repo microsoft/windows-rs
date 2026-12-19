@@ -347,15 +347,11 @@ impl Input {
         let current: Vec<_> = path
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|node| match &node.kind {
-                NodeKind::Stack(
-                    StackProps {
-                        on_focus: Some(callback),
-                        ..
-                    },
-                    _,
-                ) => Some((node.id, callback.clone())),
-                _ => None,
+            .filter_map(|node| {
+                node.bindings.iter().find_map(|binding| match binding {
+                    Binding::Focus(callback) => Some((node.id, callback.clone())),
+                    _ => None,
+                })
             })
             .collect();
         let previous = std::mem::replace(&mut self.focus_within, current);
@@ -379,15 +375,14 @@ impl Input {
     /// over them, if that changed, and those it left that it has left. A stack that was removed,
     /// disabled, or lost its handler has left, and its last handler is told.
     fn report_hovers(&mut self, root: &Tree, calls: &mut Vec<Box<dyn FnOnce()>>) {
-        let handler = |id: NodeId| match root.find(id).map(|node| &node.kind) {
-            Some(NodeKind::Stack(
-                StackProps {
-                    on_hover: Some(callback),
-                    ..
-                },
-                _,
-            )) => Some(callback.clone()),
-            _ => None,
+        let handler = |id: NodeId| {
+            root.find(id)?
+                .bindings
+                .iter()
+                .find_map(|binding| match binding {
+                    Binding::Hover(callback) => Some(callback.clone()),
+                    _ => None,
+                })
         };
         let current: Vec<_> = match self.pointer {
             Some(point) => {
