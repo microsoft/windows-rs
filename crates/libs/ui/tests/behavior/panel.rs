@@ -1,4 +1,5 @@
 use super::*;
+use std::cell::RefCell;
 use std::time::Instant;
 
 /// Flows children left to right, starting a new line when the next child does not fit, as an
@@ -851,6 +852,59 @@ impl Component for Flyout {
 fn a_layout_that_builds_on_every_arrange_in_a_popup_is_laid_out_once() {
     let harness = Harness::new(Flyout).size(300.0, 300.0);
     assert!(harness.find(Query::name("Inside")).is_visible());
+}
+
+/// Records the height of itself that can be seen, by row.
+struct Seen(usize, Rc<RefCell<Vec<(usize, f32)>>>);
+
+impl Layout for Seen {
+    type Child = ();
+
+    fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+        Vector2::zero()
+    }
+
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+        self.1
+            .borrow_mut()
+            .push((self.0, children.visible().height()));
+    }
+}
+
+struct Listed(Rc<RefCell<Vec<(usize, f32)>>>);
+
+impl Component for Listed {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let list = cx.list(10, 40.0, |this: &Self, index: usize, _| {
+            panel(Seen(index, this.0.clone())).into()
+        });
+        let after = panel(Seen(10, self.0.clone())).height(Length::Fixed(40.0));
+        column()
+            .child(list.height(Length::Fixed(100.0)))
+            .child(after)
+            .into()
+    }
+}
+
+#[test]
+fn a_layout_in_a_list_row_sees_only_what_the_list_shows() {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let _harness = Harness::new(Listed(seen.clone())).size(300.0, 300.0);
+    let last = |row| {
+        let seen = seen.borrow();
+        seen.iter()
+            .rev()
+            .find(|(index, _)| *index == row)
+            .unwrap()
+            .1
+    };
+    assert_eq!((last(0), last(2)), (40.0, 20.0));
+    // What follows the list sees the window again.
+    assert_eq!(last(10), 40.0);
 }
 
 #[test]

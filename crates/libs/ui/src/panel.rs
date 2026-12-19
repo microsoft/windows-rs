@@ -276,21 +276,8 @@ impl<D: Default> Arrange<'_, '_, D> {
             self.builds,
             "only a layout that builds its children can rebuild them"
         );
-        let mut old = std::mem::take(self.children);
-        // Children that leave give their sessions back before the children that stay or arrive
-        // are declared, so each session goes to the first child declaring it.
-        for child in &mut old {
-            release_sessions(child, None);
-        }
-        *self.children = reconcile_children(
-            old,
-            children.into_iter().collect(),
-            self.realize.ids,
-            Scope {
-                enabled: self.enabled,
-                metrics: self.realize.metrics,
-            },
-        );
+        let elements = children.into_iter().collect();
+        rebuild(self.children, 0, elements, self.enabled, self.realize);
         self.data.clear();
         self.data.resize_with(self.children.len(), D::default);
         self.flow = flow(self.children);
@@ -299,7 +286,6 @@ impl<D: Default> Arrange<'_, '_, D> {
         for child in self.children.iter_mut().filter(|child| !child.in_flow()) {
             measure(child, fit.window, &fit);
         }
-        self.realize.built = true;
     }
 }
 

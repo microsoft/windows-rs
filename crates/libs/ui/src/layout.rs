@@ -802,23 +802,8 @@ fn arrange_list(
                 element
             })
             .collect();
-        let mut old = children.split_off(list.header as usize);
-        // Rows that leave give their sessions back before the rows that stay or arrive are
-        // declared, so each session goes to the first row declaring it.
-        for row in &mut old {
-            release_sessions(row, None);
-        }
-        children.extend(reconcile_children(
-            old,
-            elements,
-            realize.ids,
-            Scope {
-                enabled,
-                metrics: realize.metrics,
-            },
-        ));
+        rebuild(children, list.header as usize, elements, enabled, realize);
         list.realized = Some(visible.clone());
-        realize.built = true;
     }
 
     let (_, rows) = list.split_mut(children);
@@ -833,6 +818,8 @@ fn arrange_list(
             }
         }
     }
+    let seen = realize.visible;
+    realize.visible = intersect(seen, list.viewport);
     for (index, child) in visible.zip(rows.iter_mut()) {
         measure(child, width, &realize.fit);
         let top = list.viewport.top + list.row_top(index);
@@ -844,6 +831,34 @@ fn arrange_list(
             child.clip = Some(slot);
         }
     }
+    realize.visible = seen;
+}
+
+/// Replaces the children after the first `keep` with `elements`, declared as a view declares
+/// them, for content built during layout: list rows and the children of a layout that builds
+/// them. Children that leave give their sessions back before the children that stay or arrive
+/// are declared, so each session goes to the first child declaring it.
+pub(crate) fn rebuild(
+    children: &mut Vec<Node>,
+    keep: usize,
+    elements: Vec<Element>,
+    enabled: bool,
+    realize: &mut Realize,
+) {
+    let mut old = children.split_off(keep);
+    for child in &mut old {
+        release_sessions(child, None);
+    }
+    children.extend(reconcile_children(
+        old,
+        elements,
+        realize.ids,
+        Scope {
+            enabled,
+            metrics: realize.metrics,
+        },
+    ));
+    realize.built = true;
 }
 
 pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {
