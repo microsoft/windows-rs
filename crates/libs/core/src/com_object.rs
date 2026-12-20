@@ -1,5 +1,4 @@
 use crate::{IInspectable, IUnknown, IUnknownImpl, Interface, InterfaceRef, imp};
-use core::any::Any;
 use core::borrow::Borrow;
 use core::ops::Deref;
 use core::ptr::NonNull;
@@ -213,8 +212,8 @@ impl<T: ComObjectInner> ComObject<T> {
     /// Casts the given COM interface to `&dyn Any`, returning a reference to the "outer"
     /// object (e.g. `MyApp_Impl`), not the inner `MyApp`.
     ///
-    /// `T` must be a type annotated with `#[implement]`; this is enforced at compile time by
-    /// the generic constraints.
+    /// `T` must be a type annotated with `#[implement]` without lifetime parameters; this is
+    /// enforced at compile time by the generic constraints.
     ///
     /// Returns `Err(E_NOINTERFACE)` if the object is not a Rust object, not `T`, or contains
     /// non-static lifetimes.
@@ -225,7 +224,7 @@ impl<T: ComObjectInner> ComObject<T> {
     pub fn cast_from<I>(interface: &I) -> crate::Result<Self>
     where
         I: Interface,
-        T::Outer: Any + 'static + IUnknownImpl<Impl = T>,
+        T::Outer: imp::DynamicCast + IUnknownImpl<Impl = T>,
     {
         interface.cast_object()
     }
