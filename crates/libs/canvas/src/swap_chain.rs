@@ -4,6 +4,7 @@ use super::*;
 pub struct SwapChain {
     pub(crate) swap_chain: IDXGISwapChain1,
     d2d_context: ID2D1DeviceContext,
+    alpha_mode: D2D1_ALPHA_MODE,
     end_draw_result: Cell<HRESULT>,
     width: u32,
     height: u32,
@@ -34,7 +35,7 @@ impl SwapChain {
                 .CreateSwapChainForComposition(device.d3d_device(), &desc, None)?
         };
 
-        Self::from_swap_chain(device, swap_chain, width, height)
+        Self::from_swap_chain(device, swap_chain, D2D1_ALPHA_MODE_PREMULTIPLIED)
     }
 
     pub(crate) fn new_for_hwnd(
@@ -53,6 +54,9 @@ impl SwapChain {
             },
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
             BufferCount: 2,
+            // Owners resize the buffers to the client area. Stretching would distort the last
+            // frame while the window is resized ahead of the next present.
+            Scaling: DXGI_SCALING_NONE,
             SwapEffect: DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
             ..Default::default()
         };
@@ -67,14 +71,15 @@ impl SwapChain {
             )?
         };
 
-        Self::from_swap_chain(device, swap_chain, width, height)
+        // Window buffers are opaque. On premultiplied targets, Direct2D's default text
+        // antialiasing falls back to grayscale instead of the system ClearType setting.
+        Self::from_swap_chain(device, swap_chain, D2D1_ALPHA_MODE_IGNORE)
     }
 
     fn from_swap_chain(
         device: &GpuDevice,
         swap_chain: IDXGISwapChain1,
-        width: u32,
-        height: u32,
+        alpha_mode: D2D1_ALPHA_MODE,
     ) -> Result<Self> {
         let d2d_context = unsafe {
             device
@@ -85,13 +90,18 @@ impl SwapChain {
         let mut result = Self {
             swap_chain,
             d2d_context,
+            alpha_mode,
             end_draw_result: Cell::new(HRESULT(0)),
-            width,
-            height,
+            width: 0,
+            height: 0,
             dpi_x: 96.0,
             dpi_y: 96.0,
         };
         result.set_target()?;
+        // DXGI supplies the actual dimensions for an auto-sized HWND swap chain.
+        let size = unsafe { result.d2d_context.GetPixelSize() };
+        result.width = size.width;
+        result.height = size.height;
         Ok(result)
     }
 
@@ -121,15 +131,58 @@ impl SwapChain {
     ///
     /// Returns `Ok(false)` if drawing or presentation reports device loss.
     pub fn present(&self) -> Result<bool> {
+        self.present_frame(None)
+    }
+
+    /// Presents a dirty rectangle in device pixels, not DIPs.
+    ///
+    /// After creation or resize, submit the entire buffer with [`Self::present`] or a
+    /// full-buffer rectangle. For a partial frame, redraw every pixel inside
+    /// `[left, top, right, bottom]` and do not write outside it. Right and bottom are
+    /// exclusive. The back buffer rotates;
+    /// do not assume it contains the last displayed frame.
+    ///
+    /// Drawing errors and device loss take precedence as in [`Self::present`]. An empty or
+    /// out-of-bounds rectangle returns `E_INVALIDARG` without submitting a frame. DXGI rejects
+    /// a partial first frame with `DXGI_ERROR_INVALID_CALL`.
+    pub fn present_rect_pixels(&self, [left, top, right, bottom]: [i32; 4]) -> Result<bool> {
+        self.present_frame(Some(RECT {
+            left,
+            top,
+            right,
+            bottom,
+        }))
+    }
+
+    fn present_frame(&self, rect: Option<RECT>) -> Result<bool> {
         if self.is_device_lost() {
             return Ok(false);
         }
         self.end_draw_result()?;
-        let result = unsafe { self.swap_chain.Present(1, 0) };
+        let result = if let Some(mut rect) = rect {
+            if rect.left < 0
+                || rect.top < 0
+                || rect.right <= rect.left
+                || rect.bottom <= rect.top
+                || rect.right as u32 > self.width
+                || rect.bottom as u32 > self.height
+            {
+                return Err(Error::from_hresult(E_INVALIDARG));
+            }
+            let parameters = DXGI_PRESENT_PARAMETERS {
+                DirtyRectsCount: 1,
+                pDirtyRects: &mut rect,
+                ..Default::default()
+            };
+            unsafe { self.swap_chain.Present1(1, 0, &parameters) }
+        } else {
+            unsafe { self.swap_chain.Present(1, 0) }
+        };
         if is_device_lost(result) {
             return Ok(false);
         }
-        result.ok().map(|()| true)
+        result.ok()?;
+        Ok(true)
     }
 
     pub fn create_solid_brush(&self, color: ColorF) -> Result<Brush> {
@@ -203,7 +256,7 @@ impl SwapChain {
             let props = D2D1_BITMAP_PROPERTIES1 {
                 pixelFormat: D2D1_PIXEL_FORMAT {
                     format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                    alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
+                    alphaMode: self.alpha_mode,
                 },
                 dpiX: self.dpi_x,
                 dpiY: self.dpi_y,

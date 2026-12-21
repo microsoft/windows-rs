@@ -6,9 +6,15 @@
     ID2D1RenderTarget::{PushAxisAlignedClip, PopAxisAlignedClip}
     D2DERR_RECREATE_TARGET
     E_INVALIDARG
+    E_OUTOFMEMORY
     E_FAIL
     GENERIC_READ
     CLSID_D2D1Shadow
+    D2D1_PROPERTY_TYPE_UNKNOWN
+    D2D1_SHADOW_PROP_BLUR_STANDARD_DEVIATION
+    D2D1_SHADOW_PROP_COLOR
+    ID2D1CommandList::Close
+    ID2D1Properties::SetValue
     D2D1_ALPHA_MODE_PREMULTIPLIED
     D2D1_ALPHA_MODE_IGNORE
     D2D1_BEZIER_SEGMENT
@@ -55,6 +61,7 @@
         CreateBitmapFromDxgiSurface,
         CreateBitmapFromWicBitmap,
         CreateEffect,
+        CreateCommandList,
         SetTarget,
         GetTarget,
         DrawBitmap,
@@ -90,6 +97,7 @@
         SetDpi,
         GetDpi,
         GetPixelSize,
+        GetMaximumBitmapSize,
     }
     ID2D1SolidColorBrush::SetColor
     D3D_DRIVER_TYPE_HARDWARE
@@ -105,6 +113,7 @@
     DXGI_ERROR_DEVICE_REMOVED
     DXGI_ERROR_DEVICE_RESET
     DXGI_ERROR_DRIVER_INTERNAL_ERROR
+    DXGI_SCALING_NONE
     DXGI_SWAP_CHAIN_DESC1
     DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
     DXGI_USAGE_RENDER_TARGET_OUTPUT
@@ -112,12 +121,20 @@
     IDXGIFactory2::{CreateSwapChainForComposition, CreateSwapChainForHwnd}
     IDXGIObject::GetParent
     IDXGISwapChain::{Present, GetBuffer, ResizeBuffers}
+    IDXGISwapChain1::Present1
     IDXGISwapChain2::SetMatrixTransform
     CLSID_WICImagingFactory
     GUID_WICPixelFormat32bppPBGRA
     IWICBitmapDecoder::GetFrame
+    IWICBitmapSource::{GetSize, CopyPixels}
     IWICFormatConverter::Initialize
-    IWICImagingFactory::{CreateDecoderFromFilename, CreateFormatConverter}
+    IWICImagingFactory::{
+        CreateDecoderFromFilename,
+        CreateDecoderFromStream,
+        CreateFormatConverter,
+        CreateStream,
+    }
+    IWICStream::InitializeFromMemory
     WICBitmapDitherTypeNone
     WICBitmapPaletteTypeMedianCut
     WICDecodeMetadataCacheOnDemand

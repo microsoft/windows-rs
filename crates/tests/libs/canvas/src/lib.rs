@@ -59,6 +59,146 @@ mod tests {
     }
 
     #[test]
+    fn shadows_blur_under_the_transform_and_clip() {
+        let device = GpuDevice::new_warp().unwrap();
+        let target = device.create_render_target(64, 64).unwrap();
+        target
+            .draw(|session| {
+                session.clear(ColorF::WHITE);
+                let red = session.create_solid_brush(ColorF::RED)?;
+                let shadow = session.create_rect_shadow()?;
+                let mut result = Ok(());
+                session.with_transform(&Matrix3x2::translation(8.0, 0.0), || {
+                    session.with_clip(&Rect::from_xywh(0.0, 0.0, 34.0, 64.0), || {
+                        let rect = RoundedRect::uniform(Rect::new(16.0, 16.0, 32.0, 48.0), 4.0);
+                        result = session.draw_shadow(&shadow, &rect, 2.0, ColorF::BLACK);
+                        // The transform and target are restored.
+                        session.fill_rect(&Rect::from_xywh(0.0, 0.0, 2.0, 2.0), &red);
+                    });
+                });
+                result
+            })
+            .unwrap();
+        let pixels = target.read_pixels().unwrap();
+        let blue = |x: usize, y: usize| pixels[(y * 64 + x) * 4];
+        // The rectangle spans 24..40 in the target.
+        assert_eq!(blue(32, 32), 0);
+        assert_eq!(&pixels[(8) * 4..9 * 4], &[0, 0, 255, 255]);
+        // Partly covered on both sides, so the shadow is not offset by the transform again.
+        for x in [22, 41] {
+            assert!((150..240).contains(&blue(x, 32)), "{x}: {}", blue(x, 32));
+        }
+        // Clipped at 42.
+        assert_eq!(blue(42, 32), 255);
+        assert_eq!(blue(4, 32), 255);
+    }
+
+    #[test]
+    fn render_target_bitmap_shares_storage_and_dpi_controls_drawing() {
+        let device = GpuDevice::new_warp().unwrap();
+        let mut source = device.create_render_target(16, 16).unwrap();
+        source.set_dpi(192.0, 192.0).unwrap();
+        let image = source.bitmap();
+        assert_eq!((image.width(), image.height()), (8.0, 8.0));
+        let destination = device.create_render_target(16, 16).unwrap();
+        for color in [ColorF::RED, ColorF::BLUE] {
+            source
+                .draw(|session| {
+                    session.clear(ColorF::BLACK);
+                    let brush = session.create_solid_brush(color)?;
+                    session.fill_rect(&Rect::from_xywh(0.0, 0.0, 4.0, 8.0), &brush);
+                    Ok(())
+                })
+                .unwrap();
+            destination
+                .draw(|session| {
+                    session.draw_bitmap(&image, &Rect::from_xywh(0.0, 0.0, 16.0, 16.0), 1.0);
+                    Ok(())
+                })
+                .unwrap();
+            let pixels = destination.read_pixels().unwrap();
+            let expected = [
+                (color.b * 255.0) as u8,
+                (color.g * 255.0) as u8,
+                (color.r * 255.0) as u8,
+                255,
+            ];
+            assert_eq!(&pixels[(8 * 16 + 6) * 4..(8 * 16 + 7) * 4], &expected);
+            assert_eq!(
+                &pixels[(8 * 16 + 10) * 4..(8 * 16 + 11) * 4],
+                &[0, 0, 0, 255]
+            );
+        }
+    }
+
+    #[test]
+    fn render_target_created_with_dpi_draws_in_dips() {
+        let device = GpuDevice::new_warp().unwrap();
+        let target = device
+            .create_render_target_with_dpi(16, 16, 192.0, 192.0)
+            .unwrap();
+        let image = target.bitmap();
+        assert_eq!((image.width(), image.height()), (8.0, 8.0));
+        target
+            .draw(|session| {
+                session.clear(ColorF::BLACK);
+                let brush = session.create_solid_brush(ColorF::RED)?;
+                session.fill_rect(&Rect::from_xywh(0.0, 0.0, 4.0, 8.0), &brush);
+                Ok(())
+            })
+            .unwrap();
+        let pixels = target.read_pixels().unwrap();
+        assert_eq!(
+            &pixels[(8 * 16 + 6) * 4..(8 * 16 + 7) * 4],
+            &[0, 0, 255, 255]
+        );
+        assert_eq!(
+            &pixels[(8 * 16 + 10) * 4..(8 * 16 + 11) * 4],
+            &[0, 0, 0, 255]
+        );
+    }
+
+    #[test]
+    fn one_shadow_draws_several_shapes_in_a_frame() {
+        let device = GpuDevice::new_warp().unwrap();
+        let target = device.create_render_target(64, 16).unwrap();
+        target
+            .draw(|session| {
+                session.clear(ColorF::WHITE);
+                let shadow = session.create_rect_shadow()?;
+                let rect = |x| RoundedRect::uniform(Rect::from_xywh(x, 4.0, 8.0, 8.0), 0.0);
+                session.draw_shadow(&shadow, &rect(4.0), 0.5, ColorF::RED)?;
+                session.draw_shadow(&shadow, &rect(40.0), 0.5, ColorF::BLUE)
+            })
+            .unwrap();
+        let pixels = target.read_pixels().unwrap();
+        let pixel = |x: usize| &pixels[(8 * 64 + x) * 4..(8 * 64 + x) * 4 + 3];
+        assert_eq!(pixel(8), &[0, 0, 255]);
+        assert_eq!(pixel(44), &[255, 0, 0]);
+        assert_eq!(pixel(26), &[255, 255, 255]);
+    }
+
+    #[test]
+    fn maximum_bitmap_size_bounds_bitmap_creation() {
+        let device = GpuDevice::new_warp().unwrap();
+        let target = device.create_render_target(1, 1).unwrap();
+        target
+            .draw(|session| {
+                let maximum = session.maximum_bitmap_size();
+                assert!(maximum >= 2048);
+                let row = vec![0u8; (maximum as usize + 1) * 4];
+                assert!(
+                    session
+                        .create_bitmap(&row[..maximum as usize * 4], maximum, 1)
+                        .is_ok()
+                );
+                assert!(session.create_bitmap(&row, maximum + 1, 1).is_err());
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    #[test]
     fn create_device() {
         let device = GpuDevice::new_warp().expect("Failed to create WARP device");
         let _d3d = device.d3d_device();
@@ -104,18 +244,60 @@ mod tests {
         chain.present().unwrap();
     }
 
+    fn present_count(chain: &SwapChain) -> u32 {
+        let mut count = 0;
+        unsafe {
+            chain
+                .as_interface::<IDXGISwapChain1>()
+                .GetLastPresentCount(&mut count)
+                .unwrap();
+        }
+        count
+    }
+
+    #[test]
+    fn partial_present_requires_a_full_frame_for_the_current_buffers() {
+        let device = GpuDevice::new_warp().unwrap();
+        let mut first = device.create_swap_chain(64, 64).unwrap();
+        first.begin_draw().unwrap().clear(ColorF::BLUE);
+        assert!(first.present_rect_pixels([0, 0, 64, 64]).unwrap());
+        assert_eq!(present_count(&first), 1);
+        let mut chain = device.create_swap_chain(64, 64).unwrap();
+        for size in [64, 32] {
+            if chain.width() != size {
+                chain.resize(size, size).unwrap();
+            }
+            let count = present_count(&chain);
+            assert_eq!(
+                chain.present_rect_pixels([0, 0, 1, 1]).unwrap_err().code(),
+                DXGI_ERROR_INVALID_CALL
+            );
+            assert_eq!(present_count(&chain), count);
+            let edge = size as i32;
+            chain.begin_draw().unwrap().clear(ColorF::BLUE);
+            assert!(chain.present_rect_pixels([0, 0, edge, edge]).unwrap());
+            for rect in [
+                [-1, 0, 1, 1],
+                [0, -1, 1, 1],
+                [1, 0, 1, 1],
+                [0, 2, 1, 1],
+                [0, 0, edge + 1, 1],
+                [0, 0, 1, edge + 1],
+            ] {
+                assert_eq!(
+                    chain.present_rect_pixels(rect).unwrap_err().code(),
+                    E_INVALIDARG
+                );
+            }
+            assert_eq!(present_count(&chain), count + 1);
+            chain.begin_draw().unwrap().clear(ColorF::RED);
+            assert!(chain.present().unwrap());
+            assert_eq!(present_count(&chain), count + 2);
+        }
+    }
+
     #[test]
     fn end_draw_failure_prevents_present() {
-        let present_count = |chain: &SwapChain| {
-            let mut count = 0;
-            unsafe {
-                chain
-                    .as_interface::<IDXGISwapChain1>()
-                    .GetLastPresentCount(&mut count)
-                    .unwrap();
-            }
-            count
-        };
         let device = GpuDevice::new_warp().unwrap();
         let mut chain = device.create_swap_chain(64, 64).unwrap();
         let presented = present_count(&chain);
@@ -134,12 +316,24 @@ mod tests {
                 chain.present().unwrap_err().code(),
                 D2DERR_PUSH_POP_UNBALANCED
             );
+            assert_eq!(
+                chain.present_rect_pixels([0, 0, 1, 1]).unwrap_err().code(),
+                D2DERR_PUSH_POP_UNBALANCED
+            );
             assert!(!chain.is_device_lost());
             assert_eq!(present_count(&chain), presented);
         }
         chain.begin_draw().unwrap().clear(ColorF::BLUE);
         assert!(chain.present().unwrap());
         assert_eq!(present_count(&chain), presented + 1);
+        {
+            let session = chain.begin_draw().unwrap();
+            session.with_clip(&Rect::from_xywh(0.0, 0.0, 1.0, 1.0), || {
+                session.clear(ColorF::RED);
+            });
+        }
+        assert!(chain.present_rect_pixels([0, 0, 1, 1]).unwrap());
+        assert_eq!(present_count(&chain), presented + 2);
     }
 
     #[test]
@@ -425,6 +619,28 @@ mod tests {
 
         let result = chain.load_bitmap("nonexistent_file_that_does_not_exist.png");
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn image_data_decodes_premultiplied_bgra() {
+        ensure_com_initialized();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("alpha.png");
+        // Opaque red, then white at about half opacity.
+        let expected = [0, 0, 255, 255, 128, 128, 128, 128];
+
+        let decoded = ImageData::decode(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (2, 1));
+        assert_eq!(decoded.pixels(), expected);
+        assert_eq!(ImageData::open(&path).unwrap(), decoded);
+        assert_eq!(decoded.into_pixels(), expected);
+    }
+
+    #[test]
+    fn image_data_rejects_invalid_images() {
+        ensure_com_initialized();
+        assert!(ImageData::decode(b"not an image").is_err());
+        assert!(ImageData::decode(&[]).is_err());
+        assert!(ImageData::open("nonexistent_file_that_does_not_exist.png").is_err());
     }
 
     #[test]
@@ -914,6 +1130,118 @@ mod tests {
             .load_bitmap(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("test.png"))
             .unwrap();
         assert!(bitmap.width() > 0.0);
+    }
+
+    fn hidden_window() -> HWND {
+        let window = unsafe {
+            CreateWindowExW(
+                0,
+                windows_core::w!("STATIC"),
+                windows_core::PCWSTR::null(),
+                0,
+                0,
+                0,
+                320,
+                200,
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert!(!window.is_null());
+        window
+    }
+
+    #[test]
+    fn partial_present_uses_the_actual_window_buffer_size() {
+        let window = hidden_window();
+        let device = GpuDevice::new_warp().unwrap();
+        let mut chain = unsafe { device.create_swap_chain_for_hwnd(window.cast(), 0, 0) }.unwrap();
+        let mut desc = DXGI_SWAP_CHAIN_DESC1::default();
+        unsafe {
+            chain
+                .as_interface::<IDXGISwapChain1>()
+                .GetDesc1(&mut desc)
+                .unwrap();
+        };
+        assert!(desc.Width > 0 && desc.Height > 0);
+        chain.begin_draw().unwrap().clear(ColorF::BLUE);
+        assert!(chain.present().unwrap());
+        chain.begin_draw().unwrap().clear(ColorF::RED);
+        assert!(
+            chain
+                .present_rect_pixels([0, 0, desc.Width as i32, desc.Height as i32])
+                .unwrap()
+        );
+        assert_eq!((chain.width(), chain.height()), (desc.Width, desc.Height));
+        drop(chain);
+        unsafe { DestroyWindow(window).unwrap() };
+    }
+
+    #[test]
+    fn window_swap_chain_draws_cleartype_text() {
+        // Direct2D downgrades ClearType to grayscale on premultiplied targets. Window buffers are
+        // opaque, so requested ClearType text keeps its color fringes. Requesting it rather than
+        // using the default keeps the test independent of the system font smoothing setting.
+        let window = hidden_window();
+        let device = GpuDevice::new_warp().unwrap();
+        let mut chain =
+            unsafe { device.create_swap_chain_for_hwnd(window.cast(), 200, 40) }.unwrap();
+        let format = TextFormat::new("Segoe UI", 16.0);
+
+        let session = chain.begin_draw().unwrap();
+        let context: ID2D1DeviceContext = session.as_interface::<ID2D1DeviceContext>().clone();
+        unsafe { context.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE) };
+        session.clear(ColorF::WHITE);
+        let black = session.create_solid_brush(ColorF::BLACK).unwrap();
+        session.draw_text(
+            "The quick brown fox",
+            &format,
+            &Rect::from_xywh(0.0, 0.0, 200.0, 40.0),
+            &black,
+        );
+        drop(session);
+
+        let fringes = unsafe {
+            let mut image = None;
+            context.GetTarget(&mut image);
+            let target: ID2D1Bitmap1 = image.unwrap().cast().unwrap();
+            let properties = D2D1_BITMAP_PROPERTIES1 {
+                pixelFormat: target.GetPixelFormat(),
+                dpiX: 96.0,
+                dpiY: 96.0,
+                bitmapOptions: D2D1_BITMAP_OPTIONS_CPU_READ | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
+                ..Default::default()
+            };
+            let staging = context
+                .CreateBitmap(
+                    D2D_SIZE_U {
+                        width: 200,
+                        height: 40,
+                    },
+                    None,
+                    0,
+                    &properties,
+                )
+                .unwrap();
+            staging.CopyFromBitmap(None, &target, None).unwrap();
+            let mut mapped = D2D1_MAPPED_RECT::default();
+            staging.Map(D2D1_MAP_OPTIONS_READ, &mut mapped).unwrap();
+            let fringes = (0..40)
+                .flat_map(|y| (0..200).map(move |x| (x, y)))
+                .filter(|&(x, y)| {
+                    let pixel = mapped.bits.add(y * mapped.pitch as usize + x * 4);
+                    let [b, g, r] = [*pixel, *pixel.add(1), *pixel.add(2)];
+                    b.max(g).max(r) - b.min(g).min(r) > 24
+                })
+                .count();
+            staging.Unmap().unwrap();
+            fringes
+        };
+        drop(chain);
+        unsafe { DestroyWindow(window).unwrap() };
+        assert!(fringes > 0);
     }
 
     #[test]

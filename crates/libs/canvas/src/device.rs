@@ -84,7 +84,20 @@ impl GpuDevice {
 
     /// Creates an off-screen render target with pixel dimensions `width` by `height`.
     pub fn create_render_target(&self, width: u32, height: u32) -> Result<RenderTarget> {
-        RenderTarget::new(self, width, height)
+        RenderTarget::new(self, width, height, 96.0, 96.0)
+    }
+
+    /// Creates an off-screen render target with pixel dimensions `width` by `height` and the
+    /// given DPI, as if followed by [`RenderTarget::set_dpi`] but without allocating storage
+    /// twice.
+    pub fn create_render_target_with_dpi(
+        &self,
+        width: u32,
+        height: u32,
+        dpi_x: f32,
+        dpi_y: f32,
+    ) -> Result<RenderTarget> {
+        RenderTarget::new(self, width, height, dpi_x, dpi_y)
     }
 
     /// Creates a window swap chain with pixel dimensions `width` by `height`.
