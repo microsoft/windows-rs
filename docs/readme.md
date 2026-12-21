@@ -50,6 +50,7 @@ links for API documentation and samples.
 | Crate | Description |
 | --- | --- |
 | [windows-reactor](../crates/libs/reactor/readme.md) | Declarative UI library backed by WinUI 3. |
+| [windows-ui](../crates/libs/ui/readme.md) | Experimental declarative UI library that draws its own controls with Canvas. |
 | [windows-canvas](../crates/libs/canvas/readme.md) | 2D graphics built on Direct2D. |
 | [windows-text](../crates/libs/text/readme.md) | Text layout and measurement built on DirectWrite. |
 | [windows-composition](../crates/libs/composition/readme.md) | Windows composition visuals. |

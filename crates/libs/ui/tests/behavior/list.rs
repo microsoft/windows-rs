@@ -1,0 +1,301 @@
+use super::*;
+use std::cell::Cell;
+use std::rc::Rc;
+
+/// `count` rows "Row n", 30 high, in a list filling a 300 by 300 window, which records the
+/// selected row and counts the rows it builds. Rows are labels, or buttons if `buttons`.
+struct Rows {
+    count: usize,
+    selected: Option<usize>,
+    built: Rc<Cell<usize>>,
+    buttons: bool,
+}
+
+impl Component for Rows {
+    type Message = usize;
+
+    fn update(&mut self, index: usize, _: &mut Context<Self>) {
+        self.selected = Some(index);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let built = Rc::clone(&self.built);
+        cx.list(self.count, 30.0, move |this: &Self, index, _| {
+            built.set(built.get() + 1);
+            if this.buttons {
+                button(format!("Row {index}"))
+                    .width(Length::Fill(1.0))
+                    .into()
+            } else {
+                label(format!("Row {index}")).into()
+            }
+        })
+        .height(Length::Fill(1.0))
+        .width(Length::Fill(1.0))
+        .selected(self.selected)
+        .on_select(cx.callback(|index| index))
+        .into()
+    }
+}
+
+fn rows(count: usize) -> Harness<Rows> {
+    rows_in(count).size(300.0, 300.0)
+}
+
+/// `count` rows in the harness's default 800 by 600 window.
+fn rows_in(count: usize) -> Harness<Rows> {
+    Harness::new(Rows {
+        count,
+        selected: None,
+        built: Rc::default(),
+        buttons: false,
+    })
+}
+
+fn is_row(found: &Found) -> bool {
+    matches!(found.role(), Some(Role::ListItem))
+}
+
+/// The list's rows, in order.
+fn row_elements<C: Component>(harness: &Harness<C>) -> Vec<Found> {
+    harness.find_all(&Query::matching("a list row", is_row))
+}
+
+/// The row named `name`.
+fn row_named(name: &str) -> Query {
+    Query::name(name).and(Query::matching("a list row", is_row))
+}
+
+/// How far the list has scrolled, from where its first built row is.
+fn offset(harness: &Harness<Rows>) -> f64 {
+    let first = &row_elements(harness)[0];
+    let index: f64 = first.name()["Row ".len()..].parse().unwrap();
+    index * 30.0 - first.bounds().top as f64
+}
+
+#[test]
+fn list_builds_and_arranges_only_visible_rows() {
+    for count in [10_000, 1_000_000] {
+        // Shrinking the window drops rows without rebuilding those still visible.
+        let harness = rows_in(count);
+        assert_eq!(row_elements(&harness).len(), 20);
+        assert_eq!(harness.component().built.get(), 20);
+        let mut harness = harness.size(300.0, 300.0);
+        assert_eq!(row_elements(&harness).len(), 10);
+        let built = harness.component().built.get();
+        assert_eq!(built, 20);
+
+        // The list is the first Tab stop, so it has focus.
+        assert_eq!(harness.focused().unwrap().role(), Some(Role::List));
+        harness.key(VirtualKey::End);
+        assert_eq!(harness.component().selected, Some(count - 1));
+        assert_eq!(offset(&harness), (count * 30 - 300) as f64);
+        let last = row_elements(&harness).pop().unwrap();
+        assert_eq!(last.name(), format!("Row {}", count - 1));
+        assert_eq!(last.bounds().bottom, 300.0);
+        // Selecting rebuilds the view, then the new range is built: one viewport each.
+        assert!(harness.component().built.get() - built <= 20);
+    }
+}
+
+#[test]
+fn wheel_scrolls_by_lines_and_clamps() {
+    let mut harness = rows(100);
+    let built = harness.component().built.get();
+
+    harness.wheel(row_named("Row 3"), -1.0);
+    assert_eq!(offset(&harness), 90.0);
+    assert_eq!(harness.component().built.get() - built, 3);
+    harness.wheel(row_named("Row 3"), 10.0);
+    assert_eq!(offset(&harness), 0.0);
+    assert_eq!(harness.component().built.get() - built, 6);
+    harness.wheel(row_named("Row 3"), -100.0);
+    assert_eq!(offset(&harness), 2700.0);
+}
+
+#[test]
+fn keyboard_moves_selection_and_reveals_it() {
+    let mut harness = rows(100);
+
+    harness.key(VirtualKey::Down);
+    assert_eq!(harness.component().selected, Some(0));
+    harness.key(VirtualKey::PageDown);
+    assert_eq!(harness.component().selected, Some(10));
+    assert_eq!(offset(&harness), 30.0);
+
+    harness.key(VirtualKey::Up);
+    harness.key(VirtualKey::Up);
+    assert_eq!(harness.component().selected, Some(8));
+    assert_eq!(offset(&harness), 30.0);
+
+    harness.key(VirtualKey::PageUp);
+    assert_eq!(harness.component().selected, Some(0));
+    assert_eq!(offset(&harness), 0.0);
+}
+
+#[test]
+fn row_clicks_select_the_row_drawn_after_a_scroll() {
+    let mut harness = rows(100);
+
+    harness.wheel(row_named("Row 3"), -1.0);
+    // Row 3 is now the first row, at the top of the list.
+    assert_eq!(harness.find(row_named("Row 3")).bounds().top, 0.0);
+    harness.click(row_named("Row 3"));
+    assert_eq!(harness.component().selected, Some(3));
+}
+
+#[test]
+fn invoking_a_button_row_clicks_it_when_the_list_has_no_invoke_callback() {
+    let mut harness = app(|cx| {
+        cx.list(3, 30.0, |_, index, cx| {
+            button(format!("Row {index}"))
+                .on_click(cx.message(index as u32))
+                .into()
+        })
+        .width(Length::Fill(1.0))
+        .height(Length::Fill(1.0))
+        .into()
+    });
+
+    harness.invoke(row_named("Row 1"));
+    assert_eq!(harness.component().clicks, [1]);
+}
+
+#[test]
+fn rows_keep_identity_across_small_scrolls() {
+    let mut harness = rows(100);
+    let before = row_elements(&harness);
+
+    // A third of a notch is one line, which in a list is one row.
+    harness.wheel(row_named("Row 0"), -1.0 / 3.0);
+    let after = row_elements(&harness);
+    assert_eq!(after[0].name(), "Row 1");
+    assert!(harness.try_find(&before[0]).is_none());
+    for (row, moved) in before[1..].iter().zip(&after) {
+        // The query from an element matches only the same element in later frames.
+        let kept = harness.find(row);
+        assert_eq!(kept.name(), row.name());
+        assert_eq!(moved.name(), row.name());
+        assert_eq!(kept.bounds(), moved.bounds());
+    }
+}
+
+/// Turns the wheel by `amount` over the middle of the list's top rows.
+fn wheel_by<C: Component>(harness: &mut Harness<C>, amount: WheelAmount) {
+    harness.pointer(Pointer::Wheel {
+        at: Vector2::new(100.0, 100.0),
+        amount,
+        horizontal: false,
+    });
+}
+
+/// Presses and releases the primary button at a point.
+fn click_at<C: Component>(harness: &mut Harness<C>, point: Vector2) {
+    harness.pointer(Pointer::Down(point, 1));
+    harness.pointer(Pointer::Up(point));
+}
+
+#[test]
+fn wheel_scrolls_by_pages_and_clamps() {
+    let mut harness = rows(100);
+
+    wheel_by(&mut harness, WheelAmount::Pages(-1.0));
+    assert_eq!(offset(&harness), 300.0);
+    wheel_by(&mut harness, WheelAmount::Pages(-100.0));
+    assert_eq!(offset(&harness), 2700.0);
+}
+
+#[test]
+fn scrollbar_track_pages_and_thumb_drags() {
+    for buttons in [false, true] {
+        let mut harness = Harness::new(Rows {
+            count: 100,
+            selected: None,
+            built: Rc::default(),
+            buttons,
+        })
+        .size(300.0, 300.0);
+
+        // The thumb is 30 high at the top of the track; pressing below it pages down.
+        click_at(&mut harness, Vector2::new(294.0, 200.0));
+        assert_eq!(offset(&harness), 300.0);
+        assert_eq!(harness.component().selected, None);
+
+        // Thumb top is 300 / 2700 * 270 = 30. Grab it 5 below its top and drag to the middle.
+        harness.pointer(Pointer::Down(Vector2::new(294.0, 35.0), 1));
+        harness.pointer(Pointer::Move(Vector2::new(294.0, 140.0)));
+        assert_eq!(offset(&harness), 1350.0);
+        harness.pointer(Pointer::Move(Vector2::new(294.0, 1000.0)));
+        assert_eq!(offset(&harness), 2700.0);
+        harness.pointer(Pointer::Up(Vector2::new(294.0, 1000.0)));
+        // The release ends the drag: moving back no longer scrolls.
+        harness.pointer(Pointer::Move(Vector2::new(294.0, 140.0)));
+        assert_eq!(offset(&harness), 2700.0);
+        assert_eq!(harness.component().selected, None);
+    }
+}
+
+#[test]
+fn row_clicks_follow_rows_rounded_to_device_pixels() {
+    for (scale, lines) in [1.0, 1.25, 1.5]
+        .into_iter()
+        .flat_map(|s| [(s, 0.153), (s, 0.27)])
+    {
+        let mut harness = rows(100).scale(scale);
+        // Fractional offsets put row edges between device pixels, so the drawn rows are rounded
+        // up or down from the distance scrolled.
+        wheel_by(&mut harness, WheelAmount::Lines(-lines));
+        assert_ne!(offset(&harness), f64::from(lines * 30.0));
+        let drawn: Vec<_> = row_elements(&harness)
+            .iter()
+            .map(|row| {
+                let index: usize = row.name()["Row ".len()..].parse().unwrap();
+                (index, row.bounds())
+            })
+            .collect();
+        // Tenths of device pixels land between true and rounded edges.
+        for tenth in 0..(3000.0 * scale) as u32 {
+            let y = tenth as f32 / 10.0 / scale;
+            let Some((index, _)) = drawn
+                .iter()
+                .find(|(_, bounds)| bounds.top <= y && y < bounds.bottom)
+            else {
+                continue;
+            };
+            click_at(&mut harness, Vector2::new(100.0, y));
+            assert_eq!(harness.component().selected, Some(*index), "{scale} {y}");
+        }
+    }
+}
+
+/// A first row whose content is taller than the row height, over empty rows.
+struct Tall;
+
+impl Component for Tall {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        cx.list(3, 30.0, |_: &Self, index, _: &ViewContext<Self>| {
+            let content = column().height(Length::Fixed(60.0));
+            let content = if index == 0 {
+                content.style(Style::new().fill(Color::rgb(255, 0, 0)))
+            } else {
+                content
+            };
+            column().child(content).into()
+        })
+        .width(Length::Fill(1.0))
+        .height(Length::Fill(1.0))
+        .into()
+    }
+}
+
+#[test]
+fn rows_taller_than_the_row_height_are_clipped_to_their_row() {
+    let harness = Harness::new(Tall).size(300.0, 300.0);
+    let screenshot = harness.screenshot();
+    assert_eq!(screenshot.pixel(150, 15), [255, 0, 0]);
+    assert_ne!(screenshot.pixel(150, 45), [255, 0, 0]);
+}

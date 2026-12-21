@@ -1,0 +1,1695 @@
+//! The Windows host: native windows, the frame loop, and the translation of window messages.
+//!
+//! The backend owns its window class, window procedure, and frame loop rather than using
+//! windows-window. The host receives each window's messages from `WM_NCCREATE`, and the loop
+//! renders after every message. The turn order shared with tests is in `driver`; this module
+//! supplies its native side. Task wakers post `WM_APP` to a message-only window that also owns the
+//! clipboard, so neither depends on a declared window; wakes between turns post one message. A
+//! task deadline sets a high-resolution
+//! waitable timer the loop waits on with the message queue, since window timers round to the
+//! 15.6 ms system tick and can fire early; once it fires, the host sets it again even for the
+//! same deadline. The system's move, size, and menu loops never return to the frame loop, so while
+//! one runs a window timer at the minimum period runs turns, checking the deadline without
+//! waiting. Messages a handler causes, such as `WM_SIZE` from `SetWindowPos`, get default
+//! processing rather than reentering the host. The loop ends when the application exits, and
+//! `run` then destroys the remaining windows.
+//!
+//! The host keeps a `Native` per [`WindowId`], creating and destroying them in the frame loop to
+//! follow the declared windows; a new window draws its first frame before `ShowWindow`. A saved
+//! placement is applied twice before the window is shown, so a size saved on a monitor with
+//! another DPI is not rescaled by `WM_DPICHANGED`. Titles are set after the frame is drawn and
+//! before its UIA events. The pointer shape applies on `WM_SETCURSOR` (client area only) and
+//! after input and frames, since `WM_SETCURSOR` precedes the move it belongs to and stops during
+//! capture.
+
+use super::*;
+use crate::driver::Input;
+use bindings::*;
+use std::cell::Cell;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::task::Wake;
+use windows_canvas::{GpuDevice, SwapChain, is_device_lost};
+use windows_core::{PCWSTR, w};
+
+/// Posted by task wakers so the frame loop runs the tasks.
+const WM_WAKE: i32 = WM_APP;
+
+/// The window timer that runs turns while a system modal loop has the thread.
+const MODAL_TIMER: usize = 1;
+
+/// Shows the windows `component` declares and runs the message loop until the application ends.
+pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
+    let messages = window::create_message_only()?;
+    let wake = Arc::new(WakeWindow::new(messages));
+    let mut ui = Ui::new(
+        TextSystem,
+        component,
+        Instant::now(),
+        Arc::clone(&wake).into(),
+    );
+    ui.clipboard = Rc::new(SystemClipboard(messages));
+    let platform = Win32 {
+        wake,
+        timer: DeadlineTimer::new()?,
+        natives: Vec::new(),
+        calls: Vec::new(),
+    };
+    let timer = platform.timer.handle;
+    let shell = Rc::new(Shell::new(ui, platform, app));
+    shell.step(|driver| {
+        driver.motion();
+        driver.appearance();
+    });
+
+    window::run(timer, |fired| turn(&shell, fired));
+
+    // The loop ends with windows open when the application exits.
+    shell.close_all();
+    shell
+        .driver
+        .borrow()
+        .platform
+        .wake
+        .hwnd
+        .store(0, Ordering::Release);
+    unsafe { DestroyWindow(messages).ok().unwrap() };
+    Ok(())
+}
+
+/// One turn of the frame loop, with whether the deadline timer fired. Wakes are rearmed before
+/// the frame runs the tasks, so a wake raised while they run posts again.
+fn turn<C: Component>(shell: &Rc<Shell<C, Win32>>, fired: bool) -> Next {
+    {
+        let mut driver = shell.driver.borrow_mut();
+        if fired {
+            driver.platform.timer.fired();
+        }
+        driver.platform.wake.posted.store(false, Ordering::Release);
+    }
+    shell.frame()
+}
+
+/// A turn from the timer a system modal loop dispatches, checking the deadline timer that the
+/// frame loop would wait on. The application exiting ends the modal loop and then the frame loop.
+fn modal_turn<C: Component>(shell: &Rc<Shell<C, Win32>>) {
+    let timer = shell.driver.borrow().platform.timer.handle;
+    let fired = unsafe { WaitForSingleObject(timer, 0) } == WAIT_OBJECT_0.0 as u32;
+    if turn(shell, fired) == Next::Exit {
+        unsafe { PostQuitMessage(0) };
+    }
+}
+
+/// The Win32 platform: native windows, their graphics, the IME, and UI Automation.
+struct Win32 {
+    wake: Arc<WakeWindow>,
+    timer: DeadlineTimer,
+    /// The windows created for the declared windows, until the view stops declaring them.
+    natives: Vec<Native>,
+    calls: Vec<Call>,
+}
+
+/// A native window presenting a declared window.
+struct Native {
+    id: WindowId,
+    hwnd: HWND,
+    shared: Rc<WindowShared>,
+    graphics: Option<Graphics>,
+    /// The focused text field, caret, and scale last given to the IME. The scale is kept since
+    /// the same caret is at another place in pixels after a DPI change.
+    text_input: Option<((NodeId, u64), Rect, f32)>,
+    /// The cursor last set over the client area, or `None` once the pointer is elsewhere.
+    cursor: Option<Cursor>,
+    /// The title last given to the window.
+    title: String,
+    /// The connection to assistive technology.
+    access: uia::Access,
+    /// The file dialog the window owns while one is open.
+    dialog: Option<files::Shown>,
+}
+
+/// What a window procedure reads when a message is received, shared with the window's `Native`.
+struct WindowShared {
+    /// Whether the window has a `Native`. Messages during creation and after the host destroys
+    /// the window get default processing.
+    tracked: Cell<bool>,
+    /// The style last applied to the window.
+    style: Cell<WindowStyle>,
+    /// The window's DPI, which converts pointer positions and sizes to DIPs.
+    dpi: Cell<u32>,
+    clicks: Cell<Clicks>,
+    /// The first half of a surrogate pair delivered by `WM_CHAR`.
+    high_surrogate: Cell<Option<u16>>,
+}
+
+struct Graphics {
+    device: GpuDevice,
+    chain: SwapChain,
+    images: Images,
+    /// The DPI the swap chain draws at.
+    dpi: f32,
+}
+
+/// Native calls that can send messages, made with the driver free.
+enum Call {
+    Create(WindowId, WindowSpec),
+    Show(HWND, bool),
+    /// Disconnects assistive technology and destroys a window the host no longer tracks.
+    Close(Native),
+    /// Disconnects assistive technology from a window destroyed by other code.
+    Release(Native),
+    Title(HWND, Vec<u16>),
+    Style(HWND, WindowStyle, WindowStyle),
+    Dark(HWND, bool),
+    Activate(HWND),
+    Capture(HWND, Option<bool>, bool),
+    Ime {
+        hwnd: HWND,
+        cancel: bool,
+        /// Whether to enable or disable the IME.
+        associate: Option<bool>,
+        /// A caret to place the IME's windows at, with its scale.
+        caret: Option<(Rect, f32)>,
+    },
+    /// UI Automation can call back into the providers while raising events.
+    Raise(uia::Pending),
+}
+
+impl Win32 {
+    fn native(&self, id: WindowId) -> Option<&Native> {
+        self.natives.iter().find(|native| native.id == id)
+    }
+
+    fn native_mut(&mut self, id: WindowId) -> Option<&mut Native> {
+        self.natives.iter_mut().find(|native| native.id == id)
+    }
+
+    fn remove(&mut self, id: WindowId) -> Option<Native> {
+        let index = self.natives.iter().position(|native| native.id == id)?;
+        let native = self.natives.remove(index);
+        native.shared.tracked.set(false);
+        Some(native)
+    }
+
+    /// Queues a call for a window's handle.
+    fn call(&mut self, id: WindowId, call: impl FnOnce(HWND) -> Call) {
+        if let Some(native) = self.native(id) {
+            let call = call(native.hwnd);
+            self.calls.push(call);
+        }
+    }
+}
+
+impl Platform for Win32 {
+    type Call = Call;
+
+    fn perform<C: Component>(shell: &Rc<Shell<C, Self>>, call: Call) {
+        match call {
+            Call::Create(id, spec) => create(shell, id, spec).unwrap(),
+            Call::Show(hwnd, maximized) => {
+                let show = if maximized {
+                    SW_SHOWMAXIMIZED
+                } else {
+                    SW_SHOWNORMAL
+                };
+                unsafe { _ = ShowWindow(hwnd, show) };
+            }
+            Call::Close(native) => close(native),
+            Call::Release(native) => {
+                let Native {
+                    hwnd,
+                    graphics,
+                    mut access,
+                    ..
+                } = native;
+                drop(graphics);
+                access.close().release(hwnd);
+            }
+            Call::Title(hwnd, title) => unsafe {
+                SetWindowTextW(hwnd, PCWSTR(title.as_ptr())).ok().unwrap();
+            },
+            Call::Style(hwnd, old, new) => apply_style(hwnd, old, new),
+            Call::Dark(hwnd, dark) => set_dark(hwnd, dark),
+            Call::Activate(hwnd) => unsafe {
+                // A minimized window is restored.
+                if IsIconic(hwnd).as_bool() {
+                    _ = ShowWindow(hwnd, SW_RESTORE);
+                }
+                _ = SetForegroundWindow(hwnd);
+            },
+            Call::Capture(hwnd, capture, track_leave) => set_capture(hwnd, capture, track_leave),
+            Call::Ime {
+                hwnd,
+                cancel,
+                associate,
+                caret,
+            } => sync_ime(hwnd, cancel, associate, caret),
+            Call::Raise(pending) => pending.raise(),
+        }
+    }
+
+    fn take_calls(&mut self) -> Vec<Call> {
+        std::mem::take(&mut self.calls)
+    }
+
+    fn now(&self) -> Instant {
+        Instant::now()
+    }
+
+    fn set_deadline(&mut self, deadline: Option<Instant>) {
+        self.timer.set(deadline);
+    }
+
+    fn appearance(&self) -> (bool, Option<theme::SystemColors>) {
+        (system_dark(), high_contrast())
+    }
+
+    fn motion(&self) -> (Option<Duration>, Option<Duration>, bool) {
+        (caret_blink(), caret_timeout(), client_animation())
+    }
+
+    fn create(&mut self, id: WindowId, spec: WindowSpec) {
+        self.calls.push(Call::Create(id, spec));
+    }
+
+    fn refresh(&mut self, id: WindowId) -> (Vector2, f32) {
+        let native = self.native(id).unwrap();
+        // The placement can move the window to a monitor with another DPI.
+        let dpi = unsafe { GetDpiForWindow(native.hwnd) };
+        native.shared.dpi.set(dpi);
+        let (width, height) = client_size(native.hwnd);
+        (Vector2::new(width as f32, height as f32), dpi as f32 / 96.0)
+    }
+
+    fn show(&mut self, id: WindowId, maximized: bool) {
+        self.call(id, |hwnd| Call::Show(hwnd, maximized));
+    }
+
+    fn destroy(&mut self, id: WindowId) {
+        if let Some(native) = self.remove(id) {
+            self.calls.push(Call::Close(native));
+        }
+    }
+
+    fn forget(&mut self, id: WindowId) {
+        if let Some(native) = self.remove(id) {
+            self.calls.push(Call::Release(native));
+        }
+    }
+
+    fn set_title(&mut self, id: WindowId, title: &str) {
+        let Some(native) = self.native_mut(id) else {
+            return;
+        };
+        if native.title == title {
+            return;
+        }
+        native.title = title.to_string();
+        let hwnd = native.hwnd;
+        // Sends `WM_SETTEXT`.
+        let title = title.encode_utf16().chain(Some(0)).collect();
+        self.calls.push(Call::Title(hwnd, title));
+    }
+
+    fn set_style(&mut self, id: WindowId, style: WindowStyle) {
+        let Some(native) = self.native(id) else {
+            return;
+        };
+        let old = native.shared.style.replace(style);
+        if old != style {
+            let hwnd = native.hwnd;
+            self.calls.push(Call::Style(hwnd, old, style));
+        }
+    }
+
+    fn set_dark(&mut self, id: WindowId, dark: bool) {
+        self.call(id, |hwnd| Call::Dark(hwnd, dark));
+    }
+
+    fn activate(&mut self, id: WindowId) {
+        self.call(id, Call::Activate);
+    }
+
+    fn active(&self) -> Option<WindowId> {
+        let active = unsafe { GetActiveWindow() };
+        let native = self.natives.iter().find(|native| native.hwnd == active)?;
+        Some(native.id)
+    }
+
+    fn capture(&mut self, id: WindowId, capture: Option<bool>, track_leave: bool) {
+        if capture.is_some() || track_leave {
+            self.call(id, |hwnd| Call::Capture(hwnd, capture, track_leave));
+        }
+    }
+
+    fn text_input(
+        &mut self,
+        id: WindowId,
+        input: Option<((NodeId, u64), Rect, f32)>,
+        cancel: bool,
+    ) {
+        let Some(native) = self.native_mut(id) else {
+            return;
+        };
+        let previous = std::mem::replace(&mut native.text_input, input);
+        let field = |input: Option<((NodeId, u64), Rect, f32)>| input.map(|input| input.0);
+        let cancel = cancel || previous.is_some() && field(previous) != field(input);
+        let associate = (previous.is_some() != input.is_some()).then_some(input.is_some());
+        let caret = input
+            .filter(|_| previous != input)
+            .map(|(_, caret, scale)| (caret, scale));
+        if cancel || associate.is_some() || caret.is_some() {
+            let hwnd = native.hwnd;
+            self.calls.push(Call::Ime {
+                hwnd,
+                cancel,
+                associate,
+                caret,
+            });
+        }
+    }
+
+    fn cursor(&mut self, id: WindowId, cursor: Option<Cursor>) {
+        // `WM_SETCURSOR` arrives before the pointer move it belongs to and not at all during
+        // capture, so input and frames set the cursor too.
+        if let Some(cursor) = cursor
+            && let Some(native) = self.native_mut(id)
+            && native.cursor != Some(cursor)
+        {
+            set_cursor(cursor);
+            native.cursor = Some(cursor);
+        }
+    }
+
+    fn placement(&self, id: WindowId) -> Option<Placement> {
+        Some(placement(self.native(id)?.hwnd))
+    }
+
+    fn dialog_open(&mut self, owner: WindowId) -> bool {
+        let Some(native) = self.native_mut(owner) else {
+            return false;
+        };
+        if native.dialog.as_ref().is_some_and(files::Shown::finished) {
+            native.dialog = None;
+        }
+        native.dialog.is_some()
+    }
+
+    fn show_dialog(&mut self, owner: WindowId, request: FileRequest) {
+        // Wakes the frame loop to show a request waiting for this window.
+        let wake = Arc::clone(&self.wake);
+        let native = self.native_mut(owner).unwrap();
+        native.dialog = Some(files::show(request, native.hwnd, move || {
+            wake.wake_by_ref();
+        }));
+    }
+
+    fn has_surface(&self, id: WindowId) -> bool {
+        self.native(id)
+            .is_some_and(|native| native.graphics.is_some())
+    }
+
+    fn draw(
+        &mut self,
+        id: WindowId,
+        size: Vector2,
+        scale: f32,
+        create: bool,
+        paint: &mut dyn FnMut(&Surface, bool) -> Option<[i32; 4]>,
+    ) -> Drawn {
+        let Some(native) = self.native_mut(id) else {
+            return Drawn::Skipped;
+        };
+        let width = (size.x * scale).round() as u32;
+        let height = (size.y * scale).round() as u32;
+        let dpi = (scale * 96.0).round();
+        let retained = native.graphics.as_ref().is_some_and(|graphics| {
+            graphics.dpi == dpi
+                && graphics.chain.width() == width
+                && graphics.chain.height() == height
+        });
+        if native.graphics.is_none() {
+            if !create {
+                return Drawn::Skipped;
+            }
+            let graphics = GpuDevice::new().and_then(|device| {
+                // SAFETY: the graphics are dropped before the window is destroyed.
+                let chain = unsafe {
+                    device.create_swap_chain_for_hwnd(native.hwnd.cast(), width, height)?
+                };
+                Ok(Graphics {
+                    device,
+                    chain,
+                    images: Images::default(),
+                    dpi: 0.0,
+                })
+            });
+            match graphics {
+                Ok(graphics) => native.graphics = Some(graphics),
+                Err(error) if is_device_lost(error.code()) => return Drawn::Lost,
+                Err(error) => panic!("{error:?}"),
+            }
+        }
+
+        let graphics = native.graphics.as_mut().unwrap();
+        if graphics.dpi != dpi {
+            graphics.chain.set_dpi(dpi, dpi);
+            graphics.dpi = dpi;
+        }
+        let Graphics {
+            device,
+            chain,
+            images,
+            ..
+        } = graphics;
+        let result = if chain.width() != width || chain.height() != height {
+            chain.resize(width, height)
+        } else {
+            Ok(())
+        };
+
+        let result = result.and_then(|()| {
+            let session = chain.begin_draw()?;
+            let mut damage = None;
+            let painted = Direct2D::draw(&session, device, images, |surface| {
+                damage = paint(surface, retained);
+            });
+            drop(session);
+            // Device loss reported by the window's end of drawing takes precedence over a paint
+            // error, which may be a symptom of it, as with `RenderTarget::draw`.
+            if chain.is_device_lost() {
+                return Ok(false);
+            }
+            painted?;
+            match damage {
+                Some(rect) => chain.present_rect_pixels(rect),
+                None => chain.present(),
+            }
+        });
+
+        // Drawing errors, including the application's canvas errors, are failures that should not
+        // happen, unlike device loss, which recreates the graphics on the next frame.
+        match result {
+            Ok(true) => Drawn::Presented,
+            Ok(false) => {
+                native.graphics = None;
+                Drawn::Lost
+            }
+            Err(error) if is_device_lost(error.code()) => {
+                native.graphics = None;
+                Drawn::Lost
+            }
+            Err(error) => panic!("{error:?}"),
+        }
+    }
+
+    fn publish(
+        &mut self,
+        id: WindowId,
+        submitted: Option<(Arc<AccessTree>, Vec<AccessEvent>)>,
+        scale: f32,
+    ) {
+        if let Some(native) = self.native_mut(id) {
+            native
+                .access
+                .publish(submitted, (scale * 96.0).round() as u32);
+        }
+    }
+
+    fn raise(&mut self, id: WindowId) {
+        let Some(native) = self.native_mut(id) else {
+            return;
+        };
+        let pending = native.access.pending();
+        if !pending.is_empty() {
+            self.calls.push(Call::Raise(pending));
+        }
+    }
+
+    fn action(&mut self, id: WindowId) -> Option<(NodeId, Action)> {
+        self.native(id)?.access.action()
+    }
+}
+
+/// Creates a hidden window, sized and placed as declared.
+fn create<C: Component>(shell: &Rc<Shell<C, Win32>>, id: WindowId, spec: WindowSpec) -> Result<()> {
+    let WindowSpec {
+        title,
+        size,
+        placement,
+        style,
+    } = spec;
+    let shared = Rc::new(WindowShared {
+        tracked: Cell::new(false),
+        style: Cell::new(style),
+        dpi: Cell::new(96),
+        clicks: Cell::default(),
+        high_surrogate: Cell::new(None),
+    });
+    let port = Rc::new(Port {
+        shell: Rc::clone(shell),
+        id,
+        handling: Cell::new(false),
+        shared: Rc::clone(&shared),
+    });
+    let (styles, ex_styles) = window_styles(style);
+    // Sizing the window below sends `WM_GETMINMAXINFO`, so it keeps to the declared limits.
+    let hwnd = window::create(&title, styles, ex_styles, port)?;
+    let dpi = unsafe { GetDpiForWindow(hwnd) };
+    shared.dpi.set(dpi);
+    shared.tracked.set(true);
+    shell.driver.borrow_mut().platform.natives.push(Native {
+        id,
+        hwnd,
+        shared,
+        graphics: None,
+        text_input: None,
+        cursor: None,
+        title,
+        access: uia::Access::default(),
+        dialog: None,
+    });
+    unsafe {
+        // The IME is enabled only while a text field has focus.
+        _ = ImmAssociateContextEx(hwnd, core::ptr::null_mut(), 0);
+        let mut outer = RECT::default();
+        let mut inner = RECT::default();
+        GetWindowRect(hwnd, &mut outer).ok()?;
+        GetClientRect(hwnd, &mut inner).ok()?;
+        if let Some(placement) = placement {
+            let restore = WINDOWPLACEMENT {
+                length: size_of::<WINDOWPLACEMENT>() as u32,
+                showCmd: SW_HIDE as u32,
+                rcNormalPosition: RECT {
+                    left: placement.x,
+                    top: placement.y,
+                    right: placement.x.saturating_add(placement.width),
+                    bottom: placement.y.saturating_add(placement.height),
+                },
+                ..Default::default()
+            };
+            // A move to a monitor with another DPI rescales the window in `WM_DPICHANGED`, but
+            // the saved size is already in that monitor's pixels, so it is applied again there.
+            SetWindowPlacement(hwnd, &restore).ok()?;
+            SetWindowPlacement(hwnd, &restore).ok()?;
+        } else {
+            let scale = dpi as f32 / 96.0;
+            let width = (size.x * scale).round() as i32 + (outer.right - outer.left)
+                - (inner.right - inner.left);
+            let height = (size.y * scale).round() as i32 + (outer.bottom - outer.top)
+                - (inner.bottom - inner.top);
+            SetWindowPos(
+                hwnd,
+                core::ptr::null_mut(),
+                0,
+                0,
+                width,
+                height,
+                (SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
+            )
+            .ok()?;
+        }
+    }
+    Ok(())
+}
+
+/// Disconnects assistive technology and destroys a window the host no longer tracks.
+fn close(native: Native) {
+    let Native {
+        hwnd,
+        graphics,
+        mut access,
+        dialog,
+        ..
+    } = native;
+    // Closes the dialog the window owns. Destroying the window would leave it open, unowned.
+    if let Some(dialog) = dialog {
+        dialog.cancel();
+    }
+    drop(graphics);
+    access.close().release(hwnd);
+    unsafe { DestroyWindow(hwnd).ok().unwrap() };
+}
+
+/// Routes a window's messages to the driver with the window's id.
+struct Port<C: Component> {
+    shell: Rc<Shell<C, Win32>>,
+    id: WindowId,
+    /// The window is handling a message while the driver is not busy.
+    handling: Cell<bool>,
+    shared: Rc<WindowShared>,
+}
+
+impl<C: Component> window::Handler for Port<C> {
+    fn message(&self, hwnd: HWND, message: u32, wparam: usize, lparam: isize) -> Option<isize> {
+        if message == WM_GETMINMAXINFO as u32 {
+            // Answered from the style alone, since sizing the window while the driver is busy or
+            // handling another message, such as `WM_DPICHANGED`, must keep to the limits too.
+            let info = unsafe { &mut *(lparam as *mut MINMAXINFO) };
+            limit_tracking(hwnd, self.shared.style.get(), info);
+            return Some(0);
+        }
+        // The system's move and size loop (a title bar drag) and menu loop (the system menu)
+        // dispatch messages until they end without returning to the frame loop, so a timer runs
+        // its turns meanwhile, as WinUI's dispatcher keeps running in them. The turns run outside
+        // `handling`, so the messages they cause are input, as in the frame loop.
+        match message as i32 {
+            WM_ENTERSIZEMOVE | WM_ENTERMENULOOP => {
+                let set = unsafe { SetTimer(hwnd, MODAL_TIMER, USER_TIMER_MINIMUM as u32, None) };
+                assert_ne!(set, 0, "{}", Error::from_thread());
+                return None;
+            }
+            WM_EXITSIZEMOVE | WM_EXITMENULOOP => {
+                unsafe { KillTimer(hwnd, MODAL_TIMER).ok().unwrap() };
+                return None;
+            }
+            WM_TIMER if wparam == MODAL_TIMER => {
+                if !self.shell.busy() && !self.handling.get() {
+                    modal_turn(&self.shell);
+                }
+                return Some(0);
+            }
+            _ => {}
+        }
+        if self.shell.busy() {
+            // A nested modal loop in application code: the input waits for the driver.
+            return self.receive(hwnd, message, wparam, lparam);
+        }
+        if self.handling.get() {
+            // Messages the host causes, such as `WM_SIZE` from `SetWindowPos`, get default
+            // processing rather than reentering the handler that caused them.
+            return None;
+        }
+        self.handling.set(true);
+        let result = self.receive(hwnd, message, wparam, lparam);
+        self.handling.set(false);
+        result
+    }
+}
+
+impl<C: Component> Port<C> {
+    /// The scale of the window's DPI.
+    fn scale(&self) -> f32 {
+        self.shared.dpi.get() as f32 / 96.0
+    }
+
+    /// Converts a position in client pixels to DIPs.
+    fn dips(&self, point: POINT) -> Vector2 {
+        let scale = self.scale();
+        Vector2::new(point.x as f32 / scale, point.y as f32 / scale)
+    }
+
+    /// Handles what a message needs now and delivers its input to the driver. Everything the
+    /// message reports that can change before the driver applies it, such as the key state, the
+    /// message time, and the IME's strings, is read now. While the driver is busy, messages that
+    /// need it to answer get default processing.
+    fn receive(&self, hwnd: HWND, message: u32, wparam: usize, lparam: isize) -> Option<isize> {
+        let shell = &self.shell;
+        let id = self.id;
+        let busy = shell.busy();
+        // Messages before the window is tracked, during creation, or after, while it is
+        // destroyed, get default processing. Only the host creates and destroys tracked windows,
+        // and not while the driver is busy.
+        if !busy && !self.shared.tracked.get() {
+            return None;
+        }
+
+        let (result, input) = match message as i32 {
+            WM_SIZE => {
+                let width = (lparam & 0xffff) as f32;
+                let height = ((lparam >> 16) & 0xffff) as f32;
+                let scale = self.scale();
+                let size = Vector2::new(width / scale, height / scale);
+                (Some(0), Input::Resize { size, scale })
+            }
+            WM_DPICHANGED => {
+                let dpi = (wparam & 0xffff) as u32;
+                self.shared.dpi.set(dpi);
+                let suggested = unsafe { *(lparam as *const RECT) };
+                unsafe {
+                    SetWindowPos(
+                        hwnd,
+                        core::ptr::null_mut(),
+                        suggested.left,
+                        suggested.top,
+                        suggested.right - suggested.left,
+                        suggested.bottom - suggested.top,
+                        (SWP_NOZORDER | SWP_NOACTIVATE) as u32,
+                    )
+                    .ok()
+                    .unwrap();
+                }
+                (Some(0), Input::Rescale(dpi as f32 / 96.0))
+            }
+            // Default processing validates the window; the input draws it again.
+            WM_PAINT => (None, Input::Paint),
+            WM_ERASEBKGND => return Some(1),
+            // The area names differ across Windows versions ("ImmersiveColorSet" on current
+            // builds) and blink rate changes have none, so the settings are read for any change.
+            WM_SETTINGCHANGE => (None, Input::Settings),
+            WM_SYSCOLORCHANGE => (None, Input::Colors),
+            WM_SETCURSOR if !busy => {
+                let mut driver = shell.driver.borrow_mut();
+                let Driver { ui, platform, .. } = &mut *driver;
+                let native = platform.native_mut(id)?;
+                if (lparam & 0xffff) as i16 as i32 != HTCLIENT {
+                    // The default procedure sets the cursor for the frame and borders.
+                    native.cursor = None;
+                    return None;
+                }
+                let cursor = ui.cursor(id).unwrap_or(Cursor::Arrow);
+                set_cursor(cursor);
+                native.cursor = Some(cursor);
+                return Some(1);
+            }
+            WM_MOUSEMOVE => {
+                let point = self.dips(lparam_point(lparam));
+                (Some(0), Input::Event(Event::PointerMove(point)))
+            }
+            WM_MOUSEWHEEL | WM_MOUSEHWHEEL => {
+                let mut point = lparam_point(lparam);
+                unsafe { ScreenToClient(hwnd, &mut point).ok().unwrap() };
+                let ctrl = wparam & MK_CONTROL as usize != 0;
+                let (amount, notches, axis) = if message == WM_MOUSEHWHEEL as u32 {
+                    let (amount, notches) = tilt(wheel(wparam, SPI_GETWHEELSCROLLCHARS as u32));
+                    (amount, notches, Axis::Horizontal)
+                } else {
+                    // Shift turns rotation into horizontal scrolling.
+                    let axis = if wparam & MK_SHIFT as usize != 0 {
+                        Axis::Horizontal
+                    } else {
+                        Axis::Vertical
+                    };
+                    let (amount, notches) = wheel(wparam, SPI_GETWHEELSCROLLLINES as u32);
+                    (amount, notches, axis)
+                };
+                let event = Event::Wheel {
+                    point: self.dips(point),
+                    amount,
+                    notches,
+                    axis,
+                    ctrl,
+                };
+                (Some(0), Input::Event(event))
+            }
+            WM_MOUSELEAVE => (Some(0), Input::Event(Event::PointerLeave)),
+            WM_LBUTTONDOWN => {
+                let point = lparam_point(lparam);
+                let mut clicks = self.shared.clicks.get();
+                let count = unsafe {
+                    clicks.press(
+                        GetMessageTime() as u32,
+                        (point.x, point.y),
+                        GetDoubleClickTime(),
+                        (
+                            GetSystemMetrics(SM_CXDOUBLECLK),
+                            GetSystemMetrics(SM_CYDOUBLECLK),
+                        ),
+                    )
+                };
+                self.shared.clicks.set(clicks);
+                // Metrics for 96 DPI are in DIPs.
+                let drag_distance = unsafe {
+                    Vector2::new(
+                        GetSystemMetricsForDpi(SM_CXDRAG, 96) as f32,
+                        GetSystemMetricsForDpi(SM_CYDRAG, 96) as f32,
+                    )
+                };
+                let event = Event::PointerDown {
+                    point: self.dips(point),
+                    clicks: count,
+                    shift: wparam & MK_SHIFT as usize != 0,
+                    drag_distance,
+                };
+                (Some(0), Input::Event(event))
+            }
+            WM_LBUTTONUP => {
+                let point = self.dips(lparam_point(lparam));
+                (Some(0), Input::Event(Event::PointerUp(point)))
+            }
+            // A press on the frame, such as on the title bar, ends an Alt tap and access key mode.
+            WM_NCLBUTTONDOWN | WM_NCRBUTTONDOWN | WM_NCMBUTTONDOWN => {
+                (None, Input::Event(Event::FramePress))
+            }
+            // Default processing would send `WM_CONTEXTMENU` for Shift+F10, but it also arms
+            // F10's release to enter the system menu, which then takes the keys meant for the
+            // context menu.
+            WM_SYSKEYDOWN if wparam == VK_F10 as usize && unsafe { GetKeyState(VK_SHIFT) } < 0 => {
+                (Some(0), Input::Event(Event::ContextMenu(None)))
+            }
+            // Default processing sends this for a secondary click and the Menu key.
+            // Requests over the frame, such as the title bar, keep their system menu.
+            WM_CONTEXTMENU => {
+                // A key request has no position: both coordinates are -1.
+                let mut point = lparam_point(lparam);
+                let point = if (point.x, point.y) == (-1, -1) {
+                    None
+                } else {
+                    unsafe { ScreenToClient(hwnd, &mut point).ok().unwrap() };
+                    let (width, height) = client_size(hwnd);
+                    if point.x < 0
+                        || point.y < 0
+                        || point.x >= width as i32
+                        || point.y >= height as i32
+                    {
+                        return None;
+                    }
+                    Some(self.dips(point))
+                };
+                (Some(0), Input::Event(Event::ContextMenu(point)))
+            }
+            WM_CAPTURECHANGED => {
+                if lparam as HWND == hwnd {
+                    return Some(0);
+                }
+                (Some(0), Input::Event(Event::PointerCancel))
+            }
+            WM_KEYDOWN => {
+                let shift = unsafe { GetKeyState(VK_SHIFT) } < 0;
+                // Ctrl+Alt and AltGr arrive here rather than as system keys.
+                let ctrl = unsafe { GetKeyState(VK_CONTROL) } < 0;
+                let alt = unsafe { GetKeyState(VK_MENU) } < 0;
+                let key = virtual_key(wparam);
+                (
+                    Some(0),
+                    Input::Event(Event::KeyDown {
+                        key,
+                        shift,
+                        ctrl,
+                        alt,
+                    }),
+                )
+            }
+            // Keys pressed with Alt, and F10. Default processing keeps Alt+F4 and the system menu.
+            WM_SYSKEYDOWN => {
+                let event = if wparam == VK_MENU as usize {
+                    // A repeat has the previous key state set.
+                    if lparam & 1 << 30 != 0 {
+                        return None;
+                    }
+                    Event::Alt(true)
+                } else {
+                    let shift = unsafe { GetKeyState(VK_SHIFT) } < 0;
+                    let ctrl = unsafe { GetKeyState(VK_CONTROL) } < 0;
+                    let alt = lparam & 1 << 29 != 0;
+                    let key = virtual_key(wparam);
+                    Event::KeyDown {
+                        key,
+                        shift,
+                        ctrl: ctrl && !alt,
+                        alt,
+                    }
+                };
+                (None, Input::Event(event))
+            }
+            // Default processing of a released Alt or F10 enters the system menu, which would
+            // take the keys meant for access keys.
+            WM_SYSKEYUP => {
+                if wparam == VK_MENU as usize {
+                    (Some(0), Input::Event(Event::Alt(false)))
+                } else {
+                    let key = virtual_key(wparam);
+                    let result = (wparam == VK_F10 as usize).then_some(0);
+                    (result, Input::Event(Event::KeyUp { key }))
+                }
+            }
+            // Without a menu bar, default processing beeps for a character typed with Alt.
+            // Alt+Space still opens the system menu.
+            WM_SYSCHAR if wparam != ' ' as usize => return Some(0),
+            WM_CHAR => {
+                let unit = wparam as u16;
+                let surrogate = &self.shared.high_surrogate;
+                let ch = match unit {
+                    0xd800..=0xdbff => {
+                        surrogate.set(Some(unit));
+                        None
+                    }
+                    0xdc00..=0xdfff => surrogate.take().and_then(|high| {
+                        char::decode_utf16([high, unit])
+                            .next()
+                            .and_then(|ch| ch.ok())
+                    }),
+                    _ => {
+                        surrogate.set(None);
+                        char::from_u32(unit as u32)
+                    }
+                };
+                // Control characters arrive for keys such as Backspace and Ctrl+letters, which
+                // are handled as key presses.
+                let Some(ch) = ch.filter(|ch| !ch.is_control()) else {
+                    return Some(0);
+                };
+                (Some(0), Input::Event(Event::Char(ch)))
+            }
+            WM_IME_SETCONTEXT => {
+                // The field draws the composition inline, so hide the IME's composition window.
+                let lparam = lparam & !(ISC_SHOWUICOMPOSITIONWINDOW as isize);
+                return Some(unsafe { DefWindowProcW(hwnd, message, wparam, lparam) });
+            }
+            WM_IME_STARTCOMPOSITION => (Some(0), Input::Ime),
+            WM_IME_COMPOSITION => {
+                for event in composition(hwnd, lparam) {
+                    shell.deliver(id, Input::Event(event));
+                }
+                return Some(0);
+            }
+            WM_IME_ENDCOMPOSITION => {
+                let text = String::new();
+                (None, Input::Event(Event::Compose { text, cursor: 0 }))
+            }
+            // Default processing turns a released Menu key into `WM_CONTEXTMENU`.
+            WM_KEYUP => {
+                let key = virtual_key(wparam);
+                (None, Input::Event(Event::KeyUp { key }))
+            }
+            WM_SETFOCUS => (Some(0), Input::Event(Event::FocusIn)),
+            WM_KILLFOCUS => (Some(0), Input::Event(Event::FocusOut)),
+            // Assistive technology that connects while the driver is busy gets the default
+            // provider until it asks again; providers already connected answer from their own
+            // snapshot.
+            WM_GETOBJECT if !busy && uia::Access::is_request(lparam) => {
+                let connection = {
+                    let mut driver = shell.driver.borrow_mut();
+                    let Driver { ui, platform, .. } = &mut *driver;
+                    let tree = ui.access(id)?;
+                    let native = platform.native_mut(id)?;
+                    let dpi = native.shared.dpi.get();
+                    native.access.connect(hwnd, dpi, || tree)
+                };
+                return Some(connection.answer(hwnd, wparam, lparam));
+            }
+            uia::WM_ACCESS => (Some(0), Input::Access),
+            // Without a handler, closing any window ends the application. A window the view no
+            // longer declares is about to be destroyed, so closing it does nothing.
+            WM_CLOSE => (Some(0), Input::Close),
+            // Windows can end the process once this returns, so every window's request and its
+            // messages run now and the app ends, dropping the component, whether or not it asked
+            // to exit. Each window receives the message; once the app has ended, the others do
+            // nothing. While the driver is busy, the application cannot run, and the process
+            // ends without it.
+            WM_ENDSESSION if !busy && wparam != 0 => {
+                let mut driver = shell.driver.borrow_mut();
+                let Driver { ui, platform, .. } = &mut *driver;
+                let component = ui.end_session(|id| platform.placement(id));
+                drop(component);
+                return Some(0);
+            }
+            // The host removes a window from its list before destroying it, so this is a window
+            // destroyed by other code, which ends the application. Input waiting for it is
+            // dropped.
+            WM_DESTROY => {
+                shell.destroyed(id);
+                return None;
+            }
+            _ => return None,
+        };
+        shell.deliver(id, input);
+        result
+    }
+}
+
+/// Applies an event's capture changes.
+fn set_capture(hwnd: HWND, capture: Option<bool>, track_leave: bool) {
+    unsafe {
+        match capture {
+            Some(true) => _ = SetCapture(hwnd),
+            Some(false) => _ = ReleaseCapture(),
+            None => {}
+        }
+
+        if track_leave {
+            let mut track = TRACKMOUSEEVENT {
+                cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                dwFlags: TME_LEAVE as u32,
+                hwndTrack: hwnd,
+                dwHoverTime: 0,
+            };
+            TrackMouseEvent(&mut track).ok().unwrap();
+        }
+    }
+}
+
+/// Applies a change to a window's declared style: its title bar buttons, whether it is always
+/// on top, and its size limits. A window in its normal state is sized again to fit new limits;
+/// a maximized or minimized one fits them when it is restored.
+fn apply_style(hwnd: HWND, old: WindowStyle, new: WindowStyle) {
+    unsafe {
+        if old.minimizable != new.minimizable {
+            let (styles, _) = window_styles(new);
+            let kept = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & !(WS_OVERLAPPEDWINDOW as u32);
+            SetWindowLongPtrW(hwnd, GWL_STYLE, (kept | styles) as _);
+            let flags = SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE;
+            SetWindowPos(hwnd, core::ptr::null_mut(), 0, 0, 0, 0, flags as u32)
+                .ok()
+                .unwrap();
+        }
+        if old.always_on_top != new.always_on_top {
+            let after = if new.always_on_top {
+                HWND_TOPMOST
+            } else {
+                HWND_NOTOPMOST
+            };
+            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+            SetWindowPos(hwnd, after, 0, 0, 0, 0, flags as u32)
+                .ok()
+                .unwrap();
+        }
+        if (old.min, old.max) != (new.min, new.max) {
+            let mut placement = WINDOWPLACEMENT {
+                length: size_of::<WINDOWPLACEMENT>() as u32,
+                ..Default::default()
+            };
+            GetWindowPlacement(hwnd, &mut placement).ok().unwrap();
+            if placement.showCmd == SW_SHOWNORMAL as u32 {
+                let mut rect = RECT::default();
+                GetWindowRect(hwnd, &mut rect).ok().unwrap();
+                // Sizing sends `WM_GETMINMAXINFO`, which keeps the size within the new limits.
+                let flags = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE;
+                let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
+                SetWindowPos(
+                    hwnd,
+                    core::ptr::null_mut(),
+                    0,
+                    0,
+                    width,
+                    height,
+                    flags as u32,
+                )
+                .ok()
+                .unwrap();
+            }
+        }
+    }
+}
+
+/// Enables or disables the IME, cancels its composition, and positions its windows at a caret.
+fn sync_ime(hwnd: HWND, cancel: bool, associate: Option<bool>, caret: Option<(Rect, f32)>) {
+    unsafe {
+        if cancel {
+            let context = ImmGetContext(hwnd);
+            if !context.is_null() {
+                _ = ImmNotifyIME(context, NI_COMPOSITIONSTR as u32, CPS_CANCEL as u32, 0);
+                _ = ImmReleaseContext(hwnd, context);
+            }
+        }
+
+        if let Some(associate) = associate {
+            let flags = if associate { IACE_DEFAULT } else { 0 };
+            _ = ImmAssociateContextEx(hwnd, core::ptr::null_mut(), flags as u32);
+        }
+
+        let Some((caret, scale)) = caret else {
+            return;
+        };
+        let context = ImmGetContext(hwnd);
+        if context.is_null() {
+            return;
+        }
+        let pixels = |value: f32| (value * scale).round() as i32;
+        let point = POINT {
+            x: pixels(caret.left),
+            y: pixels(caret.top),
+        };
+        let composition = COMPOSITIONFORM {
+            dwStyle: CFS_POINT as u32,
+            ptCurrentPos: point,
+            rcArea: RECT::default(),
+        };
+        _ = ImmSetCompositionWindow(context, &composition as *const _ as *mut _);
+        // Candidates appear beside the caret without covering the line being composed.
+        let candidate = CANDIDATEFORM {
+            dwIndex: 0,
+            dwStyle: CFS_EXCLUDE as u32,
+            ptCurrentPos: point,
+            rcArea: RECT {
+                left: pixels(caret.left),
+                top: pixels(caret.top),
+                right: pixels(caret.right) + 1,
+                bottom: pixels(caret.bottom),
+            },
+        };
+        _ = ImmSetCandidateWindow(context, &candidate as *const _ as *mut _);
+        _ = ImmReleaseContext(hwnd, context);
+    }
+}
+
+/// Wakes the frame loop from any thread by posting to the message-only window, while it exists.
+/// One wake is posted per turn: a fast producer would otherwise fill the queue, whose posted
+/// messages are retrieved before input.
+struct WakeWindow {
+    hwnd: AtomicUsize,
+    /// A wake was posted since the last turn began.
+    posted: AtomicBool,
+}
+
+impl WakeWindow {
+    fn new(hwnd: HWND) -> Self {
+        Self {
+            hwnd: AtomicUsize::new(hwnd as usize),
+            posted: AtomicBool::new(false),
+        }
+    }
+}
+
+impl Wake for WakeWindow {
+    fn wake(self: Arc<Self>) {
+        self.wake_by_ref();
+    }
+
+    fn wake_by_ref(self: &Arc<Self>) {
+        let hwnd = self.hwnd.load(Ordering::Acquire);
+        if hwnd != 0 && !self.posted.swap(true, Ordering::AcqRel) {
+            // Failure means the window is being destroyed, which ends the tasks anyway.
+            _ = unsafe { PostMessageW(hwnd as HWND, WM_WAKE as u32, 0, 0) };
+        }
+    }
+}
+
+/// Counts presses in quick succession at about the same place. Without `CS_DBLCLKS`, Windows
+/// reports each press as `WM_LBUTTONDOWN`, so the host counts them as the system counts double
+/// clicks, which also gives triple clicks.
+#[derive(Default, Clone, Copy)]
+pub(crate) struct Clicks {
+    /// The time, position, and count of the last press.
+    last: Option<(u32, (i32, i32), u32)>,
+}
+
+impl Clicks {
+    /// Records a press at a message time in milliseconds and a position in pixels, given the
+    /// double-click time and the size of the rectangle around the last press that continues the
+    /// sequence. Returns the press's count in the sequence.
+    pub fn press(&mut self, time: u32, point: (i32, i32), interval: u32, size: (i32, i32)) -> u32 {
+        let count = match self.last {
+            Some((last, at, count))
+                if time.wrapping_sub(last) <= interval
+                    && (point.0 - at.0).abs() <= size.0 / 2
+                    && (point.1 - at.1).abs() <= size.1 / 2 =>
+            {
+                count + 1
+            }
+            _ => 1,
+        };
+        self.last = Some((time, point, count));
+        count
+    }
+}
+
+/// The waitable timer that wakes the frame loop at the next task deadline. Window timers round to
+/// the system timer tick, about 15.6 ms, and can fire before their due time.
+struct DeadlineTimer {
+    handle: HANDLE,
+    /// The deadline the timer is set for, or `None` once it has fired or been canceled.
+    armed: Option<Instant>,
+}
+
+impl DeadlineTimer {
+    fn new() -> Result<Self> {
+        let access = (TIMER_MODIFY_STATE | SYNCHRONIZE) as u32;
+        let create = |flags: i32| unsafe {
+            CreateWaitableTimerExW(core::ptr::null_mut(), PCWSTR::null(), flags as u32, access)
+        };
+        let mut handle = create(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION);
+        if handle.is_null() {
+            // High resolution timers need Windows 10 1803.
+            handle = create(0);
+        }
+        if handle.is_null() {
+            return Err(Error::from_thread());
+        }
+        Ok(Self {
+            handle,
+            armed: None,
+        })
+    }
+
+    /// Sets the timer for `deadline`. A timer that fired is set again even for the same
+    /// deadline, since it may have fired before the clock reached it.
+    fn set(&mut self, deadline: Option<Instant>) {
+        if deadline == self.armed {
+            return;
+        }
+        self.armed = deadline;
+        unsafe {
+            match deadline {
+                Some(deadline) => {
+                    let wait = deadline.saturating_duration_since(Instant::now());
+                    // Negative due times are relative, in 100 ns units.
+                    let ticks = wait.as_nanos().div_ceil(100).clamp(1, i64::MAX as u128) as i64;
+                    let due = LARGE_INTEGER { QuadPart: -ticks };
+                    SetWaitableTimer(
+                        self.handle,
+                        &due,
+                        0,
+                        None,
+                        core::ptr::null_mut(),
+                        false.into(),
+                    )
+                    .ok()
+                    .unwrap();
+                }
+                None => CancelWaitableTimer(self.handle).ok().unwrap(),
+            }
+        }
+    }
+
+    /// Records that the timer fired.
+    fn fired(&mut self) {
+        self.armed = None;
+    }
+}
+
+impl Drop for DeadlineTimer {
+    fn drop(&mut self) {
+        unsafe { _ = CloseHandle(self.handle) };
+    }
+}
+
+fn set_cursor(cursor: Cursor) {
+    let name = match cursor {
+        Cursor::Arrow => IDC_ARROW,
+        Cursor::IBeam => IDC_IBEAM,
+        Cursor::Hand => IDC_HAND,
+        Cursor::ResizeHorizontal => IDC_SIZEWE,
+    };
+    unsafe { SetCursor(LoadCursorW(core::ptr::null_mut(), name)) };
+}
+
+fn client_size(hwnd: HWND) -> (u32, u32) {
+    let mut rect = RECT::default();
+    unsafe { GetClientRect(hwnd, &mut rect).ok().unwrap() };
+    (
+        (rect.right - rect.left).max(0) as u32,
+        (rect.bottom - rect.top).max(0) as u32,
+    )
+}
+
+fn lparam_point(lparam: isize) -> POINT {
+    POINT {
+        x: (lparam & 0xffff) as i16 as i32,
+        y: ((lparam >> 16) & 0xffff) as i16 as i32,
+    }
+}
+
+/// Converts wheel rotation or tilt with the user's scroll setting, which is read for each
+/// message so changes apply without restarting. `setting` is `SPI_GETWHEELSCROLLLINES` for
+/// rotation or `SPI_GETWHEELSCROLLCHARS` for tilt. Also returns the notches.
+fn wheel(wparam: usize, setting: u32) -> (WheelAmount, f32) {
+    let notches = ((wparam >> 16) & 0xffff) as i16 as f32 / WHEEL_DELTA as f32;
+    let mut lines = 3u32;
+    unsafe {
+        SystemParametersInfoW(setting, 0, (&mut lines as *mut u32).cast(), 0)
+            .ok()
+            .unwrap();
+    }
+    let amount = if lines == WHEEL_PAGESCROLL {
+        WheelAmount::Pages(notches)
+    } else {
+        WheelAmount::Lines(notches * lines as f32)
+    };
+    (amount, notches)
+}
+
+/// Tilting the wheel right reports a positive delta, the opposite of rotation, which is positive
+/// toward the start.
+fn tilt((amount, notches): (WheelAmount, f32)) -> (WheelAmount, f32) {
+    let amount = match amount {
+        WheelAmount::Lines(lines) => WheelAmount::Lines(-lines),
+        WheelAmount::Pages(pages) => WheelAmount::Pages(-pages),
+    };
+    (amount, -notches)
+}
+
+pub(crate) fn virtual_key(wparam: usize) -> VirtualKey {
+    match wparam as i32 {
+        VK_TAB => VirtualKey::Tab,
+        VK_RETURN => VirtualKey::Enter,
+        VK_SPACE => VirtualKey::Space,
+        VK_UP => VirtualKey::Up,
+        VK_DOWN => VirtualKey::Down,
+        VK_PRIOR => VirtualKey::PageUp,
+        VK_NEXT => VirtualKey::PageDown,
+        VK_HOME => VirtualKey::Home,
+        VK_END => VirtualKey::End,
+        VK_LEFT => VirtualKey::Left,
+        VK_RIGHT => VirtualKey::Right,
+        VK_BACK => VirtualKey::Backspace,
+        VK_DELETE => VirtualKey::Delete,
+        VK_ESCAPE => VirtualKey::Escape,
+        key @ 0x30..=0x39 => VirtualKey::Digit(key as u8),
+        key @ 0x41..=0x5a => VirtualKey::Letter(key as u8),
+        // VK_NUMPAD0 through VK_NUMPAD9, then the keypad operators.
+        key @ 0x60..=0x69 => VirtualKey::NumberPad((key - 0x60) as u8),
+        0x6a => VirtualKey::Multiply,
+        0x6b => VirtualKey::Add,
+        0x6d => VirtualKey::Subtract,
+        0x6e => VirtualKey::Decimal,
+        0x6f => VirtualKey::Divide,
+        // VK_OEM_PLUS and VK_OEM_MINUS.
+        0xbb => VirtualKey::Plus,
+        0xbd => VirtualKey::Minus,
+        // VK_F1 through VK_F24.
+        key @ 0x70..=0x87 => VirtualKey::Function((key - 0x6f) as u8),
+        // VK_LWIN, VK_RWIN, and VK_LSHIFT through VK_RMENU.
+        VK_SHIFT | VK_CONTROL | VK_MENU | 0x5b | 0x5c | 0xa0..=0xa5 => VirtualKey::Modifier,
+        _ => VirtualKey::Other,
+    }
+}
+
+/// The window and extended window styles for a declared window style.
+fn window_styles(style: WindowStyle) -> (u32, u32) {
+    let mut styles = WS_OVERLAPPEDWINDOW as u32;
+    if !style.minimizable {
+        styles &= !(WS_MINIMIZEBOX as u32);
+    }
+    let ex_styles = if style.always_on_top {
+        WS_EX_TOPMOST as u32
+    } else {
+        0
+    };
+    (styles, ex_styles)
+}
+
+/// Keeps the sizes the user can track a window to, and its maximized size, within the declared
+/// client limits, converted to window sizes at the window's DPI. Limits the system sets, such as
+/// the smallest size that fits the title bar, still apply.
+fn limit_tracking(hwnd: HWND, style: WindowStyle, info: &mut MINMAXINFO) {
+    let mut frame = RECT::default();
+    unsafe {
+        let dpi = GetDpiForWindow(hwnd);
+        AdjustWindowRectExForDpi(
+            &mut frame,
+            GetWindowLongPtrW(hwnd, GWL_STYLE) as u32,
+            false.into(),
+            GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32,
+            dpi,
+        )
+        .ok()
+        .unwrap();
+        let scale = dpi as f32 / 96.0;
+        // Client pixels plus the frame, saturating for large limits.
+        let outer =
+            |client: f32, frame: i32| ((client * scale).round() as i32).saturating_add(frame);
+        let frame = (frame.right - frame.left, frame.bottom - frame.top);
+        let min = &mut info.ptMinTrackSize;
+        min.x = min.x.max(outer(style.min.x, frame.0));
+        min.y = min.y.max(outer(style.min.y, frame.1));
+        let max = &mut info.ptMaxTrackSize;
+        if style.max.x.is_finite() {
+            max.x = max.x.min(outer(style.max.x, frame.0));
+        }
+        if style.max.y.is_finite() {
+            max.y = max.y.min(outer(style.max.y, frame.1));
+        }
+        max.x = max.x.max(info.ptMinTrackSize.x);
+        max.y = max.y.max(info.ptMinTrackSize.y);
+    }
+}
+
+/// The window's restore rectangle in physical pixels and whether it restores maximized.
+fn placement(hwnd: HWND) -> Placement {
+    let mut current = WINDOWPLACEMENT {
+        length: size_of::<WINDOWPLACEMENT>() as u32,
+        ..Default::default()
+    };
+    unsafe { GetWindowPlacement(hwnd, &mut current).ok().unwrap() };
+    let normal = current.rcNormalPosition;
+    let maximized = current.showCmd == SW_SHOWMAXIMIZED as u32
+        || (current.showCmd == SW_SHOWMINIMIZED as u32
+            && current.flags & WPF_RESTORETOMAXIMIZED as u32 != 0);
+    Placement {
+        x: normal.left,
+        y: normal.top,
+        width: normal.right - normal.left,
+        height: normal.bottom - normal.top,
+        maximized,
+    }
+}
+
+/// Reads one composition string from the IME as UTF-16.
+unsafe fn composition_string(context: HIMC, index: i32) -> Vec<u16> {
+    unsafe {
+        let bytes = ImmGetCompositionStringW(context, index as u32, core::ptr::null_mut(), 0);
+        if bytes <= 0 {
+            return Vec::new();
+        }
+        let mut buffer = vec![0u16; bytes as usize / 2];
+        ImmGetCompositionStringW(
+            context,
+            index as u32,
+            buffer.as_mut_ptr().cast(),
+            bytes as u32,
+        );
+        buffer
+    }
+}
+
+/// Reads a composition's changes from the IME.
+fn composition(hwnd: HWND, lparam: isize) -> Vec<Event> {
+    let flags = lparam as i32;
+    let mut events = Vec::new();
+    unsafe {
+        let context = ImmGetContext(hwnd);
+        if context.is_null() {
+            return events;
+        }
+        if flags & GCS_RESULTSTR != 0 {
+            let text = String::from_utf16_lossy(&composition_string(context, GCS_RESULTSTR));
+            events.push(Event::Commit(text));
+        }
+        if flags & GCS_COMPSTR != 0 {
+            let units = composition_string(context, GCS_COMPSTR);
+            let cursor = if flags & GCS_CURSORPOS != 0 {
+                let position = ImmGetCompositionStringW(
+                    context,
+                    GCS_CURSORPOS as u32,
+                    core::ptr::null_mut(),
+                    0,
+                );
+                (position.max(0) as usize).min(units.len())
+            } else {
+                units.len()
+            };
+            // The IME reports the cursor in UTF-16 units.
+            let cursor = String::from_utf16_lossy(&units[..cursor]).len();
+            let text = String::from_utf16_lossy(&units);
+            events.push(Event::Compose { text, cursor });
+        } else if flags & GCS_RESULTSTR == 0 {
+            events.push(Event::Compose {
+                text: String::new(),
+                cursor: 0,
+            });
+        }
+        _ = ImmReleaseContext(hwnd, context);
+    }
+    events
+}
+
+/// The system clipboard. Failing to open it means another process holds it, which is expected
+/// contention rather than a bug, so reads return nothing and writes report failure.
+struct SystemClipboard(HWND);
+
+impl Clipboard for SystemClipboard {
+    fn get(&self) -> Option<String> {
+        unsafe {
+            if !OpenClipboard(self.0).as_bool() {
+                return None;
+            }
+            let mut text = None;
+            if IsClipboardFormatAvailable(CF_UNICODETEXT as u32).as_bool() {
+                let handle = GetClipboardData(CF_UNICODETEXT as u32);
+                if !handle.is_null() {
+                    let data = GlobalLock(handle) as *const u16;
+                    if !data.is_null() {
+                        // Another process can leave the text unterminated, so the scan stops at
+                        // the end of the block.
+                        let size = GlobalSize(handle) / 2;
+                        let units = core::slice::from_raw_parts(data, size);
+                        let len = units.iter().position(|unit| *unit == 0).unwrap_or(size);
+                        let units = &units[..len];
+                        text = Some(String::from_utf16_lossy(units));
+                        _ = GlobalUnlock(handle);
+                    }
+                }
+            }
+            _ = CloseClipboard();
+            text
+        }
+    }
+
+    fn set(&self, text: &str) -> bool {
+        let mut set = false;
+        unsafe {
+            if !OpenClipboard(self.0).as_bool() {
+                return false;
+            }
+            _ = EmptyClipboard();
+            let units: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
+            let memory = GlobalAlloc(GMEM_MOVEABLE as u32, units.len() * 2);
+            if !memory.is_null() {
+                let data = GlobalLock(memory) as *mut u16;
+                if data.is_null() {
+                    GlobalFree(memory);
+                } else {
+                    core::ptr::copy_nonoverlapping(units.as_ptr(), data, units.len());
+                    _ = GlobalUnlock(memory);
+                    // The system owns the memory once it accepts it.
+                    set = !SetClipboardData(CF_UNICODETEXT as u32, memory).is_null();
+                    if !set {
+                        GlobalFree(memory);
+                    }
+                }
+            }
+            _ = CloseClipboard();
+        }
+        set
+    }
+}
+
+/// The user's caret blink interval. `INFINITE` turns blinking off, and zero reports a failure,
+/// which leaves the caret steady too.
+fn caret_blink() -> Option<Duration> {
+    match unsafe { GetCaretBlinkTime() } {
+        0 | u32::MAX => None,
+        ms => Some(Duration::from_millis(ms.into())),
+    }
+}
+
+/// Older systems without the timeout setting keep blinking.
+fn caret_timeout() -> Option<Duration> {
+    let mut ms = 0u32;
+    let available = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCARETTIMEOUT as u32,
+            0,
+            (&mut ms as *mut u32).cast(),
+            0,
+        )
+        .as_bool()
+    };
+    (available && ms != u32::MAX).then(|| Duration::from_millis(ms.into()))
+}
+
+/// Whether the user allows animation in windows ("Animation effects" in Settings). A failed
+/// query leaves animation on, the system default.
+fn client_animation() -> bool {
+    let mut enabled = 1i32;
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION as u32,
+            0,
+            (&mut enabled as *mut i32).cast(),
+            0,
+        )
+        .ok()
+        .is_err()
+            || enabled != 0
+    }
+}
+
+/// Whether the user chose the dark app mode. Missing or unreadable settings mean light.
+fn system_dark() -> bool {
+    let mut value = 1u32;
+    let mut size = size_of::<u32>() as u32;
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+            w!("AppsUseLightTheme"),
+            RRF_RT_REG_DWORD as u32,
+            core::ptr::null_mut(),
+            (&raw mut value).cast(),
+            &mut size,
+        )
+    };
+    status == 0 && value == 0
+}
+
+/// The system colors while a high contrast theme is on.
+fn high_contrast() -> Option<theme::SystemColors> {
+    let mut contrast = HIGHCONTRASTW {
+        cbSize: size_of::<HIGHCONTRASTW>() as u32,
+        ..Default::default()
+    };
+    let on = unsafe {
+        SystemParametersInfoW(
+            SPI_GETHIGHCONTRAST as u32,
+            contrast.cbSize,
+            (&raw mut contrast).cast(),
+            0,
+        )
+        .ok()
+        .is_ok()
+    } && contrast.dwFlags & HCF_HIGHCONTRASTON as u32 != 0;
+    let color = |index| {
+        let [r, g, b, _] = unsafe { GetSysColor(index) }.to_le_bytes();
+        Rgba::from_rgb8(r, g, b)
+    };
+    on.then(|| theme::SystemColors {
+        window: color(COLOR_WINDOW),
+        window_text: color(COLOR_WINDOWTEXT),
+        highlight: color(COLOR_HIGHLIGHT),
+        highlight_text: color(COLOR_HIGHLIGHTTEXT),
+        hotlight: color(COLOR_HOTLIGHT),
+        gray_text: color(COLOR_GRAYTEXT),
+    })
+}
+
+/// Sets the title bar's mode. Called without the host borrowed, since it can send messages.
+fn set_dark(hwnd: HWND, dark: bool) {
+    let value = i32::from(dark);
+    // Older builds without the attribute keep a light title bar.
+    _ = unsafe {
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
+            (&raw const value).cast(),
+            size_of::<i32>() as u32,
+        )
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wake_from_another_thread_posts_to_the_message_window() {
+        let hwnd = window::create_message_only().unwrap();
+        let wake = Arc::new(WakeWindow::new(hwnd));
+        let posted = || {
+            let mut message = MSG::default();
+            let range = WM_WAKE as u32;
+            unsafe { PeekMessageW(&mut message, hwnd, range, range, PM_REMOVE as u32).as_bool() }
+        };
+        let waker = Waker::from(wake.clone());
+        std::thread::spawn(move || {
+            waker.wake_by_ref();
+            waker.wake();
+        })
+        .join()
+        .unwrap();
+        // Wakes before the next turn post once.
+        assert!(posted());
+        assert!(!posted());
+        wake.posted.store(false, Ordering::Release);
+        Waker::from(wake.clone()).wake();
+        assert!(posted());
+
+        // Once the window is gone, a wake posts nothing: not to the window, and not as a thread
+        // message to the waking thread, which posting to a null window would do.
+        wake.hwnd.store(0, Ordering::Release);
+        wake.posted.store(false, Ordering::Release);
+        let waker = Waker::from(wake);
+        let queued = std::thread::spawn(move || {
+            waker.wake();
+            let mut message = MSG::default();
+            let range = WM_WAKE as u32;
+            // -1 peeks only the thread's own messages, those posted without a window.
+            let thread = -1isize as HWND;
+            unsafe { PeekMessageW(&mut message, thread, range, range, PM_REMOVE as u32).as_bool() }
+        });
+        assert!(!queued.join().unwrap());
+        assert!(!posted());
+        unsafe { DestroyWindow(hwnd).ok().unwrap() };
+    }
+}
