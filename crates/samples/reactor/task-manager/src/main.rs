@@ -47,6 +47,10 @@ struct Options {
     interval: Duration,
     frames: Option<usize>,
     exit: bool,
+    /// Opens the Performance page on the logical-processor graphs.
+    logical: bool,
+    /// Sorts processes by CPU usage, highest first.
+    sort_cpu: bool,
 }
 
 impl Options {
@@ -60,6 +64,8 @@ impl Options {
             interval: Duration::from_secs(1),
             frames: None,
             exit: false,
+            logical: false,
+            sort_cpu: false,
         };
         while let Some(arg) = args.next() {
             match arg.as_str() {
@@ -72,6 +78,8 @@ impl Options {
                 }
                 "--frames" => options.frames = Some(args.next().unwrap().parse().unwrap()),
                 "--exit" => options.exit = true,
+                "--logical" => options.logical = true,
+                "--sort-cpu" => options.sort_cpu = true,
                 _ => panic!("unknown option: {arg}"),
             }
         }
@@ -249,7 +257,7 @@ impl Component for TaskManager {
     type Input = Options;
     type Message = Message;
 
-    fn create(_: &Options, context: &ComponentContext<Self>) -> Self {
+    fn create(options: &Options, context: &ComponentContext<Self>) -> Self {
         let mut manager = Self {
             model: Model::default(),
             source: None,
@@ -267,12 +275,23 @@ impl Component for TaskManager {
             on_end: context.callback(|(id, tree)| Message::End(id, tree)),
             pending: None,
             action_error: None,
-            page: Page::Processes,
+            page: if options.logical {
+                Page::Performance
+            } else {
+                Page::Processes
+            },
             resizing: None,
             metric: performance::Metric::default(),
-            cpu_view: performance::CpuView::default(),
+            cpu_view: if options.logical {
+                performance::CpuView::Logical
+            } else {
+                performance::CpuView::default()
+            },
             color_scheme: ColorScheme::default(),
         };
+        if options.sort_cpu {
+            manager.model.sort_by(Column::Cpu);
+        }
         manager.acquire(context);
         manager
     }
