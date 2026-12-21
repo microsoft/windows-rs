@@ -34,7 +34,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> std::result::Result<Options,
                 .ok_or_else(|| format!("Missing value for {arg}"))
         };
         match arg.as_str() {
-            "--demo" => options.demo = Some(8),
+            "--demo" => options.demo = Some(24),
             "--record" => options.record = Some(value()?),
             "--replay" => options.replay = Some(value()?),
             "--frames" => {
@@ -928,6 +928,85 @@ mod tests {
     }
 
     #[test]
+    fn processor_groups_follow_reported_classes_not_processor_order() {
+        let mut ui = demo().size(800.0, 520.0);
+        ui.click(Query::name("Performance"));
+        let mut sample = source::demo(2, 8);
+        let system = sample.system.as_mut().unwrap();
+        for cpu in system.logical_cpus.as_mut().unwrap() {
+            cpu.percent = Some(25.0);
+        }
+        system.topology = Some(model::Reading::Value(
+            (0..8)
+                .map(|core| model::ProcessorCore {
+                    core,
+                    class: core % 3,
+                })
+                .collect(),
+        ));
+        ui.send(Message::Sampled(Ok(Some(sample))));
+        let first = ui.find(Query::name("Performance cores, CPU 2, core 2, 25.0%"));
+        let middle = ui.find(Query::name("Core class 1"));
+        let last = ui.find(Query::name("Efficiency cores, CPU 0, core 0, 25.0%"));
+        assert!(first.bounds().bottom <= middle.bounds().top);
+        assert!(middle.bounds().bottom <= last.bounds().top);
+        let mut flat = source::demo(3, 8);
+        flat.system.as_mut().unwrap().topology = Some(model::Reading::Value(
+            (0..8)
+                .map(|core| model::ProcessorCore { core, class: 2 })
+                .collect(),
+        ));
+        ui.send(Message::Sampled(Ok(Some(flat))));
+        assert!(ui.try_find(Query::name("Performance cores")).is_none());
+        assert!(ui.try_find(Query::name("Efficiency cores")).is_none());
+    }
+
+    #[test]
+    fn hybrid_history_groups_smt_threads_and_leaves_incomplete_classes_blank() {
+        let mut ui = demo().size(1080.0, 720.0);
+        ui.click(Query::name("Performance"));
+        let mut frame = source::demo(2, 24);
+        let system = frame.system.as_mut().unwrap();
+        for cpu in system.logical_cpus.as_mut().unwrap() {
+            cpu.percent = Some(match cpu.id.number {
+                0..16 => {
+                    if cpu.id.number % 2 == 0 {
+                        80.0
+                    } else {
+                        20.0
+                    }
+                }
+                _ => 10.0,
+            });
+        }
+        ui.send(Message::Sampled(Ok(Some(frame))));
+        let p = ui.find(Query::name("Performance cores")).bounds();
+        let e = ui.find(Query::name("Efficiency cores")).bounds();
+        assert!(p.bottom < e.top);
+        ui.find(Query::name("8 cores, 16 threads"));
+        ui.find(Query::name("8 cores, 8 threads"));
+        ui.find(Query::name("Performance cores, 50.0%"));
+        assert!(
+            ui.find(Query::name("Efficiency cores, CPU 23, core 23, 10.0%"))
+                .is_visible()
+        );
+        let mut next = source::demo(3, 24);
+        let cpus = next.system.as_mut().unwrap().logical_cpus.as_mut().unwrap();
+        for cpu in cpus {
+            cpu.percent = match cpu.id.number {
+                0 => None,
+                1..16 => Some(50.0),
+                _ => Some(10.0),
+            };
+        }
+        ui.send(Message::Sampled(Ok(Some(next))));
+        ui.find(Query::name("Performance cores, --"));
+        ui.find(Query::name("Efficiency cores, 10.0%"));
+        ui.send(Message::Inspect(Some(1)));
+        ui.find(Query::name("Performance cores, 50.0%"));
+    }
+
+    #[test]
     fn logical_processors_fit_the_default_window_and_reflow_at_minimum_width() {
         let mut ui = demo().size(1080.0, 720.0);
         ui.click(Query::name("Performance"));
@@ -937,14 +1016,114 @@ mod tests {
             cpu.percent = Some(50.0);
         }
         ui.send(Message::Sampled(Ok(Some(frame))));
-        let first = ui.find(Query::name("N0:0   50.0%")).bounds();
-        let fourth = ui.find(Query::name("N0:3   50.0%")).bounds();
+        let first = ui
+            .find(Query::name("Performance cores, CPU 0, core 0, 50.0%"))
+            .bounds();
+        let fourth = ui
+            .find(Query::name("Performance cores, CPU 3, core 1, 50.0%"))
+            .bounds();
         assert_eq!(first.top, fourth.top);
-        assert!(ui.find(Query::name("N0:23   50.0%")).is_visible());
-        let ui = ui.size(800.0, 420.0);
-        let first = ui.find(Query::name("N0:0   50.0%")).bounds();
-        let fourth = ui.find(Query::name("N0:3   50.0%")).bounds();
+        let last = ui.find(Query::name("Efficiency cores, CPU 23, core 23, 50.0%"));
+        assert!(last.is_visible());
+        let mut ui = ui.size(800.0, 420.0);
+        let first = ui
+            .find(Query::name("Performance cores, CPU 0, core 0, 50.0%"))
+            .bounds();
+        let fourth = ui
+            .find(Query::name("Performance cores, CPU 3, core 1, 50.0%"))
+            .bounds();
         assert!(first.bottom <= fourth.top);
+        let efficiency = ui.find(Query::name("Efficiency cores, 50.0%"));
+        assert!(efficiency.is_visible());
+        let last = ui.find(Query::name("Efficiency cores, CPU 23, core 23, 50.0%"));
+        assert!(!last.is_visible());
+        ui.wheel(
+            Query::name("Efficiency cores, CPU 16, core 16, 50.0%"),
+            -10.0,
+        );
+        assert!(ui.find(&last).is_visible());
+        assert!(ui.find(&efficiency).is_visible());
+        assert!(
+            ui.find(Query::name("Performance cores, 50.0%"))
+                .is_visible()
+        );
+    }
+
+    #[test]
+    fn processor_groups_share_the_fewest_columns_without_adding_rows() {
+        let mut ui = demo().size(1288.0, 886.0);
+        ui.click(Query::name("Performance"));
+        let mut frame = source::demo(2, 24);
+        for cpu in frame
+            .system
+            .as_mut()
+            .unwrap()
+            .logical_cpus
+            .as_mut()
+            .unwrap()
+        {
+            cpu.percent = Some(50.0);
+        }
+        ui.send(Message::Sampled(Ok(Some(frame))));
+        let bounds = |ui: &Harness<Monitor>, number| {
+            let (class, core) = if number < 16 {
+                ("Performance", number / 2)
+            } else {
+                ("Efficiency", number)
+            };
+            ui.find(Query::name(&format!(
+                "{class} cores, CPU {number}, core {core}, 50.0%"
+            )))
+            .bounds()
+        };
+        // Five columns fit, but four fill both grids in the same four and two rows.
+        for first in [0, 4, 8, 12, 16, 20] {
+            assert_eq!(bounds(&ui, first).left, bounds(&ui, 0).left);
+            assert_eq!(bounds(&ui, first).top, bounds(&ui, first + 3).top);
+        }
+        // Six columns save a row in the larger group.
+        let ui = ui.size(1440.0, 900.0);
+        assert_eq!(bounds(&ui, 0).top, bounds(&ui, 5).top);
+        assert_eq!(bounds(&ui, 0).left, bounds(&ui, 6).left);
+    }
+
+    #[test]
+    fn short_processor_panels_support_keyboard_and_wheel_navigation() {
+        let mut ui = demo().size(800.0, 420.0);
+        ui.click(Query::name("Performance"));
+        let mut frame = source::demo(2, 24);
+        for cpu in frame
+            .system
+            .as_mut()
+            .unwrap()
+            .logical_cpus
+            .as_mut()
+            .unwrap()
+        {
+            cpu.percent = Some(50.0);
+        }
+        ui.send(Message::Sampled(Ok(Some(frame))));
+        let first = ui.find(Query::name("Performance cores, CPU 0, core 0, 50.0%"));
+        assert!(
+            ui.find(Query::name("Performance cores, CPU 2, core 1, 50.0%"))
+                .is_visible()
+        );
+        ui.wheel(&first, -1.0);
+        assert!(
+            ui.find(Query::name("Performance cores, CPU 4, core 2, 50.0%"))
+                .is_visible()
+        );
+        ui.focus(Query::name("Resources"));
+        for name in [
+            "Performance cores, CPU 15, core 7, 50.0%",
+            "Efficiency cores, CPU 23, core 23, 50.0%",
+        ] {
+            ui.key(VirtualKey::Tab);
+            ui.key(VirtualKey::End);
+            let focused = ui.focused().unwrap();
+            assert_eq!(focused.name(), name);
+            assert!(focused.is_visible());
+        }
     }
 
     #[test]
@@ -961,7 +1140,7 @@ mod tests {
             .unwrap()[23]
             .percent = Some(42.0);
         ui.send(Message::Sampled(Ok(Some(frame))));
-        let last = ui.find(Query::name("N0:23   42.0%"));
+        let last = ui.find(Query::name("Efficiency cores, CPU 23, core 23, 42.0%"));
         assert!(
             last.is_visible() && last.bounds().bottom > 720.0,
             "{:?}",

@@ -1,7 +1,7 @@
 use crate::bindings::*;
 use crate::model::{
     Counters, DiskRates, LogicalCpuObservation, MemoryObservation, NetworkRates, Observation,
-    ProcessorId, Reading, SECOND, Snapshot, SystemObservation,
+    ProcessorCore, ProcessorId, Reading, SECOND, Snapshot, SystemObservation,
 };
 use std::collections::BTreeMap;
 use std::io;
@@ -50,7 +50,7 @@ impl Sampler {
         let sampled_at = self.elapsed();
         self.sequence = self.sequence.checked_add(1).unwrap();
         Ok(Snapshot {
-            version: 6,
+            version: 7,
             sequence: self.sequence,
             processors,
             processes: processes(&buffer, sampled_at),
@@ -107,6 +107,9 @@ impl Sampler {
             Ok(values) => (values, None),
             Err(error) => (None, Some(error)),
         };
+        let topology = logical_cpus
+            .as_deref()
+            .map(|cpus| processor_topology(cpus).map_or_else(Reading::Unavailable, Reading::Value));
         let (memory, memory_error) = match memory {
             Ok(value) => (Some(value), None),
             Err(error) => (None, Some(error)),
@@ -130,6 +133,7 @@ impl Sampler {
             cpu_error,
             logical_cpus,
             logical_cpu_error,
+            topology,
             memory,
             memory_error,
             disk: Some(disk),
@@ -670,6 +674,64 @@ fn logical_usage(
         .collect()
 }
 
+// PDH uses NUMA node and processor number. CPU sets use group-relative indices.
+// Only join the two when both enumerate the same dense range on node 0 in group 0.
+fn processor_topology(cpus: &[LogicalCpuObservation]) -> Result<Vec<ProcessorCore>, String> {
+    if cpus.len() > 64
+        || cpus
+            .iter()
+            .enumerate()
+            .any(|(i, cpu)| cpu.id.node != 0 || cpu.id.number as usize != i)
+    {
+        return Err("Cannot match processor counters to a single node and group".into());
+    }
+    let mut records = vec![_SYSTEM_CPU_SET_INFORMATION::default(); cpus.len()];
+    let bytes = size_of_val(records.as_slice()) as u32;
+    let mut written = 0;
+    if !unsafe {
+        GetSystemCpuSetInformation(
+            records.as_mut_ptr(),
+            bytes,
+            &mut written,
+            std::ptr::null_mut(),
+            0,
+        )
+    }
+    .as_bool()
+    {
+        return Err(io::Error::last_os_error().to_string());
+    }
+    // A topology change or an unfamiliar record layout must not shift the mapping.
+    if written != bytes {
+        return Err("CPU set count changed during collection".into());
+    }
+    map_cpu_sets(&records)
+}
+
+fn map_cpu_sets(records: &[_SYSTEM_CPU_SET_INFORMATION]) -> Result<Vec<ProcessorCore>, String> {
+    let mut cores = vec![None; records.len()];
+    for record in records {
+        if record.Size as usize != size_of_val(record) || record.Type != CpuSetInformation {
+            return Err("Unsupported CPU set record".into());
+        }
+        let cpu = unsafe { record.Anonymous.CpuSet };
+        if cpu.Group != 0 || cpu.NumaNodeIndex != 0 {
+            return Err("Multiple processor groups or NUMA nodes".into());
+        }
+        let core = ProcessorCore {
+            core: cpu.CoreIndex,
+            class: cpu.EfficiencyClass,
+        };
+        let Some(slot @ None) = cores.get_mut(cpu.LogicalProcessorIndex as usize) else {
+            return Err("Unexpected CPU set index".into());
+        };
+        *slot = Some(core);
+    }
+    let cores: Vec<_> = cores.into_iter().map(Option::unwrap).collect();
+    ProcessorCore::validate(&cores)?;
+    Ok(cores)
+}
+
 fn processor_id(name: &str) -> Result<Option<ProcessorId>, String> {
     if name == "_Total" {
         return Ok(None);
@@ -897,6 +959,32 @@ mod tests {
         for invalid in ["0", "0,-1", "-1,0", "0,0,1", "other", "0,4294967296"] {
             assert!(processor_id(invalid).is_err());
         }
+    }
+
+    #[test]
+    fn cpu_sets_match_by_logical_index_not_order_or_core_number() {
+        let record = |index, core, class| {
+            let mut record = _SYSTEM_CPU_SET_INFORMATION::default();
+            record.Size = size_of_val(&record) as u32;
+            record.Type = CpuSetInformation;
+            record.Anonymous.CpuSet.LogicalProcessorIndex = index;
+            record.Anonymous.CpuSet.CoreIndex = core;
+            record.Anonymous.CpuSet.EfficiencyClass = class;
+            record
+        };
+        let mut records = [record(1, 7, 0), record(2, 4, 2), record(0, 4, 2)];
+        let cores = map_cpu_sets(&records).unwrap();
+        assert_eq!(cores[0], cores[2]);
+        assert_eq!(cores[1], ProcessorCore { core: 7, class: 0 });
+        records[0].Anonymous.CpuSet.Group = 1;
+        assert!(map_cpu_sets(&records).is_err());
+        records[0] = record(1, 7, 0);
+        records[0].Anonymous.CpuSet.NumaNodeIndex = 1;
+        assert!(map_cpu_sets(&records).is_err());
+        records[0] = record(0, 7, 0);
+        assert!(map_cpu_sets(&records).is_err());
+        records[0] = record(1, 4, 0);
+        assert!(map_cpu_sets(&records).is_err());
     }
 
     #[test]

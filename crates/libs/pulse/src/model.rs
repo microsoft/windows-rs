@@ -58,10 +58,11 @@ impl Snapshot {
             return Err("Invalid snapshot sequence or processor count".into());
         }
         match (self.version, &self.system) {
-            (1 | 6, None) => {}
-            (2..=6, Some(system))
+            (1 | 6 | 7, None) => {}
+            (2..=7, Some(system))
                 if (self.version >= 3
                     || (system.logical_cpus.is_none() && system.logical_cpu_error.is_none()))
+                    && (self.version >= 7 || system.topology.is_none())
                     && system.disk.is_some() == (self.version >= 4)
                     && system.network.is_some() == (self.version >= 5)
                     && system.gpu.is_some() == (self.version >= 5) =>
@@ -113,6 +114,28 @@ pub struct ProcessorId {
     pub number: u32,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessorCore {
+    pub core: u8,
+    pub class: u8,
+}
+
+impl ProcessorCore {
+    pub fn validate(cores: &[Self]) -> Result<(), String> {
+        let mut classes = [None; 256];
+        for cpu in cores {
+            if classes[cpu.core as usize]
+                .replace(cpu.class)
+                .is_some_and(|old| old != cpu.class)
+            {
+                return Err("Conflicting classes for one core".into());
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Aggregate physical disk throughput, not process I/O (which includes devices and pipes).
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -157,6 +180,9 @@ pub struct SystemObservation {
     pub logical_cpus: Option<Vec<LogicalCpuObservation>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logical_cpu_error: Option<String>,
+    /// Indexed by logical processor number on a single node in a single group.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub topology: Option<Reading<Vec<ProcessorCore>>>,
     pub memory: Option<MemoryObservation>,
     pub memory_error: Option<String>,
     /// Absent in recordings through version 3.
@@ -182,6 +208,18 @@ impl SystemObservation {
             || (self.cpu_percent.is_some() && self.cpu_error.is_some())
         {
             return Err("Invalid system CPU observation".into());
+        }
+        if let Some(Reading::Value(cores)) = &self.topology {
+            if cores.len() != processors as usize
+                || cores.len() > 64
+                || self.logical_cpus.as_ref().is_none_or(|cpus| {
+                    cpus.iter()
+                        .any(|cpu| cpu.id.node != 0 || cpu.id.number >= processors)
+                })
+            {
+                return Err("Invalid processor topology".into());
+            }
+            ProcessorCore::validate(cores)?;
         }
         if let Some(logical) = &self.logical_cpus {
             if logical.len() != processors as usize || self.logical_cpu_error.is_some() {
@@ -225,9 +263,25 @@ pub struct HistoryPoint {
     pub sent: Option<u64>,
     pub gpu: Option<f64>,
     pub logical_cpus: Vec<(ProcessorId, Option<f64>)>,
+    pub topology: Vec<ProcessorCore>,
 }
 
 impl HistoryPoint {
+    pub fn class_usage(&self, topology: &[ProcessorCore], class: u8) -> Option<f64> {
+        if self.topology != topology {
+            return None;
+        }
+        let mut total = 0.0;
+        let mut count = 0;
+        for (cpu, (_, value)) in topology.iter().zip(&self.logical_cpus) {
+            if cpu.class == class {
+                total += (*value)?;
+                count += 1;
+            }
+        }
+        (count != 0).then(|| total / f64::from(count))
+    }
+
     pub fn logical_cpu(&self, id: ProcessorId) -> Option<f64> {
         self.logical_cpus
             .binary_search_by_key(&id, |(id, _)| *id)
@@ -240,9 +294,52 @@ impl HistoryPoint {
 pub struct History {
     pub latest: Option<SystemObservation>,
     pub points: VecDeque<HistoryPoint>,
+    pub groups: Vec<CoreGroup>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CoreGroup {
+    pub class: u8,
+    pub cores: usize,
+    pub threads: Vec<ProcessorId>,
+}
+
+fn core_groups(topology: &[ProcessorCore]) -> Vec<CoreGroup> {
+    if !topology
+        .windows(2)
+        .any(|pair| pair[0].class != pair[1].class)
+    {
+        return Vec::new();
+    }
+    let mut groups = BTreeMap::new();
+    let mut seen = [false; 256];
+    for (number, &ProcessorCore { core, class }) in topology.iter().enumerate() {
+        let group = groups.entry(class).or_insert_with(|| CoreGroup {
+            class,
+            cores: 0,
+            threads: Vec::new(),
+        });
+        if !seen[core as usize] {
+            seen[core as usize] = true;
+            group.cores += 1;
+        }
+        group.threads.push(ProcessorId {
+            node: 0,
+            number: number as u32,
+        });
+    }
+    groups.into_values().rev().collect()
 }
 
 impl History {
+    pub fn topology(&self) -> &[ProcessorCore] {
+        self.points
+            .iter()
+            .rev()
+            .find(|p| !p.logical_cpus.is_empty())
+            .map_or(&[], |p| &p.topology)
+    }
+
     pub fn logical_ids(&self) -> impl ExactSizeIterator<Item = ProcessorId> + '_ {
         self.points
             .iter()
@@ -273,6 +370,12 @@ impl History {
             sent: network.map(|r| r.sent_bytes_per_second),
             gpu: sample.gpu.as_ref().and_then(Reading::value).copied(),
             logical_cpus,
+            topology: sample
+                .topology
+                .as_ref()
+                .and_then(Reading::value)
+                .cloned()
+                .unwrap_or_default(),
         };
         // Keep the latest observation in each second, including unavailable values.
         if self
@@ -290,6 +393,8 @@ impl History {
             self.points.pop_front();
         }
         self.points.push_back(point);
+        // Keep the groups through missing samples, but not past the end of their history.
+        self.groups = core_groups(self.topology());
         self.latest = Some(sample);
     }
 }
@@ -957,6 +1062,46 @@ mod tests {
             history.points.back().unwrap().sampled_at,
             180 * SECOND + SECOND / 10
         );
+    }
+
+    #[test]
+    fn missing_counters_keep_the_groups_but_a_new_topology_starts_a_new_average() {
+        let mut model = Model::default();
+        model.apply(demo(2, 24)).unwrap();
+        let mut missing = demo(3, 24);
+        let sample = missing.system.as_mut().unwrap();
+        sample.logical_cpus = None;
+        sample.topology = None;
+        sample.logical_cpu_error = Some("Unavailable".into());
+        model.apply(missing).unwrap();
+        assert_eq!(model.history.groups.len(), 2);
+        assert_eq!(
+            model.history.points[1].class_usage(model.history.topology(), 3),
+            None
+        );
+
+        let mut changed = demo(4, 24);
+        let Some(Reading::Value(cores)) = &mut changed.system.as_mut().unwrap().topology else {
+            unreachable!()
+        };
+        cores[16].class = 3;
+        model.apply(changed).unwrap();
+        let history = &model.history;
+        assert_eq!(history.groups[0].threads.len(), 17);
+        assert_eq!(history.points[0].class_usage(history.topology(), 3), None);
+        assert!(
+            history.points[2]
+                .class_usage(history.topology(), 3)
+                .is_some()
+        );
+
+        let mut unknown = demo(5, 24);
+        unknown.system.as_mut().unwrap().topology = Some(Reading::Unavailable("Unknown".into()));
+        model.apply(unknown).unwrap();
+        assert!(model.history.groups.is_empty());
+        assert_eq!(model.history.logical_ids().len(), 24);
+        model.apply(demo(6, 24)).unwrap();
+        assert_eq!(model.history.groups[0].threads.len(), 16);
     }
 
     #[test]

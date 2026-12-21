@@ -63,18 +63,12 @@ handle growth (#5287) and closing with a dialog (#5440). Only then settle the `W
 Build overflow as a control (#5535), not window policy. Try search and settings in Pulse.
 Treat Mica, Acrylic and transparency separately.
 
-### 4. Make Pulse useful on hybrid CPUs
+### 4. Extend Pulse coverage
 
-This can proceed independently. Group logical processor charts by core class and show utilization
-per class alongside the total. Use Windows topology first. The i9-12900K reference machine reports
-eight class 1 cores with 16 logical processors and eight class 0 cores with eight. Do not infer
-core type from processor numbering or assume a PDH node is a processor group.
-
-Verify the mapping on SMT and multi-group configurations. Define what the average counts and
-how missing readings affect it. Preserve topology in recordings; replay must not query the local
-CPU. Keep the existing view for older recordings, unknown or uniform topology. Compare with
-[Argus](https://argustask.com/en/docs/architecture/core/hardware/) before adding CPU-specific
-fallbacks or labels for additional classes.
+Keep the flat processor grid on multi-group or multi-node systems until the PDH mapping is
+verified there. A NUMA node is not a processor group. Do not infer core type from numbering
+or SMT. Compare with [Argus](https://argustask.com/en/docs/architecture/core/hardware/) before
+adding CPU-specific fallbacks or distinguishing low-power efficiency cores.
 
 Other Pulse investigations, one at a time:
 
