@@ -28,12 +28,14 @@ enum PanelMessage {
 enum BoardMessage {
     Panel(u32, PanelMessage),
     Remove(u32),
+    Add(Panel),
 }
 
 impl Component for Panel {
     type Message = PanelMessage;
 
     fn start(&mut self, cx: &mut Context<Self>) {
+        assert!(self.task.is_none(), "child already started");
         let first = if self.name == "A" { 10 } else { 20 };
         self.update(PanelMessage::Start(first), cx);
     }
@@ -57,6 +59,7 @@ impl Component for Panel {
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let name = self.name;
         column()
+            .key(self.id)
             .width(Length::Fixed(140.0))
             .child(button(format!("Click {name}")).on_click(cx.message(PanelMessage::Click)))
             .child(button(format!("Close {name}")).on_click(cx.message(PanelMessage::Close)))
@@ -70,17 +73,10 @@ impl Component for Panel {
     }
 }
 
-/// Maps a panel's messages into the board's: closing is the board's to handle.
 fn map(id: u32) -> impl Fn(PanelMessage) -> BoardMessage {
     move |message| match message {
         PanelMessage::Close => BoardMessage::Remove(id),
         message => BoardMessage::Panel(id, message),
-    }
-}
-
-impl Board {
-    fn position(&self, id: u32) -> Option<usize> {
-        self.panels.iter().position(|panel| panel.id == id)
     }
 }
 
@@ -95,14 +91,17 @@ impl Component for Board {
 
     fn update(&mut self, message: BoardMessage, cx: &mut Context<Self>) {
         match message {
-            // A message from a removed panel is dropped.
+            BoardMessage::Add(mut panel) => {
+                panel.start(&mut cx.child(map(panel.id)));
+                self.panels.push(panel);
+            }
             BoardMessage::Panel(id, message) => {
-                if let Some(index) = self.position(id) {
-                    self.panels[index].update(message, &mut cx.child(map(id)));
+                if let Some(panel) = self.panels.iter_mut().find(|panel| panel.id == id) {
+                    panel.update(message, &mut cx.child(map(id)));
                 }
             }
             BoardMessage::Remove(id) => {
-                if let Some(index) = self.position(id) {
+                if let Some(index) = self.panels.iter().position(|panel| panel.id == id) {
                     self.removed.push(self.panels.remove(index).name);
                 }
             }
@@ -110,13 +109,10 @@ impl Component for Board {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        // The state lookup only needs to hold while this view is current, so a position is
-        // enough there.
         row()
-            .children((0..self.panels.len()).map(|index| {
-                let id = self.panels[index].id;
-                let mut cx = cx.child(move |board: &Self| &board.panels[index], map(id));
-                self.panels[index].view(&mut cx)
+            .children(self.panels.iter().enumerate().map(|(index, panel)| {
+                let mut cx = cx.child(move |board| &board.panels[index], map(panel.id));
+                panel.view(&mut cx)
             }))
             .into()
     }
@@ -143,6 +139,24 @@ fn laps(harness: &Harness<Board>) -> Vec<Vec<u64>> {
 }
 
 #[test]
+fn a_child_added_after_startup_starts_once_and_keeps_its_route() {
+    let mut ui = board();
+    ui.advance(Duration::from_millis(5));
+    ui.send(BoardMessage::Add(Panel {
+        id: 3,
+        name: "C",
+        clicks: 0,
+        laps: Vec::new(),
+        task: None,
+    }));
+    ui.send(BoardMessage::Remove(1));
+    ui.advance(Duration::from_millis(15));
+    assert_eq!(laps(&ui), [vec![20], vec![]]);
+    ui.advance(Duration::from_millis(5));
+    assert_eq!(laps(&ui), [vec![20], vec![20]]);
+}
+
+#[test]
 fn children_deliver_mapped_messages_and_build_rows_from_their_own_state() {
     let mut harness = board();
     // Each child's task delivers to that child.
@@ -160,6 +174,21 @@ fn children_deliver_mapped_messages_and_build_rows_from_their_own_state() {
         .map(|p| p.clicks)
         .collect();
     assert_eq!(clicks, [0, 1]);
+}
+
+#[test]
+fn removing_a_pressed_child_does_not_click_its_successor() {
+    let mut ui = board();
+    let a = ui.find(Query::name("Click A"));
+    let b = ui.find(Query::name("Click B"));
+    let point = Vector2::new(a.bounds().left + 10.0, a.bounds().top + 10.0);
+    ui.pointer(Pointer::Down(point, 1));
+    ui.send(BoardMessage::Remove(1));
+    ui.pointer(Pointer::Up(point));
+    assert_eq!(ui.component().panels[0].clicks, 0);
+    assert!(ui.try_find(&a).is_none());
+    ui.click(&b);
+    assert_eq!(ui.component().panels[0].clicks, 1);
 }
 
 #[test]

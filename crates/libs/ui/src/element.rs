@@ -59,9 +59,17 @@ pub enum Align {
 }
 
 /// Identifies an element among its siblings, so its state follows it when siblings are inserted,
-/// removed, or reordered.
+/// removed, or reordered. Use a stable id, not a position or display text. Reconciling siblings
+/// with duplicate keys panics. A key does not route messages; include the id in messages that
+/// can outlive this view.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Key(pub u64);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum ElementKey {
+    Explicit(Key),
+    Index(usize),
+}
 
 impl From<u64> for Key {
     fn from(value: u64) -> Self {
@@ -155,7 +163,7 @@ impl Behaviors {
 
 /// A description of part of the interface, returned from [`Component::view`].
 pub struct Element {
-    pub(crate) key: Option<Key>,
+    pub(crate) key: Option<ElementKey>,
     pub(crate) tag: Option<&'static str>,
     pub(crate) handle: Option<FocusHandle>,
     pub(crate) enabled: bool,
@@ -494,7 +502,7 @@ impl Frame {
     /// for the rest.
     pub fn apply(self, element: impl Into<Element>) -> Element {
         let mut element = element.into();
-        element.key = self.key.or(element.key);
+        element.key = self.key.map(ElementKey::Explicit).or(element.key);
         element.tag = self.tag.or(element.tag);
         element.handle = self.handle.or(element.handle);
         element.enabled &= self.enabled.unwrap_or(true);
@@ -592,6 +600,8 @@ pub trait Framed: Sized {
 
     /// Sets the key that identifies this element among its siblings. Changing the key replaces
     /// the element and its retained state, even when it is the only child or the window's root.
+    /// Without a key, state follows position among unkeyed siblings. Key the editor of a selected
+    /// item as well as the row: two items can have identical text but different undo histories.
     fn key(mut self, key: impl Into<Key>) -> Self {
         self.frame().key = Some(key.into());
         self
@@ -1615,7 +1625,7 @@ pub fn windows(windows: impl IntoIterator<Item = Window>) -> Element {
 
 impl Window {
     /// Identifies the window across views, so it keeps its state when the windows before it
-    /// change.
+    /// change. Declaring two windows with the same key panics.
     pub fn key(mut self, key: impl Into<Key>) -> Self {
         self.data.key = Some(key.into());
         self
@@ -1837,8 +1847,10 @@ impl<C: Component> ViewContext<C> {
     ///
     /// Layout calls `row` with the component and the row index for visible rows. Between view
     /// declarations it may reuse rows that stay visible, so do not rely on a call per scroll.
-    /// Rows without a key are identified by their index. In a [`List::tree`], the context passed
-    /// to `row` has the row's [`tree_item`](Self::tree_item) and [`expand_row`](Self::expand_row).
+    /// Rows without a key are identified by index, separate from explicit keys. Give rows stable,
+    /// unique keys if items can move. Duplicate keys panic when the rows are realized together,
+    /// which can happen during scrolling. In a [`List::tree`], the context passed to `row` has
+    /// the row's [`tree_item`](Self::tree_item) and [`expand_row`](Self::expand_row).
     pub fn list<F>(&self, count: usize, row_height: impl Into<Metric>, row: F) -> List
     where
         F: Fn(&C, usize, &Self) -> Element + 'static,

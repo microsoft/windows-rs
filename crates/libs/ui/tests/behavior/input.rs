@@ -53,6 +53,12 @@ fn item_name(item: u32) -> String {
 }
 
 #[test]
+#[should_panic(expected = "duplicate sibling key")]
+fn duplicate_sibling_keys_are_rejected_on_first_view() {
+    items(&[2, 1, 2]);
+}
+
+#[test]
 fn keypad_and_zoom_shortcuts_reach_the_container_with_a_button_focused() {
     struct Keypad(Vec<VirtualKey>);
 

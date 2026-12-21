@@ -137,7 +137,12 @@ fn reordered_rows_keep_their_padding_nodes() {
     let ids = |ui: &Ui<Items>| -> Vec<(u64, NodeId)> {
         let mut rows: Vec<_> = rows(ui)
             .iter()
-            .map(|row| (row.key.unwrap().0, row.children[0].id))
+            .map(|row| {
+                let Some(ElementKey::Explicit(key)) = row.key else {
+                    panic!()
+                };
+                (key.0, row.children[0].id)
+            })
             .collect();
         rows.sort_by_key(|(key, _)| *key);
         rows

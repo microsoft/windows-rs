@@ -120,7 +120,7 @@ pub(crate) struct Effects {
     pub fits: Vec<(NodeId, Drag)>,
     /// Rows pressed: the list, the index and key of the row as drawn, which the window finds in
     /// the current rows before selecting, and whether the press opens the row.
-    pub rows: Vec<(NodeId, usize, Key, bool)>,
+    pub rows: Vec<(NodeId, usize, ElementKey, bool)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -193,7 +193,7 @@ pub(crate) struct Input {
     tracking_leave: bool,
     /// The list and key of the row last pressed, which the second press of a double press must
     /// hit to open the row.
-    row_press: Option<(NodeId, Key)>,
+    row_press: Option<(NodeId, ElementKey)>,
     /// Hit-test geometry from the last frame that was submitted to the swap chain.
     submitted: Vec<Target>,
     /// The access keys of the topmost layer of the current layout, set by `Ui::event` for the

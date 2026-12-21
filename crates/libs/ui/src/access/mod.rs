@@ -327,7 +327,7 @@ pub(crate) struct AccessNode {
     /// The key of a list's or table's selected row as last built, kept while it is not built. A
     /// row built already selected (End in a long list) raises ElementSelected only if its key
     /// differs, so scrolling back to it or moving rows above it is silent.
-    pub selected_key: Option<Key>,
+    pub selected_key: Option<ElementKey>,
     /// A table cell's row and column, from zero.
     pub cell: Option<(usize, usize)>,
     /// A tree row's level, from one for a top-level item.
@@ -842,7 +842,7 @@ impl AccessTree {
     /// The element holding keyboard focus and, for a list, its selected key. Focus on a list moves
     /// between the list and its selected row as scrolling builds and drops the row, which is not a
     /// focus change.
-    fn focus_owner(&self) -> Option<(NodeId, Option<Key>)> {
+    fn focus_owner(&self) -> Option<(NodeId, Option<ElementKey>)> {
         let owner = self.get(self.focus_list.or(self.focus)?)?;
         Some((owner.id, owner.selected_key))
     }

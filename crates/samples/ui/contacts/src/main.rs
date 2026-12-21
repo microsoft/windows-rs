@@ -48,7 +48,7 @@ struct Contacts {
 enum Message {
     Filter(String),
     Select(usize),
-    Rename(String),
+    Rename(u64, String),
     Add,
     Delete,
 }
@@ -94,9 +94,9 @@ impl Component for Contacts {
                 self.selected = Some(self.contacts[self.visible[row]].id);
                 return;
             }
-            Message::Rename(name) => {
-                if let Some(index) = self.selected() {
-                    self.contacts[index].name = name;
+            Message::Rename(id, name) => {
+                if let Some(contact) = self.contacts.iter_mut().find(|contact| contact.id == id) {
+                    contact.name = name;
                 }
             }
             Message::Add => {
@@ -128,14 +128,17 @@ impl Component for Contacts {
         detail = match self.selected() {
             Some(index) => {
                 let contact = &self.contacts[index];
+                let id = contact.id;
                 detail
                     .child(label(contact.name.clone()).size(Metric::SubtitleFontSize))
                     .child(label(contact.email.clone()))
                     .child(label(contact.city))
                     .child(
                         text_field(contact.name.clone())
+                            .key(id)
+                            .name("Contact name")
                             .placeholder("Name")
-                            .on_change(cx.callback(Message::Rename)),
+                            .on_change(cx.callback(move |name| Message::Rename(id, name))),
                     )
             }
             None => detail.child(label("No contact selected")),
@@ -203,4 +206,33 @@ fn main() -> Result<()> {
     Application::new("Contacts")
         .size(720.0, 600.0)
         .run(Contacts::new())
+}
+
+#[test]
+fn a_late_edit_cannot_rename_the_current_selection() {
+    let mut ui = testing::Harness::new(Contacts::new());
+    let name = ui.component().contacts[1].name.clone();
+    ui.send(Message::Select(0));
+    ui.send(Message::Select(1));
+    ui.send(Message::Rename(0, "Edited".into()));
+    assert_eq!(ui.component().contacts[0].name, "Edited");
+    assert_eq!(ui.component().contacts[1].name, name);
+}
+
+#[test]
+fn undo_belongs_to_the_contact_even_when_names_match() {
+    use windows_ui::testing::*;
+
+    let mut ui = Harness::new(Contacts::new()).size(720.0, 600.0);
+    let rows = ui.find_all(&Query::role(Role::ListItem));
+    let name = ui.component().contacts[1].name.clone();
+    ui.click(&rows[0]);
+    ui.click(Query::name("Contact name"));
+    ui.key(Shortcut::new(VirtualKey::Letter(b'A')).ctrl());
+    ui.type_text(&name);
+    assert_eq!(ui.component().contacts[0].name, name);
+    ui.click(&rows[1]);
+    ui.click(Query::name("Contact name"));
+    ui.key(Shortcut::new(VirtualKey::Letter(b'Z')).ctrl());
+    assert_eq!(ui.component().contacts[1].name, name);
 }

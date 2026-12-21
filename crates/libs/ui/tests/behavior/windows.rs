@@ -73,6 +73,12 @@ fn focused_id<C: Component>(harness: &Harness<C>) -> Option<String> {
 }
 
 #[test]
+#[should_panic(expected = "duplicate window key")]
+fn duplicate_window_keys_are_rejected_when_opened() {
+    documents(&[1]).send(Step::Open(1));
+}
+
+#[test]
 fn reordered_windows_keep_their_own_focus() {
     let mut harness = documents(&[1]);
     // A new key creates a window.

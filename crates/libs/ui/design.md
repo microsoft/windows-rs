@@ -16,25 +16,22 @@ in rustdoc, not a change log here.
 
 ### 1. Learn the model by building small apps
 
-Give each sample one idea and no shared sample framework. Start with `todo` and `components` to
-test identity and ownership. Reuse an existing sample when it already teaches the idea clearly.
+Give each sample one idea and no shared sample framework. Reuse an existing sample when it
+already teaches the idea clearly.
 
 | Sample | What a reader should be able to do |
 | --- | --- |
 | `hello`, `counter` | Open a window, then add state and a message. |
 | `converter` | Edit either field without echoing changes or losing the caret. |
-| `todo` | Add, edit, reorder and remove items without moving state to another item. |
 | `async` | Start background work, show progress, cancel it and ignore stale results. |
-| `components` | Give two children independent tasks, reorder them and close either one. |
 | `custom-control` | Build a reusable control with keyboard, pointer, theme and UIA support. |
 | `settings` | Change appearance live and persist a preference. |
 | `window-placement`, `secondary-window` | Restore a window and close one of several windows. |
 | `title-bar`, `drag-drop` | Teach the desktop features below once their contracts hold. |
 
-Record what callers must remember. A child copies parent inputs because `view` takes none, routes
-removal back to the parent and may need a wrapper key to keep its state. Repeated automation ids
-and the inline state closure required by `ViewContext::child` also need scrutiny. Test mistakes
-that compile. Compare total app and library obligations before changing the API.
+Use [todo](../../samples/ui/todo) for editable rows and [components](../../samples/ui/components)
+for children with tasks. Check parent inputs (`view` takes none), repeated automation ids and
+how to make a change of owner explicit for a detail pane without requiring a component per item.
 
 Use the number box and date picker in `controls`, `photos`, `feed` and `code` as examples of
 extensions outside the crate. Try search suggestions and a responsive command bar there first.
@@ -144,6 +141,13 @@ These checks can block a feature at any stage. Do not defer them to a final poli
 4. Depart from observed behavior only for a demonstrated defect, workload or measured cost.
    Record the evidence and what would reopen the decision.
 
+### When to add public API
+
+Build the feature in an app with public APIs first. If that proves awkward, look for a missing
+primitive before adding a helper. Keep the abstraction in the app unless independent apps repeat
+the work, the core can enforce a guarantee apps cannot, or measurements show a cost only the
+core can avoid. In each case, show how the change simplifies the app and library together.
+
 ### What the core owns
 
 - **One sequence.** The host and `Harness` share the driver. Messages, update, view, reconciliation,
@@ -175,6 +179,12 @@ These checks can block a feature at any stage. Do not defer them to a final poli
 - **Control policy:** watch `Stack::fit_group`, `Drag::fit`, list trees and headers, popup
   positioning and table-specific UIA logic. Extract a common rule when another control needs
   it. Move roving focus off `Stack` when a second container needs it.
+- **Identity:** the app owns the collection and routes messages by the same stable id it uses
+  to key the view. An index locates state only within the current view. Ignore messages for
+  removed children and do not reuse ids while messages can still arrive. Key a separate editor
+  when its owner changes, even if the text is identical. The core rejects duplicate keys among
+  siblings, windows and realized rows. Implicit row indices cannot alias explicit keys. Do not
+  build offscreen rows to check keys.
 - **Components:** keep composite state in the declaring component. Reconsider if several apps
   duplicate state or a control needs private retained state. Prefer `FocusHandle` for repeated
   instances; string ids are window-wide. Revisit if large lists make handles burdensome.

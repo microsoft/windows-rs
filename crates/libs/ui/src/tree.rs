@@ -7,7 +7,7 @@ pub(crate) struct NodeId(pub u64);
 
 pub(crate) struct Node {
     pub id: NodeId,
-    pub key: Option<Key>,
+    pub key: Option<ElementKey>,
     /// The id that [Context::focus] requests find.
     pub tag: Option<&'static str>,
     /// The handle that requests made with it find.
@@ -253,7 +253,7 @@ pub(crate) struct ListState {
     /// The rows currently built as children, or `None` when they must be rebuilt.
     pub realized: Option<Range<usize>>,
     /// The key of the selected row as last built, kept while it is not built.
-    pub selected_key: Option<Key>,
+    pub selected_key: Option<ElementKey>,
 }
 
 impl ListState {
@@ -752,7 +752,7 @@ impl Node {
                 };
                 props.styles.corner_radius = metrics.resolve(data.corner_radius);
                 let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, data.children, ids, scope);
+                self.children = reconcile_children(old, &[], data.children, ids, scope);
             }
             (Kind::Panel(data), NodeKind::Panel(layout)) => {
                 update_layout(layout, data.layout);
@@ -760,7 +760,7 @@ impl Node {
                 // known. The existing children are kept so the new ones can reuse them.
                 if !layout.builds() {
                     let old = std::mem::take(&mut self.children);
-                    self.children = reconcile_children(old, data.children, ids, scope);
+                    self.children = reconcile_children(old, &[], data.children, ids, scope);
                 }
             }
             (Kind::Label(data), NodeKind::Label { text, color, links }) => {
@@ -800,7 +800,7 @@ impl Node {
             (Kind::Scroll(child, horizontal), NodeKind::Scroll(scroll)) => {
                 scroll.horizontal = horizontal;
                 let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, vec![*child], ids, scope);
+                self.children = reconcile_children(old, &[], vec![*child], ids, scope);
                 if let Some(offset) = restored_offset(&mut self.children) {
                     scroll.offset = offset.y;
                     scroll.glide = None;
@@ -834,7 +834,7 @@ impl Node {
                     elements.push(content());
                 }
                 let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, elements, ids, scope);
+                self.children = reconcile_children(old, &[], elements, ids, scope);
             }
             (Kind::TextField(data), NodeKind::TextField(field)) => {
                 field.declare(data, scope.metrics);
@@ -913,34 +913,49 @@ impl NodeKind {
     }
 }
 
+/// Match both elements and windows. Keep the large values in their original order and index
+/// only the keyed ones. A consumed entry marks a key already declared, even on the first view.
+pub(crate) fn match_siblings<T, K: Copy + Eq + std::hash::Hash + std::fmt::Debug>(
+    old: Vec<T>,
+    key: fn(&T) -> Option<K>,
+    scope: &'static str,
+) -> impl FnMut(Option<K>) -> Option<T> {
+    let mut keyed = HashMap::new();
+    for (i, item) in old.iter().enumerate() {
+        if let Some(k) = key(item) {
+            keyed.insert(k, Some(i));
+        }
+    }
+    let mut unkeyed = 0..old.len();
+    let mut old: Vec<_> = old.into_iter().map(Some).collect();
+    move |next| {
+        let index = match next {
+            Some(k) => keyed
+                .insert(k, None)?
+                .unwrap_or_else(|| panic!("duplicate {scope} key: {k:?}")),
+            None => unkeyed.find(|&i| old[i].as_ref().is_some_and(|item| key(item).is_none()))?,
+        };
+        old[index].take()
+    }
+}
+
 /// Matches keyed children by key and unkeyed children by their order among unkeyed siblings.
 pub(crate) fn reconcile_children(
     old: Vec<Node>,
+    retained: &[Node],
     elements: Vec<Element>,
     ids: &mut Ids,
     scope: Scope,
 ) -> Vec<Node> {
-    let mut keyed = HashMap::new();
-    let mut unkeyed = VecDeque::new();
-
-    for node in old {
-        match node.key {
-            Some(key) => {
-                keyed.insert(key, node);
-            }
-            None => unkeyed.push_back(node),
+    let mut take = match_siblings(old, |node| node.key, "sibling");
+    for node in retained {
+        if let Some(ElementKey::Explicit(_)) = node.key {
+            take(node.key);
         }
     }
-
     elements
         .into_iter()
-        .map(|element| {
-            let old = match element.key {
-                Some(key) => keyed.remove(&key),
-                None => unkeyed.pop_front(),
-            };
-            reconcile(old, element, ids, scope)
-        })
+        .map(|element| reconcile(take(element.key), element, ids, scope))
         .collect()
 }
 
