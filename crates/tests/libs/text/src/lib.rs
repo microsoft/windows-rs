@@ -26,6 +26,20 @@ mod tests {
     }
 
     #[test]
+    fn drawing_effect_scopes_do_not_overlap() {
+        let layout = layout("Hello");
+        let effect: windows_core::IUnknown = layout.to_interface().unwrap();
+        let nested = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            layout.with_drawing_effects(&[(0..1, &effect)], || {
+                layout.with_drawing_effects(&[], || {});
+            });
+        }));
+        assert!(nested.is_err());
+        // The outer call ended as the panic unwound, so another can run.
+        layout.with_drawing_effects(&[(0..1, &effect)], || {});
+    }
+
+    #[test]
     fn bold_is_wider_than_normal() {
         let normal = TextFormat::new("Segoe UI", 24.0);
         let bold = TextFormat::new("Segoe UI", 24.0).with_weight(FontWeight::BOLD);
@@ -235,6 +249,15 @@ mod tests {
         let w = face.glyph_index('W').unwrap();
         let i = face.glyph_index('i').unwrap();
         assert!(face.glyph_metrics(w).advance_width > face.glyph_metrics(i).advance_width);
+        assert_eq!(
+            face.glyph_metrics_many(&[w, i, w]),
+            [
+                face.glyph_metrics(w),
+                face.glyph_metrics(i),
+                face.glyph_metrics(w)
+            ]
+        );
+        assert!(face.glyph_metrics_many(&[]).is_empty());
         assert_eq!(face.glyph_index('\u{10ffff}'), None);
     }
 
@@ -519,6 +542,13 @@ mod tests {
         assert_eq!(bounds.len(), 2);
         assert!(bounds[0].top < bounds[1].top);
         assert_eq!(wrapped.range_bounds(1..3).len(), 1);
+
+        // Far down a layout, every line keeps its own height, though its bounds round.
+        let small = TextFormat::new("Segoe UI", 14.0);
+        let many = TextLayout::new(&"a ".repeat(6_000), &small, 8.0, f32::MAX).line_metrics();
+        assert!(many.len() > 5_000);
+        assert!(many.iter().all(|line| line.height == many[0].height));
+        assert!(many.iter().any(|line| line.bounds.height() != line.height));
 
         // Lines stack from the top of the text, which moves when the paragraph is centered.
         let format = format.with_paragraph_alignment(ParagraphAlignment::Center);

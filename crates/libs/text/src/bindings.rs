@@ -2495,6 +2495,22 @@ impl IDWriteTextLayout {
             )
         }
     }
+    pub(crate) unsafe fn SetDrawingEffect<P0>(
+        &self,
+        drawingeffect: P0,
+        textrange: DWRITE_TEXT_RANGE,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<windows_core::IUnknown>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetDrawingEffect)(
+                windows_core::Interface::as_raw(self),
+                drawingeffect.param().abi(),
+                textrange,
+            )
+        }
+    }
     pub(crate) unsafe fn SetTypography<P0>(
         &self,
         typography: P0,
@@ -2679,7 +2695,11 @@ pub struct IDWriteTextLayout_Vtbl {
         windows_core::BOOL,
         DWRITE_TEXT_RANGE,
     ) -> windows_core::HRESULT,
-    SetDrawingEffect: usize,
+    pub SetDrawingEffect: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        DWRITE_TEXT_RANGE,
+    ) -> windows_core::HRESULT,
     SetInlineObject: usize,
     pub SetTypography: unsafe extern "system" fn(
         *mut core::ffi::c_void,

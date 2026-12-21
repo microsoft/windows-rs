@@ -118,6 +118,7 @@
     IDWriteTextLayout2::GetMetrics
     IDWriteTextLayout::{Draw, GetClusterMetrics, GetLineMetrics}
     IDWriteTextLayout::{
+        SetDrawingEffect,
         SetFontCollection,
         SetFontFamilyName,
         SetFontSize,

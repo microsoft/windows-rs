@@ -717,6 +717,57 @@ mod tests {
     }
 
     #[test]
+    fn text_layout_ranges_brush_their_ranges() {
+        // The euro sign is three UTF-8 bytes but one UTF-16 unit, so the red range must be
+        // converted to reach the second letter.
+        let format = TextFormat::new("Segoe UI", 32.0);
+        let layout = TextLayout::new("\u{20ac}M", &format, 96.0, 48.0);
+        let device = GpuDevice::new_warp().unwrap();
+        let target = device.create_render_target(96, 48).unwrap();
+
+        // Draws the second letter red, or everything white with `red` false, and counts the
+        // white and the red text pixels in the left and right halves. The white pass draws
+        // without ranges, so it also shows that the red pass left no effect on the layout.
+        let draw = |red: bool| {
+            target
+                .draw(|session| {
+                    session.clear(ColorF::BLACK);
+                    let white = session.create_solid_brush(ColorF::WHITE)?;
+                    let origin = Vector2::new(0.0, 0.0);
+                    if red {
+                        let red = session.create_solid_brush(ColorF::RED)?;
+                        session.draw_text_layout_ranges(origin, &layout, &white, &[(3..4, &red)]);
+                    } else {
+                        session.draw_text_layout(origin, &layout, &white);
+                    }
+                    Ok(())
+                })
+                .unwrap();
+            let middle = layout.range_bounds(3..4)[0].left as usize;
+            let pixels = target.read_pixels().unwrap();
+            let mut counts = [[0; 2]; 2];
+            for (index, pixel) in pixels.as_chunks::<4>().0.iter().enumerate() {
+                let half = usize::from(index % 96 >= middle);
+                // Pixels are BGRA.
+                if pixel[1] > 128 && pixel[2] > 128 {
+                    counts[half][0] += 1;
+                } else if pixel[2] > 128 {
+                    counts[half][1] += 1;
+                }
+            }
+            counts
+        };
+
+        let [left, right] = draw(true);
+        assert!(left[0] > 0 && left[1] == 0);
+        assert!(right[0] == 0 && right[1] > 0);
+
+        let [left, right] = draw(false);
+        assert!(left[0] > 0 && left[1] == 0);
+        assert!(right[0] > 0 && right[1] == 0);
+    }
+
+    #[test]
     fn radial_gradient_with_fill_ellipse() {
         let device = GpuDevice::new_warp().unwrap();
         let mut chain = device.create_swap_chain(64, 64).unwrap();

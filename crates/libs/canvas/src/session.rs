@@ -274,6 +274,23 @@ impl<'a> DrawingSession<'a> {
         }
     }
 
+    /// Draws a [`TextLayout`] like [`draw_text_layout`](Self::draw_text_layout), with each range
+    /// of UTF-8 byte offsets in `ranges` drawn with its own brush instead of `brush`. A later
+    /// range overrides an earlier one where they overlap.
+    pub fn draw_text_layout_ranges(
+        &self,
+        origin: Vector2,
+        layout: &TextLayout,
+        brush: &impl Paint,
+        ranges: &[(core::ops::Range<usize>, &dyn Paint)],
+    ) {
+        let effects: Vec<(_, &IUnknown)> = ranges
+            .iter()
+            .map(|(range, paint)| (range.clone(), paint.as_raw_brush().into()))
+            .collect();
+        layout.with_drawing_effects(&effects, || self.draw_text_layout(origin, layout, brush));
+    }
+
     /// Draws a path outline with the given DIP stroke width.
     pub fn draw_path(&self, path: &Path, brush: &impl Paint, width: f32) {
         unsafe {
