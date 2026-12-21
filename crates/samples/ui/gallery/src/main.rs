@@ -453,7 +453,7 @@ fn count_primes(limit: usize) -> usize {
     for n in 2..limit {
         if !composite[n] {
             count += 1;
-            for multiple in (n * n..limit).step_by(n) {
+            for multiple in (n.saturating_mul(n)..limit).step_by(n) {
                 composite[multiple] = true;
             }
         }
@@ -961,4 +961,9 @@ fn main() -> Result<()> {
     Application::new("Gallery")
         .size(560.0, 640.0)
         .run(Gallery::default())
+}
+
+#[test]
+fn counts_primes_at_the_gallery_limit() {
+    assert_eq!(count_primes(PRIME_LIMIT), 348_513);
 }

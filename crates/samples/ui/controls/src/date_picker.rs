@@ -191,6 +191,7 @@ impl Calendar {
             .height(Length::Fill(1.0))
             .corner_radius(20.0)
             .name(date.long())
+            .role(Role::Button)
             .focusable(focused)
             .on_click({
                 let pick = self.pick.clone();
@@ -273,6 +274,19 @@ mod tests {
         assert_eq!(harness.component().date, Some(picked));
         harness.key(VirtualKey::Enter);
         assert_eq!(focused(&harness), picked.long());
+    }
+
+    #[test]
+    fn a_day_outside_the_tab_order_can_be_invoked() {
+        let mut harness = picker();
+        harness.click(combo_box());
+        let tomorrow = TODAY.add_days(1);
+        let day = harness.find(Query::name(&tomorrow.long()));
+        assert!(!day.is_focusable());
+        assert_eq!(day.role(), Some(Role::Button));
+        harness.invoke(day);
+        assert_eq!(harness.component().date, Some(tomorrow));
+        assert_eq!(harness.find(combo_box()).expanded(), Some(false));
     }
 
     #[test]
