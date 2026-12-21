@@ -2,7 +2,7 @@ use super::*;
 
 pub fn yml() {
     write_yml(".github/workflows/no-default-features.yml", |yml| {
-        for manifest in helpers::crates("crates/libs") {
+        for manifest in helpers::libraries() {
             let name = manifest.package.name;
             if name == "windows-composition" {
                 // No stack-free build exists. Check the reactor stack, which is

@@ -2,7 +2,7 @@ use super::*;
 
 pub fn yml() {
     write_yml(".github/workflows/doc.yml", |yml| {
-        let crates: Vec<_> = helpers::crates("crates/libs")
+        let crates: Vec<_> = helpers::libraries()
             .into_iter()
             .filter(|c| {
                 c.package.publish != Some(false)
