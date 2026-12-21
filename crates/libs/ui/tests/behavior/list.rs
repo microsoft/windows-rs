@@ -66,6 +66,46 @@ fn row_named(name: &str) -> Query {
     Query::name(name).and(Query::matching("a list row", is_row))
 }
 
+struct MixedKeys(usize);
+
+impl Component for MixedKeys {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        cx.list(40, 30.0, |this, index, _| {
+            let row = label(format!("Row {index}"));
+            match index {
+                0 => row.key(1u64),
+                5 => row.key(50u64),
+                20 => row.key(this.0),
+                _ => row,
+            }
+            .into()
+        })
+        .into()
+    }
+}
+
+#[test]
+fn implicit_row_positions_do_not_alias_explicit_keys() {
+    let mut ui = Harness::new(MixedKeys(100)).size(300.0, 300.0);
+    let rows = row_elements(&ui);
+    ui.send(());
+    for row in &rows {
+        assert_eq!(ui.find(row).name(), row.name());
+    }
+}
+
+#[test]
+#[should_panic(expected = "duplicate sibling key")]
+fn entering_rows_cannot_duplicate_a_retained_key() {
+    let mut ui = Harness::new(MixedKeys(50));
+    assert_eq!(row_elements(&ui).len(), 20);
+    ui.wheel(row_named("Row 3"), -1.0);
+}
+
 /// How far the list has scrolled, from where its first built row is.
 fn offset(harness: &Harness<Rows>) -> f64 {
     let first = &row_elements(harness)[0];

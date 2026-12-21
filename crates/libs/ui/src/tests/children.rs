@@ -61,6 +61,7 @@ impl Component for Panel {
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let name = self.name;
         column()
+            .key(self.id)
             .width(Length::Fixed(140.0))
             .child(button(format!("Click {name}")).on_click(cx.message(PanelMessage::Click)))
             .child(button(format!("Close {name}")).on_click(cx.message(PanelMessage::Close)))

@@ -5,7 +5,6 @@ mod text;
 
 use super::*;
 use scroll::*;
-use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use text::*;
 
@@ -674,22 +673,9 @@ impl<C: Component> Ui<C> {
         {
             release_sessions(root, None);
         }
-        let mut keyed = HashMap::new();
-        let mut unkeyed = VecDeque::new();
-        for window in std::mem::take(&mut self.windows) {
-            match window.key {
-                Some(key) => {
-                    keyed.insert(key, window);
-                }
-                None => unkeyed.push_back(window),
-            }
-        }
+        let mut take = match_siblings(std::mem::take(&mut self.windows), |w| w.key, "window");
         for data in &declared {
-            let old = match data.key {
-                Some(key) => keyed.remove(&key),
-                None => unkeyed.pop_front(),
-            };
-            let window = old.unwrap_or_else(|| {
+            let window = take(data.key).unwrap_or_else(|| {
                 let id = WindowId(self.next_window);
                 self.next_window += 1;
                 let mut window = WindowState::new(id);

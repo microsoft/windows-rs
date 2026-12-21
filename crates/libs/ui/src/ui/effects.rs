@@ -154,7 +154,7 @@ impl<C: Component> Ui<C> {
         root: &Node,
         list: NodeId,
         index: usize,
-        key: Key,
+        key: ElementKey,
     ) -> Option<usize> {
         let node = root.find(list)?;
         let NodeKind::List(state) = &node.kind else {
@@ -163,7 +163,7 @@ impl<C: Component> Ui<C> {
         if index < state.count {
             let component: &dyn Any = self.component.as_ref()?;
             let row = state.rows.build(component, (index, state.tree_row(index)));
-            if row.key.unwrap_or(Key(index as u64)) == key {
+            if row.key.unwrap_or(ElementKey::Index(index)) == key {
                 return Some(index);
             }
         }

@@ -165,7 +165,8 @@ impl<C: Component> ViewContext<C> {
     /// component, and `map` turns the child's messages into this component's.
     ///
     /// `state` is also called during layout, for example to build a child's list rows, so it
-    /// must find the same child for as long as this view is current.
+    /// must find the same child for as long as this view is current. An index works here,
+    /// but if children can move, use the same stable id for the child's root key and `map`.
     pub fn child<D: Component>(
         &self,
         state: impl Fn(&C) -> &D + 'static,

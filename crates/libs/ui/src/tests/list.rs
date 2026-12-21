@@ -85,7 +85,7 @@ fn hovered_row_follows_submitted_offset_under_a_stationary_pointer() {
     assert_eq!(ui.window(MAIN).input.hovered_row, Some((id, 1)));
 }
 
-/// Keyed rows of items, where a selection records the item at the selected index.
+/// Selection records the item at the selected index. Item 0 has no explicit key.
 struct Items {
     items: Vec<u64>,
     picked: Vec<u64>,
@@ -109,12 +109,27 @@ impl Component for Items {
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         cx.list(self.items.len(), 30.0, |this: &Self, index, _| {
             let item = this.items[index];
-            label(format!("Item {item}")).key(item).into()
+            let row = label(format!("Item {item}"));
+            if item == 0 { row } else { row.key(item) }.into()
         })
         .height(Length::Fill(1.0))
         .on_select(cx.callback(ItemMessage::Pick))
         .into()
     }
+}
+
+#[test]
+fn a_drawn_key_does_not_match_a_replacement_at_that_index() {
+    let mut ui = new_ui(Items {
+        items: vec![9, 1],
+        picked: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    ui.queue(ItemMessage::Set(vec![9, 0]));
+    ui.update();
+    click_at(&mut ui, Vector2::new(10.0, 45.0));
+    assert!(ui.component().picked.is_empty());
 }
 
 #[test]

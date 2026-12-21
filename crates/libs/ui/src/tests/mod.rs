@@ -160,7 +160,7 @@ fn id_of(ui: &Ui<Fixture>, key: u64) -> NodeId {
     ui.root(MAIN)
         .children
         .iter()
-        .find(|node| node.key == Some(Key(key)))
+        .find(|node| node.key == Some(ElementKey::Explicit(Key(key))))
         .unwrap()
         .id
 }

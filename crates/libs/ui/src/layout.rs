@@ -856,7 +856,7 @@ fn arrange_list(
             let mut element = list
                 .rows
                 .build(realize.component, (index, list.tree_row(index)));
-            element.key.get_or_insert(Key(index as u64));
+            element.key.get_or_insert(ElementKey::Index(index));
             element
         };
         // A view declaration invalidates the range. Between declarations, scrolling changes
@@ -874,11 +874,11 @@ fn arrange_list(
                 .chain(end..visible.end)
                 .map(build)
                 .collect();
-            rebuild(children, children.len(), entering, enabled, realize);
+            rebuild(children, header..children.len(), entering, enabled, realize);
             children[header..header + (end - visible.start)].rotate_right(start - visible.start);
         } else {
             let elements = visible.clone().map(build).collect();
-            rebuild(children, header, elements, enabled, realize);
+            rebuild(children, header..header, elements, enabled, realize);
         }
         list.realized = Some(visible.clone());
     }
@@ -915,23 +915,23 @@ fn arrange_list(
     realize.visible = seen;
 }
 
-/// Replaces the children after the first `keep` with `elements`, declared as a view declares
-/// them, for content built during layout: list rows and the children of a layout that builds
-/// them. Children that leave give their sessions back before the children that stay or arrive
-/// are declared, so each session goes to the first child declaring it.
+/// Replaces the children after `keep` with `elements`. The retained rows in `keep` share
+/// their keys with the entering rows. A header before `keep` is reconciled separately.
+/// Children that leave give their sessions back before the new declarations claim them.
 pub(crate) fn rebuild(
     children: &mut Vec<Node>,
-    keep: usize,
+    keep: Range<usize>,
     elements: Vec<Element>,
     enabled: bool,
     realize: &mut Realize,
 ) {
-    let mut old = children.split_off(keep);
+    let mut old = children.split_off(keep.end);
     for child in &mut old {
         release_sessions(child, None);
     }
     children.extend(reconcile_children(
         old,
+        &children[keep],
         elements,
         realize.ids,
         Scope {

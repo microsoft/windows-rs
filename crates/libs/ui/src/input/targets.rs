@@ -42,12 +42,12 @@ pub(crate) struct ListTarget {
     pub scrollbar_x: Option<Scrollbar>,
     /// The index of the first row built, and the keys of the rows built from it.
     pub first: usize,
-    pub keys: Rc<[Key]>,
+    pub keys: Rc<[ElementKey]>,
 }
 
 impl ListTarget {
     /// The key of the row drawn at `index`.
-    pub(super) fn key(&self, index: usize) -> Option<Key> {
+    pub(super) fn key(&self, index: usize) -> Option<ElementKey> {
         self.keys.get(index.checked_sub(self.first)?).copied()
     }
 

@@ -73,9 +73,14 @@ task can start after awaiting a timer.
 
 A component can hold others as fields. The parent passes each child a context from
 `ViewContext::child` in `view` and `Context::child` in `update`, which map the child's messages into
-its own; the gallery sample builds its panels this way. A task can finish after other children
-are added or removed, so route messages for a collection of children by a stable id, not by
-position.
+its own. The
+[timers sample](https://github.com/microsoft/windows-rs/tree/master/crates/samples/ui/components)
+uses an index to find a child in the current view, but a stable id to deliver task results after
+a reorder. The parent ignores messages for timers it has removed.
+
+Use `.key(id)` where ownership changes. Key both a movable row and any separate editor that
+switches between items. Otherwise focus and undo history follow position. Keys must be unique
+among siblings. Use the same id in messages that can outlive the view.
 
 The view's root declares its windows with `window` or `windows`; without one there is a single
 window. Closing a window ends the application unless the window declares `on_close`, which makes
