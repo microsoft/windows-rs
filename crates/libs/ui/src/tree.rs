@@ -658,7 +658,7 @@ impl Scope<'static> {
     };
 }
 
-/// Builds a retained node from a declaration, reusing `old` when it has the same kind.
+/// Builds a retained node from a declaration, reusing `old` when its key and kind match.
 pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scope: Scope) -> Node {
     let enabled = scope.enabled && element.enabled;
     let metrics = scope.metrics;
@@ -682,7 +682,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
     } = element;
 
     let mut node = match old {
-        Some(node) if node.kind.same_kind(&kind) => node,
+        Some(node) if node.key == key && node.kind.same_kind(&kind) => node,
         _ => Node::new(ids.next(), NodeKind::empty(&kind)),
     };
 

@@ -4,14 +4,11 @@ Can a dense, live application stay fast using ordinary windows-ui controls?
 Use Argus as a reference for information density
 and interaction, not as a design to copy or a measure of framework speed.
 
-## Scope and next work
+## Scope
 
 Processes, rich rows, linked charts and a read-only inspector use public windows-ui APIs.
 Keep the stock search field and virtualized table, including its keyboard handling and
-accessibility. Draw graphs, not rows. Follow the [windows-ui design](../ui/design.md).
-
-- Stress: measure physical display latency separately from desktop updates and submission.
-- Collection: check GPU cost and accuracy on other hardware and driver configurations.
+accessibility. Draw graphs, not rows. Track work in the [windows-ui plan](../ui/design.md).
 
 ```powershell
 cargo run --release -p windows-pulse

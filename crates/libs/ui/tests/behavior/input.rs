@@ -106,6 +106,50 @@ fn keypad_and_zoom_shortcuts_reach_the_container_with_a_button_focused() {
 }
 
 #[test]
+fn a_window_root_keeps_selection_only_for_the_same_key() {
+    check_field_key(|_, field| field);
+}
+
+#[test]
+fn a_list_header_keeps_selection_only_for_the_same_key() {
+    check_field_key(|cx, field| {
+        cx.list(0, 30.0, |_, _, _| unreachable!())
+            .header(field)
+            .into()
+    });
+}
+
+fn check_field_key(wrap: fn(&mut ViewContext<KeyedField>, Element) -> Element) {
+    let mut harness = Harness::new(KeyedField { key: 1, wrap });
+    harness.send(None);
+    harness.send(Some(1));
+    assert_eq!(harness.find(Query::id("field")).selection(), Some(1..4));
+    harness.send(Some(2));
+    assert_eq!(harness.find(Query::id("field")).selection(), Some(0..0));
+}
+
+struct KeyedField {
+    key: u64,
+    wrap: fn(&mut ViewContext<Self>, Element) -> Element,
+}
+
+impl Component for KeyedField {
+    type Message = Option<u64>;
+
+    fn update(&mut self, key: Self::Message, cx: &mut Context<Self>) {
+        if let Some(key) = key {
+            self.key = key;
+        } else {
+            cx.select_text("field", 1..4);
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        (self.wrap)(cx, text_field("hello").id("field").key(self.key).into())
+    }
+}
+
+#[test]
 fn keyed_children_keep_identity_and_focus_when_reordered() {
     let mut harness = items(&[1, 2, 3]);
     let found: Vec<_> = (1..=3)

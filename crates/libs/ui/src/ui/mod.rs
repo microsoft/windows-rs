@@ -594,8 +594,10 @@ impl<C: Component> Ui<C> {
 
     fn turn(&mut self, now: Instant) {
         self.deliver();
-        self.executor.run(now);
-        self.deliver();
+        if !self.exiting() {
+            self.executor.run(now);
+            self.deliver();
+        }
     }
 
     fn deliver(&mut self) {

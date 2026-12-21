@@ -204,6 +204,52 @@ fn exiting_drops_later_messages_input_and_tasks() {
     assert!(ui.resolve_requests().is_none());
 }
 
+#[test]
+fn exiting_skips_tasks_woken_and_spawned_by_the_closing_update() {
+    #[derive(Default)]
+    struct Closing {
+        tasks: Vec<Task>,
+        waker: Rc<Cell<Option<Waker>>>,
+        polls: Rc<Cell<usize>>,
+    }
+
+    impl Component for Closing {
+        type Message = ();
+
+        fn start(&mut self, cx: &mut Context<Self>) {
+            let waker = self.waker.clone();
+            let polls = self.polls.clone();
+            self.tasks.push(cx.spawn(std::future::poll_fn(move |cx| {
+                polls.set(polls.get() + 1);
+                waker.set(Some(cx.waker().clone()));
+                std::task::Poll::Pending
+            })));
+        }
+
+        fn update(&mut self, (): (), cx: &mut Context<Self>) {
+            self.waker.take().unwrap().wake();
+            let polls = self.polls.clone();
+            self.tasks.push(cx.spawn(async move {
+                polls.set(polls.get() + 1);
+            }));
+            cx.exit();
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            window(label("Closing"))
+                .on_close(cx.callback(|_| ()))
+                .into()
+        }
+    }
+
+    let mut ui = new_ui(Closing::default());
+    assert_eq!(ui.component().polls.get(), 1);
+    ui.on_close(MAIN).unwrap().call(PLACEMENT);
+    ui.update();
+    assert!(ui.exiting());
+    assert_eq!(ui.component().polls.get(), 1);
+}
+
 struct Dropped(Rc<Cell<bool>>);
 
 impl Drop for Dropped {

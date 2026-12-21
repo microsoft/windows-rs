@@ -486,7 +486,7 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
                 std::thread::sleep(Duration::from_millis(20));
             }
         };
-        // Opens the inspector and a dialog it owns, returning the inspector.
+        // Opens the inspector and a dialog it owns.
         let choose = || {
             invoke(&fixture.find("inspect"));
             let inspector = wait_for_windows(&fixture, 2)
@@ -514,12 +514,12 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
                 )
                 .as_bool()
             );
-            inspector
+            (inspector, hwnd)
         };
 
         // The main window keeps updating while the dialog is open, and dropping the task closes
         // the dialog.
-        let inspector = choose();
+        let (inspector, _) = choose();
         let value: IUIAutomationValuePattern = fixture
             .find("name")
             .GetCurrentPatternAs(UIA_ValuePatternId)
@@ -541,7 +541,8 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
         // Removing the owner closes its dialog, which completes as cancelled. Forgetting raised
         // the same "Idle", so only events after the close count.
         fixture.log.clear();
-        let owner = choose().CurrentNativeWindowHandle().unwrap();
+        let (inspector, dialog) = choose();
+        let owner = inspector.CurrentNativeWindowHandle().unwrap();
         fixture.log.wait(&Observed::Property(
             "file".into(),
             UIA_NamePropertyId,
@@ -549,13 +550,26 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
         ));
         fixture.log.clear();
         assert!(PostMessageW(owner.cast(), WM_CLOSE as u32, 0, 0).as_bool());
-        let windows = wait_for_windows(&fixture, 1);
-        assert_eq!(windows[0].CurrentNativeWindowHandle().unwrap(), main);
+        // The picker runs on another thread and can briefly outlive its owner. Wait for the
+        // choice to complete before checking which windows remain.
         fixture.log.wait(&Observed::Property(
             "file".into(),
             UIA_NamePropertyId,
             "Idle".into(),
         ));
+        assert!(
+            !IsWindow(owner.cast()).as_bool(),
+            "inspector {owner:?} still open"
+        );
+        assert!(
+            !IsWindow(dialog.cast()).as_bool(),
+            "dialog {dialog:?} still open"
+        );
+        let remaining: Vec<_> = windows(&fixture)
+            .iter()
+            .map(|window| window.CurrentNativeWindowHandle().unwrap())
+            .collect();
+        assert_eq!(remaining, [main], "inspector {owner:?}, dialog {dialog:?}");
 
         // The app ends cleanly with a dialog open.
         choose();

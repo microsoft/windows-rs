@@ -590,7 +590,8 @@ pub trait Framed: Sized {
         self
     }
 
-    /// Sets the key that identifies this element among its siblings.
+    /// Sets the key that identifies this element among its siblings. Changing the key replaces
+    /// the element and its retained state, even when it is the only child or the window's root.
     fn key(mut self, key: impl Into<Key>) -> Self {
         self.frame().key = Some(key.into());
         self
