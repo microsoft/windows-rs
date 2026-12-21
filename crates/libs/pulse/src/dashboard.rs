@@ -521,6 +521,11 @@ fn performance(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
     });
     let details = panel().padding_xy(16.0, 12.0).spacing(8.0);
     body = match app.resource {
+        Resource::Processor if !app.model.history.groups.is_empty() => body.child(
+            cx.responsive(|app, size, _| processor_groups(app, size))
+                .width(Length::Fill(1.0))
+                .height(Length::Fill(1.7)),
+        ),
         Resource::Processor => body.child(
             details
                 .height(Length::Fill(1.0))
@@ -614,6 +619,136 @@ fn performance(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
         .spacing(16.0)
         .child(rail)
         .child(body)
+}
+
+fn processor_groups(app: &Monitor, size: Vector2) -> Element {
+    let groups = &app.model.history.groups;
+    let max_columns = ((size.x - 48.0) as usize / 176).max(1);
+    // Widen the graphs until removing another column would add a row to some group.
+    let mut columns = 1;
+    let mut visible = Vec::with_capacity(groups.len());
+    for group in groups {
+        let threads = group.threads.len();
+        let rows = threads.div_ceil(max_columns);
+        columns = columns.max(threads.div_ceil(rows));
+        visible.push(rows);
+    }
+    let count = groups.len() as f32;
+    let available = size.y - (count - 1.0) * 10.0;
+    let (padding, gap, header) = if available < count * 120.0 {
+        (4.0, 4.0, 38.0)
+    } else {
+        (10.0, 8.0, 44.0)
+    };
+    let space = available - (2.0 * padding + gap + header) * count;
+    // A scrollable grid needs two rows for one wheel notch and room to drag the thumb.
+    let total: usize = visible.iter().sum();
+    let capacity = (space / 24.0) as usize;
+    let scroll_page = capacity < visible.iter().map(|&n| n.min(2)).sum();
+    if !scroll_page {
+        for _ in capacity..total {
+            *visible.iter_mut().max().unwrap() -= 1;
+        }
+    }
+    let row_height = (space / visible.iter().sum::<usize>() as f32)
+        .floor()
+        .clamp(24.0, 64.0);
+    let mut cards = column().spacing(10.0).width(Length::Fill(1.0));
+    for (rank, (group, rows)) in groups.iter().zip(visible).enumerate() {
+        let (title, color) = if rank == 0 {
+            ("Performance cores".to_string(), (145, 111, 225))
+        } else if rank == groups.len() - 1 {
+            ("Efficiency cores".to_string(), (48, 132, 210))
+        } else {
+            (format!("Core class {}", group.class), (184, 112, 12))
+        };
+        let topology = app.model.history.topology();
+        let scrolling = rows * columns < group.threads.len();
+        let mut cells = grid()
+            .columns(vec![Length::Fill(1.0); columns])
+            .padding_xy(if scrolling { 10.0 } else { 0.0 }, 0.0)
+            .column_spacing(20.0)
+            .row_spacing(4.0);
+        for (index, &id) in group.threads.iter().enumerate() {
+            let number = id.number as usize;
+            let core = topology[number];
+            let values = samples(app, |point| {
+                if point.topology.get(number) != Some(&core) {
+                    return None;
+                }
+                point.logical_cpu(id)
+            });
+            let value = percent(values.value());
+            let name = format!("{title}, CPU {number}, core {}", core.core);
+            let cell = row()
+                .align(Align::Center)
+                .spacing(6.0)
+                .key(id.number)
+                .focusable(true)
+                .name(format!("{name}, {value}"))
+                .tooltip(&name)
+                .child(label(format!("CPU {number}   {value}")).width(Length::Fixed(96.0)))
+                .child(
+                    chart(app, values, color, Chart::Sparkline)
+                        .height(Length::Fixed(row_height - 4.0)),
+                );
+            cells = cells.cell(index / columns, index % columns, cell);
+        }
+        let height = rows as f32 * row_height;
+        let content: Element = if scrolling {
+            scroll_view(cells).height(Length::Fixed(height)).into()
+        } else {
+            cells.height(Length::Fixed(height)).into()
+        };
+        let card = panel()
+            .key(u32::from(group.class))
+            .roving(Roving::Focus)
+            .padding_xy(16.0, padding)
+            .spacing(gap)
+            .child(group_header(app, group, &title, color, header))
+            .child(content);
+        cards = cards.child(card);
+    }
+    if scroll_page {
+        scroll_view(cards).into()
+    } else {
+        cards.into()
+    }
+}
+
+fn group_header(
+    app: &Monitor,
+    group: &model::CoreGroup,
+    title: &str,
+    color: (u8, u8, u8),
+    height: f32,
+) -> Stack {
+    let topology = app.model.history.topology();
+    let values = samples(app, |point| point.class_usage(topology, group.class));
+    let usage = percent(values.value());
+    let cores = group.cores;
+    let threads = group.threads.len();
+    let core_unit = if cores == 1 { "core" } else { "cores" };
+    let thread_unit = if threads == 1 { "thread" } else { "threads" };
+    row()
+        .align(Align::Center)
+        .spacing(12.0)
+        .height(Length::Fixed(height))
+        .child(
+            column()
+                .width(Length::Fixed(152.0))
+                .child(label(title).size(17.0))
+                .child(caption(format!(
+                    "{cores} {core_unit}, {threads} {thread_unit}"
+                ))),
+        )
+        .child(chart(app, values, color, Chart::Preview).height(Length::Fixed(height - 4.0)))
+        .child(
+            row()
+                .justify(Align::End)
+                .width(Length::Fixed(68.0))
+                .child(label(&usage).size(20.0).name(format!("{title}, {usage}"))),
+        )
 }
 
 fn logical_processors(app: &Monitor, size: Vector2) -> Element {

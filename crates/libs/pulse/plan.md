@@ -43,6 +43,14 @@ shows the busiest engine. Disk and Network plot both directions against the same
 write and send dashed. While inspecting a past reading, the time axis also shows the latest
 reading.
 
+Processor groups logical processors by Windows efficiency class when CPU sets and PDH both
+enumerate the same dense range on node 0 in group 0. Higher classes favor performance. Show the
+highest and lowest as performance and efficiency cores and label intermediate classes by number.
+Each class averages logical processor busy time, not physical core capacity. A missing thread
+reading or changed topology leaves a gap in the class history. Keep the flat grid for uniform
+or unknown topology. Version 7 records the mapping with each logical sample, so replay never
+needs the local CPU topology.
+
 Recordings distinguish warmup, unavailable counters and measured zero. Versions 1-3 lack disk
 data and versions 1-4 lack network and GPU data. Per-process I/O includes non-disk activity and
 is not used to estimate disk traffic. Version 6 allows process-only snapshots between system

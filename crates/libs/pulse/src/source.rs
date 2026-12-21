@@ -1,6 +1,6 @@
 use crate::model::{
     Counters, DiskRates, LogicalCpuObservation, MemoryObservation, NetworkRates, Observation,
-    ProcessorId, Reading, SECOND, Snapshot, SystemObservation,
+    ProcessorCore, ProcessorId, Reading, SECOND, Snapshot, SystemObservation,
 };
 use crate::system::Sampler;
 use std::fs::{File, OpenOptions};
@@ -126,7 +126,8 @@ fn replay(
 /// in groups of 64 and 256 processes. Process CPU usage varies, so the order by CPU changes in
 /// every snapshot, and the last 16 processes exit and start again. The first six processes share
 /// a name, and so do the next three. Each process after the first was started by an earlier one,
-/// four to a parent.
+/// four to a parent. The 24-thread demo models eight SMT performance cores and eight
+/// single-threaded efficiency cores.
 pub fn demo(sequence: u64, processors: u32) -> Snapshot {
     let phase = sequence as f64 / 4.0;
     let processes = (0..256u32)
@@ -168,14 +169,48 @@ pub fn demo(sequence: u64, processors: u32) -> Snapshot {
             }
         })
         .collect();
+    let topology = (processors == 24).then(|| {
+        Reading::Value(
+            (0..24)
+                .map(|i| {
+                    if i < 16 {
+                        ProcessorCore {
+                            core: i / 2,
+                            class: 3,
+                        }
+                    } else {
+                        ProcessorCore { core: i, class: 0 }
+                    }
+                })
+                .collect(),
+        )
+    });
+    let usage = |index| {
+        if processors == 24 {
+            let wave = (phase + f64::from(index) * 0.15).sin();
+            if index < 16 {
+                55.0 + wave * 35.0
+            } else {
+                22.0 + wave * 18.0
+            }
+        } else {
+            10.0 + ((phase + f64::from(index)).sin() + 1.0) * 40.0
+        }
+    };
     Snapshot {
-        version: 6,
+        version: 7,
         sequence,
         processors,
         processes,
         system: Some(Box::new(SystemObservation {
             sampled_at: sequence * SECOND,
-            cpu_percent: (sequence > 1).then(|| 15.0 + (phase.sin() + 1.0) * 25.0),
+            cpu_percent: (sequence > 1).then(|| {
+                if processors == 24 {
+                    (0..processors).map(usage).sum::<f64>() / f64::from(processors)
+                } else {
+                    15.0 + (phase.sin() + 1.0) * 25.0
+                }
+            }),
             cpu_error: None,
             logical_cpus: Some(
                 (0..processors)
@@ -184,13 +219,13 @@ pub fn demo(sequence: u64, processors: u32) -> Snapshot {
                             node: index / 64,
                             number: index % 64,
                         },
-                        percent: (sequence > 1)
-                            .then(|| 10.0 + ((phase + f64::from(index)).sin() + 1.0) * 40.0),
+                        percent: (sequence > 1).then(|| usage(index)),
                         error: None,
                     })
                     .collect(),
             ),
             logical_cpu_error: None,
+            topology,
             memory: Some(MemoryObservation {
                 total: 32 * 1024 * 1024 * 1024,
                 available: (12 * 1024 + (sequence * 37) % 4096) * 1024 * 1024,
@@ -267,6 +302,45 @@ mod tests {
             assert_eq!(snapshot.system.unwrap().disk, frame.system.unwrap().disk);
             assert_eq!(recorded, line.as_bytes());
         }
+    }
+
+    #[test]
+    fn replay_uses_the_recorded_topology_and_rejects_ambiguous_owners() {
+        let mut frame = demo(2, 24);
+        frame
+            .system
+            .as_mut()
+            .unwrap()
+            .logical_cpus
+            .as_mut()
+            .unwrap()
+            .reverse();
+        let bytes = serde_json::to_vec(&frame).unwrap();
+        let mut model = Model::default();
+        model
+            .apply(read_snapshot(&mut &bytes[..]).unwrap().unwrap())
+            .unwrap();
+        let cores = model.history.topology();
+        assert_eq!(cores[0], ProcessorCore { core: 0, class: 3 });
+        assert_eq!(cores[16], ProcessorCore { core: 16, class: 0 });
+        let point = model.history.points.back().unwrap();
+        let expected = point.logical_cpus[..16]
+            .iter()
+            .map(|cpu| cpu.1.unwrap())
+            .sum::<f64>()
+            / 16.0;
+        assert_eq!(point.class_usage(cores, 3), Some(expected));
+        frame.version = 6;
+        assert!(frame.validate().is_err());
+        frame.version = 7;
+        let system = frame.system.as_mut().unwrap();
+        system.logical_cpus.as_mut().unwrap()[0].id.node = 1;
+        assert!(frame.validate().is_err());
+        let mut legacy = demo(3, 24);
+        legacy.version = 6;
+        legacy.system.as_mut().unwrap().topology = None;
+        model.apply(legacy).unwrap();
+        assert!(model.history.topology().is_empty());
     }
 
     #[test]
