@@ -1,5 +1,37 @@
 use super::*;
 
+#[test]
+fn retained_callbacks_do_not_keep_messages_alive_after_teardown() {
+    #[derive(Default)]
+    struct Receiver(std::cell::OnceCell<Callback<Rc<Cell<bool>>>>);
+
+    impl Component for Receiver {
+        type Message = Rc<Cell<bool>>;
+
+        fn update(&mut self, delivered: Self::Message, _: &mut Context<Self>) {
+            delivered.set(true);
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            self.0.get_or_init(|| cx.callback(|message| message));
+            label("Receiver").into()
+        }
+    }
+
+    let mut harness = Harness::new(Receiver::default());
+    let callback = harness.component().0.get().unwrap().clone();
+    let delivered = Rc::new(Cell::new(false));
+    callback.call(delivered.clone());
+    harness.advance(Duration::ZERO);
+    assert!(delivered.get());
+
+    callback.call(delivered.clone());
+    drop(harness);
+    assert_eq!(Rc::strong_count(&delivered), 1);
+    callback.call(delivered.clone());
+    assert_eq!(Rc::strong_count(&delivered), 1);
+}
+
 #[derive(Default)]
 struct Counter {
     count: u32,

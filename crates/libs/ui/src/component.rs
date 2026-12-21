@@ -80,11 +80,18 @@ type Sink<M> = Rc<dyn Fn(M, Option<Live>)>;
 type Lens = Rc<dyn for<'a> Fn(&'a dyn Any) -> &'a dyn Any>;
 
 pub(crate) fn sink<M: 'static>(queue: &Queue<M>) -> Sink<M> {
-    let queue = Rc::clone(queue);
-    Rc::new(move |message, live| queue.borrow_mut().push_back(Queued { message, live }))
+    let queue = Rc::downgrade(queue);
+    Rc::new(move |message, live| {
+        if let Some(queue) = queue.upgrade() {
+            queue.borrow_mut().push_back(Queued { message, live });
+        }
+    })
 }
 
 /// Creates callbacks that raise a component's messages.
+///
+/// Keeping a callback does not keep the application's message queue alive. Once the queue is
+/// gone, invoking the callback still constructs the message but drops it immediately.
 ///
 /// A component can hold other components as children: the parent owns each child's state, calls
 /// its [`view`](Component::view) with a context from [`child`](Self::child), and passes it its
