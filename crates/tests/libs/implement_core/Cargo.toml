@@ -8,11 +8,11 @@ publish = false
 doc = false
 doctest = false
 
-[dependencies.windows-core]
+[dev-dependencies.windows-core]
 workspace = true
 features = ["proc-macros"]
 
-[dependencies]
+[dev-dependencies]
 static_assertions = "1.1"
 
 [lints]
