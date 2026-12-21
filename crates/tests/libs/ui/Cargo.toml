@@ -1,0 +1,29 @@
+[package]
+name = "test-ui"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "test-ui"
+test = false
+
+[[bin]]
+name = "test-ui-modal"
+path = "src/modal.rs"
+test = false
+
+[[bin]]
+name = "test-ui-panic"
+path = "src/panic.rs"
+test = false
+
+[dependencies]
+windows-core = { workspace = true }
+windows-ui = { workspace = true, features = ["accessibility"] }
+
+[build-dependencies]
+windows-bindgen = { workspace = true }
+
+[lints]
+workspace = true
