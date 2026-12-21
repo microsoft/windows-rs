@@ -35,6 +35,8 @@ fn cast_object() {
     assert!(is::<MyFactory<u8>>(&ifactory));
     assert!(!is::<MyFactory<u16>>(&ifactory));
     assert_eq!(ifactory.cast_object_ref::<MyFactory<u8>>().unwrap().0, 42);
+    // Constructing the error calls GetErrorInfo, which Windows Miri cannot run.
+    #[cfg(not(all(windows, miri)))]
     assert!(ifactory.cast_object::<MyFactory<u16>>().is_err());
     let object: ComObject<MyFactory<u8>> = ifactory.cast_object().unwrap();
     assert_eq!(object.0, 42);
