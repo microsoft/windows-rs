@@ -3,10 +3,12 @@ use super::*;
 const ERROR_CANCELLED: u32 = 1223;
 const ERROR_CANCELLED_HRESULT: HRESULT = HRESULT((0x8007_0000_u32 | ERROR_CANCELLED) as i32);
 const E_INVALIDARG: HRESULT = HRESULT(0x8007_0057_u32 as i32);
+pub const E_NOTIMPL: HRESULT = HRESULT(0x8000_4001_u32 as i32);
 const ERROR_FILE_NOT_FOUND_HRESULT: HRESULT = HRESULT(0x8007_0002_u32 as i32);
 const ERROR_PATH_NOT_FOUND_HRESULT: HRESULT = HRESULT(0x8007_0003_u32 as i32);
 
 pub struct PreparedDialog {
+    cancel: Option<PickerCancel>,
     _title: Option<Vec<u16>>,
     _commit_label: Option<Vec<u16>>,
 }
@@ -24,6 +26,7 @@ pub struct DialogSettings {
     client_id: Option<GUID>,
     default: Option<DialogFolder>,
     folder: Option<DialogFolder>,
+    cancel: Option<PickerCancel>,
 }
 
 #[derive(Clone, Debug)]
@@ -33,6 +36,10 @@ enum DialogFolder {
 }
 
 impl DialogSettings {
+    pub fn set_cancel(&mut self, value: &PickerCancel) {
+        self.cancel = Some(value.clone());
+    }
+
     pub fn set_client_id(&mut self, value: GUID) {
         self.client_id = Some(value);
     }
@@ -103,14 +110,19 @@ impl PreparedDialog {
         config.settings.apply_folders(dialog)?;
 
         Ok(Self {
+            cancel: config.settings.cancel.clone(),
             _title: title,
             _commit_label: commit_label,
         })
     }
 }
 
-pub fn show_dialog(dialog: &IFileDialog, owner: *mut core::ffi::c_void) -> Result<Option<PathBuf>> {
-    if !show_modal(dialog, owner)? {
+pub fn show_dialog(
+    dialog: &IFileDialog,
+    prepared: &PreparedDialog,
+    owner: *mut core::ffi::c_void,
+) -> Result<Option<PathBuf>> {
+    if !show_modal(dialog, prepared, owner)? {
         return Ok(None);
     }
 
@@ -120,9 +132,10 @@ pub fn show_dialog(dialog: &IFileDialog, owner: *mut core::ffi::c_void) -> Resul
 
 pub fn show_dialog_multiple(
     dialog: &IFileOpenDialog,
+    prepared: &PreparedDialog,
     owner: *mut core::ffi::c_void,
 ) -> Result<Vec<PathBuf>> {
-    if !show_modal(dialog, owner)? {
+    if !show_modal(dialog, prepared, owner)? {
         return Ok(Vec::new());
     }
 
@@ -216,8 +229,18 @@ fn merge_options(
     (current | set) & !clear
 }
 
-fn show_modal(dialog: &IFileDialog, owner: *mut core::ffi::c_void) -> Result<bool> {
-    let result = unsafe { dialog.Show(Some(owner.cast())) };
+fn show_modal(
+    dialog: &IFileDialog,
+    prepared: &PreparedDialog,
+    owner: *mut core::ffi::c_void,
+) -> Result<bool> {
+    let result = match &prepared.cancel {
+        Some(cancel) => match cancel.show(dialog, owner.cast()) {
+            Some(result) => result,
+            None => return Ok(false),
+        },
+        None => unsafe { dialog.Show(Some(owner.cast())) },
+    };
     if is_cancelled(result) {
         Ok(false)
     } else {

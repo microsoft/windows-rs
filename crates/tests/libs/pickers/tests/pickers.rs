@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 use test_pickers::{Action, show};
-use windows_pickers::{FolderPicker, OpenFilePicker, SaveFilePicker};
+use windows_pickers::{FolderPicker, OpenFilePicker, PickerCancel, SaveFilePicker};
 
 fn scratch(name: &str) -> PathBuf {
     let path = std::env::temp_dir().join(format!("test_pickers-{name}"));
@@ -82,4 +82,76 @@ fn cancel_multiple() {
 
     assert!(dialog.owner_matches);
     assert!(result.unwrap().is_empty());
+}
+
+#[test]
+fn cancellation_closes_owned_dialog() {
+    let token = PickerCancel::new();
+    let cancel = token.clone();
+    let action = Action::Call(Box::new(move || cancel.cancel()));
+    let (result, dialog) = show("test_pickers token", true, action, move |owner| {
+        SaveFilePicker::new()
+            .title("test_pickers token")
+            .cancellation(&token)
+            .show_for_hwnd(owner)
+    });
+
+    assert!(dialog.owner_matches);
+    assert_eq!(result.unwrap(), None);
+}
+
+#[test]
+fn cancellation_closes_unowned_multiple() {
+    let token = PickerCancel::new();
+    let cancel = token.clone();
+    let action = Action::Call(Box::new(move || cancel.cancel()));
+    let (result, dialog) = show("test_pickers unowned token", false, action, move |owner| {
+        FolderPicker::new()
+            .title("test_pickers unowned token")
+            .cancellation(&token)
+            .show_multiple_for_hwnd(owner)
+    });
+
+    assert!(dialog.owner_matches);
+    assert!(result.unwrap().is_empty());
+}
+
+#[test]
+fn cancellation_before_show() {
+    let _sta = windows_core::init_sta();
+    let token = PickerCancel::new();
+    token.cancel();
+    let result = OpenFilePicker::new()
+        .title("test_pickers cancelled")
+        .cancellation(&token)
+        .show_for_hwnd(core::ptr::null_mut());
+
+    assert!(token.is_cancelled());
+    assert_eq!(result.unwrap(), None);
+}
+
+#[test]
+fn cancellation_closes_every_dialog_sharing_a_token() {
+    let token = PickerCancel::new();
+    let cancel = token.clone();
+    let action = Action::Call(Box::new(move || cancel.cancel()));
+    let (result, dialog) = show("test_pickers shared token", true, action, move |owner| {
+        let other = token.clone();
+        let other = std::thread::spawn(move || {
+            let _sta = windows_core::init_sta();
+            OpenFilePicker::new()
+                .title("test_pickers other token")
+                .cancellation(&other)
+                .show_for_hwnd(core::ptr::null_mut())
+        });
+        let first = OpenFilePicker::new()
+            .title("test_pickers shared token")
+            .cancellation(&token)
+            .show_for_hwnd(owner);
+        (first, other.join().unwrap())
+    });
+
+    assert!(dialog.owner_matches);
+    assert_eq!(result.0.unwrap(), None);
+    assert_eq!(result.1.unwrap(), None);
 }

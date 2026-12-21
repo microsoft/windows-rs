@@ -84,6 +84,12 @@ impl OpenFilePicker {
         self
     }
 
+    /// Closes the picker when `token` is cancelled; see [`PickerCancel`].
+    pub fn cancellation(mut self, token: &PickerCancel) -> Self {
+        self.settings.set_cancel(token);
+        self
+    }
+
     /// Sets the stable identifier used by the Shell to persist dialog state.
     pub fn client_id(mut self, value: GUID) -> Self {
         self.settings.set_client_id(value);
@@ -100,8 +106,8 @@ impl OpenFilePicker {
     ///
     /// The calling thread must be a COM single-threaded apartment (STA).
     pub fn show_for_hwnd(self, owner: *mut core::ffi::c_void) -> Result<Option<PathBuf>> {
-        let (dialog, _prepared, _filters) = self.prepare(FOS_FORCEFILESYSTEM as u32)?;
-        show_dialog(&dialog, owner)
+        let (dialog, prepared, _filters) = self.prepare(FOS_FORCEFILESYSTEM as u32)?;
+        show_dialog(&dialog, &prepared, owner)
     }
 
     /// Shows the picker with multiple selection enabled.
@@ -118,9 +124,9 @@ impl OpenFilePicker {
     /// An empty vector means the user cancelled. The calling thread must be a COM single-threaded
     /// apartment (STA).
     pub fn show_multiple_for_hwnd(self, owner: *mut core::ffi::c_void) -> Result<Vec<PathBuf>> {
-        let (dialog, _prepared, _filters) =
+        let (dialog, prepared, _filters) =
             self.prepare((FOS_FORCEFILESYSTEM | FOS_ALLOWMULTISELECT) as u32)?;
-        show_dialog_multiple(&dialog, owner)
+        show_dialog_multiple(&dialog, &prepared, owner)
     }
 
     fn prepare(

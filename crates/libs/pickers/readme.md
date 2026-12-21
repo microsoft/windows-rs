@@ -63,6 +63,10 @@ For another HWND owner, use `show_for_hwnd`; the `system` feature is not require
 shows an unowned dialog. The owner must remain valid throughout the dialog. If it belongs to
 another thread, that thread must keep processing messages until the dialog returns.
 
+To close a dialog from another thread, such as when its owner closes or the request is abandoned,
+pass a `PickerCancel` to `cancellation` and call `cancel` on a clone. The dialog then returns as
+if the user cancelled; a token cancelled before showing skips the dialog.
+
 For Reactor, enable `reactor` and use `request` or `request_multiple` to map the result into a
 component message. Do not call modal `show` inline during an update. A request returning `false`
 was not staged; each window accepts one pending native window operation at a time.

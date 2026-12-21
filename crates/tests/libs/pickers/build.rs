@@ -4,12 +4,15 @@ fn main() {
     windows_bindgen::builder()
         .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("bindings.rs"))
         .filters([
+            "AreDpiAwarenessContextsEqual",
             "CreateWindowExW",
             "DestroyWindow",
             "DispatchMessageW",
+            "DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2",
             "FindWindowW",
             "GetDlgItem",
             "GetWindow",
+            "GetWindowDpiAwarenessContext",
             "GetWindowTextW",
             "GW_OWNER",
             "IDOK",
@@ -17,6 +20,7 @@ fn main() {
             "PeekMessageW",
             "PM_REMOVE",
             "PostMessageW",
+            "SetProcessDpiAwarenessContext",
             "TranslateMessage",
             "WM_CLOSE",
             "WM_COMMAND",
