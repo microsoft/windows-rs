@@ -247,10 +247,9 @@ bounded experiment that can disprove the claimed improvement.
 - **windows-ui: experimental, actively developed.** A Reactor-style library that draws its own
   controls with Canvas and windows-text instead of hosting WinUI. Premise: dense workloads showed
   WinUI layout and per-element rendering, not Reactor or ABI calls, dominate Reactor's cost, and
-  each Reactor control accumulated workarounds without becoming reliable. Same-app measurements
-  favor it by 4x or more on startup, memory, and CPU (see `crates/libs/ui/design.md`). Reactor
-  remains maintained. Stop investing in windows-ui if accessibility or text editing cannot be
-  built without the same workaround growth. Plan, rules, and progress live in that file.
+  each Reactor control accumulated workarounds without becoming reliable. Reactor remains
+  maintained. See `crates/libs/ui/design.md` for the evidence and criteria for continuing.
+
 When an experiment ends, update its decision, evidence, limitations, and reopening condition here
 before shelving or replacing it. Keep executable regressions in the owning test crate and unresolved
 reproductions in focused issues. Preserve the resulting invariant after removing a resolved
@@ -301,12 +300,11 @@ fixture does not assert width after a rejected toggle.
 
 `crates/libs/ui` is an experimental library that draws its own controls with Canvas
 and windows-text. Samples are in `crates/samples/ui`. Read
-`crates/libs/ui/design.md` before changing the crate or its samples: it holds the invariants, the
-core direction plan, decisions, risks, and open items; its "Step status" records what each step
-established and where work comes from next. Feature behavior is in rustdoc. Update the charter in
-the same change when an invariant, step, decision, or risk changes; never add history.
+`crates/libs/ui/design.md` before changing the crate, its samples or Pulse. Keep the plan,
+open findings and design decisions there. Update it in the same change when they change.
+Keep feature behavior in rustdoc and remove completed work rather than adding history.
 
-Work one reviewed slice at a time along the core direction. Judge a slice by the simplicity it
+Work one reviewed slice at a time. Judge a slice by the simplicity it
 adds (concepts and special cases removed, one implementation per rule, controls on public seams),
 not by line count alone. Write the failing test first and check that it catches a mutation of the
 contract. Settle behavior and mechanism questions with the procedure in design.md's "Deciding
@@ -322,24 +320,6 @@ before running `test-ui`. Commands: `cargo test -p windows-ui` (and `--features 
 with `-D warnings` on `-p windows-ui -p test-ui --all-targets` (x64 and i686), `-p windows-ui
 --features testing --all-targets`, `-p windows-ui --no-default-features --all-targets`, and `-p
 windows-ui --target x86_64-unknown-linux-gnu`.
-
-### windows-ui and Pulse follow-ups
-
-- `Context::exit` must stop task polling when the update returns. `Ui::turn` still polls a
-  ready task after exit, including on native close. Test both a newly spawned task and a pending
-  task woken by the closing update. A timer that is not due misses this. Preserve the separate
-  session-end rule that delivers every window's close request.
-- A callback kept past `Harness` teardown keeps the message queue alive. Calling it 100 times
-  retains all 100 payloads until the callback drops. Test payload destruction with the callback
-  still held and consider a weak queue reference in `component::sink`.
-- Changing a text field's key preserves selection `1..4` at the window root but resets it to
-  `0..0` inside a column. Check key matching in `reconcile_window` and the list header as well
-  as `reconcile_children`. Preserve state on same-key updates and keyed reorders.
-- For Pulse memory growth, compare private bytes with live Rust allocations after the UI
-  Automation client exits. Two stress rounds settled at 737 and 739 KiB live. Resize alone
-  increased private bytes with flat live Rust allocations; native retention remains unexplained.
-  For graph gaps, distinguish missing readings from intervals over 1.5 seconds. Live sampling
-  showed occasional missing GPU readings but did not explain gaps on other charts.
 
 ## Conventions
 
