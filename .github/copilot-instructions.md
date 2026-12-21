@@ -323,6 +323,24 @@ with `-D warnings` on `-p windows-ui -p test-ui --all-targets` (x64 and i686), `
 --features testing --all-targets`, `-p windows-ui --no-default-features --all-targets`, and `-p
 windows-ui --target x86_64-unknown-linux-gnu`.
 
+### windows-ui and Pulse follow-ups
+
+- `Context::exit` must stop task polling when the update returns. `Ui::turn` still polls a
+  ready task after exit, including on native close. Test both a newly spawned task and a pending
+  task woken by the closing update. A timer that is not due misses this. Preserve the separate
+  session-end rule that delivers every window's close request.
+- A callback kept past `Harness` teardown keeps the message queue alive. Calling it 100 times
+  retains all 100 payloads until the callback drops. Test payload destruction with the callback
+  still held and consider a weak queue reference in `component::sink`.
+- Changing a text field's key preserves selection `1..4` at the window root but resets it to
+  `0..0` inside a column. Check key matching in `reconcile_window` and the list header as well
+  as `reconcile_children`. Preserve state on same-key updates and keyed reorders.
+- For Pulse memory growth, compare private bytes with live Rust allocations after the UI
+  Automation client exits. Two stress rounds settled at 737 and 739 KiB live. Resize alone
+  increased private bytes with flat live Rust allocations; native retention remains unexplained.
+  For graph gaps, distinguish missing readings from intervals over 1.5 seconds. Live sampling
+  showed occasional missing GPU readings but did not explain gaps on other charts.
+
 ## Conventions
 
 - **Module layout**: When a module has a directory, put its entry point in `name/mod.rs`, not
