@@ -1,0 +1,556 @@
+use super::*;
+use layout::*;
+
+/// Places the children of a [`panel`], for arrangements that stacks do not provide, such as
+/// wrapping rows of tags, a grid, or a virtualized grid of photos.
+///
+/// Layout runs in two passes, as in WinUI's `MeasureOverride` and `ArrangeOverride`. `measure`
+/// returns the size the panel needs for the width its parent offers, measuring children as
+/// needed; `arrange` then places every child within the panel's final size. The children are
+/// ordinary elements: they paint, take input and focus, and appear to assistive technology on
+/// their own, and focus moves through them in the order they are added.
+///
+/// Both passes can run more than once per frame and at different widths, so the result should
+/// depend only on the layout's fields, the sizes children report, and for an animated layout the
+/// clock ([`Arrange::now`]). The panel keeps its layout and hands each later view's declaration
+/// to [`update`](Self::update), which replaces the layout unless the layout overrides it. So
+/// `measure` can keep what it computes, such as column widths, for `arrange`, and a layout that
+/// overrides `update` can keep what it measured across views, such as the heights of rows it
+/// does not build. State the component decides, such as where each child's move started, belongs
+/// to the component. To animate, an update records where an element is drawn and when it starts
+/// moving ([`Context::now`]), keeping nothing while [`Context::animate`] is off, and the layout
+/// evaluates the motion at [`Arrange::now`], calling [`Arrange::request_frame`] until it ends.
+///
+/// A layout that sets [`BUILDS`](Self::BUILDS) builds its children while it arranges them, once
+/// it knows its size and which part of it can be seen ([`Arrange::visible`]), with the builders
+/// its view gave it ([`ViewContext::builder`]). It can then build only the children that can be
+/// seen, as a list builds only its visible rows.
+///
+/// ```no_run
+/// # use windows_ui::*;
+/// /// Stacks children so each overlaps the last by `step`.
+/// struct Cascade {
+///     step: f32,
+/// }
+///
+/// impl Layout for Cascade {
+///     type Child = ();
+///
+///     fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+///         let mut size = Vector2::zero();
+///         for index in 0..children.len() {
+///             let child = children.measure(index, width);
+///             let offset = index as f32 * self.step;
+///             size.x = size.x.max(offset + child.x);
+///             size.y = size.y.max(offset + child.y);
+///         }
+///         size
+///     }
+///
+///     fn arrange(&mut self, _size: Vector2, children: &mut Arrange) {
+///         for index in 0..children.len() {
+///             let child = children.desired(index);
+///             let offset = index as f32 * self.step;
+///             children.place(index, Rect::from_xywh(offset, offset, child.x, child.y));
+///         }
+///     }
+/// }
+///
+/// let cards: Element = panel(Cascade { step: 24.0 })
+///     .children(["One", "Two", "Three"].map(label))
+///     .into();
+/// ```
+pub trait Layout: 'static {
+    /// What the layout needs to know about each child besides its size, such as the cell of a
+    /// grid child, given with [`Panel::child_with`]. Children added with [`Panel::child`], and
+    /// those a building layout builds, have the default. Layouts that need nothing use `()`.
+    type Child: Default + 'static;
+
+    /// Whether the layout builds its own children while it arranges them, with
+    /// [`Arrange::rebuild`], rather than placing children the view declares. The panel keeps the
+    /// children it last built until the layout builds again, so that children with the same key
+    /// keep their state. The layout must build them again on its first arrangement after each
+    /// view, since they can show the state the view was built from, and panics otherwise; between
+    /// views it can keep them while what can be seen is unchanged.
+    const BUILDS: bool = false;
+
+    /// Takes the layout the next [`view`](Component::view) declares for the same panel. The
+    /// default replaces this layout with `new`. A layout that keeps what it computed across
+    /// views, such as the heights of rows it measured, takes the declared fields from `new` and
+    /// keeps its own. The panel is the same one when it is at the same place in the view, or has
+    /// the same [key](Framed::key), so a panel of the same layout type that takes the place of
+    /// another inherits what it kept unless their keys differ.
+    fn update(&mut self, new: Self)
+    where
+        Self: Sized,
+    {
+        *self = new;
+    }
+
+    /// Returns the size the panel's content needs when the panel is offered `width`, which may
+    /// be infinite. The panel's own width, height, and limits are applied to the result.
+    fn measure(&mut self, width: f32, children: &mut Measure<Self::Child>) -> Vector2;
+
+    /// Places each child within the panel, whose final size is `size`. Positions are relative
+    /// to the panel's top left corner.
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange<Self::Child>);
+}
+
+/// The children of a panel while its [`Layout`] measures it, with the data each was added with.
+pub struct Measure<'a, D = ()> {
+    children: &'a mut [Node],
+    flow: &'a [usize],
+    data: &'a [D],
+    fit: &'a Fit<'a>,
+}
+
+impl<D> Measure<'_, D> {
+    /// The number of children.
+    pub fn len(&self) -> usize {
+        self.flow.len()
+    }
+
+    /// Whether the panel has no children.
+    pub fn is_empty(&self) -> bool {
+        self.flow.is_empty()
+    }
+
+    /// The data a child was added with.
+    pub fn data(&self, index: usize) -> &D {
+        &self.data[self.flow[index]]
+    }
+
+    /// Rounding to whole device pixels at the window's scale.
+    pub fn rounding(&self) -> Rounding {
+        self.fit.rounding()
+    }
+
+    /// Measures a child offered `width`, which may be infinite, and returns its desired size
+    /// in whole device pixels.
+    pub fn measure(&mut self, index: usize, width: f32) -> Vector2 {
+        measure(
+            &mut self.children[self.flow[index]],
+            offered(width),
+            self.fit,
+        )
+    }
+}
+
+/// The children of a panel while its [`Layout`] arranges it, with the data each was added with.
+pub struct Arrange<'a, 'b, D = ()> {
+    children: &'a mut Vec<Node>,
+    /// The index among all children of each child the layout sees, leaving out modal overlays.
+    flow: Vec<usize>,
+    data: &'a mut Vec<D>,
+    placed: Vec<bool>,
+    bounds: Rect,
+    enabled: bool,
+    builds: bool,
+    /// Whether the layout called [`rebuild`](Self::rebuild).
+    rebuilt: bool,
+    realize: &'a mut Realize<'b>,
+}
+
+impl<D> Arrange<'_, '_, D> {
+    /// The number of children.
+    pub fn len(&self) -> usize {
+        self.flow.len()
+    }
+
+    /// Whether the panel has no children.
+    pub fn is_empty(&self) -> bool {
+        self.flow.is_empty()
+    }
+
+    /// The data a child was added with.
+    pub fn data(&self, index: usize) -> &D {
+        &self.data[self.flow[index]]
+    }
+
+    /// Rounding to whole device pixels at the window's scale.
+    pub fn rounding(&self) -> Rounding {
+        self.realize.fit.rounding()
+    }
+
+    /// The size a child asked for when it was last measured.
+    pub fn desired(&self, index: usize) -> Vector2 {
+        self.children[self.flow[index]].desired
+    }
+
+    /// The part of the panel that can be seen, relative to its top left corner: the panel's
+    /// bounds within the window and every enclosing scroll view. It is empty when none of the
+    /// panel can be seen. Scrolling arranges the panel again.
+    pub fn visible(&self) -> Rect {
+        let visible = intersect(self.realize.visible, self.bounds);
+        visible.offset(-self.bounds.left, -self.bounds.top)
+    }
+
+    /// The window's clock, for layouts that animate their children. It is the time of the
+    /// frame or of the input that led to this arrangement, and never moves backward.
+    pub fn now(&self) -> Instant {
+        self.realize.now
+    }
+
+    /// Whether the system allows animation. Without it, place children where they end up.
+    pub fn animate(&self) -> bool {
+        self.realize.animate
+    }
+
+    /// Arranges the panel again at the next frame without rebuilding the view, so that a layout
+    /// can move its children over time as a function of [`now`](Self::now). Call it on each
+    /// arrangement until the children are in their places. Only the panel is arranged again, in
+    /// the bounds it has; nothing is measured again, so the motion cannot change its size. A
+    /// window without area suspends these requests; turning animation off arranges the panel
+    /// again at once.
+    pub fn request_frame(&mut self) {
+        self.realize.requested = true;
+    }
+
+    /// Measures a child again, as [`Measure::measure`] does, when the panel is arranged at a
+    /// width other than the one it was measured at, or the child was just built.
+    pub fn measure(&mut self, index: usize, width: f32) -> Vector2 {
+        let child = &mut self.children[self.flow[index]];
+        measure(child, offered(width), &self.realize.fit)
+    }
+
+    /// Places a child at `rect`, relative to the panel's top left corner. Edges are snapped to
+    /// whole device pixels. A child placed smaller than its desired size is clipped to where it
+    /// is placed, and a child that extends past the panel is clipped to the panel. A child that
+    /// is not placed is given no room. Paint, hit testing, and assistive technology follow the
+    /// placed position, so an animated layout moves what the user can click.
+    pub fn place(&mut self, index: usize, rect: Rect) {
+        let rect = finite(rect).offset(self.bounds.left, self.bounds.top);
+        let (fit, bounds) = (self.realize.fit, self.bounds);
+        let child = &mut self.children[self.flow[index]];
+        arrange(child, rect, self.realize);
+        let placed = child.bounds;
+        let mut clip = (fit.exceeds(child.desired.x, placed.width())
+            || fit.exceeds(child.desired.y, placed.height()))
+        .then_some(placed);
+        if placed.left < bounds.left
+            || placed.top < bounds.top
+            || placed.right > bounds.right
+            || placed.bottom > bounds.bottom
+        {
+            clip = Some(clip.map_or(bounds, |clip| intersect(clip, bounds)));
+        }
+        child.clip = clip;
+        self.placed[index] = true;
+    }
+
+    /// Places a child within `slot`, relative to the panel's top left corner, as a grid places
+    /// a child in its cell. `horizontal` and `vertical` align a child that does not fill the slot;
+    /// with `Stretch`, an `Auto` child fills it. A `Fill` child always fills the slot and a
+    /// `Fixed` child keeps its size. A child keeps its `Fixed` or minimum size when the slot is
+    /// smaller, and is clipped to the slot.
+    pub fn place_in(&mut self, index: usize, slot: Rect, horizontal: Align, vertical: Align) {
+        let slot = finite(slot);
+        let fit = self.realize.fit;
+        let child = &self.children[self.flow[index]];
+        let least = |length, desired, min: f32| match length {
+            Length::Fixed(_) => desired,
+            _ => fit.ceil(min),
+        };
+        let (x, width) = place_in_cell(
+            child.width,
+            child.desired.x,
+            least(child.width, child.desired.x, child.min_width),
+            slot.width(),
+            horizontal,
+            &fit,
+        );
+        let (y, height) = place_in_cell(
+            child.height,
+            child.desired.y,
+            least(child.height, child.desired.y, child.min_height),
+            slot.height(),
+            vertical,
+            &fit,
+        );
+        self.place(
+            index,
+            Rect::from_xywh(slot.left + x, slot.top + y, width, height),
+        );
+        if width > slot.width() || height > slot.height() {
+            let slot = slot.offset(self.bounds.left, self.bounds.top);
+            let child = &mut self.children[self.flow[index]];
+            child.clip = Some(child.clip.map_or(slot, |clip| intersect(clip, slot)));
+        }
+    }
+
+    /// Builds content with a builder the view gave the layout, for an argument known only now,
+    /// such as an index or a size. Pass the elements to [`rebuild`](Self::rebuild).
+    pub fn build<T>(&self, builder: &Builder<T>, argument: T) -> Element {
+        builder.build(self.realize.component, argument)
+    }
+}
+
+impl<D: Default> Arrange<'_, '_, D> {
+    /// Replaces the panel's children with `children`, as a view declares them: a child with the
+    /// key, or else the position among unkeyed children, of one already built keeps its state,
+    /// such as focus and text field contents. The new children have the default data and are
+    /// not measured; measure and place them as usual. Only a layout that
+    /// [`BUILDS`](Layout::BUILDS) its children can call it, and only from `arrange`.
+    pub fn rebuild(&mut self, children: impl IntoIterator<Item = Element>) {
+        assert!(
+            self.builds,
+            "only a layout that builds its children can rebuild them"
+        );
+        self.rebuilt = true;
+        let elements = children.into_iter().collect();
+        rebuild(self.children, 0, elements, self.enabled, self.realize);
+        self.data.clear();
+        self.data.resize_with(self.children.len(), D::default);
+        self.flow = flow(self.children);
+        self.placed = vec![false; self.flow.len()];
+        let fit = self.realize.fit;
+        for child in self.children.iter_mut().filter(|child| !child.in_flow()) {
+            measure(child, fit.window, &fit);
+        }
+    }
+}
+
+/// A rectangle given by a layout as data: non-finite coordinates are zero, and a size below zero
+/// is zero.
+fn finite(rect: Rect) -> Rect {
+    let coordinate = |value: f32| if value.is_finite() { value } else { 0.0 };
+    let (left, top) = (coordinate(rect.left), coordinate(rect.top));
+    Rect::from_xywh(
+        left,
+        top,
+        extent(coordinate(rect.right) - left),
+        extent(coordinate(rect.bottom) - top),
+    )
+}
+
+/// An offered width as data: NaN and negative widths are zero, and infinity is kept.
+fn offered(width: f32) -> f32 {
+    if width == f32::INFINITY {
+        width
+    } else {
+        extent(width)
+    }
+}
+
+/// The index of each child in flow, leaving out modal overlays.
+fn flow(children: &[Node]) -> Vec<usize> {
+    (0..children.len())
+        .filter(|&index| children[index].in_flow())
+        .collect()
+}
+
+/// Positions children with a [`Layout`]. Created with [`panel`].
+///
+/// The panel adds no role of its own for assistive technology. Modal overlays among its children
+/// are not shown to the layout.
+pub struct Panel<L: Layout> {
+    frame: Frame,
+    layout: Box<Typed<L>>,
+    children: Vec<Element>,
+}
+
+pub(crate) struct PanelData {
+    pub layout: Box<dyn Erased>,
+    pub children: Vec<Element>,
+}
+
+impl<L: Layout> Framed for Panel<L> {
+    fn frame(&mut self) -> &mut Frame {
+        &mut self.frame
+    }
+}
+
+/// Creates an empty panel whose children `layout` places.
+pub fn panel<L: Layout>(layout: L) -> Panel<L> {
+    Panel {
+        frame: Frame::default(),
+        layout: Typed::new(layout),
+        children: Vec::new(),
+    }
+}
+
+impl<L: Layout> Panel<L> {
+    /// Appends a child with the default data.
+    pub fn child(self, child: impl Into<Element>) -> Self {
+        self.child_with(L::Child::default(), child)
+    }
+
+    /// Appends a child with the data its layout needs.
+    pub fn child_with(mut self, data: L::Child, child: impl Into<Element>) -> Self {
+        assert!(
+            !L::BUILDS,
+            "a layout that builds its children takes none from the view"
+        );
+        self.layout.data.push(data);
+        self.children.push(child.into());
+        self
+    }
+
+    /// Appends children with the default data.
+    pub fn children<I>(self, children: I) -> Self
+    where
+        I: IntoIterator,
+        I::Item: Into<Element>,
+    {
+        children.into_iter().fold(self, Self::child)
+    }
+}
+
+impl<L: Layout> From<Panel<L>> for Element {
+    fn from(value: Panel<L>) -> Self {
+        value.frame.build(Kind::Panel(PanelData {
+            layout: value.layout,
+            children: value.children,
+        }))
+    }
+}
+/// A [`Layout`] with its children's data, without its types.
+pub(crate) trait Erased: Any {
+    /// Measures the content through the layout. Modal overlays take no space and are measured
+    /// against the window, as in stacks.
+    fn measure(&mut self, width: f32, children: &mut [Node], fit: &Fit) -> Vector2;
+
+    fn arrange(
+        &mut self,
+        children: &mut Vec<Node>,
+        bounds: Rect,
+        enabled: bool,
+        realize: &mut Realize,
+    );
+
+    fn builds(&self) -> bool;
+
+    /// Hands the layout and child data of a declaration of the same layout type to this one, or
+    /// returns a declaration of another type.
+    fn update(&mut self, new: Box<dyn Erased>) -> Option<Box<dyn Erased>>;
+}
+
+/// Applies a panel's new declaration: a layout of the same type updates from it, and a layout of
+/// another type is replaced.
+pub(crate) fn update_layout(layout: &mut Box<dyn Erased>, new: Box<dyn Erased>) {
+    if let Some(new) = layout.update(new) {
+        *layout = new;
+    }
+}
+
+struct Typed<L: Layout> {
+    layout: L,
+    /// The data of every child, including modal overlays, in order. A layout that builds its
+    /// children is declared with none and keeps those it built, which have the default.
+    data: Vec<L::Child>,
+    /// Whether a view has declared the layout since it last arranged. A layout that builds its
+    /// children must then build them again, since they can show what the view was built from.
+    declared: bool,
+}
+
+impl<L: Layout> Typed<L> {
+    fn new(layout: L) -> Box<Self> {
+        Box::new(Self {
+            layout,
+            data: Vec::new(),
+            declared: true,
+        })
+    }
+}
+
+impl<L: Layout> Erased for Typed<L> {
+    fn measure(&mut self, width: f32, children: &mut [Node], fit: &Fit) -> Vector2 {
+        self.data.resize_with(children.len(), L::Child::default);
+        let flow = flow(children);
+        for child in children.iter_mut().filter(|child| !child.in_flow()) {
+            measure(child, fit.window, fit);
+        }
+        let size = self.layout.measure(
+            width,
+            &mut Measure {
+                children,
+                flow: &flow,
+                data: &self.data,
+                fit,
+            },
+        );
+        Vector2::new(extent(size.x), extent(size.y))
+    }
+
+    fn arrange(
+        &mut self,
+        children: &mut Vec<Node>,
+        bounds: Rect,
+        enabled: bool,
+        realize: &mut Realize,
+    ) {
+        self.data.resize_with(children.len(), L::Child::default);
+        let flow = flow(children);
+        let mut state = Arrange {
+            children,
+            placed: vec![false; flow.len()],
+            flow,
+            data: &mut self.data,
+            bounds,
+            enabled,
+            builds: L::BUILDS,
+            rebuilt: false,
+            realize,
+        };
+        self.layout
+            .arrange(Vector2::new(bounds.width(), bounds.height()), &mut state);
+        let Arrange {
+            children,
+            flow,
+            placed,
+            rebuilt,
+            realize,
+            ..
+        } = state;
+        assert!(
+            !(L::BUILDS && self.declared) || rebuilt,
+            "a layout that builds its children must build them again after each view"
+        );
+        self.declared = false;
+        let mut done = vec![false; children.len()];
+        for (index, placed) in flow.into_iter().zip(placed) {
+            done[index] = placed;
+        }
+        let origin = Rect::from_xywh(bounds.left, bounds.top, 0.0, 0.0);
+        for (child, done) in children.iter_mut().zip(done) {
+            if !done {
+                arrange(child, origin, realize);
+            }
+        }
+    }
+
+    fn builds(&self) -> bool {
+        L::BUILDS
+    }
+
+    fn update(&mut self, new: Box<dyn Erased>) -> Option<Box<dyn Erased>> {
+        if !(&*new as &dyn Any).is::<Self>() {
+            return Some(new);
+        }
+        let new = (new as Box<dyn Any>).downcast::<Self>().unwrap();
+        self.layout.update(new.layout);
+        self.declared = true;
+        // A layout that builds its children keeps the data of those it built.
+        if !L::BUILDS {
+            self.data = new.data;
+        }
+        None
+    }
+}
+
+/// The layout of a new panel node, replaced when its declaration is applied.
+pub(crate) fn placeholder() -> Box<dyn Erased> {
+    struct Placeholder;
+
+    impl Layout for Placeholder {
+        type Child = ();
+
+        fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+            Vector2::zero()
+        }
+
+        fn arrange(&mut self, _: Vector2, _: &mut Arrange) {}
+    }
+
+    Typed::new(Placeholder)
+}

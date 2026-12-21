@@ -8,7 +8,7 @@ publish = false
 doc = false
 doctest = false
 
-[dependencies.windows-result]
+[dev-dependencies.windows-result]
 workspace = true
 
 [dev-dependencies.windows-core]

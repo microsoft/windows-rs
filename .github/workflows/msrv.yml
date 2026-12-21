@@ -47,6 +47,8 @@ jobs:
         run:  cargo check -p windows-reactor --all-features
       - name: Check windows-reactor-setup
         run:  cargo check -p windows-reactor-setup --all-features
+      - name: Check windows-ui
+        run:  cargo check -p windows-ui --all-features
       - name: Check windows-webview
         run:  cargo check -p windows-webview --all-features
       - name: Check windows-window

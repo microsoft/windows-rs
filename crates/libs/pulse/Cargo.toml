@@ -1,0 +1,24 @@
+[package]
+name = "windows-pulse"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "A read-only process and performance monitor for Windows"
+repository = "https://github.com/microsoft/windows-rs"
+categories = ["os::windows-apis"]
+readme = "readme.md"
+
+[dependencies]
+serde = { workspace = true, features = ["derive", "std"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+windows-core = { workspace = true }
+windows-ui = { workspace = true, features = ["accessibility"] }
+
+[dev-dependencies]
+windows-ui = { workspace = true, features = ["testing"] }
+
+[build-dependencies]
+windows-bindgen = { workspace = true }
+
+[lints]
+workspace = true

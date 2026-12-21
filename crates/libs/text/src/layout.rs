@@ -1,4 +1,5 @@
 use super::*;
+use std::cell::Cell;
 use std::ops::{Range, RangeBounds};
 
 /// Measured size and position of laid-out text, in device-independent pixels.
@@ -80,6 +81,10 @@ pub struct LineMetrics {
     /// The line's physical band relative to the layout box. Horizontal lines span the layout
     /// width; vertical columns span its height. This is not the bounds of the glyphs.
     pub bounds: Rect,
+    /// The line's extent in flow order, as DirectWrite reports it: the band's height for
+    /// horizontal lines or its width for vertical columns. Far from the layout's origin,
+    /// subtracting the band's edges rounds, so it can differ from this.
+    pub height: f32,
     /// Distance to the line baseline from the band's leading edge in flow order: top for
     /// downward flow, bottom for upward flow, left for rightward flow, or right for leftward
     /// flow. Individual runs can use other baselines, such as rotated Latin in a CJK column.
@@ -134,6 +139,8 @@ impl FontFeature {
 pub struct TextLayout {
     raw: IDWriteTextLayout2,
     offsets: Offsets,
+    /// Whether a `with_drawing_effects` call is running.
+    effects: Cell<bool>,
 }
 
 // A layout can move to another thread. It is not `Sync`, because DirectWrite does not document
@@ -160,7 +167,11 @@ impl TextLayout {
                 .cast()
                 .unwrap()
         };
-        Self { raw, offsets }
+        Self {
+            raw,
+            offsets,
+            effects: Cell::new(false),
+        }
     }
 
     /// Returns the text being laid out.
@@ -313,6 +324,7 @@ impl TextLayout {
                     trailing_whitespace_length: text_end - whitespace,
                     newline_length: text_end - newline,
                     bounds,
+                    height: line.height,
                     baseline,
                 }
             })
@@ -438,6 +450,44 @@ impl TextLayout {
     pub fn set_strikethrough(&mut self, range: impl RangeBounds<usize>, strikethrough: bool) {
         let range = self.offsets.range(range);
         unsafe { self.raw.SetStrikethrough(strikethrough, range).unwrap() };
+    }
+
+    /// Calls `draw` with each effect attached to its range, then removes the effects, including
+    /// when `draw` panics. The layout passes an effect to whatever draws it during the call:
+    /// Direct2D draws a range whose effect is an `ID2D1Brush` with that brush instead of the
+    /// default brush. The layout holds no effect afterward, so it does not keep device resources
+    /// alive or release them on another thread. A later range overrides an earlier one where they
+    /// overlap.
+    ///
+    /// Panics if `draw` calls this method on the same layout, since the inner call would remove
+    /// the outer call's effects.
+    pub fn with_drawing_effects<R>(
+        &self,
+        effects: &[(Range<usize>, &IUnknown)],
+        draw: impl FnOnce() -> R,
+    ) -> R {
+        struct Clear<'a>(&'a TextLayout);
+
+        impl Drop for Clear<'_> {
+            fn drop(&mut self) {
+                let range = self.0.offsets.range(..);
+                unsafe { self.0.raw.SetDrawingEffect(None, range).unwrap() };
+                self.0.effects.set(false);
+            }
+        }
+
+        assert!(
+            !self.effects.replace(true),
+            "drawing effects are already applied"
+        );
+        let clear = Clear(self);
+        for (range, effect) in effects {
+            let range = self.offsets.range(range.clone());
+            unsafe { self.raw.SetDrawingEffect(*effect, range).unwrap() };
+        }
+        let result = draw();
+        drop(clear);
+        result
     }
 
     /// Sets the locale, such as `"ar-eg"`, used to shape and break lines in `range`.

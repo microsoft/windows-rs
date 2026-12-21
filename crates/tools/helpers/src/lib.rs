@@ -60,6 +60,19 @@ pub fn crates<P: AsRef<Path>>(path: P) -> Vec<Crate> {
     crates
 }
 
+/// Library targets, excluding standalone applications under `crates/libs`.
+pub fn libraries() -> Vec<Crate> {
+    let mut libraries = crates("crates/libs");
+    libraries.retain(|c| {
+        c.path
+            .as_ref()
+            .unwrap()
+            .with_file_name("src/lib.rs")
+            .is_file()
+    });
+    libraries
+}
+
 fn find<P: AsRef<Path>>(path: P) -> Vec<Crate> {
     let mut crates = vec![];
 

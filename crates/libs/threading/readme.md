@@ -28,7 +28,12 @@ assert_eq!(*total.lock().unwrap(), 45);
 ## Choose lifetime and concurrency
 
 `submit` runs a `Send + 'static` closure on the default pool without waiting. `for_each` waits for
-all items to finish, so its closure can borrow local data.
+all items to finish, so its closure can borrow local data. It takes a range, slice, mutable slice,
+or vector, which the calling thread and the default pool split by index, using at most one thread
+per processor, and can be nested. Collect other iterators into a vector first. Items must not wait
+for one another, since with one processor they run one at a time, and a panic in the closure aborts
+the process. Since the closure may run on the calling thread, avoid depending on that thread's
+apartment or thread-local state.
 
 Use `Pool` for a private pool and `Pool::scope` for borrowing tasks. Dropping a pool waits for its
 work to finish. Avoid waiting on tasks queued to the same constrained pool, and handle expected

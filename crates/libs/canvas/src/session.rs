@@ -274,6 +274,23 @@ impl<'a> DrawingSession<'a> {
         }
     }
 
+    /// Draws a [`TextLayout`] like [`draw_text_layout`](Self::draw_text_layout), with each range
+    /// of UTF-8 byte offsets in `ranges` drawn with its own brush instead of `brush`. A later
+    /// range overrides an earlier one where they overlap.
+    pub fn draw_text_layout_ranges(
+        &self,
+        origin: Vector2,
+        layout: &TextLayout,
+        brush: &impl Paint,
+        ranges: &[(core::ops::Range<usize>, &dyn Paint)],
+    ) {
+        let effects: Vec<(_, &IUnknown)> = ranges
+            .iter()
+            .map(|(range, paint)| (range.clone(), paint.as_raw_brush().into()))
+            .collect();
+        layout.with_drawing_effects(&effects, || self.draw_text_layout(origin, layout, brush));
+    }
+
     /// Draws a path outline with the given DIP stroke width.
     pub fn draw_path(&self, path: &Path, brush: &impl Paint, width: f32) {
         unsafe {
@@ -321,6 +338,11 @@ impl<'a> DrawingSession<'a> {
     /// Loads a bitmap from a file into this device context.
     pub fn load_bitmap(&self, path: impl AsRef<std::path::Path>) -> Result<Bitmap> {
         Bitmap::load_from_file(self.context, path.as_ref())
+    }
+
+    /// The largest width or height, in pixels, of a bitmap the device can create.
+    pub fn maximum_bitmap_size(&self) -> u32 {
+        unsafe { self.context.GetMaximumBitmapSize() }
     }
 
     /// Creates a bitmap from tightly packed 32-bit premultiplied BGRA pixels.
@@ -441,6 +463,66 @@ impl<'a> DrawingSession<'a> {
         }
     }
 
+    /// Creates a rectangle shadow for [`draw_shadow`](Self::draw_shadow).
+    pub fn create_rect_shadow(&self) -> Result<RectShadow> {
+        let black: D2D1_COLOR_F = ColorF::BLACK.into();
+        unsafe {
+            Ok(RectShadow {
+                effect: self.context.CreateEffect(&CLSID_D2D1Shadow)?,
+                brush: self.context.CreateSolidColorBrush(&black, None)?,
+            })
+        }
+    }
+
+    /// Draws the soft shadow `rect` casts with `shadow`: the rectangle in `color`, blurred with a
+    /// Gaussian of standard deviation `deviation` in DIPs. Draw it before the shape that casts it.
+    pub fn draw_shadow(
+        &self,
+        shadow: &RectShadow,
+        rect: &RoundedRect,
+        deviation: f32,
+        color: ColorF,
+    ) -> Result<()> {
+        unsafe {
+            let list = self.context.CreateCommandList()?;
+            let mut target = None;
+            self.context.GetTarget(&mut target);
+            // The list is drawn under the current transform, so it is recorded without one.
+            let mut transform = Matrix3x2::default();
+            self.context.GetTransform(&mut transform);
+            self.context.SetTransform(&Matrix3x2::identity());
+            self.context.SetTarget(&list);
+            self.context
+                .FillRoundedRectangle(&rect.to_abi(), &shadow.brush);
+            self.context.SetTarget(target.as_ref());
+            self.context.SetTransform(&transform);
+            list.Close().ok()?;
+            let effect = &shadow.effect;
+            effect.SetInput(0, &list, true);
+            let color = [color.r, color.g, color.b, color.a];
+            effect
+                .SetValue(
+                    D2D1_SHADOW_PROP_BLUR_STANDARD_DEVIATION as u32,
+                    D2D1_PROPERTY_TYPE_UNKNOWN,
+                    (&deviation as *const f32).cast(),
+                    4,
+                )
+                .ok()?;
+            effect
+                .SetValue(
+                    D2D1_SHADOW_PROP_COLOR as u32,
+                    D2D1_PROPERTY_TYPE_UNKNOWN,
+                    color.as_ptr().cast(),
+                    16,
+                )
+                .ok()?;
+            self.draw_image_effect(effect);
+            // The effect is reused, so it does not keep this shadow's shape alive.
+            effect.SetInput(0, None, true);
+        }
+        Ok(())
+    }
+
     /// Redirect drawing to a bitmap target for the duration of the closure.
     pub fn with_target(&self, bitmap: &Bitmap, f: impl FnOnce()) {
         unsafe {
@@ -467,8 +549,12 @@ impl<'a> DrawingSession<'a> {
 
     /// Draws the output of a Direct2D effect.
     pub fn draw_effect(&self, effect: &Effect) {
+        self.draw_image_effect(&effect.0);
+    }
+
+    fn draw_image_effect(&self, effect: &ID2D1Effect) {
         let mut output = None;
-        unsafe { effect.0.GetOutput(&mut output) };
+        unsafe { effect.GetOutput(&mut output) };
         if let Some(output) = output {
             unsafe {
                 self.context.DrawImage(

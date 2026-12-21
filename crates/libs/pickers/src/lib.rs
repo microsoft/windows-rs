@@ -1,7 +1,13 @@
 #![doc = include_str!("../readme.md")]
 
-#[expect(non_snake_case, non_upper_case_globals, clippy::upper_case_acronyms)]
+#[expect(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    clippy::upper_case_acronyms
+)]
 mod bindings;
+mod cancel;
 mod dialog;
 mod filter;
 mod folder;
@@ -21,6 +27,7 @@ use windows_core::*;
 #[cfg(feature = "reactor")]
 use windows_reactor::{Component, ComponentContext};
 
+pub use cancel::PickerCancel;
 pub use folder::FolderPicker;
 pub use location::PickerLocation;
 pub use open::OpenFilePicker;

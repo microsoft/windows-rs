@@ -55,6 +55,7 @@ pub use compose::*;
 pub use event::*;
 pub use event_revoker::*;
 pub use guid::*;
+pub use imp::DynamicCast;
 pub use in_ref::*;
 pub use inspectable::*;
 pub use interface::*;

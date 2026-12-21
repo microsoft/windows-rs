@@ -26,6 +26,10 @@ pub(crate) fn gen_all(inputs: &ImplementInputs, tokens: &mut TokenStream) {
         tokens.extend(gen_impl_com_object_inner(inputs));
         tokens.extend(gen_impl_from(inputs));
 
+        if supports_dynamic_cast(inputs) {
+            tokens.extend(gen_impl_dynamic_cast(inputs));
+        }
+
         if inputs.compose {
             tokens.extend(gen_impl_compose(inputs));
         }
@@ -426,6 +430,19 @@ fn gen_impl_com_object_inner(inputs: &ImplementInputs) -> TokenStream {
                 unsafe { ::windows_core::ComObject::from_raw(ptr) }
             }
         }
+    }
+}
+
+/// Generates `DynamicCast`, allowing checked downcasts to `Foo_Impl`.
+fn gen_impl_dynamic_cast(inputs: &ImplementInputs) -> TokenStream {
+    let generics = &inputs.generics;
+    let generics_idents = &inputs.generics_idents;
+    let constraints = &inputs.constraints;
+    let impl_ident = &inputs.impl_ident;
+
+    quote! {
+        // SAFETY: `QueryInterface` answers `DYNAMIC_CAST_IID` with `VTABLE_RUST_OBJECT`.
+        unsafe impl #generics ::windows_core::imp::DynamicCast for #impl_ident::#generics_idents where #constraints {}
     }
 }
 

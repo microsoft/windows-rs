@@ -20,6 +20,25 @@ impl IRustObject {
     }
 }
 
+/// Marks outer types that support checked downcasts such as [`Interface::cast_object`].
+///
+/// Use this as the bound on `T::Outer` when wrapping [`Interface::is_object`],
+/// [`Interface::cast_object_ref`], [`Interface::cast_object`], or
+/// [`ComObject::cast_from`](crate::ComObject::cast_from) in generic code.
+///
+/// `#[implement]` generates this for `Foo_Impl` when `Foo` has no lifetime parameters and is not
+/// composable. Types declared with `implement_decl!` do not implement it.
+///
+/// # Safety
+///
+/// `QueryInterface` for `DYNAMIC_CAST_IID` must return an `IRustObject` whose `GetAny` borrows
+/// this type.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` does not support checked downcasts",
+    note = "only `#[implement]` types without lifetime parameters support them; `implement_decl!` types do not"
+)]
+pub unsafe trait DynamicCast: Any {}
+
 #[repr(C)]
 pub struct IRustObject_Vtbl {
     base__: IUnknown_Vtbl,

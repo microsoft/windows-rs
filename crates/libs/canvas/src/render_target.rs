@@ -10,7 +10,13 @@ pub struct RenderTarget {
 }
 
 impl RenderTarget {
-    pub(crate) fn new(device: &GpuDevice, width: u32, height: u32) -> Result<Self> {
+    pub(crate) fn new(
+        device: &GpuDevice,
+        width: u32,
+        height: u32,
+        dpi_x: f32,
+        dpi_y: f32,
+    ) -> Result<Self> {
         if width == 0 || height == 0 {
             return Err(Error::from_hresult(E_INVALIDARG));
         }
@@ -19,18 +25,8 @@ impl RenderTarget {
                 .d2d_device()
                 .CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE)?
         };
-        let properties = D2D1_BITMAP_PROPERTIES1 {
-            pixelFormat: D2D1_PIXEL_FORMAT {
-                format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-            },
-            dpiX: 96.0,
-            dpiY: 96.0,
-            bitmapOptions: D2D1_BITMAP_OPTIONS_TARGET,
-            ..Default::default()
-        };
-        let target =
-            unsafe { context.CreateBitmap(D2D_SIZE_U { width, height }, None, 0, &properties)? };
+        let target = Self::create_target(&context, width, height, dpi_x, dpi_y)?;
+        unsafe { context.SetDpi(dpi_x, dpi_y) };
         Ok(Self {
             context,
             target,
@@ -48,6 +44,44 @@ impl RenderTarget {
     /// The height of the target, in pixels.
     pub fn height(&self) -> u32 {
         self.height
+    }
+
+    fn create_target(
+        context: &ID2D1DeviceContext,
+        width: u32,
+        height: u32,
+        dpi_x: f32,
+        dpi_y: f32,
+    ) -> Result<ID2D1Bitmap1> {
+        let properties = D2D1_BITMAP_PROPERTIES1 {
+            pixelFormat: D2D1_PIXEL_FORMAT {
+                format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
+            },
+            dpiX: dpi_x,
+            dpiY: dpi_y,
+            bitmapOptions: D2D1_BITMAP_OPTIONS_TARGET,
+            ..Default::default()
+        };
+        unsafe { context.CreateBitmap(D2D_SIZE_U { width, height }, None, 0, &properties) }
+    }
+
+    /// Sets the DPI used by drawing coordinates and by the size of [`bitmap`](Self::bitmap) in
+    /// DIPs. Pixel dimensions are unchanged. The target gets new, empty storage, so bitmaps
+    /// returned earlier no longer reflect its draws.
+    pub fn set_dpi(&mut self, dpi_x: f32, dpi_y: f32) -> Result<()> {
+        self.target = Self::create_target(&self.context, self.width, self.height, dpi_x, dpi_y)?;
+        unsafe { self.context.SetDpi(dpi_x, dpi_y) };
+        Ok(())
+    }
+
+    /// Returns the target bitmap for drawing into another target on the same device.
+    ///
+    /// Finish drawing successfully before using it as an image. The bitmap retains the target's
+    /// storage and reflects subsequent draws until [`set_dpi`](Self::set_dpi); it is not a
+    /// snapshot.
+    pub fn bitmap(&self) -> Bitmap {
+        Bitmap(self.target.clone())
     }
 
     /// Draws one frame into the target with a [`DrawingSession`].

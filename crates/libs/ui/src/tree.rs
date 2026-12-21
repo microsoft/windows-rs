@@ -1,0 +1,1327 @@
+use super::*;
+use std::cell::OnceCell;
+use std::collections::HashMap;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct NodeId(pub u64);
+
+pub(crate) struct Node {
+    pub id: NodeId,
+    pub key: Option<Key>,
+    /// The id that [Context::focus] requests find.
+    pub tag: Option<&'static str>,
+    /// The handle that requests made with it find.
+    pub handle: Option<FocusHandle>,
+    /// Whether the node and all its ancestors are enabled.
+    pub enabled: bool,
+    pub behaviors: Behaviors,
+    pub tooltip: Option<String>,
+    pub access_key: Option<char>,
+    pub key_tip: KeyTipPlacement,
+    pub access: Option<Box<Access>>,
+    pub width: Length,
+    pub height: Length,
+    pub min_width: f32,
+    pub min_height: f32,
+    pub max_width: f32,
+
+    pub kind: NodeKind,
+    pub children: Vec<Self>,
+    pub desired: Vector2,
+    pub bounds: Rect,
+    /// The slot the parent gave, when the node keeps an explicit or minimum size larger than it.
+    /// Drawing and input are clipped to it.
+    pub clip: Option<Rect>,
+    /// Where the node and its subtree can draw, in whole device pixels, before `clip`: bounds,
+    /// glyphs, focus rings, and shadows. Paint skips a node whose ink is out of view.
+    pub ink: Rect,
+}
+
+pub(crate) enum NodeKind {
+    /// A stack and the transition between its interaction styles, which paint steps: only
+    /// paint reads it.
+    Stack(StackProps, Cell<Fade>),
+    Panel(Box<dyn Erased>),
+    Label {
+        text: Text,
+        color: Option<Color>,
+        links: Vec<Link>,
+    },
+    List(ListState),
+    TextField(Box<FieldState>),
+    Scroll(ScrollState),
+    /// An anchor child, followed by a content child while open.
+    Popup(PopupState),
+    /// An image and where it is drawn, in whole pixels, as last arranged.
+    Image {
+        source: ImageSource,
+        stretch: Stretch,
+        drawn: Rect,
+    },
+    /// The callback that paints a drawing.
+    Drawing(DrawingState),
+}
+
+pub(crate) struct DrawingState {
+    pub draw: Box<dyn Fn(&Draw)>,
+    pub retained: Retained,
+}
+
+/// Resources a backend keeps for a drawing between paints, such as an offscreen image. They are
+/// kept while the drawing is declared, as Win2D keeps a control's resources while it is loaded,
+/// and a paint that does not keep them again drops them.
+#[derive(Default)]
+pub(crate) struct Retained {
+    pub resources: Cell<Option<Box<dyn Any>>>,
+    /// Whether the drawing was declared again since it was last painted.
+    pub declared: Cell<bool>,
+    /// When the drawing was first painted.
+    pub shown: Cell<Option<Instant>>,
+}
+
+#[derive(Default)]
+pub(crate) struct PopupState {
+    pub open: bool,
+    /// Whether this is a modal overlay: open while declared, centered over a scrim, and closed
+    /// only by removing its declaration.
+    pub modal: bool,
+    /// Whether a context request in the anchor opens it.
+    pub context: bool,
+    /// Where a context request opened it: a point, as an empty rectangle, or the focused element.
+    /// The content is placed against this rather than the anchor.
+    pub at: Option<Rect>,
+    /// Whether the content is placed beside the anchor.
+    pub side: bool,
+    /// What Escape invokes in a modal overlay.
+    pub on_dismiss: Option<Callback<()>>,
+    /// Whether the application declares the popup open, if it decides, and its handler for
+    /// requests to change that.
+    pub declared: Option<bool>,
+    pub on_open: Option<Callback<bool>>,
+    /// The focus, and focused link, to restore when the popup closes.
+    pub restore: Option<(NodeId, usize)>,
+}
+
+/// A scrolling viewport over a single child, vertically and optionally horizontally.
+#[derive(Default)]
+pub(crate) struct ScrollState {
+    pub offset: f64,
+    pub glide: Option<Glide>,
+    /// The height of the child as last arranged.
+    pub extent: f32,
+    /// Whether the child can be wider than the view and scroll horizontally.
+    pub horizontal: bool,
+    /// Distance from the left edge of the child to the left edge of the view.
+    pub offset_x: f64,
+    pub glide_x: Option<Glide>,
+    /// The width of the child as last arranged.
+    pub extent_x: f32,
+    /// Where the child is shown: the view's bounds above the horizontal scrollbar, as last
+    /// arranged.
+    pub viewport: Rect,
+}
+
+impl ScrollState {
+    pub fn max_offset(&self) -> f64 {
+        (self.extent as f64 - self.viewport.height() as f64).max(0.0)
+    }
+
+    pub fn max_offset_x(&self) -> f64 {
+        (self.extent_x as f64 - self.viewport.width() as f64).max(0.0)
+    }
+
+    /// The vertical scrollbar, over the right edge of the viewport.
+    pub fn scrollbar(&self) -> Option<Scrollbar> {
+        scrollbar(
+            vertical_track(self.viewport),
+            Axis::Vertical,
+            self.extent as f64,
+            self.offset,
+        )
+    }
+
+    /// The horizontal scrollbar, under the viewport.
+    pub fn scrollbar_x(&self) -> Option<Scrollbar> {
+        let viewport = self.viewport;
+        let track = Rect::new(
+            viewport.left,
+            viewport.bottom,
+            viewport.right,
+            viewport.bottom + theme::SCROLLBAR_WIDTH,
+        );
+        scrollbar(track, Axis::Horizontal, self.extent_x as f64, self.offset_x)
+    }
+}
+
+/// The track of a vertical scrollbar over the right edge of a viewport.
+fn vertical_track(viewport: Rect) -> Rect {
+    Rect::new(
+        viewport.right - theme::SCROLLBAR_WIDTH,
+        viewport.top,
+        viewport.right,
+        viewport.bottom,
+    )
+}
+
+/// A wheel scroll easing a viewport's offset toward a target. Chained notches extend the target;
+/// keyboard, scrollbar, and reveal moves are immediate and cancel the glide.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Glide {
+    pub from: f64,
+    pub to: f64,
+    /// When the glide started, or `None` until the next tick.
+    pub start: Option<Instant>,
+}
+
+impl Glide {
+    pub const DURATION: Duration = Duration::from_millis(150);
+    /// The longest wait between glide steps.
+    pub const FRAME: Duration = Duration::from_millis(16);
+
+    /// The offset at `now`, and whether the glide has finished. Ease-out cubic: fast at first,
+    /// so the content responds to the wheel at once. The first step is one frame in, since the
+    /// frame it draws is the first the wheel can change.
+    pub fn step(&mut self, now: Instant) -> (f64, bool) {
+        match ease_out(&mut self.start, now, Self::DURATION) {
+            Some(eased) => (self.from + (self.to - self.from) * eased, false),
+            None => (self.to, true),
+        }
+    }
+}
+
+/// The progress at `now` of an animation of `duration` that started at `start`, eased out
+/// (cubic: fast at first), or `None` once it has finished. An animation whose `start` is not yet
+/// set starts one frame before `now`, so the first frame it draws already moves.
+fn ease_out(start: &mut Option<Instant>, now: Instant, duration: Duration) -> Option<f64> {
+    let start = *start.get_or_insert(now.checked_sub(Glide::FRAME).unwrap_or(now));
+    let t = (now - start).as_secs_f64() / duration.as_secs_f64();
+    (t < 1.0).then(|| 1.0 - (1.0 - t).powi(3))
+}
+
+/// Scrollbar geometry for a track as long as the viewport along `axis`, or `None` when the
+/// content fits. The same geometry is painted and published for hit testing.
+pub(crate) fn scrollbar(track: Rect, axis: Axis, content: f64, offset: f64) -> Option<Scrollbar> {
+    let (start, viewport) = match axis {
+        Axis::Horizontal => (track.left, track.width()),
+        Axis::Vertical => (track.top, track.height()),
+    };
+    let max_offset = (content - viewport as f64).max(0.0);
+    if max_offset <= 0.0 || viewport <= 0.0 {
+        return None;
+    }
+    let length = ((viewport as f64 / content) * viewport as f64) as f32;
+    let length = length.clamp(theme::SCROLLBAR_THUMB_MIN.min(viewport), viewport);
+    let from = start + ((offset / max_offset) as f32) * (viewport - length);
+    let thumb = match axis {
+        Axis::Horizontal => Rect::new(from, track.top, from + length, track.bottom),
+        Axis::Vertical => Rect::new(track.left, from, track.right, from + length),
+    };
+    Some(Scrollbar {
+        track,
+        thumb,
+        max_offset,
+        axis,
+    })
+}
+
+pub(crate) struct ListState {
+    pub count: usize,
+    pub row_height: f32,
+    pub rows: RowBuilder,
+    pub selected: Option<usize>,
+    pub on_select: Option<Callback<usize>>,
+    pub on_invoke: Option<Callback<usize>>,
+    pub tree: Option<TreeBuilder>,
+    pub on_expand: Option<Callback<(usize, bool)>>,
+    pub row_styles: Box<RowStyles>,
+    /// Distance from the top of the first row to the top of the viewport. `f64` keeps row
+    /// positions exact for row counts where `f32` would lose whole pixels.
+    pub offset: f64,
+    pub glide: Option<Glide>,
+    /// Distance from the left edge of the header and rows to the left edge of the list.
+    pub offset_x: f64,
+    pub glide_x: Option<Glide>,
+    /// The width the header and rows are arranged at, at least the list's width.
+    pub extent_x: f32,
+    /// Where rows are shown: the list's bounds below the header and above the horizontal
+    /// scrollbar, as last arranged.
+    pub viewport: Rect,
+    /// Device pixels per layout unit, as last arranged.
+    pub scale: f32,
+    /// Whether the first child is the header rather than a row.
+    pub header: bool,
+    /// The rows currently built as children, or `None` when they must be rebuilt.
+    pub realized: Option<Range<usize>>,
+    /// The key of the selected row as last built, kept while it is not built.
+    pub selected_key: Option<Key>,
+}
+
+impl ListState {
+    /// Where the row at `index` sits in the tree, if the list is one.
+    pub fn tree_item(&self, index: usize) -> Option<TreeItem> {
+        self.tree
+            .as_ref()
+            .filter(|_| index < self.count)
+            .map(|tree| tree(index))
+    }
+
+    /// The row at `index` as a row of the tree is built with it, if the list is one.
+    pub fn tree_row(&self, index: usize) -> Option<TreeRow> {
+        let item = self.tree_item(index)?;
+        let on_expand = self.on_expand.clone();
+        let expand = Callback::new(move |open| {
+            if let Some(on_expand) = &on_expand {
+                on_expand.call((index, open));
+            }
+        });
+        Some(TreeRow { item, expand })
+    }
+
+    pub fn content_height(&self) -> f64 {
+        self.count as f64 * self.row_height as f64
+    }
+
+    /// The height the rows scroll over: theirs, or the viewport's when they are within half a
+    /// device pixel of it, as a scroll view's extent is.
+    pub fn extent(&self) -> f64 {
+        let content = self.content_height();
+        let viewport = self.viewport.height() as f64;
+        if (content - viewport) * self.scale as f64 >= 0.5 {
+            content
+        } else {
+            viewport
+        }
+    }
+
+    pub fn max_offset(&self) -> f64 {
+        (self.extent() - self.viewport.height() as f64).max(0.0)
+    }
+
+    pub fn max_offset_x(&self) -> f64 {
+        (self.extent_x as f64 - self.viewport.width() as f64).max(0.0)
+    }
+
+    /// The vertical scrollbar, over the right edge of the rows.
+    pub fn scrollbar(&self) -> Option<Scrollbar> {
+        scrollbar(
+            vertical_track(self.viewport),
+            Axis::Vertical,
+            self.extent(),
+            self.offset,
+        )
+    }
+
+    /// The horizontal scrollbar, under the rows.
+    pub fn scrollbar_x(&self) -> Option<Scrollbar> {
+        let viewport = self.viewport;
+        let track = Rect::new(
+            viewport.left,
+            viewport.bottom,
+            viewport.right,
+            viewport.bottom + theme::SCROLLBAR_WIDTH,
+        );
+        scrollbar(track, Axis::Horizontal, self.extent_x as f64, self.offset_x)
+    }
+
+    /// The header and the rows among a list's children.
+    pub fn split<'a>(&self, children: &'a [Node]) -> (Option<&'a Node>, &'a [Node]) {
+        match children.split_first() {
+            Some((header, rows)) if self.header => (Some(header), rows),
+            _ => (None, children),
+        }
+    }
+
+    pub fn split_mut<'a>(
+        &self,
+        children: &'a mut [Node],
+    ) -> (Option<&'a mut Node>, &'a mut [Node]) {
+        if !self.header || children.is_empty() {
+            return (None, children);
+        }
+        let (header, rows) = children.split_first_mut().unwrap();
+        (Some(header), rows)
+    }
+
+    /// Rows that intersect the viewport at the current offset.
+    pub fn visible(&self) -> Range<usize> {
+        if self.row_height <= 0.0 || self.count == 0 {
+            return 0..0;
+        }
+        let height = self.row_height as f64;
+        let first = (self.offset / height).floor() as usize;
+        let last = ((self.offset + self.viewport.height() as f64) / height).ceil() as usize;
+        first.min(self.count)..last.min(self.count)
+    }
+
+    /// Top of a row relative to the top of the viewport.
+    pub fn row_top(&self, index: usize) -> f32 {
+        (index as f64 * self.row_height as f64 - self.offset) as f32
+    }
+}
+
+impl NodeKind {
+    fn same_kind(&self, kind: &Kind) -> bool {
+        if let (Self::Popup(state), Kind::Popup(data)) = (self, kind) {
+            return state.modal == data.modal;
+        }
+        matches!(
+            (self, kind),
+            (Self::Stack(..), Kind::Stack(_))
+                | (Self::Panel(_), Kind::Panel(_))
+                | (Self::Label { .. }, Kind::Label(_))
+                | (Self::List(_), Kind::List(_))
+                | (Self::TextField(_), Kind::TextField(_))
+                | (Self::Scroll(_), Kind::Scroll(..))
+                | (Self::Popup(_), Kind::Popup(_))
+                | (Self::Image { .. }, Kind::Image(..))
+                | (Self::Drawing(_), Kind::Drawing(_))
+        )
+    }
+}
+
+/// How a label's text fits its width.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum Flow {
+    /// One line, clipped.
+    #[default]
+    Line,
+    /// One line, ending with an ellipsis when it does not fit.
+    Ellipsis,
+    /// Wrapped at word boundaries, ending with an ellipsis after `max_lines` if it is not zero.
+    Wrap { max_lines: usize },
+}
+
+/// Text with a layout that is rebuilt only when the string, size, font, flow, or runs change, and
+/// broken again only when its width changes.
+pub(crate) struct Text {
+    pub string: String,
+    pub size: f32,
+    pub family: Option<String>,
+    /// The font used where `family` and the runs do not set one.
+    pub base_family: &'static str,
+    pub flow: Flow,
+    pub runs: Vec<Run>,
+    line: Option<TextLine>,
+    /// The bounds of the layout's glyphs, once asked for.
+    ink: Option<Option<Rect>>,
+    /// The width the layout wraps or trims at.
+    width: f32,
+    /// The width last measured, which arrange compares to the width it gives.
+    measured: f32,
+}
+
+impl Text {
+    pub fn new(string: String, size: f32) -> Self {
+        Self {
+            string,
+            size,
+            family: None,
+            base_family: Metrics::STANDARD.font_family,
+            flow: Flow::Line,
+            runs: Vec::new(),
+            line: None,
+            ink: None,
+            width: f32::INFINITY,
+            measured: 0.0,
+        }
+    }
+
+    pub fn update(
+        &mut self,
+        string: String,
+        size: f32,
+        family: Option<String>,
+        base_family: &'static str,
+        flow: Flow,
+        runs: Vec<Run>,
+    ) {
+        // Run colors are applied when painting, so they alone do not change the layout.
+        if self.string != string
+            || self.size != size
+            || self.family != family
+            || self.base_family != base_family
+            || self.flow != flow
+            || self.runs.len() != runs.len()
+            || self.runs.iter().zip(&runs).any(|(a, b)| !a.same_shape(b))
+        {
+            self.string = string;
+            self.size = size;
+            self.family = family;
+            self.base_family = base_family;
+            self.flow = flow;
+            self.line = None;
+            self.ink = None;
+            self.width = f32::INFINITY;
+        }
+        self.runs = runs;
+    }
+
+    pub fn line(&mut self, text_system: &TextSystem) -> &TextLine {
+        self.line.get_or_insert_with(|| {
+            let family = self.family.as_deref().unwrap_or(self.base_family);
+            let mut shape = Shape::line(family, self.size);
+            match self.flow {
+                Flow::Line => {}
+                Flow::Ellipsis => shape.trim = true,
+                Flow::Wrap { max_lines } => {
+                    shape.wrap = true;
+                    shape.trim = max_lines > 0;
+                }
+            }
+            text_system.shape(&self.string, &shape, &self.runs)
+        })
+    }
+
+    /// The bounds of the built layout's glyphs and decorations, relative to the layout.
+    pub fn ink(&mut self) -> Option<Rect> {
+        let line = self.line.as_ref().unwrap();
+        *self.ink.get_or_insert_with(|| line.ink())
+    }
+
+    /// The current layout, if one has been built.
+    pub fn built(&self) -> Option<&TextLine> {
+        self.line.as_ref()
+    }
+
+    /// Where a label draws its layout: at the left, centered vertically.
+    pub fn origin(bounds: Rect, line: &TextLine) -> Vector2 {
+        Vector2::new(
+            bounds.left,
+            bounds.top + (bounds.height() - line.size().y).max(0.0) / 2.0,
+        )
+    }
+
+    /// The size of the text within `available` width. Wrapped text is as tall as its lines.
+    pub fn measure(&mut self, text_system: &TextSystem, available: f32) -> Vector2 {
+        self.constrain(text_system, available);
+        let size = self.line(text_system).size();
+        let size = match self.flow {
+            Flow::Line => size,
+            _ => Vector2::new(size.x.min(available), size.y),
+        };
+        self.measured = size.x;
+        size
+    }
+
+    /// Builds the layout if measure did not, as for a label a panel places without measuring,
+    /// and breaks or trims the text again if it is given less width than it measured.
+    pub fn fit(&mut self, text_system: &TextSystem, width: f32) {
+        self.line(text_system);
+        if width < self.measured {
+            self.constrain(text_system, width);
+        }
+    }
+
+    fn constrain(&mut self, text_system: &TextSystem, width: f32) {
+        if self.flow == Flow::Line || (self.line.is_some() && self.width == width) {
+            return;
+        }
+        self.width = width;
+        let flow = self.flow;
+        self.line(text_system);
+        self.ink = None;
+        let line = self.line.as_mut().unwrap();
+        line.set_max_size(width, f32::INFINITY);
+        if let Flow::Wrap { max_lines } = flow
+            && max_lines > 0
+        {
+            let lines = line.lines();
+            if lines.len() > max_lines {
+                let last = &lines[max_lines - 1];
+                line.set_max_size(width, last.top + last.height);
+            }
+        }
+    }
+}
+
+/// A window's retained tree, with each node's parent and position, so finding a node or the path
+/// to it follows its parents instead of searching the tree. The first lookup after a change
+/// records them, and any mutable access to the tree discards them.
+pub(crate) struct Tree {
+    root: Node,
+    parents: OnceCell<HashMap<NodeId, (NodeId, usize)>>,
+}
+
+impl Tree {
+    pub fn new(root: Node) -> Self {
+        Self {
+            root,
+            parents: OnceCell::new(),
+        }
+    }
+
+    pub fn root(&self) -> &Node {
+        &self.root
+    }
+
+    pub fn into_root(self) -> Node {
+        self.root
+    }
+
+    fn parents(&self) -> &HashMap<NodeId, (NodeId, usize)> {
+        fn record(node: &Node, parents: &mut HashMap<NodeId, (NodeId, usize)>) {
+            for (position, child) in node.children.iter().enumerate() {
+                parents.insert(child.id, (node.id, position));
+                record(child, parents);
+            }
+        }
+        self.parents.get_or_init(|| {
+            let mut count = 0;
+            self.root.visit(&mut |_| count += 1);
+            let mut parents = HashMap::with_capacity(count);
+            record(&self.root, &mut parents);
+            parents
+        })
+    }
+
+    pub fn find(&self, id: NodeId) -> Option<&Node> {
+        let found = self.locate(id);
+        debug_assert_eq!(
+            found.map(|node| node.id),
+            self.root.find(id).map(|node| node.id)
+        );
+        found
+    }
+
+    fn locate(&self, id: NodeId) -> Option<&Node> {
+        if id == self.root.id {
+            return Some(&self.root);
+        }
+        let &(parent, position) = self.parents().get(&id)?;
+        Some(&self.locate(parent)?.children[position])
+    }
+
+    /// The nodes from the root down to `id`, outermost first, or `None` if `id` is not in the
+    /// tree.
+    pub fn path(&self, id: NodeId) -> Option<Vec<&Node>> {
+        let path = self.trace(id);
+        debug_assert_eq!(
+            path.as_ref()
+                .map(|path| path.iter().map(|node| node.id).collect::<Vec<_>>()),
+            (self.root.path(id)).map(|path| path.iter().map(|node| node.id).collect())
+        );
+        path
+    }
+
+    fn trace(&self, id: NodeId) -> Option<Vec<&Node>> {
+        if id == self.root.id {
+            return Some(vec![&self.root]);
+        }
+        let &(parent, position) = self.parents().get(&id)?;
+        let mut path = self.trace(parent)?;
+        path.push(&path.last().unwrap().children[position]);
+        Some(path)
+    }
+}
+
+impl std::ops::Deref for Tree {
+    type Target = Node;
+
+    fn deref(&self) -> &Node {
+        &self.root
+    }
+}
+
+impl std::ops::DerefMut for Tree {
+    fn deref_mut(&mut self) -> &mut Node {
+        self.parents.take();
+        &mut self.root
+    }
+}
+
+/// Allocates node identities that are never reused within a window.
+#[derive(Default)]
+pub(crate) struct Ids(u64);
+
+impl Ids {
+    fn next(&mut self) -> NodeId {
+        self.0 += 1;
+        NodeId(self.0)
+    }
+}
+
+/// What a declaration inherits from its parent while reconciling.
+#[derive(Clone, Copy)]
+pub(crate) struct Scope<'a> {
+    /// Whether the parent is enabled.
+    pub enabled: bool,
+    /// The sizes metric roles resolve to.
+    pub metrics: &'a Metrics,
+}
+
+#[cfg(test)]
+impl Scope<'static> {
+    /// An enabled root with the standard metrics.
+    pub const DEFAULT: Self = Self {
+        enabled: true,
+        metrics: &Metrics::STANDARD,
+    };
+}
+
+/// Builds a retained node from a declaration, reusing `old` when it has the same kind.
+pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scope: Scope) -> Node {
+    let enabled = scope.enabled && element.enabled;
+    let metrics = scope.metrics;
+    let scope = Scope { enabled, metrics };
+    let Element {
+        key,
+        tag,
+        handle,
+        enabled: _,
+        behaviors,
+        tooltip,
+        access_key,
+        key_tip,
+        access,
+        width,
+        height,
+        min_width,
+        min_height,
+        max_width,
+        kind,
+    } = element;
+
+    let mut node = match old {
+        Some(node) if node.kind.same_kind(&kind) => node,
+        _ => Node::new(ids.next(), NodeKind::empty(&kind)),
+    };
+
+    node.key = key;
+    node.tag = tag;
+    node.handle = handle;
+    node.enabled = enabled;
+    node.behaviors = behaviors;
+    node.tooltip = tooltip;
+    node.access_key = access_key;
+    node.key_tip = key_tip;
+    node.access = access;
+    node.width = width;
+    node.height = height;
+    node.min_width = metrics.resolve(min_width);
+    node.min_height = metrics.resolve(min_height);
+    node.max_width = max_width;
+
+    node.declare(kind, ids, scope);
+    node
+}
+
+impl Node {
+    fn new(id: NodeId, kind: NodeKind) -> Self {
+        Self {
+            id,
+            key: None,
+            tag: None,
+            handle: None,
+            enabled: true,
+            behaviors: Behaviors::default(),
+            tooltip: None,
+            access_key: None,
+            key_tip: KeyTipPlacement::Bottom,
+            access: None,
+            width: Length::Auto,
+            height: Length::Auto,
+            min_width: 0.0,
+            min_height: 0.0,
+            max_width: f32::INFINITY,
+
+            kind,
+            children: Vec::new(),
+            desired: Vector2::zero(),
+            bounds: Rect::default(),
+            clip: None,
+            ink: Rect::default(),
+        }
+    }
+
+    /// Applies a declaration's kind-specific data to a node of the same kind.
+    fn declare(&mut self, kind: Kind, ids: &mut Ids, scope: Scope) {
+        let metrics = scope.metrics;
+        match (kind, &mut self.kind) {
+            (Kind::Stack(data), NodeKind::Stack(props, _)) => {
+                *props = data.props;
+                props.spacing = metrics.resolve(data.spacing);
+                let (x, y) = (
+                    metrics.resolve(data.padding.0),
+                    metrics.resolve(data.padding.1),
+                );
+                props.padding = Insets {
+                    left: x,
+                    top: y,
+                    right: x,
+                    bottom: y,
+                };
+                props.styles.corner_radius = metrics.resolve(data.corner_radius);
+                let old = std::mem::take(&mut self.children);
+                self.children = reconcile_children(old, data.children, ids, scope);
+            }
+            (Kind::Panel(data), NodeKind::Panel(layout)) => {
+                update_layout(layout, data.layout);
+                // A layout that builds its children builds them during layout, when its size is
+                // known. The existing children are kept so the new ones can reuse them.
+                if !layout.builds() {
+                    let old = std::mem::take(&mut self.children);
+                    self.children = reconcile_children(old, data.children, ids, scope);
+                }
+            }
+            (Kind::Label(data), NodeKind::Label { text, color, links }) => {
+                text.update(
+                    data.text,
+                    data.size
+                        .map_or(metrics.body_font_size(), |size| metrics.font_size(size)),
+                    data.font,
+                    metrics.font_family,
+                    data.flow,
+                    data.runs,
+                );
+                *color = data.color;
+                *links = data.links;
+                self.children.clear();
+            }
+            (Kind::List(data), NodeKind::List(list)) => {
+                list.count = data.count;
+                list.row_height = metrics.resolve(data.row_height);
+                list.rows = data.rows;
+                list.selected = data.selected;
+                list.on_select = data.on_select;
+                list.on_invoke = data.on_invoke;
+                list.tree = data.tree;
+                list.on_expand = data.on_expand;
+                list.row_styles = data.row_styles;
+                // Rows are rebuilt during layout, when the viewport is known. Existing rows are
+                // kept so the rebuilt rows can reuse them.
+                list.realized = None;
+                let old = list.header.then(|| self.children.remove(0));
+                list.header = data.header.is_some();
+                if let Some(header) = data.header {
+                    let header = reconcile(old, *header, ids, scope);
+                    self.children.insert(0, header);
+                }
+            }
+            (Kind::Scroll(child, horizontal), NodeKind::Scroll(scroll)) => {
+                scroll.horizontal = horizontal;
+                let old = std::mem::take(&mut self.children);
+                self.children = reconcile_children(old, vec![*child], ids, scope);
+                if let Some(offset) = restored_offset(&mut self.children) {
+                    scroll.offset = offset.y;
+                    scroll.glide = None;
+                    scroll.offset_x = offset.x;
+                    scroll.glide_x = None;
+                }
+            }
+            (Kind::Popup(data), NodeKind::Popup(state)) => {
+                let PopupData {
+                    anchor,
+                    content,
+                    modal,
+                    context,
+                    side,
+                    on_dismiss,
+                    open,
+                } = *data;
+                state.modal = modal;
+                state.context = context;
+                state.side = side;
+                state.on_dismiss = on_dismiss;
+                state.open |= modal;
+                (state.declared, state.on_open) = open.unzip();
+                // A context request's point is kept only until the application answers it.
+                if state.declared == Some(false) && !state.open {
+                    state.at = None;
+                }
+                let mut elements = vec![anchor];
+                // A popup declared open has its content built now; the window then opens it.
+                if state.open || state.declared == Some(true) {
+                    elements.push(content());
+                }
+                let old = std::mem::take(&mut self.children);
+                self.children = reconcile_children(old, elements, ids, scope);
+            }
+            (Kind::TextField(data), NodeKind::TextField(field)) => {
+                field.declare(data, scope.metrics);
+                self.children.clear();
+            }
+            (
+                Kind::Image(new_source, new_stretch),
+                NodeKind::Image {
+                    source, stretch, ..
+                },
+            ) => {
+                *source = new_source;
+                *stretch = new_stretch;
+            }
+            (Kind::Drawing(new_draw), NodeKind::Drawing(state)) => {
+                state.draw = new_draw;
+                state.retained.declared.set(true);
+            }
+
+            _ => unreachable!(),
+        }
+    }
+}
+
+impl NodeKind {
+    /// The state of a new node of `kind`, before its declaration is applied.
+    fn empty(kind: &Kind) -> Self {
+        match kind {
+            Kind::Stack(_) => Self::Stack(StackProps::new(Axis::Vertical), Cell::default()),
+            Kind::Panel(_) => Self::Panel(placeholder()),
+
+            Kind::Label(_) => Self::Label {
+                text: Text::new(String::new(), 0.0),
+                color: None,
+                links: Vec::new(),
+            },
+            Kind::List(data) => Self::List(ListState {
+                count: 0,
+                row_height: 0.0,
+                rows: data.rows.clone(),
+                selected: None,
+                on_select: None,
+                on_invoke: None,
+                tree: None,
+                on_expand: None,
+                row_styles: Box::default(),
+                offset: 0.0,
+                glide: None,
+                offset_x: 0.0,
+                glide_x: None,
+                extent_x: 0.0,
+                viewport: Rect::default(),
+                scale: 1.0,
+                header: false,
+                realized: None,
+                selected_key: None,
+            }),
+            Kind::TextField(_) => Self::TextField(Box::new(FieldState::new())),
+            Kind::Scroll(..) => Self::Scroll(ScrollState::default()),
+            Kind::Popup(_) => Self::Popup(PopupState::default()),
+            Kind::Image(source, stretch) => Self::Image {
+                source: source.clone(),
+                stretch: *stretch,
+                drawn: Rect::default(),
+            },
+            // The callback is set below.
+            Kind::Drawing(_) => Self::Drawing(DrawingState {
+                draw: Box::new(|_| {}),
+                retained: Retained::default(),
+            }),
+
+            Kind::Window(_) | Kind::Windows(_) => {
+                panic!("a window must be the root of a view")
+            }
+        }
+    }
+}
+
+/// Matches keyed children by key and unkeyed children by their order among unkeyed siblings.
+pub(crate) fn reconcile_children(
+    old: Vec<Node>,
+    elements: Vec<Element>,
+    ids: &mut Ids,
+    scope: Scope,
+) -> Vec<Node> {
+    let mut keyed = HashMap::new();
+    let mut unkeyed = VecDeque::new();
+
+    for node in old {
+        match node.key {
+            Some(key) => {
+                keyed.insert(key, node);
+            }
+            None => unkeyed.push_back(node),
+        }
+    }
+
+    elements
+        .into_iter()
+        .map(|element| {
+            let old = match element.key {
+                Some(key) => keyed.remove(&key),
+                None => unkeyed.pop_front(),
+            };
+            reconcile(old, element, ids, scope)
+        })
+        .collect()
+}
+
+impl Node {
+    fn behavior<'a, T>(&'a self, select: impl Fn(&'a Behavior) -> Option<T>) -> Option<T> {
+        self.behaviors.iter().find_map(select)
+    }
+
+    pub fn on_click(&self) -> Option<&Callback<()>> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Click(callback) => Some(callback),
+            _ => None,
+        })
+    }
+
+    pub fn on_drag(&self) -> Option<&Callback<Drag>> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Drag(callback) => Some(callback),
+            _ => None,
+        })
+    }
+
+    pub fn on_hover(&self) -> Option<&Callback<Hover>> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Hover(callback) => Some(callback),
+            _ => None,
+        })
+    }
+
+    pub fn on_focus(&self) -> Option<&Callback<bool>> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Focus(callback) => Some(callback),
+            _ => None,
+        })
+    }
+
+    pub fn fit_group(&self) -> Option<usize> {
+        self.behavior(|behavior| match behavior {
+            Behavior::FitGroup(group) => Some(*group),
+            _ => None,
+        })
+    }
+
+    pub fn cursor(&self) -> Option<Cursor> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Cursor(cursor) => Some(*cursor),
+            _ => None,
+        })
+    }
+
+    pub fn roving(&self) -> Option<Roving> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Roving(roving) => Some(*roving),
+            _ => None,
+        })
+    }
+
+    /// Whether the node is the selected item of a set.
+    pub fn is_selected(&self) -> bool {
+        self.access
+            .as_ref()
+            .is_some_and(|access| access.selected == Some(true))
+    }
+
+    /// Whether the node has its own interaction state: a click or drag handler.
+    pub fn is_interactive(&self) -> bool {
+        self.on_click().is_some() || self.on_drag().is_some()
+    }
+
+    /// Whether a stack is a Tab stop: interactive stacks are unless declared otherwise.
+    pub fn takes_focus(&self) -> bool {
+        self.behavior(|behavior| match behavior {
+            Behavior::Focusable(focusable) => Some(*focusable),
+            _ => None,
+        })
+        .unwrap_or_else(|| self.is_interactive())
+    }
+
+    /// Whether the node responds to clicks and Space or Enter.
+    pub fn is_pressable(&self) -> bool {
+        self.enabled && self.is_interactive()
+    }
+
+    /// Whether the node can be hovered or pressed: focusable and pressable nodes, and scroll
+    /// views, whose scrollbars take the pointer without taking focus.
+    pub fn accepts_pointer(&self) -> bool {
+        self.is_focusable() || self.is_pressable() || matches!(self.kind, NodeKind::Scroll(_))
+    }
+
+    pub fn is_focusable(&self) -> bool {
+        self.enabled
+            && match &self.kind {
+                NodeKind::Stack(..) => self.takes_focus(),
+                NodeKind::List(_) | NodeKind::TextField(_) => true,
+                NodeKind::Label { links, .. } => !links.is_empty(),
+                NodeKind::Panel(_)
+                | NodeKind::Scroll(_)
+                | NodeKind::Popup(_)
+                | NodeKind::Image { .. }
+                | NodeKind::Drawing(_) => false,
+            }
+    }
+
+    pub fn visit(&self, f: &mut impl FnMut(&Self)) {
+        f(self);
+        for child in &self.children {
+            child.visit(f);
+        }
+    }
+
+    pub fn find_mut(&mut self, id: NodeId) -> Option<&mut Self> {
+        if self.id == id {
+            return Some(self);
+        }
+        self.children
+            .iter_mut()
+            .find_map(|child| child.find_mut(id))
+    }
+
+    /// The offset a viewport is at or gliding to along `axis`, and its maximum.
+    pub fn scroll_range(&self, axis: Axis) -> Option<(f64, f64)> {
+        let (offset, glide, max) = match (&self.kind, axis) {
+            (NodeKind::List(list), Axis::Vertical) => (list.offset, list.glide, list.max_offset()),
+            (NodeKind::List(list), Axis::Horizontal) => {
+                (list.offset_x, list.glide_x, list.max_offset_x())
+            }
+            (NodeKind::Scroll(scroll), Axis::Vertical) => {
+                (scroll.offset, scroll.glide, scroll.max_offset())
+            }
+            (NodeKind::Scroll(scroll), Axis::Horizontal) => {
+                (scroll.offset_x, scroll.glide_x, scroll.max_offset_x())
+            }
+            _ => return None,
+        };
+        Some((glide.map_or(offset, |glide| glide.to), max))
+    }
+
+    /// A viewport's offset, glide, and maximum offset along `axis`.
+    pub fn scroller_mut(&mut self, axis: Axis) -> Option<(&mut f64, &mut Option<Glide>, f64)> {
+        match (&mut self.kind, axis) {
+            (NodeKind::List(list), Axis::Vertical) => {
+                let max = list.max_offset();
+                Some((&mut list.offset, &mut list.glide, max))
+            }
+            (NodeKind::List(list), Axis::Horizontal) => {
+                let max = list.max_offset_x();
+                Some((&mut list.offset_x, &mut list.glide_x, max))
+            }
+            (NodeKind::Scroll(scroll), Axis::Vertical) => {
+                let max = scroll.max_offset();
+                Some((&mut scroll.offset, &mut scroll.glide, max))
+            }
+            (NodeKind::Scroll(scroll), Axis::Horizontal) => {
+                let max = scroll.max_offset_x();
+                Some((&mut scroll.offset_x, &mut scroll.glide_x, max))
+            }
+            _ => None,
+        }
+    }
+
+    /// The length of a viewport along `axis`: the rows of a list, or a scroll view.
+    pub fn viewport_length(&self, axis: Axis) -> f32 {
+        let viewport = match &self.kind {
+            NodeKind::List(list) => list.viewport,
+            NodeKind::Scroll(scroll) => scroll.viewport,
+            _ => self.bounds,
+        };
+        match axis {
+            Axis::Horizontal => viewport.width(),
+            Axis::Vertical => viewport.height(),
+        }
+    }
+
+    pub fn find(&self, id: NodeId) -> Option<&Self> {
+        if self.id == id {
+            return Some(self);
+        }
+        self.children.iter().find_map(|child| child.find(id))
+    }
+
+    /// The nodes from this one down to `id`, outermost first, or `None` if `id` is not in the
+    /// tree.
+    pub fn path(&self, id: NodeId) -> Option<Vec<&Self>> {
+        fn walk<'a>(node: &'a Node, id: NodeId, path: &mut Vec<&'a Node>) -> bool {
+            path.push(node);
+            if node.id == id || node.children.iter().any(|child| walk(child, id, path)) {
+                return true;
+            }
+            path.pop();
+            false
+        }
+        let mut path = Vec::new();
+        walk(self, id, &mut path).then_some(path)
+    }
+
+    /// The content of an open popup.
+    pub fn popup_content(&self) -> Option<&Self> {
+        match &self.kind {
+            NodeKind::Popup(_) => self.children.get(1),
+            _ => None,
+        }
+    }
+
+    /// The first popup inside this node that is not a context popup, such as the menu of a split
+    /// button, which expanding the node opens.
+    pub fn held_popup(&self) -> Option<&Self> {
+        self.children.iter().find_map(|child| match &child.kind {
+            NodeKind::Popup(state) if !state.context => Some(child),
+            _ => child.held_popup(),
+        })
+    }
+
+    /// Whether a stack lays the node out among its siblings. A modal overlay takes no space.
+    pub fn in_flow(&self) -> bool {
+        !self.is_modal()
+    }
+
+    pub fn is_modal(&self) -> bool {
+        matches!(&self.kind, NodeKind::Popup(state) if state.modal)
+    }
+
+    /// Open modal overlays in tree order.
+    pub fn modals(&self) -> Vec<NodeId> {
+        let mut result = Vec::new();
+        self.visit(&mut |node| {
+            if node.is_modal() {
+                result.push(node.id);
+            }
+        });
+        result
+    }
+
+    /// Popups whose application declares them open or closed while they are not, in tree order,
+    /// with what is declared.
+    pub fn declared_popups(&self) -> Vec<(NodeId, bool)> {
+        let mut result = Vec::new();
+        self.visit(&mut |node| {
+            if let NodeKind::Popup(state) = &node.kind
+                && let Some(open) = state.declared
+                && open != state.open
+            {
+                result.push((node.id, open));
+            }
+        });
+        result
+    }
+
+    /// Open popups in tree order, so a popup follows the popups containing it.
+    pub fn open_popups(&self) -> Vec<NodeId> {
+        let mut result = Vec::new();
+        self.visit(&mut |node| {
+            if node.popup_content().is_some() {
+                result.push(node.id);
+            }
+        });
+        result
+    }
+
+    /// The content of the innermost open popup, which holds keyboard focus.
+    pub fn top_popup(&self) -> Option<(NodeId, &Self)> {
+        let id = *self.open_popups().last()?;
+        Some((id, self.find(id)?.popup_content()?))
+    }
+
+    /// The innermost stack with roving focus around `id`, and how it roves. Popup content
+    /// is a separate layer, so a group around its anchor does not include it.
+    pub fn roving_group(&self, id: NodeId) -> Option<(&Self, Roving)> {
+        roving_group(self.path(id)?.into_iter().rev())
+    }
+
+    /// Returns focusable node identities in tree order.
+    pub fn focusables(&self) -> Vec<NodeId> {
+        let mut result = Vec::new();
+        self.visit(&mut |node| {
+            if node.is_focusable() {
+                result.push(node.id);
+            }
+        });
+        result
+    }
+
+    fn marked(&self, mark: &Mark) -> bool {
+        match mark {
+            Mark::Id(id) => self.tag == Some(id),
+            Mark::Handle(handle) => self.handle.as_ref() == Some(handle),
+        }
+    }
+
+    /// The first focusable node within this one that is marked as the selected item of a set.
+    pub fn selected_focusable(&self) -> Option<NodeId> {
+        self.focusables()
+            .into_iter()
+            .find(|&id| self.find(id).is_some_and(Self::is_selected))
+    }
+
+    /// The first focusable node, in tree order, that has `mark` or is inside such a node.
+    pub fn focusable_marked(&self, mark: &Mark) -> Option<NodeId> {
+        if self.marked(mark) {
+            return self.focusables().first().copied();
+        }
+        self.children
+            .iter()
+            .find_map(|child| child.focusable_marked(mark))
+    }
+
+    /// The first node, in tree order, that has `mark`.
+    pub fn find_marked(&self, mark: &Mark) -> Option<NodeId> {
+        if self.marked(mark) {
+            return Some(self.id);
+        }
+        self.children
+            .iter()
+            .find_map(|child| child.find_marked(mark))
+    }
+
+    /// The first text field, in tree order, that has `mark` or is inside such a node.
+    pub fn field_marked(&self, mark: &Mark) -> Option<NodeId> {
+        if self.marked(mark) {
+            let mut found = None;
+            self.visit(&mut |node| {
+                if found.is_none() && matches!(node.kind, NodeKind::TextField(_)) {
+                    found = Some(node.id);
+                }
+            });
+            return found;
+        }
+        self.children
+            .iter()
+            .find_map(|child| child.field_marked(mark))
+    }
+
+    /// The text field holding `session`'s state.
+    pub fn field_holding(&self, session: &TextSession) -> Option<NodeId> {
+        let mut found = None;
+        self.visit(&mut |node| {
+            if found.is_none()
+                && let NodeKind::TextField(field) = &node.kind
+                && field.holds_session(session)
+            {
+                found = Some(node.id);
+            }
+        });
+        found
+    }
+
+    /// The first focusable node after `id` in tree order, or else the last one before it.
+    pub fn focusable_near(&self, id: NodeId) -> Option<NodeId> {
+        let mut before = None;
+        let mut after = None;
+        let mut seen = false;
+        self.visit(&mut |node| {
+            if node.id == id {
+                seen = true;
+            } else if node.is_focusable() {
+                if seen {
+                    after = after.or(Some(node.id));
+                } else {
+                    before = Some(node.id);
+                }
+            }
+        });
+        after.or(before)
+    }
+}
+
+/// [`Node::roving_group`] for the first node of `path`, which runs from that node outward.
+pub(crate) fn roving_group<'a>(
+    mut path: impl Iterator<Item = &'a Node>,
+) -> Option<(&'a Node, Roving)> {
+    let mut inner = path.next()?.id;
+    for node in path {
+        if node
+            .popup_content()
+            .is_some_and(|content| content.id == inner)
+        {
+            return None;
+        }
+        if let Some(roving) = node.roving() {
+            return Some((node, roving));
+        }
+        inner = node.id;
+    }
+    None
+}

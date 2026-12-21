@@ -17,7 +17,7 @@ fn main() {
         }
     }
 
-    for manifest in helpers::crates("crates/libs") {
+    for manifest in helpers::libraries() {
         let package = manifest.package;
 
         writeln!(

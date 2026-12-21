@@ -4,7 +4,7 @@ pub fn yml() {
     write_yml(".github/workflows/msrv.yml", |yml| {
         let mut first = true;
         let mut current_version = None;
-        let mut manifests = helpers::crates("crates/libs");
+        let mut manifests = helpers::libraries();
         let version = |name| {
             manifests
                 .iter()
@@ -92,7 +92,7 @@ pub fn yml() {
 
     write_yml(".github/workflows/msrv-windows.yml", |yml| {
         let mut first = true;
-        for manifest in helpers::crates("crates/libs") {
+        for manifest in helpers::libraries() {
             let name = manifest.package.name;
             if name != "windows" {
                 continue;

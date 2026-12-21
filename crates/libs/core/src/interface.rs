@@ -162,7 +162,7 @@ pub unsafe trait Interface: Sized + Clone {
     fn cast_to_any<T>(&self) -> Result<&dyn Any>
     where
         T: ComObjectInner,
-        T::Outer: Any + 'static + IUnknownImpl<Impl = T>,
+        T::Outer: DynamicCast + IUnknownImpl<Impl = T>,
     {
         let object = self.cast::<imp::IRustObject>()?;
         // The original interface keeps the implementation alive after the private reference drops.
@@ -171,13 +171,13 @@ pub unsafe trait Interface: Sized + Clone {
 
     /// Returns `true` if the given COM interface refers to an implementation of `T`.
     ///
-    /// Returns `false` if the object is not a Rust object, not `T`, or contains non-static
-    /// lifetimes.
+    /// `T` must be an `#[implement]` type without lifetime parameters. Returns `false` if the
+    /// object is not a Rust object, not `T`, or contains non-static lifetimes.
     #[inline(always)]
     fn is_object<T>(&self) -> bool
     where
         T: ComObjectInner,
-        T::Outer: Any + 'static + IUnknownImpl<Impl = T>,
+        T::Outer: DynamicCast + IUnknownImpl<Impl = T>,
     {
         if let Ok(any) = self.cast_to_any::<T>() {
             any.is::<T::Outer>()
@@ -197,7 +197,7 @@ pub unsafe trait Interface: Sized + Clone {
     fn cast_object_ref<T>(&self) -> Result<&T::Outer>
     where
         T: ComObjectInner,
-        T::Outer: Any + 'static + IUnknownImpl<Impl = T>,
+        T::Outer: DynamicCast + IUnknownImpl<Impl = T>,
     {
         let any: &dyn Any = self.cast_to_any::<T>()?;
         if let Some(outer) = any.downcast_ref::<T::Outer>() {
@@ -217,7 +217,7 @@ pub unsafe trait Interface: Sized + Clone {
     fn cast_object<T>(&self) -> Result<ComObject<T>>
     where
         T: ComObjectInner,
-        T::Outer: Any + 'static + IUnknownImpl<Impl = T>,
+        T::Outer: DynamicCast + IUnknownImpl<Impl = T>,
     {
         let object_ref = self.cast_object_ref::<T>()?;
         Ok(object_ref.to_object())

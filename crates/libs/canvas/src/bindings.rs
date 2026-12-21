@@ -115,6 +115,8 @@ pub struct D2D1_PIXEL_FORMAT {
     pub alphaMode: D2D1_ALPHA_MODE,
 }
 pub type D2D1_POINT_2U = D2D_POINT_2U;
+pub type D2D1_PROPERTY_TYPE = i32;
+pub const D2D1_PROPERTY_TYPE_UNKNOWN: D2D1_PROPERTY_TYPE = 0;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES {
@@ -132,6 +134,9 @@ pub struct D2D1_ROUNDED_RECT {
     pub radiusX: FLOAT,
     pub radiusY: FLOAT,
 }
+pub type D2D1_SHADOW_PROP = i32;
+pub const D2D1_SHADOW_PROP_BLUR_STANDARD_DEVIATION: D2D1_SHADOW_PROP = 0;
+pub const D2D1_SHADOW_PROP_COLOR: D2D1_SHADOW_PROP = 1;
 pub type D2D1_SIZE_F = D2D_SIZE_F;
 pub type D2D1_SIZE_U = D2D_SIZE_U;
 #[repr(C)]
@@ -228,6 +233,19 @@ pub struct DXGI_MATRIX_3X2_F {
 pub type DXGI_MODE_SCALING = i32;
 pub type DXGI_MODE_SCANLINE_ORDER = i32;
 #[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DXGI_PRESENT_PARAMETERS {
+    pub DirtyRectsCount: UINT,
+    pub pDirtyRects: *mut RECT,
+    pub pScrollRect: *mut RECT,
+    pub pScrollOffset: *mut POINT,
+}
+impl Default for DXGI_PRESENT_PARAMETERS {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DXGI_RATIONAL {
     pub Numerator: UINT,
@@ -240,6 +258,7 @@ pub struct DXGI_SAMPLE_DESC {
     pub Quality: UINT,
 }
 pub type DXGI_SCALING = i32;
+pub const DXGI_SCALING_NONE: DXGI_SCALING = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DXGI_SWAP_CHAIN_DESC1 {
@@ -269,6 +288,7 @@ pub type DXGI_USAGE = u32;
 pub const DXGI_USAGE_RENDER_TARGET_OUTPUT: u32 = 32;
 pub const E_FAIL: windows_core::HRESULT = windows_core::HRESULT(0x80004005_u32 as _);
 pub const E_INVALIDARG: windows_core::HRESULT = windows_core::HRESULT(0x80070057_u32 as _);
+pub const E_OUTOFMEMORY: windows_core::HRESULT = windows_core::HRESULT(0x8007000E_u32 as _);
 pub type FLOAT = f32;
 pub const GENERIC_READ: u32 = 2147483648;
 pub const GUID_WICPixelFormat32bppPBGRA: windows_core::GUID =
@@ -439,6 +459,36 @@ pub struct ID2D1ColorContext_Vtbl {
     GetProfile: usize,
 }
 windows_core::imp::define_interface!(
+    ID2D1CommandList,
+    ID2D1CommandList_Vtbl,
+    0xb4f34a19_2383_4d76_94f6_ec343657c3dc
+);
+impl core::ops::Deref for ID2D1CommandList {
+    type Target = ID2D1Image;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ID2D1CommandList,
+    windows_core::IUnknown,
+    ID2D1Resource,
+    ID2D1Image
+);
+impl ID2D1CommandList {
+    pub(crate) unsafe fn Close(&self) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).Close)(windows_core::Interface::as_raw(self))
+        }
+    }
+}
+#[repr(C)]
+pub struct ID2D1CommandList_Vtbl {
+    pub base__: ID2D1Image_Vtbl,
+    Stream: usize,
+    pub Close: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
     ID2D1Device,
     ID2D1Device_Vtbl,
     0x47dd575d_ac05_4cdd_8049_9b02cd16f44c
@@ -569,6 +619,16 @@ impl ID2D1DeviceContext {
             .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
+    pub(crate) unsafe fn CreateCommandList(&self) -> windows_core::Result<ID2D1CommandList> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CreateCommandList)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
     pub(crate) unsafe fn SetTarget<P0>(&self, image: P0)
     where
         P0: windows_core::Param<ID2D1Image>,
@@ -667,7 +727,10 @@ pub struct ID2D1DeviceContext_Vtbl {
     CreateGradientStopCollection: usize,
     CreateImageBrush: usize,
     CreateBitmapBrush: usize,
-    CreateCommandList: usize,
+    pub CreateCommandList: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     IsDxgiFormatSupported: usize,
     IsBufferPrecisionSupported: usize,
     GetImageLocalBounds: usize,
@@ -1148,6 +1211,25 @@ windows_core::imp::define_interface!(
     0x483473d7_cd46_4f9d_9d3a_3112aa80159d
 );
 windows_core::imp::interface_hierarchy!(ID2D1Properties, windows_core::IUnknown);
+impl ID2D1Properties {
+    pub(crate) unsafe fn SetValue(
+        &self,
+        index: UINT32,
+        r#type: D2D1_PROPERTY_TYPE,
+        data: *const BYTE,
+        datasize: UINT32,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetValue)(
+                windows_core::Interface::as_raw(self),
+                index,
+                r#type,
+                data,
+                datasize,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ID2D1Properties_Vtbl {
     pub base__: windows_core::IUnknown_Vtbl,
@@ -1157,7 +1239,13 @@ pub struct ID2D1Properties_Vtbl {
     GetType: usize,
     GetPropertyIndex: usize,
     SetValueByName: usize,
-    SetValue: usize,
+    pub SetValue: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        UINT32,
+        D2D1_PROPERTY_TYPE,
+        *const BYTE,
+        UINT32,
+    ) -> windows_core::HRESULT,
     GetValueByName: usize,
     GetValue: usize,
     GetValueSize: usize,
@@ -1579,6 +1667,13 @@ impl ID2D1RenderTarget {
             result__
         }
     }
+    pub(crate) unsafe fn GetMaximumBitmapSize(&self) -> UINT32 {
+        unsafe {
+            (windows_core::Interface::vtable(self).GetMaximumBitmapSize)(
+                windows_core::Interface::as_raw(self),
+            )
+        }
+    }
 }
 #[repr(C)]
 pub struct ID2D1RenderTarget_Vtbl {
@@ -1728,7 +1823,7 @@ pub struct ID2D1RenderTarget_Vtbl {
     pub GetDpi: unsafe extern "system" fn(*mut core::ffi::c_void, *mut FLOAT, *mut FLOAT),
     GetSize: usize,
     pub GetPixelSize: unsafe extern "system" fn(*mut core::ffi::c_void, *mut D2D1_SIZE_U),
-    GetMaximumBitmapSize: usize,
+    pub GetMaximumBitmapSize: unsafe extern "system" fn(*mut core::ffi::c_void) -> UINT32,
     IsSupported: usize,
 }
 windows_core::imp::define_interface!(
@@ -2591,6 +2686,23 @@ windows_core::imp::interface_hierarchy!(
     IDXGIDeviceSubObject,
     IDXGISwapChain
 );
+impl IDXGISwapChain1 {
+    pub(crate) unsafe fn Present1(
+        &self,
+        syncinterval: UINT,
+        presentflags: UINT,
+        ppresentparameters: *const DXGI_PRESENT_PARAMETERS,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).Present1)(
+                windows_core::Interface::as_raw(self),
+                syncinterval,
+                presentflags,
+                ppresentparameters,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct IDXGISwapChain1_Vtbl {
     pub base__: IDXGISwapChain_Vtbl,
@@ -2598,7 +2710,12 @@ pub struct IDXGISwapChain1_Vtbl {
     GetFullscreenDesc: usize,
     GetHwnd: usize,
     GetCoreWindow: usize,
-    Present1: usize,
+    pub Present1: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        UINT,
+        UINT,
+        *const DXGI_PRESENT_PARAMETERS,
+    ) -> windows_core::HRESULT,
     IsTemporaryMonoSupported: usize,
     GetRestrictToOutput: usize,
     SetBackgroundColor: usize,
@@ -2653,6 +2770,44 @@ pub struct IDXGISwapChain2_Vtbl {
     GetMatrixTransform: usize,
 }
 pub type IID = windows_core::GUID;
+pub type INT = i32;
+windows_core::imp::define_interface!(
+    ISequentialStream,
+    ISequentialStream_Vtbl,
+    0x0c733a30_2a1c_11ce_ade5_00aa0044773d
+);
+windows_core::imp::interface_hierarchy!(ISequentialStream, windows_core::IUnknown);
+#[repr(C)]
+pub struct ISequentialStream_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    Read: usize,
+    Write: usize,
+}
+windows_core::imp::define_interface!(
+    IStream,
+    IStream_Vtbl,
+    0x0000000c_0000_0000_c000_000000000046
+);
+impl core::ops::Deref for IStream {
+    type Target = ISequentialStream;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(IStream, windows_core::IUnknown, ISequentialStream);
+#[repr(C)]
+pub struct IStream_Vtbl {
+    pub base__: ISequentialStream_Vtbl,
+    Seek: usize,
+    SetSize: usize,
+    CopyTo: usize,
+    Commit: usize,
+    Revert: usize,
+    LockRegion: usize,
+    UnlockRegion: usize,
+    Stat: usize,
+    Clone: usize,
+}
 windows_core::imp::define_interface!(
     IWICBitmapDecoder,
     IWICBitmapDecoder_Vtbl,
@@ -2723,14 +2878,56 @@ windows_core::imp::define_interface!(
     0x00000120_a8f2_4877_ba0a_fd2b6645fb94
 );
 windows_core::imp::interface_hierarchy!(IWICBitmapSource, windows_core::IUnknown);
+impl IWICBitmapSource {
+    pub(crate) unsafe fn GetSize(
+        &self,
+        puiwidth: *mut UINT,
+        puiheight: *mut UINT,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).GetSize)(
+                windows_core::Interface::as_raw(self),
+                puiwidth as _,
+                puiheight as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn CopyPixels(
+        &self,
+        prc: Option<*const WICRect>,
+        cbstride: UINT,
+        cbbuffersize: UINT,
+        pbbuffer: *mut BYTE,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).CopyPixels)(
+                windows_core::Interface::as_raw(self),
+                prc.unwrap_or(core::mem::zeroed()) as _,
+                cbstride,
+                cbbuffersize,
+                pbbuffer as _,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct IWICBitmapSource_Vtbl {
     pub base__: windows_core::IUnknown_Vtbl,
-    GetSize: usize,
+    pub GetSize: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut UINT,
+        *mut UINT,
+    ) -> windows_core::HRESULT,
     GetPixelFormat: usize,
     GetResolution: usize,
     CopyPalette: usize,
-    CopyPixels: usize,
+    pub CopyPixels: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *const WICRect,
+        UINT,
+        UINT,
+        *mut BYTE,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     IWICFormatConverter,
@@ -2819,10 +3016,41 @@ impl IWICImagingFactory {
             .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
+    pub(crate) unsafe fn CreateDecoderFromStream<P0>(
+        &self,
+        pistream: P0,
+        pguidvendor: Option<*const windows_core::GUID>,
+        metadataoptions: WICDecodeOptions,
+    ) -> windows_core::Result<IWICBitmapDecoder>
+    where
+        P0: windows_core::Param<IStream>,
+    {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CreateDecoderFromStream)(
+                windows_core::Interface::as_raw(self),
+                pistream.param().abi(),
+                pguidvendor.unwrap_or(core::mem::zeroed()) as _,
+                metadataoptions,
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
     pub(crate) unsafe fn CreateFormatConverter(&self) -> windows_core::Result<IWICFormatConverter> {
         unsafe {
             let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).CreateFormatConverter)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub(crate) unsafe fn CreateStream(&self) -> windows_core::Result<IWICStream> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CreateStream)(
                 windows_core::Interface::as_raw(self),
                 &mut result__,
             )
@@ -2841,7 +3069,13 @@ pub struct IWICImagingFactory_Vtbl {
         WICDecodeOptions,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
-    CreateDecoderFromStream: usize,
+    pub CreateDecoderFromStream: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *const windows_core::GUID,
+        WICDecodeOptions,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     CreateDecoderFromFileHandle: usize,
     CreateComponentInfo: usize,
     CreateDecoder: usize,
@@ -2854,7 +3088,10 @@ pub struct IWICImagingFactory_Vtbl {
     CreateBitmapScaler: usize,
     CreateBitmapClipper: usize,
     CreateBitmapFlipRotator: usize,
-    CreateStream: usize,
+    pub CreateStream: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     CreateColorContext: usize,
     CreateColorTransformer: usize,
     CreateBitmap: usize,
@@ -2889,6 +3126,65 @@ pub struct IWICPalette_Vtbl {
     IsGrayscale: usize,
     HasAlpha: usize,
 }
+windows_core::imp::define_interface!(
+    IWICStream,
+    IWICStream_Vtbl,
+    0x135ff860_22b7_4ddf_b0f6_218f4f299a43
+);
+impl core::ops::Deref for IWICStream {
+    type Target = IStream;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    IWICStream,
+    windows_core::IUnknown,
+    ISequentialStream,
+    IStream
+);
+impl IWICStream {
+    pub(crate) unsafe fn InitializeFromMemory(
+        &self,
+        pbbuffer: WICInProcPointer,
+        cbbuffersize: DWORD,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).InitializeFromMemory)(
+                windows_core::Interface::as_raw(self),
+                pbbuffer,
+                cbbuffersize,
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct IWICStream_Vtbl {
+    pub base__: IStream_Vtbl,
+    InitializeFromIStream: usize,
+    InitializeFromFilename: usize,
+    pub InitializeFromMemory: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        WICInProcPointer,
+        DWORD,
+    ) -> windows_core::HRESULT,
+    InitializeFromIStreamRegion: usize,
+}
+pub type LONG = i32;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct POINT {
+    pub x: LONG,
+    pub y: LONG,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct RECT {
+    pub left: LONG,
+    pub top: LONG,
+    pub right: LONG,
+    pub bottom: LONG,
+}
 pub type UINT = u32;
 pub type UINT32 = u32;
 pub type WCHAR = u16;
@@ -2898,3 +3194,12 @@ pub type WICBitmapPaletteType = i32;
 pub const WICBitmapPaletteTypeMedianCut: WICBitmapPaletteType = 1;
 pub const WICDecodeMetadataCacheOnDemand: WICDecodeOptions = 0;
 pub type WICDecodeOptions = i32;
+pub type WICInProcPointer = *mut u8;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct WICRect {
+    pub X: INT,
+    pub Y: INT,
+    pub Width: INT,
+    pub Height: INT,
+}

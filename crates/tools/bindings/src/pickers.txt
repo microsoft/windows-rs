@@ -1,5 +1,7 @@
 --out crates/libs/pickers/src/bindings.rs
 --dead-code
+--implement
+    Windows.Win32.IFileDialogEvents
 
 --filter
     COMDLG_FILTERSPEC
@@ -19,12 +21,16 @@
     FOS_OVERWRITEPROMPT
     FOS_PICKFOLDERS
     FOS_STRICTFILETYPES
-    IFileDialog::{GetOptions, SetOptions, SetFileTypes, SetFileTypeIndex, SetTitle, SetOkButtonLabel, SetFileName, SetDefaultExtension, SetDefaultFolder, SetFolder, SetClientGuid, GetResult}
+    IFileDialog::{GetOptions, SetOptions, SetFileTypes, SetFileTypeIndex, SetTitle, SetOkButtonLabel, SetFileName, SetDefaultExtension, SetDefaultFolder, SetFolder, SetClientGuid, GetResult, Advise, Unadvise}
+    IFileDialogEvents::{}
     IFileOpenDialog::GetResults
     IFileSaveDialog::{}
     IModalWindow::Show
+    IOleWindow::GetWindow
     IShellItem::GetDisplayName
     IShellItemArray::{GetCount, GetItemAt}
+    PostMessageW
     SHCreateItemInKnownFolder
     SHCreateItemFromParsingName
     SIGDN_FILESYSPATH
+    WM_CLOSE

@@ -97,7 +97,7 @@ impl Bitmap {
     }
 }
 
-fn wic_factory() -> Result<IWICImagingFactory> {
+pub(crate) fn wic_factory() -> Result<IWICImagingFactory> {
     thread_local! {
         static SHARED: std::cell::OnceCell<IWICImagingFactory> = const { std::cell::OnceCell::new() };
     }

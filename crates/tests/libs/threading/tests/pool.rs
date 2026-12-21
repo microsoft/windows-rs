@@ -223,3 +223,127 @@ fn submit_after_drops_closure_once_after_running() {
     );
     assert!(received[0].1 >= delay);
 }
+
+struct Tracked<'a>(usize, &'a std::sync::atomic::AtomicUsize);
+
+impl Drop for Tracked<'_> {
+    fn drop(&mut self) {
+        self.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+#[test]
+fn for_each_moves_each_item_once() {
+    let drops = std::sync::atomic::AtomicUsize::new(0);
+    let mut slots = vec![0; 1000];
+    let items: Vec<_> = slots
+        .iter_mut()
+        .enumerate()
+        .map(|(index, slot)| (Tracked(index, &drops), slot))
+        .collect();
+
+    windows_threading::for_each(items, |(item, slot)| *slot += item.0 + 1);
+
+    assert!(
+        slots
+            .iter()
+            .enumerate()
+            .all(|(index, slot)| *slot == index + 1)
+    );
+    assert_eq!(drops.load(std::sync::atomic::Ordering::Relaxed), 1000);
+}
+
+#[test]
+fn for_each_slices_and_ranges() {
+    let mut values: Vec<usize> = (0..1000).collect();
+    windows_threading::for_each(&mut values[..], |value| *value *= 2);
+
+    let total = std::sync::atomic::AtomicUsize::new(0);
+    windows_threading::for_each(&values[..], |value| {
+        total.fetch_add(*value, std::sync::atomic::Ordering::Relaxed);
+    });
+    assert_eq!(total.into_inner(), (0..1000).sum::<usize>() * 2);
+
+    let total = std::sync::atomic::AtomicUsize::new(0);
+    windows_threading::for_each(500..1000, |value| {
+        total.fetch_add(value, std::sync::atomic::Ordering::Relaxed);
+    });
+    assert_eq!(total.into_inner(), (500..1000).sum());
+}
+
+#[test]
+fn for_each_runs_items_concurrently() {
+    if std::thread::available_parallelism().unwrap().get() < 2 {
+        return;
+    }
+
+    // Each item holds its thread until the other has started, so with two processors a pool
+    // thread takes the second item while the caller holds the first.
+    let started = std::sync::atomic::AtomicUsize::new(0);
+    let threads = std::sync::Mutex::new(std::collections::HashSet::new());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+
+    windows_threading::for_each(0..2, |_| {
+        started.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        while started.load(std::sync::atomic::Ordering::Relaxed) < 2
+            && std::time::Instant::now() < deadline
+        {
+            std::thread::yield_now();
+        }
+        threads
+            .lock()
+            .unwrap()
+            .insert(windows_threading::thread_id());
+    });
+
+    let threads = threads.into_inner().unwrap();
+    assert_eq!(threads.len(), 2);
+    assert!(threads.contains(&windows_threading::thread_id()));
+}
+
+#[test]
+fn for_each_nested() {
+    let total = std::sync::atomic::AtomicUsize::new(0);
+
+    windows_threading::for_each(0..16, |outer| {
+        windows_threading::for_each(0..16, |inner| {
+            total.fetch_add(outer * 16 + inner, std::sync::atomic::Ordering::Relaxed);
+        });
+    });
+
+    assert_eq!(total.into_inner(), (0..256).sum());
+}
+
+#[test]
+fn for_each_panic_on_caller_aborts() {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetErrorMode(mode: u32) -> u32;
+    }
+
+    // The test runs itself in a child process, which panics on the calling thread. Without error
+    // reporting dialogs, Windows ends the child in a fraction of a second rather than several.
+    if std::env::var_os("FOR_EACH_PANIC").is_some() {
+        unsafe { SetErrorMode(0x8003) };
+        let caller = windows_threading::thread_id();
+        windows_threading::for_each(0..1, |_| {
+            assert_ne!(windows_threading::thread_id(), caller);
+        });
+        return;
+    }
+
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "for_each_panic_on_caller_aborts",
+            "--test-threads=1",
+        ])
+        .env("FOR_EACH_PANIC", "1")
+        .stderr(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .status()
+        .unwrap();
+
+    // An unwinding panic fails the test with exit code 101 instead.
+    assert_eq!(status.code().map(|code| code as u32), Some(0xC000_0409));
+}

@@ -16,6 +16,7 @@ mod device;
 mod device_lost;
 mod effect;
 mod geometry;
+mod image_data;
 #[cfg(feature = "reactor")]
 mod reactor;
 #[cfg(feature = "reactor")]
@@ -38,8 +39,9 @@ pub use color::ColorF;
 #[cfg(feature = "composition")]
 pub use composition::CanvasCompositionExt;
 pub use device::GpuDevice;
-pub use effect::Effect;
+pub use effect::{Effect, RectShadow};
 pub use geometry::*;
+pub use image_data::ImageData;
 #[cfg(feature = "reactor")]
 pub use reactor::*;
 pub use render_target::RenderTarget;

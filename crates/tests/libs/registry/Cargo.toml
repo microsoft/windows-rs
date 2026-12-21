@@ -12,7 +12,7 @@ doctest = false
 workspace = true
 features = ["std"]
 
-[dependencies.windows-result]
+[dev-dependencies.windows-result]
 workspace = true
 
 [dev-dependencies.windows-sys]
@@ -23,7 +23,7 @@ features = ["Win32_Foundation", "Win32_System_Registry"]
 workspace = true
 features = ["Win32_Foundation", "Win32_System_Registry"]
 
-[dependencies.windows-strings]
+[dev-dependencies.windows-strings]
 workspace = true
 
 [dev-dependencies.regex]
