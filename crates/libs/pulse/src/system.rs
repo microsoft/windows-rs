@@ -444,10 +444,12 @@ fn busiest_engine(previous: &[i64], next: &[i64], elapsed: Duration) -> Option<f
     }
     let mut peak = 0;
     for (&old, &new) in previous.iter().zip(next) {
-        if old < 0 || new < old {
+        // A node's running time can have a negative baseline. Only the delta measures work.
+        let delta = new.checked_sub(old)?;
+        if delta < 0 {
             return None;
         }
-        peak = peak.max(new - old);
+        peak = peak.max(delta);
     }
     // Global running time advances by 10 million ticks per second at saturation.
     Some((peak as f64 * 100.0 / (elapsed.as_secs_f64() * SECOND as f64)).min(100.0))
@@ -753,6 +755,9 @@ mod tests {
         assert_eq!(usage(&[], &[10, 20]), None);
         assert_eq!(usage(&[10, 20], &[10, 20]), Some(0.0));
         assert_eq!(usage(&[10, 20], &[2_000_010, 3_500_020]), Some(70.0));
+        assert_eq!(usage(&[-4_000_000, 0], &[-500_000, 0]), Some(70.0));
+        assert_eq!(usage(&[-10], &[-11]), None);
+        assert_eq!(usage(&[i64::MIN], &[i64::MAX]), None);
         assert_eq!(usage(&[10, 20], &[5_000_011, 20]), Some(100.0));
         assert_eq!(usage(&[10, 20], &[9, 3_500_020]), None);
         assert_eq!(usage(&[10, 20], &[10]), None);
