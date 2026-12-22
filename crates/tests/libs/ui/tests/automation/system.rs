@@ -335,20 +335,32 @@ fn chord(fixture: &Fixture, keys: &[i32]) {
     send(&inputs);
 }
 
-/// The cursor the system shows.
-fn cursor() -> HCURSOR {
+#[track_caller]
+fn assert_cursor(window: HWND, expected: PCWSTR, location: &str) {
     unsafe {
         let mut info = CURSORINFO {
             cbSize: size_of::<CURSORINFO>() as u32,
             ..Default::default()
         };
         GetCursorInfo(&mut info).ok().unwrap();
-        info.hCursor
+        assert_eq!(
+            WindowFromPoint(info.ptScreenPos),
+            window,
+            "{location}: window"
+        );
+        // During process startup Windows displays the working-in-background cursor for
+        // the arrow. GetCursor on the fixture thread still returns IDC_ARROW.
+        if expected == IDC_ARROW && info.hCursor == system_cursor(IDC_APPSTARTING) {
+            return;
+        }
+        assert_eq!(info.hCursor, system_cursor(expected), "{location}");
     }
 }
 
 fn system_cursor(name: PCWSTR) -> HCURSOR {
-    unsafe { LoadCursorW(core::ptr::null_mut(), name) }
+    let cursor = unsafe { LoadCursorW(core::ptr::null_mut(), name) };
+    assert!(!cursor.is_null());
+    cursor
 }
 
 fn toggled(state: i32) -> Observed {
@@ -433,11 +445,7 @@ fn a_click_as_the_window_appears_reaches_the_control_drawn_there() {
 #[test]
 fn the_cursor_follows_what_is_under_the_pointer() {
     let fixture = start(&[]);
-    let (arrow, beam, hand) = (
-        system_cursor(IDC_ARROW),
-        system_cursor(IDC_IBEAM),
-        system_cursor(IDC_HAND),
-    );
+    let window = fixture.hwnd();
     // Each move is followed by a click whose effect is observed, and the cursor is set for the
     // move before the click is handled.
     click(&fixture, &fixture.find("notes-view"));
@@ -445,7 +453,7 @@ fn the_cursor_follows_what_is_under_the_pointer() {
         "notes".into(),
         UIA_Text_TextSelectionChangedEventId,
     ));
-    assert_eq!(cursor(), beam, "over the notes");
+    assert_cursor(window, IDC_IBEAM, "over the notes");
 
     // A dialog opened through UI Automation covers the notes under the stationary pointer, and
     // closing it uncovers them. No input follows the click, so only the frames set the cursor,
@@ -455,22 +463,22 @@ fn the_cursor_follows_what_is_under_the_pointer() {
     invoke_element(&fixture.find("discard"));
     fixture.log.wait(&structure);
     assert!(fixture.try_find("dialog"));
-    assert_eq!(cursor(), arrow, "over the dialog's scrim");
+    assert_cursor(window, IDC_ARROW, "over the dialog's scrim");
     fixture.log.clear();
     invoke_element(&fixture.search(UIA_NamePropertyId, "Keep").unwrap());
     fixture.log.wait(&structure);
     assert!(!fixture.try_find("dialog"));
-    assert_eq!(cursor(), beam, "over the notes once the dialog closes");
+    assert_cursor(window, IDC_IBEAM, "over the notes once the dialog closes");
 
     click(
         &fixture,
         &fixture.search(UIA_NamePropertyId, "site").unwrap(),
     );
     fixture.log.wait(&visited(1));
-    assert_eq!(cursor(), hand, "over the link");
+    assert_cursor(window, IDC_HAND, "over the link");
     click(&fixture, &fixture.find("check"));
     fixture.log.wait(&toggled(ToggleState_On));
-    assert_eq!(cursor(), arrow, "over the check box");
+    assert_cursor(window, IDC_ARROW, "over the check box");
     fixture.close();
 }
 

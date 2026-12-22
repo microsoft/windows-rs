@@ -111,6 +111,23 @@ fn ctrl_s() -> Shortcut {
 }
 
 #[test]
+fn the_cursor_follows_a_dialog_under_a_stationary_pointer() {
+    let mut harness = flag(|open| {
+        column()
+            .child(text_field("Notes").id("notes"))
+            .children(open.then(|| dialog("Discard notes?", label("Body"))))
+            .into()
+    });
+    harness.send(false);
+    harness.click(Query::id("notes"));
+    assert_eq!(harness.cursor(), Some(Cursor::IBeam));
+    harness.send(true);
+    assert_eq!(harness.cursor(), Some(Cursor::Arrow));
+    harness.send(false);
+    assert_eq!(harness.cursor(), Some(Cursor::IBeam));
+}
+
+#[test]
 fn focus_moves_into_a_dialog_stays_there_and_returns() {
     let mut harness = page();
     harness.send(Step::Open);

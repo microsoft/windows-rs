@@ -40,6 +40,11 @@ If a clipboard shortcut times out, compare the field's focus and value with the 
 The clipboard sequence number detects a change of contents, not another process opening the
 clipboard for reading. A reader can block a paste without changing the sequence number.
 
+The headless dialog test checks the exact cursor requested under a stationary pointer. The live
+test checks the window under the pointer and the desktop cursor. During process startup Windows
+can display `IDC_APPSTARTING` for `IDC_ARROW` even though `GetCursor` on the window thread still
+returns `IDC_ARROW`. Only the arrow has this alternative.
+
 The test process is per-monitor DPI aware, as screen readers are, so the coordinates it passes
 and receives are physical pixels.
 

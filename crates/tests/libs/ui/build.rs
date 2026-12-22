@@ -197,6 +197,7 @@ fn main() {
             "GlobalSize",
             "GlobalUnlock",
             "GMEM_MOVEABLE",
+            "IDC_APPSTARTING",
             "IDC_ARROW",
             "IDC_HAND",
             "IDC_IBEAM",
