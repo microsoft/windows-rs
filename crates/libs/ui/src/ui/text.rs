@@ -13,6 +13,32 @@ impl WindowState {
 }
 
 impl<C: Component> Ui<C> {
+    /// Resolve a drag into estimated text before painting or publishing the first snapshot.
+    /// Wait until then so the tick's measurement counts towards the visible range.
+    pub(super) fn prepare_visible_text(&mut self, w: usize) {
+        let window = &self.windows[w];
+        if !window.check_visible_text || !window.has_area() || self.component.is_none() {
+            return;
+        }
+        let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
+        // Shrinking one document can expose another. Continue only while the number of
+        // pending documents falls: a panel can replace its children on every pass.
+        let mut remaining = usize::MAX;
+        while std::mem::take(&mut self.windows[w].check_visible_text) {
+            let mut pending = 0;
+            let root = self.windows[w].root.as_ref().unwrap();
+            if !measure_visible(root, bounds, bounds, &mut pending) {
+                break;
+            }
+            self.windows[w].stale_layout = true;
+            self.layout(w);
+            if pending == 0 || pending >= remaining {
+                break;
+            }
+            remaining = pending;
+        }
+    }
+
     /// Measures the next batch of the first text field in the window whose text is not measured
     /// yet, if `batch` is still set, and lays out again, since the estimated height of the rest
     /// changes. Fields after it wait for later ticks. A query can measure the rest of a text after
@@ -272,6 +298,43 @@ impl Blink {
 pub(super) fn measuring(node: &Node) -> bool {
     matches!(&node.kind, NodeKind::TextField(field) if field.measuring())
         || node.children.iter().any(measuring)
+}
+
+/// Resolve the visible text after slot clips are known. Reaching the end of a document
+/// replaces its estimated height, so layout can clamp a scroll past the actual end.
+fn measure_visible(node: &Node, clip: Rect, window: Rect, pending: &mut usize) -> bool {
+    let clip = node.clip.map_or(clip, |slot| intersect(slot, clip));
+    if let NodeKind::TextField(field) = &node.kind
+        && let Some(document) = field.document()
+        && document.pending()
+    {
+        let visible = intersect(node.bounds, clip);
+        if visible.width() > 0.0 && visible.height() > 0.0 {
+            document.measure_to(visible.bottom - field.origin(node.bounds, document).y);
+        }
+        if !document.pending() {
+            return true;
+        }
+        *pending += 1;
+    }
+    let mut finished = false;
+    for (index, child) in node.children.iter().enumerate() {
+        let clip = match &node.kind {
+            NodeKind::List(list) if list.header && index == 0 => {
+                let band = Rect {
+                    bottom: list.viewport.top,
+                    ..node.bounds
+                };
+                intersect(clip, band)
+            }
+            NodeKind::List(list) => intersect(clip, list.viewport),
+            NodeKind::Scroll(scroll) => intersect(clip, scroll.viewport),
+            NodeKind::Popup(_) if index == 1 => intersect(window, child.bounds),
+            _ => clip,
+        };
+        finished |= measure_visible(child, clip, window, pending);
+    }
+    finished
 }
 
 /// A text field in a tree, with its bounds.

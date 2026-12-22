@@ -1042,9 +1042,14 @@ impl Document {
         self.partition_point(|start, _, _| start <= offset) - 1
     }
 
+    /// Measures through the bottom of the viewport, or to the end if it is nearer.
+    pub fn measure_to(&self, bottom: f32) {
+        self.measure_until(|measured| measured.size.y >= bottom);
+    }
+
     /// The paragraphs that overlap the band between `top` and `bottom`.
     pub fn visible(&self, top: f32, bottom: f32) -> Range<usize> {
-        self.measure_until(|measured| measured.size.y >= bottom);
+        self.measure_to(bottom);
         let first = self.partition_point(|_, y, height| y + height <= top);
         let last = self.partition_point(|_, y, _| y < bottom);
         first..last.max(first)
