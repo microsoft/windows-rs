@@ -9,9 +9,38 @@
 
 use super::*;
 
+/// Cascaded windows can put controls behind the taskbar. Move once before querying targets,
+/// except in the first-show test, which must exercise the window as it appears.
+fn start(args: &[&str]) -> Fixture {
+    let fixture = Fixture::start_args(args);
+    unsafe {
+        let mut work = RECT::default();
+        SystemParametersInfoW(
+            SPI_GETWORKAREA as u32,
+            0,
+            (&mut work as *mut RECT).cast(),
+            0,
+        )
+        .ok()
+        .unwrap();
+        SetWindowPos(
+            fixture.hwnd(),
+            core::ptr::null_mut(),
+            work.left,
+            work.top,
+            0,
+            0,
+            (SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
+        )
+        .ok()
+        .unwrap();
+    }
+    fixture
+}
+
 #[test]
 fn clicking_a_song_selects_it_at_the_top_when_loading_finishes() {
-    let mut fixture = Fixture::start_args(&["--recent"]);
+    let mut fixture = start(&["--recent"]);
     let selection: IUIAutomationSelectionPattern = unsafe {
         fixture
             .find("songs")
@@ -60,7 +89,7 @@ fn a_focused_field_blinks_across_window_buffer_flips() {
     if matches!(interval, 0 | u32::MAX) || timed && timeout <= interval {
         return;
     }
-    let fixture = Fixture::start();
+    let fixture = start(&[]);
     ready(&fixture);
     let field = fixture.find("name");
     fixture.click(&field);
@@ -403,7 +432,7 @@ fn a_click_as_the_window_appears_reaches_the_control_drawn_there() {
 
 #[test]
 fn the_cursor_follows_what_is_under_the_pointer() {
-    let fixture = Fixture::start();
+    let fixture = start(&[]);
     let (arrow, beam, hand) = (
         system_cursor(IDC_ARROW),
         system_cursor(IDC_IBEAM),
@@ -515,7 +544,7 @@ impl Drop for Restore {
 
 #[test]
 fn ctrl_shortcuts_cut_and_paste_through_the_system_clipboard() {
-    let fixture = Fixture::start();
+    let fixture = start(&[]);
     let _restore = Restore(clipboard());
     set_clipboard(Some("Grace"));
     let sequence = unsafe { GetClipboardSequenceNumber() };
@@ -562,7 +591,7 @@ fn ctrl_shortcuts_cut_and_paste_through_the_system_clipboard() {
 
 #[test]
 fn ctrl_alt_keys_do_nothing_in_a_field() {
-    let fixture = Fixture::start();
+    let fixture = start(&[]);
     let value =
         |text: &str| Observed::Property("name".into(), UIA_ValueValuePropertyId, text.into());
     click(&fixture, &fixture.find("name"));
@@ -578,31 +607,7 @@ fn ctrl_alt_keys_do_nothing_in_a_field() {
 
 #[test]
 fn shift_f10_opens_the_context_menu_of_the_focused_link() {
-    let fixture = Fixture::start();
-    // Windows cascades new windows. On a short desktop the link at the bottom of the
-    // form can land behind the taskbar even when the fixture has the foreground.
-    unsafe {
-        let mut work = RECT::default();
-        SystemParametersInfoW(
-            SPI_GETWORKAREA as u32,
-            0,
-            (&mut work as *mut RECT).cast(),
-            0,
-        )
-        .ok()
-        .unwrap();
-        SetWindowPos(
-            fixture.hwnd(),
-            core::ptr::null_mut(),
-            work.left,
-            work.top,
-            0,
-            0,
-            (SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
-        )
-        .ok()
-        .unwrap();
-    }
+    let fixture = start(&[]);
     // Pressing the link focuses and invokes it.
     click(
         &fixture,
@@ -658,7 +663,7 @@ fn id_width(width: f64) -> impl Fn(&Observed) -> bool {
 
 #[test]
 fn a_drag_follows_the_pointer_outside_the_window_until_release() {
-    let fixture = Fixture::start();
+    let fixture = start(&[]);
     let window = fixture.hwnd();
     let id = fixture.child.id();
     let dpi = unsafe { GetDpiForWindow(window) } as i32;
