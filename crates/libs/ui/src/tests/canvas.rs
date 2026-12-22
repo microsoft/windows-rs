@@ -59,7 +59,7 @@ fn scene(paint: impl Fn(&CanvasContext) -> Result<()> + 'static) -> Ui<Scene> {
     ui
 }
 
-fn render(ui: &mut Ui<Scene>, device: &GpuDevice, target: &RenderTarget) -> Result<()> {
+fn render(ui: &mut Ui<impl Component>, device: &GpuDevice, target: &RenderTarget) -> Result<()> {
     target.draw(|session| {
         Direct2D::draw(session, device, &Images::default(), |surface| {
             ui.paint(MAIN, surface);
@@ -319,6 +319,31 @@ fn a_canvas_larger_than_the_device_allows_is_not_drawn() {
     ui.update();
     render(&mut ui, &device, &target).unwrap();
     assert_eq!(painted.get(), 1);
+}
+
+#[test]
+fn device_loss_in_any_canvas_takes_precedence_over_other_drawing_errors() {
+    const E_FAIL: HRESULT = HRESULT(0x80004005_u32 as i32);
+    const E_INVALIDARG: HRESULT = HRESULT(0x80070057_u32 as i32);
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    let mut ui = fixed(|lose_device| {
+        let failing = |code| {
+            native_canvas(move |_| Err(Error::from_hresult(code))).height(Length::Fixed(50.0))
+        };
+        let mut content = column().child(failing(E_FAIL));
+        if lose_device {
+            content = content.child(failing(device_lost_error().code()));
+        }
+        content.child(failing(E_INVALIDARG)).into()
+    });
+    let error = render(&mut ui, &device, &target).unwrap_err();
+    assert_eq!(error.code(), device_lost_error().code());
+
+    ui.queue(false);
+    ui.update();
+    let error = render(&mut ui, &device, &target).unwrap_err();
+    assert_eq!(error.code(), E_FAIL);
 }
 
 #[test]
