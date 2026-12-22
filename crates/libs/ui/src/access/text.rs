@@ -3,8 +3,8 @@
 //!
 //! A snapshot holds the field's `Rope` and its measured lines in chunks (`AccessLines`) keyed by
 //! the document's `Rc<Chunk>`, so a snapshot after an edit rebuilds only the lines of the chunks
-//! it touched. A snapshot never measures: text not yet measured moves by paragraphs until the
-//! ticks measure it. Units iterate the rope rather than flattening it. A text area raises only
+//! it touched. A snapshot never measures: unmeasured lines end at hard breaks until the ticks
+//! measure wrapping. Units iterate the rope rather than flattening it. A text area raises only
 //! `TextChanged` on edits, not a Value property change, since its value is the whole text and
 //! would cost a copy per keystroke; clients read it on request, as for RichEdit. Single-line
 //! fields raise both.
@@ -127,8 +127,7 @@ pub(crate) struct AccessText {
     pub password: bool,
     /// Whether this is a text area rather than a single-line field.
     pub multiline: bool,
-    /// The measured lines. Before the field is painted there are none, and lines are paragraphs,
-    /// as they are in the text after the measured lines.
+    /// Before the first paint and beyond the measured lines, only hard breaks are known.
     pub lines: AccessLines,
     /// The x position of each character boundary of the visible lines, by line index.
     pub stops: Vec<(usize, Arc<[f32]>)>,
@@ -240,7 +239,8 @@ impl AccessText {
                     .get(index)
                     .is_some_and(|line| line.start == offset)
             }
-            TextUnit::Line | TextUnit::Paragraph => match before {
+            TextUnit::Line => hard_break(before, at),
+            TextUnit::Paragraph => match before {
                 Some('\n' | '\u{2029}') => true,
                 Some('\r') => at != Some('\n'),
                 _ => false,
