@@ -211,7 +211,7 @@ use std::sync::MutexGuard;
 
 impl Fixture {
     fn start() -> Self {
-        Self::start_with(env!("CARGO_BIN_EXE_test-ui"))
+        Self::start_args(&[])
     }
 
     /// Starts a fixture executable and attaches to the first window it shows.
@@ -221,13 +221,14 @@ impl Fixture {
         Self::attach(child, serial)
     }
 
-    /// Starts the fixture with command-line arguments and its standard input piped.
+    /// Starts the fixture with command-line arguments and its standard input and output piped.
     fn start_args(args: &[&str]) -> Self {
         let serial = Self::prepare();
         let child = Process(
             Command::new(env!("CARGO_BIN_EXE_test-ui"))
                 .args(args)
                 .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
                 .spawn()
                 .unwrap(),
         );

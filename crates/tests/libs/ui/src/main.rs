@@ -97,7 +97,10 @@ impl Component for Controls {
                 self.confirming = true;
                 self.closing = true;
             }
-            Message::Close(_) => cx.exit(),
+            Message::Close(placement) => {
+                println!("{placement:?}");
+                cx.exit();
+            }
             Message::Inspect(inspecting) => self.inspecting = inspecting,
             // The work waits for a line on standard input, so the test decides when it ends, and
             // its result arrives from another thread.
@@ -391,7 +394,80 @@ impl Controls {
     }
 }
 
+// #5206: the click starts loading. Only completion selects the song and moves it to the top.
+struct Recent {
+    songs: [usize; 5],
+    playing: Option<usize>,
+    loading: Option<Task>,
+}
+
+enum Playback {
+    Play(usize),
+    Loaded(usize),
+}
+
+impl Component for Recent {
+    type Message = Playback;
+
+    fn update(&mut self, message: Playback, cx: &mut Context<Self>) {
+        match message {
+            Playback::Play(index) => {
+                let song = self.songs[index];
+                self.loading = Some(cx.spawn(async move {
+                    background(|| {
+                        assert_ne!(std::io::stdin().read_line(&mut String::new()).unwrap(), 0);
+                    })
+                    .await;
+                    Playback::Loaded(song)
+                }));
+            }
+            Playback::Loaded(song) => {
+                self.loading = None;
+                self.playing = Some(song);
+                let index = self.songs.iter().position(|&item| item == song).unwrap();
+                self.songs[..=index].rotate_right(1);
+            }
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        cx.list(self.songs.len(), 40.0, |this, index, _| {
+            let song = this.songs[index];
+            let title = ["One", "Two", "Three", "Four", "Five"][song];
+            row()
+                .key(song)
+                .id(title)
+                .name(title)
+                .child(label(title).width(Length::Fill(1.0)))
+                .child(button("..."))
+                .into()
+        })
+        .id("songs")
+        .name(if self.loading.is_some() {
+            "Loading"
+        } else {
+            "Recent"
+        })
+        .width(Length::Fill(1.0))
+        .height(Length::Fill(1.0))
+        .selected(
+            self.songs
+                .iter()
+                .position(|&song| Some(song) == self.playing),
+        )
+        .on_select(cx.callback(Playback::Play))
+        .into()
+    }
+}
+
 fn main() -> Result<()> {
+    if std::env::args().any(|arg| arg == "--recent") {
+        return Application::new("Recent").size(400.0, 240.0).run(Recent {
+            songs: [0, 1, 2, 3, 4],
+            playing: None,
+            loading: None,
+        });
+    }
     let application = Application::new("windows-ui test fixture").size(720.0, 620.0);
     let application = match placement() {
         Some(placement) => application.placement(placement),

@@ -11,7 +11,7 @@ The tests are grouped by what they drive:
 | --- | --- | --- |
 | `access` | UI Automation patterns, properties, and events | An unlocked desktop |
 | `posted` | Mouse, wheel, keyboard (including Alt and F10), context menu, and DPI messages posted to its window | An unlocked desktop |
-| `system` | `SendInput`: the pointer, a drag that leaves the window, Ctrl and Shift shortcuts, the clipboard, and a click as the window appears | The foreground and hands off the keyboard and mouse |
+| `system` | `SendInput`: the pointer, a drag that leaves the window, Ctrl and Shift shortcuts, the clipboard, a click as the window appears, and a list reorder after a click | The foreground and hands off the keyboard and mouse |
 | `lifecycle` | Window close, saved placement, session end, background work, file dialogs, nested and system modal loops, and panics aborting from startup, tasks, and input | An unlocked desktop |
 
 Posted messages do not move the system pointer or need the foreground, so those cases run with the

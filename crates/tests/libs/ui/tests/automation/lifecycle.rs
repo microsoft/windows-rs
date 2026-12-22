@@ -144,6 +144,77 @@ fn a_maximized_placement_shows_maximized_and_restores_to_its_frame() {
 }
 
 #[test]
+fn closing_immediately_after_maximizing_reports_the_moved_restore_frame() {
+    close_after_move(WindowVisualState_Maximized, false);
+}
+
+#[test]
+fn closing_while_minimized_reports_the_state_to_restore() {
+    close_after_move(WindowVisualState_Normal, true);
+    close_after_move(WindowVisualState_Maximized, true);
+}
+
+fn close_after_move(state: WindowVisualState, minimize: bool) {
+    let mut fixture = Fixture::start_args(&["--placement", "40,40,800,600,1"]);
+    unsafe {
+        let window: IUIAutomationWindowPattern = fixture
+            .window
+            .GetCurrentPatternAs(UIA_WindowPatternId)
+            .unwrap();
+        let show = |state| {
+            window.SetWindowVisualState(state).ok().unwrap();
+            let deadline = Instant::now() + TIMEOUT;
+            while window.CurrentWindowVisualState().unwrap() != state {
+                assert!(
+                    Instant::now() < deadline,
+                    "window did not reach state {state:?}"
+                );
+                std::thread::yield_now();
+            }
+        };
+        assert_eq!(
+            window.CurrentWindowVisualState().unwrap(),
+            WindowVisualState_Maximized
+        );
+        show(WindowVisualState_Normal);
+        let transform: IUIAutomationTransformPattern = fixture
+            .window
+            .GetCurrentPatternAs(UIA_TransformPatternId)
+            .unwrap();
+        transform.Move(64.0, 72.0).ok().unwrap();
+        // UIA moves in screen coordinates. The restore frame uses workspace coordinates.
+        let mut current = WINDOWPLACEMENT {
+            length: size_of::<WINDOWPLACEMENT>() as u32,
+            ..Default::default()
+        };
+        GetWindowPlacement(fixture.hwnd(), &mut current)
+            .ok()
+            .unwrap();
+        let frame = current.rcNormalPosition;
+        assert_ne!((frame.left, frame.top), (40, 40));
+        let expected = windows_ui::Placement {
+            x: frame.left,
+            y: frame.top,
+            width: frame.right - frame.left,
+            height: frame.bottom - frame.top,
+            maximized: state == WindowVisualState_Maximized,
+        };
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        if state == WindowVisualState_Maximized {
+            show(state);
+        }
+        if minimize {
+            show(WindowVisualState_Minimized);
+        }
+        // #5569: close as soon as UIA reports the state, without another observation.
+        window.Close().ok().unwrap();
+        fixture.exited();
+        let output = std::io::read_to_string(fixture.child.stdout.take().unwrap()).unwrap();
+        assert_eq!(output.trim(), format!("{expected:?}"));
+    }
+}
+
+#[test]
 fn background_work_delivers_its_result_to_the_ui_thread() {
     let mut fixture = Fixture::start_args(&[]);
     fixture.click(&fixture.find("work"));
