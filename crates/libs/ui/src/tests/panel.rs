@@ -65,6 +65,8 @@ fn laid_out(element: impl Into<Element>, measured: f32, arranged: Rect) -> Node 
         metrics: &Metrics::STANDARD,
         fit,
         built: false,
+        focused: None,
+        wrap_widths: None,
         now: base(),
         frame: false,
         animate: false,
@@ -162,6 +164,113 @@ fn slid(ui: &Ui<Slider>) -> f32 {
 }
 
 #[test]
+fn narrowing_a_text_area_on_a_frame_reveals_its_caret() {
+    struct Narrow;
+
+    impl Layout for Narrow {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+            children.measure(0, width)
+        }
+
+        fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+            let now = children.now();
+            if now < at(1000) {
+                children.request_frame();
+            }
+            let x = if now >= at(500) { 1.0 / 1.5 } else { 0.0 };
+            let width = if now < at(1000) { 451.0 / 1.5 } else { 120.0 };
+            if now >= at(750) {
+                children.measure(0, 200.0);
+                children.place(0, Rect::from_xywh(x, 0.0, 200.0, 150.0));
+            }
+            children.measure(0, width);
+            children.place(0, Rect::from_xywh(x, 0.0, width, 150.0));
+        }
+    }
+
+    let mut ui = fixed(|_| {
+        panel(Narrow)
+            .child(scroll_view(text_area("word ".repeat(200))).height(Length::Fixed(150.0)))
+            .into()
+    });
+    ui.set_animate(true);
+    ui.set_scale(MAIN, 1.5);
+    send(&mut ui, Event::FocusIn);
+    present(&mut ui);
+    click_at(&mut ui, Vector2::new(20.0, 20.0));
+    ctrl(&mut ui, VirtualKey::End);
+    present(&mut ui);
+    assert!(ui.text_input(MAIN).unwrap().1.bottom <= 150.0);
+    let id = ui.root(MAIN).children[0].children[0].id;
+    let action = Action::RevealText(0..1);
+    send(&mut ui, Event::Action { id, action });
+    present(&mut ui);
+    // A one-pixel translation and a temporary placement both preserve the final width.
+    for time in [500, 750] {
+        ui.tick(at(time));
+        present(&mut ui);
+        assert!(ui.text_input(MAIN).unwrap().1.top > 150.0, "{time}");
+    }
+    ui.tick(at(1000));
+    present(&mut ui);
+    assert_eq!(
+        (ui.root(MAIN).children[0].bounds.width() * 1.5).round(),
+        180.0
+    );
+    let caret = ui.text_input(MAIN).unwrap().1;
+    assert!(caret.top >= 0.0 && caret.bottom <= 150.0, "{caret:?}");
+}
+
+#[test]
+fn scrolling_to_the_caret_or_a_text_range_does_not_request_another_reveal() {
+    struct Responsive(usize);
+
+    impl Layout for Responsive {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+            children.measure(0, width);
+            Vector2::new(width, 1000.0)
+        }
+
+        fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+            self.0 += 1;
+            assert!(
+                self.0 < 20,
+                "caret reveal keeps changing the scroll position"
+            );
+            let width = if children.visible().top < 100.0 {
+                60.0
+            } else {
+                300.0
+            };
+            children.measure(0, width);
+            children.place(0, Rect::from_xywh(0.0, 0.0, width, 1000.0));
+        }
+    }
+
+    let mut ui =
+        fixed(|_| scroll_view(panel(Responsive(0)).child(text_area("word ".repeat(20)))).into());
+    ui.resize(MAIN, Vector2::new(300.0, 150.0));
+    send(&mut ui, Event::FocusIn);
+    present(&mut ui);
+    click_at(&mut ui, Vector2::new(20.0, 20.0));
+    ctrl(&mut ui, VirtualKey::End);
+    present(&mut ui);
+    assert_eq!(ui.root(MAIN).children[0].children[0].bounds.width(), 300.0);
+
+    let id = ui.root(MAIN).children[0].children[0].id;
+    let action = Action::RevealText(0..1);
+    send(&mut ui, Event::Action { id, action });
+    present(&mut ui);
+    let field = &ui.root(MAIN).children[0].children[0];
+    assert_eq!(field.bounds.width(), 60.0);
+    assert_eq!(field.bounds.top, 0.0);
+}
+
+#[test]
 fn a_layout_that_requests_frames_animates_until_it_stops_requesting() {
     let mut ui = slider();
     assert!(ui.animating());
@@ -194,6 +303,40 @@ impl Layout for Counted {
         self.0.set(self.0.get() + 1);
         children.place(0, Rect::from_xywh(-50.0, 0.0, 200.0, size.y));
     }
+}
+
+#[test]
+fn only_the_final_placement_arranges_and_clips_a_child() {
+    struct Twice;
+
+    impl Layout for Twice {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+            children.measure(0, width)
+        }
+
+        fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+            children.place(0, Rect::from_xywh(0.0, 0.0, 150.0, 20.0));
+            let slot = Rect::from_xywh(10.0, 0.0, 50.0, 20.0);
+            children.place_in(0, slot, Align::Start, Align::Start);
+        }
+    }
+
+    let count = Rc::new(Cell::new(0));
+    let child = panel(Counted(count.clone()))
+        .child(sized(100.0, 20.0))
+        .width(Length::Fixed(100.0));
+    let node = laid_out(
+        panel(Twice).child(child),
+        200.0,
+        Rect::from_xywh(5.0, 5.0, 200.0, 20.0),
+    );
+    assert_eq!(
+        node.children[0].clip,
+        Some(Rect::from_xywh(15.0, 5.0, 50.0, 20.0))
+    );
+    assert_eq!(count.get(), 1);
 }
 
 /// A red square with an open popup below it, sliding in from outside a layout that counts its

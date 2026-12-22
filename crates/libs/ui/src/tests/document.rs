@@ -1137,6 +1137,45 @@ fn ticks_measure_one_batch_across_text_areas() {
 }
 
 #[test]
+fn rewrapping_reveals_the_focused_caret_like_winui_text_box() {
+    let mut ui = notes(150.0);
+    let prefix =
+        "東京 e\u{301} שלום long words that wrap at some widths\r\nمرحبا 👩‍💻\n".repeat(6000);
+    let text = format!("{prefix}abc東京e\u{301}👩‍💻W");
+    set_value(&mut ui, &text);
+    send(&mut ui, Event::FocusIn);
+    present(&mut ui);
+    let id = field_node(&ui).id;
+    for offset in [text.len(), prefix.len() / 2] {
+        if offset == text.len() {
+            ctrl(&mut ui, VirtualKey::End);
+        } else {
+            let action = Action::SelectText(offset..offset);
+            send(&mut ui, Event::Action { id, action });
+        }
+        for width in [300.0, 120.0, 300.0] {
+            ui.resize(MAIN, Vector2::new(width, 300.0));
+            present(&mut ui);
+            let view = viewport(&ui);
+            let caret = ui.text_input(MAIN).unwrap().1;
+            assert_eq!(field(&mut ui).caret, offset);
+            assert!(
+                caret.top >= view.top && caret.bottom <= view.bottom,
+                "{width} {caret:?} {view:?}"
+            );
+        }
+    }
+
+    // Scrolling away and laying out at the same width must not bring the caret back.
+    let action = Action::RevealText(0..1);
+    send(&mut ui, Event::Action { id, action });
+    present(&mut ui);
+    ui.resize(MAIN, Vector2::new(300.0, 250.0));
+    present(&mut ui);
+    assert_eq!(scroll_offset(&ui), 0.0);
+}
+
+#[test]
 fn caret_reveals_measure_the_text_they_reach() {
     let text = skewed_text();
     let mut ui = notes(150.0);

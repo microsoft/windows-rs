@@ -1,5 +1,17 @@
 use super::*;
 
+impl WindowState {
+    pub(super) fn reveal_after_rewrap(&mut self, realize: &layout::Realize) {
+        if let Some((before, after)) = realize.wrap_widths
+            && realize.fit.exceeds((before - after).abs(), 0.0)
+            && self.input.window_focused
+            && self.input.focused() == realize.focused
+        {
+            self.caret_reveal = realize.focused;
+        }
+    }
+}
+
 impl<C: Component> Ui<C> {
     /// Measures the next batch of the first text field in the window whose text is not measured
     /// yet, if `batch` is still set, and lays out again, since the estimated height of the rest
@@ -79,8 +91,13 @@ impl<C: Component> Ui<C> {
             |field, bounds, lines, text_system| field.lines_rect(bounds, *lines, text_system),
         );
         if let Some(rect) = rect {
-            self.windows[w].reveal_rect(id, rect);
+            self.reveal_field_rect(w, id, rect);
         }
+    }
+
+    pub(super) fn reveal_field_rect(&mut self, w: usize, id: NodeId, rect: Rect) {
+        self.windows[w].reveal_rect(id, rect);
+        self.layout_pass(w, false);
     }
 
     /// The window rectangle of a text field's caret.
@@ -108,7 +125,7 @@ impl<C: Component> Ui<C> {
         let (region, measuring) = query(field, &self.text_system);
         if measuring {
             self.windows[w].stale_layout = true;
-            self.layout(w);
+            self.layout_pass(w, false);
         }
         let (field, bounds) = field_at(self.windows[w].root.as_mut()?, id)?;
         Some(place(field, bounds, &region, &self.text_system))

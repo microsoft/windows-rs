@@ -142,13 +142,19 @@ pub struct Arrange<'a, 'b, D = ()> {
     /// The index among all children of each child the layout sees, leaving out modal overlays.
     flow: Vec<usize>,
     data: &'a mut Vec<D>,
-    placed: Vec<bool>,
+    placements: Vec<Option<Placement>>,
     bounds: Rect,
     enabled: bool,
     builds: bool,
     /// Whether the layout called [`rebuild`](Self::rebuild).
     rebuilt: bool,
     realize: &'a mut Realize<'b>,
+}
+
+#[derive(Clone, Copy)]
+struct Placement {
+    rect: Rect,
+    clip: Option<Rect>,
 }
 
 impl<D> Arrange<'_, '_, D> {
@@ -217,25 +223,13 @@ impl<D> Arrange<'_, '_, D> {
     /// whole device pixels. A child placed smaller than its desired size is clipped to where it
     /// is placed, and a child that extends past the panel is clipped to the panel. A child that
     /// is not placed is given no room. Paint, hit testing, and assistive technology follow the
-    /// placed position, so an animated layout moves what the user can click.
+    /// placed position, so an animated layout moves what the user can click. Only the last
+    /// placement of each child in a call to [`Layout::arrange`] takes effect.
     pub fn place(&mut self, index: usize, rect: Rect) {
-        let rect = finite(rect).offset(self.bounds.left, self.bounds.top);
-        let (fit, bounds) = (self.realize.fit, self.bounds);
-        let child = &mut self.children[self.flow[index]];
-        arrange(child, rect, self.realize);
-        let placed = child.bounds;
-        let mut clip = (fit.exceeds(child.desired.x, placed.width())
-            || fit.exceeds(child.desired.y, placed.height()))
-        .then_some(placed);
-        if placed.left < bounds.left
-            || placed.top < bounds.top
-            || placed.right > bounds.right
-            || placed.bottom > bounds.bottom
-        {
-            clip = Some(clip.map_or(bounds, |clip| intersect(clip, bounds)));
-        }
-        child.clip = clip;
-        self.placed[index] = true;
+        self.placements[self.flow[index]] = Some(Placement {
+            rect: finite(rect).offset(self.bounds.left, self.bounds.top),
+            clip: None,
+        });
     }
 
     /// Places a child within `slot`, relative to the panel's top left corner, as a grid places
@@ -267,15 +261,12 @@ impl<D> Arrange<'_, '_, D> {
             vertical,
             &fit,
         );
-        self.place(
-            index,
-            Rect::from_xywh(slot.left + x, slot.top + y, width, height),
-        );
-        if width > slot.width() || height > slot.height() {
-            let slot = slot.offset(self.bounds.left, self.bounds.top);
-            let child = &mut self.children[self.flow[index]];
-            child.clip = Some(child.clip.map_or(slot, |clip| intersect(clip, slot)));
-        }
+        let rect = Rect::from_xywh(slot.left + x, slot.top + y, width, height);
+        self.placements[self.flow[index]] = Some(Placement {
+            rect: finite(rect).offset(self.bounds.left, self.bounds.top),
+            clip: (width > slot.width() || height > slot.height())
+                .then(|| slot.offset(self.bounds.left, self.bounds.top)),
+        });
     }
 
     /// Builds content with a builder the view gave the layout, for an argument known only now,
@@ -302,7 +293,7 @@ impl<D: Default> Arrange<'_, '_, D> {
         self.data.clear();
         self.data.resize_with(self.children.len(), D::default);
         self.flow = flow(self.children);
-        self.placed = vec![false; self.flow.len()];
+        self.placements = vec![None; self.children.len()];
         let fit = self.realize.fit;
         for child in self.children.iter_mut().filter(|child| !child.in_flow()) {
             measure(child, fit.window, &fit);
@@ -482,8 +473,8 @@ impl<L: Layout> Erased for Typed<L> {
         self.data.resize_with(children.len(), L::Child::default);
         let flow = flow(children);
         let mut state = Arrange {
+            placements: vec![None; children.len()],
             children,
-            placed: vec![false; flow.len()],
             flow,
             data: &mut self.data,
             bounds,
@@ -496,8 +487,7 @@ impl<L: Layout> Erased for Typed<L> {
             .arrange(Vector2::new(bounds.width(), bounds.height()), &mut state);
         let Arrange {
             children,
-            flow,
-            placed,
+            placements,
             rebuilt,
             realize,
             ..
@@ -507,15 +497,31 @@ impl<L: Layout> Erased for Typed<L> {
             "a layout that builds its children must build them again after each view"
         );
         self.declared = false;
-        let mut done = vec![false; children.len()];
-        for (index, placed) in flow.into_iter().zip(placed) {
-            done[index] = placed;
-        }
+        // Arranging a subtree can clamp scroll offsets or build content. Do it only at its
+        // final placement, after the layout has finished measuring and placing children.
         let origin = Rect::from_xywh(bounds.left, bounds.top, 0.0, 0.0);
-        for (child, done) in children.iter_mut().zip(done) {
-            if !done {
+        let fit = realize.fit;
+        for (child, placement) in children.iter_mut().zip(placements) {
+            let Some(placement) = placement else {
                 arrange(child, origin, realize);
+                continue;
+            };
+            arrange(child, placement.rect, realize);
+            let placed = child.bounds;
+            let mut clip = (fit.exceeds(child.desired.x, placed.width())
+                || fit.exceeds(child.desired.y, placed.height()))
+            .then_some(placed);
+            if placed.left < bounds.left
+                || placed.top < bounds.top
+                || placed.right > bounds.right
+                || placed.bottom > bounds.bottom
+            {
+                clip = Some(clip.map_or(bounds, |clip| intersect(clip, bounds)));
             }
+            if let Some(slot) = placement.clip {
+                clip = Some(clip.map_or(slot, |clip| intersect(clip, slot)));
+            }
+            child.clip = clip;
         }
     }
 

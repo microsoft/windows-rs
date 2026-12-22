@@ -20,6 +20,8 @@ fn laid_out(element: impl Into<Element>, measured: f32, arranged: Rect, scale: f
         metrics: &Metrics::STANDARD,
         fit,
         built: false,
+        focused: None,
+        wrap_widths: None,
         now: base(),
         frame: false,
         animate: false,
