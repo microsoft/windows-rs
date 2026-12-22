@@ -173,6 +173,79 @@ fn copy(harness: &mut Harness<Form>, text: &str) {
 }
 
 #[test]
+fn arrows_follow_the_field_not_the_run_like_winui_text_box() {
+    for editor in [Editor::Field, Editor::Area] {
+        for text in ["אבג ab", "مرحبا ab", "123 אבג", "... مرحبا", "\u{200f}ab"] {
+            let mut h = form_with_value(editor, Policy::Accept, text.into());
+            h.key(VirtualKey::Home);
+            for (at, ch) in text.char_indices() {
+                h.key(shift(VirtualKey::Left));
+                assert_eq!(field_selection(&h), 0..at + ch.len_utf8(), "{text}");
+            }
+            h.key(VirtualKey::Right);
+            assert_eq!(field_selection(&h), 0..0);
+            h.key(ctrl(VirtualKey::Left));
+            let next = text.find(' ').map_or(text.len(), |at| at + 1);
+            assert_eq!(field_selection(&h), next..next);
+            h.key(ctrl(VirtualKey::Right));
+            assert_eq!(field_selection(&h), 0..0);
+        }
+    }
+}
+
+#[test]
+fn leading_controls_and_emoji_set_left_to_right_order_like_winui_text_box() {
+    for editor in [Editor::Area, Editor::Field] {
+        for text in [
+            "\u{2067}א\u{2069}אבג",
+            "\u{202b}אבג",
+            "😀 אבג",
+            "\u{301}אבג",
+            "❤אבג",
+        ] {
+            let mut h = form_with_value(editor, Policy::Accept, "אבג".into());
+            h.send(FormMessage::Set(text));
+            h.key(VirtualKey::Home);
+            h.key(VirtualKey::Left);
+            assert_eq!(field_selection(&h), 0..0, "{text}");
+        }
+    }
+}
+
+#[test]
+fn script_marks_and_arabic_digits_set_reading_order_like_winui_text_box() {
+    for text in ["\u{5b0}abc", "\u{64b}abc", "١٢abc", "—אבג", "123\nאבג"] {
+        let mut h = form_with_value(Editor::Area, Policy::Accept, text.into());
+        h.key(ctrl(VirtualKey::Home));
+        h.key(VirtualKey::Left);
+        let next = text.chars().next().unwrap().len_utf8();
+        assert_eq!(field_selection(&h), next..next, "{text}");
+    }
+}
+
+#[test]
+fn editing_the_first_strong_character_changes_direction_like_winui_text_box() {
+    let mut h = form_with_value(Editor::Area, Policy::Accept, "aאבג\nab".into());
+    h.key(VirtualKey::Home);
+    h.key(VirtualKey::Delete);
+    h.key(VirtualKey::Left);
+    assert_eq!(field_selection(&h), 2..2);
+    h.key(VirtualKey::Backspace);
+    assert_eq!(value(&h), "בג\nab");
+    h.key(ctrl(VirtualKey::End));
+    h.key(VirtualKey::Right);
+    assert_eq!(field_selection(&h), 6..6);
+    h.key(letter(b'A'));
+    h.type_text("123");
+    h.key(VirtualKey::Right);
+    assert_eq!(field_selection(&h), 2..2);
+    h.send(FormMessage::Set("ab אבג"));
+    h.key(VirtualKey::End);
+    h.key(shift(VirtualKey::Left));
+    assert_eq!(field_selection(&h), 7..9);
+}
+
+#[test]
 fn enter_inserts_a_newline_and_vertical_moves_keep_the_column() {
     let mut harness = form(Editor::Area, Policy::Accept);
     harness.type_text("abcdef");

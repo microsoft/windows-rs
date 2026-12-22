@@ -248,6 +248,52 @@ fn text_fields_expose_their_value_and_text() {
     fixture.close();
 }
 #[test]
+fn a_point_range_keeps_its_side_of_a_bidi_boundary() {
+    let fixture = Fixture::start();
+    unsafe {
+        let name = fixture.find("name");
+        let value: IUIAutomationValuePattern =
+            name.GetCurrentPatternAs(UIA_ValuePatternId).unwrap();
+        value.SetValue(&BSTR::from("abאבג")).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "name".into(),
+            UIA_ValueValuePropertyId,
+            "abאבג".into(),
+        ));
+        fixture.log.wait(&Observed::Event(
+            "name".into(),
+            UIA_Text_TextSelectionChangedEventId,
+        ));
+        fixture.log.clear();
+        let text: IUIAutomationTextPattern = name.GetCurrentPatternAs(UIA_TextPatternId).unwrap();
+        let latin = text
+            .DocumentRange()
+            .unwrap()
+            .FindText(&BSTR::from("ab"), false, false)
+            .unwrap();
+        let [left, top, width, height] = rects(latin.GetBoundingRectangles().unwrap())[0];
+        let point = POINT {
+            x: (left + width - 2.0) as i32,
+            y: (top + height / 2.0) as i32,
+        };
+        let hit = text.RangeFromPoint(point).unwrap();
+        let edge =
+            |range: &IUIAutomationTextRange| rects(range.GetBoundingRectangles().unwrap())[0][0];
+        assert!((edge(&hit) - left - width).abs() <= 1.0);
+        let copy = hit.Clone().unwrap();
+        assert_eq!(edge(&copy), edge(&hit));
+        copy.Select().ok().unwrap();
+        fixture.log.wait(&Observed::Event(
+            "name".into(),
+            UIA_Text_TextSelectionChangedEventId,
+        ));
+        let selection = text.GetSelection().unwrap().GetElement(0).unwrap();
+        assert_eq!(edge(&selection), edge(&hit));
+    }
+    fixture.close();
+}
+
+#[test]
 fn text_ranges_compare_move_and_scroll_into_view() {
     let fixture = Fixture::start();
     unsafe {

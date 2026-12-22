@@ -65,8 +65,8 @@ impl<C: Component> Ui<C> {
             self.stale_view |=
                 self.windows[w].request_popup(id, true, Some(at), &mut effects.calls);
         }
-        for (id, range) in std::mem::take(&mut effects.reveals) {
-            self.reveal_text(w, id, range);
+        for (id, range, upstream) in std::mem::take(&mut effects.reveals) {
+            self.reveal_text(w, id, range, upstream);
         }
         for id in std::mem::take(&mut effects.shows) {
             self.reveal(w, id);
@@ -265,7 +265,8 @@ impl<C: Component> Ui<C> {
                 for (offset, extend) in [(range.start, false), (range.end, true)] {
                     let point = Edit::Point {
                         offset,
-                        upstream: false,
+                        // Keep the caret on the last selected glyph, not the next run.
+                        upstream: extend && !range.is_empty(),
                         extend,
                         unit: Unit::Char,
                     };
@@ -276,7 +277,7 @@ impl<C: Component> Ui<C> {
                     unreachable!()
                 };
                 let range = field.projection().show_range(range);
-                self.reveal_text(w, id, range);
+                self.reveal_text(w, id, range, false);
             }
             TextRequest::Replace(_, ranges, text) => {
                 self.edit(w, id, Some(Edit::ReplaceRanges(ranges, text)), effects);

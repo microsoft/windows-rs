@@ -1,7 +1,8 @@
+use crate::backend::reading_order;
 use std::borrow::Cow;
 use std::fmt;
 use std::ops::Range;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// The size a rope splits its text into.
 const PIECE: usize = 4096;
@@ -26,11 +27,18 @@ pub struct Rope(Arc<Vec<Piece>>);
 struct Piece {
     start: usize,
     text: Arc<str>,
+    direction: OnceLock<Option<bool>>,
 }
 
 impl Piece {
     fn end(&self) -> usize {
         self.start + self.text.len()
+    }
+
+    fn direction(&self) -> Option<bool> {
+        *self
+            .direction
+            .get_or_init(|| self.text.chars().find_map(reading_order))
     }
 }
 
@@ -48,6 +56,7 @@ fn split(mut text: &str, mut start: usize, pieces: &mut Vec<Piece>) {
         pieces.push(Piece {
             start,
             text: text[..end].into(),
+            direction: OnceLock::new(),
         });
         start += end;
         text = &text[end..];
@@ -87,7 +96,7 @@ impl Builder {
                 let start = self.pieces.last().map_or(0, Piece::end);
                 self.pieces.push(Piece {
                     start,
-                    text: Arc::clone(&piece.text),
+                    ..piece.clone()
                 });
             } else {
                 let start = range.start.max(piece.start) - piece.start;
@@ -99,6 +108,12 @@ impl Builder {
 }
 
 impl Rope {
+    /// Cache the direction per piece so edits after a long prefix of numbers or whitespace
+    /// need not scan the prefix again.
+    pub(crate) fn reading_order(&self) -> Option<bool> {
+        self.0.iter().find_map(Piece::direction)
+    }
+
     /// An empty rope.
     pub fn new() -> Self {
         Self::default()
@@ -304,7 +319,7 @@ impl Rope {
         split(&middle, start, &mut edited);
         edited.extend(pieces[last..].iter().map(|piece| Piece {
             start: piece.start.wrapping_add_signed(shift),
-            text: Arc::clone(&piece.text),
+            ..piece.clone()
         }));
         Self(Arc::new(edited))
     }

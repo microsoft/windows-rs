@@ -79,10 +79,13 @@ windows_core::link!("user32.dll" "system" fn TrackMouseEvent(lpeventtrack : LPTR
 windows_core::link!("user32.dll" "system" fn TranslateMessage(lpmsg : *const MSG) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn ValidateRect(hwnd : HWND, lprect : *const RECT) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(hhandle : HANDLE, dwmilliseconds : DWORD) -> DWORD);
+windows_core::link!("icuuc.dll" "C" fn u_charDirection(c : UChar32) -> UCharDirection);
+windows_core::link!("icuuc.dll" "C" fn u_ispunct(c : UChar32) -> UBool);
 windows_core::link!("icuuc.dll" "C" fn ubrk_close(bi : *mut UBreakIterator));
 windows_core::link!("icuuc.dll" "C" fn ubrk_first(bi : *mut UBreakIterator) -> int32_t);
 windows_core::link!("icuuc.dll" "C" fn ubrk_next(bi : *mut UBreakIterator) -> int32_t);
 windows_core::link!("icuuc.dll" "C" fn ubrk_open(r#type : UBreakIteratorType, locale : *const i8, text : *const UChar, textlength : int32_t, status : *mut UErrorCode) -> *mut UBreakIterator);
+windows_core::link!("icuuc.dll" "C" fn uscript_hasScript(c : UChar32, sc : UScriptCode) -> UBool);
 pub type ATOM = u16;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -362,15 +365,26 @@ impl Default for TRACKMOUSEEVENT {
 }
 pub const UBRK_CHARACTER: UBreakIteratorType = 0;
 pub const UBRK_DONE: int32_t = 0xFFFFFFFF_u32 as _;
+pub type UBool = i8;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct UBreakIterator(pub u8);
 pub type UBreakIteratorType = i32;
 pub type UChar = u16;
+pub type UChar32 = i32;
+pub type UCharDirection = i32;
 pub type UErrorCode = i32;
 pub type UINT = u32;
 pub type UINT_PTR = usize;
+pub const USCRIPT_ARABIC: UScriptCode = 2;
+pub const USCRIPT_HEBREW: UScriptCode = 19;
 pub const USER_TIMER_MINIMUM: i32 = 10;
+pub type UScriptCode = i32;
+pub const U_ARABIC_NUMBER: UCharDirection = 5;
+pub const U_DIR_NON_SPACING_MARK: UCharDirection = 17;
+pub const U_OTHER_NEUTRAL: UCharDirection = 10;
+pub const U_RIGHT_TO_LEFT: UCharDirection = 1;
+pub const U_RIGHT_TO_LEFT_ARABIC: UCharDirection = 13;
 pub const U_ZERO_ERROR: UErrorCode = 0;
 pub const VK_BACK: i32 = 8;
 pub const VK_CONTROL: i32 = 17;

@@ -179,9 +179,7 @@ pub(crate) struct Document {
     measured: RefCell<Measured>,
     /// The underlined range, which an edit that keeps the text may still move.
     underline: Option<Range<usize>>,
-    wrap: bool,
-    width: f32,
-    font: Font,
+    shape: Shape<'static>,
     /// The height of a line in the font, without fallback fonts.
     line_height: f32,
     text_system: TextSystem,
@@ -454,15 +452,28 @@ impl Document {
         font: Font,
         text_system: &TextSystem,
     ) -> Self {
-        let old = old.filter(|old| old.font == font);
+        let rtl = match old {
+            Some(old) if old.text.ptr_eq(&text) => old.rtl(),
+            _ => text
+                .reading_order()
+                .unwrap_or_else(|| old.is_some_and(Self::rtl)),
+        };
+        let mut shape = font.shape(wrap, width);
+        shape.rtl = rtl;
+        // A no-wrap layout extends left from its right edge. At infinity that edge loses
+        // all precision, so put it at zero instead.
+        if rtl && !wrap {
+            shape.width = 0.0;
+        }
+        let old = old.filter(|old| old.font() == font);
         let line_height = old.map_or_else(
             || text_system.shape("", &font.shape(false, 0.0), &[]).lines()[0].height,
             |old| old.line_height,
         );
-        let old = old.filter(|old| old.wrap == wrap);
+        let old = old.filter(|old| old.wraps() == wrap && old.rtl() == rtl);
         // A resize alone needs no edit. If both arrive together, apply the edit at the new width.
         let rewrapped = old
-            .filter(|old| wrap && old.width != width)
+            .filter(|old| wrap && old.shape.width != width)
             .map(|old| old.at_width(width));
         let old = match rewrapped {
             Some(resized) if resized.underline == underline && resized.text == text => {
@@ -557,9 +568,7 @@ impl Document {
         let shaper = Shaper {
             text: &text,
             underline: underline.as_ref(),
-            wrap,
-            width,
-            font,
+            shape,
             line_height,
             text_system,
             cached: &cached,
@@ -592,9 +601,7 @@ impl Document {
             text,
             measured: RefCell::new(measured),
             underline,
-            wrap,
-            width,
-            font,
+            shape,
             line_height,
             text_system: text_system.clone(),
             cached,
@@ -625,9 +632,12 @@ impl Document {
     /// opportunities, or is shaped again. The soft paragraphs of a long paragraph wrap together.
     fn at_width(&self, width: f32) -> Self {
         let measured = self.measured.borrow();
-        let shaper = Shaper {
-            wrap: true,
+        let shape = Shape {
             width,
+            ..self.shape
+        };
+        let shaper = Shaper {
+            shape,
             ..self.shaper()
         };
         let placed = &measured.chunks;
@@ -688,7 +698,7 @@ impl Document {
                 // A long paragraph left whole because it had nowhere to split at its old width
                 // may split at this one.
                 let split = (shaped.rewrap.as_ref())
-                    .filter(|_| range.len() >= LONG && splittable(shaper.text, range.clone()))
+                    .filter(|_| shaper.can_split(range.clone()))
                     .and_then(|rewrap| {
                         shaper.soft(range.clone(), &rewrap.segments, rewrap.newline, &[])
                     })
@@ -725,9 +735,7 @@ impl Document {
             text: self.text.clone(),
             measured: RefCell::new(wrapped),
             underline: self.underline.clone(),
-            wrap: true,
-            width,
-            font: self.font,
+            shape,
             line_height: self.line_height,
             text_system: self.text_system.clone(),
             cached: self.cached.clone(),
@@ -735,12 +743,19 @@ impl Document {
     }
 
     pub fn font(&self) -> Font {
-        self.font
+        Font {
+            family: self.shape.family,
+            size: self.shape.size,
+        }
+    }
+
+    pub fn rtl(&self) -> bool {
+        self.shape.rtl
     }
 
     /// Whether the lines wrap at the document's width.
     pub fn wraps(&self) -> bool {
-        self.wrap
+        self.shape.wrap
     }
 
     /// Whether part of the text is not measured yet, so its height is estimated.
@@ -847,7 +862,7 @@ impl Document {
         let (start, end) = (self.start(index), self.end(index));
         let layout = Rc::new(self.text_system.shape(
             &self.text.slice(start..end),
-            &self.font.shape(self.wrap, self.width),
+            &self.shape,
             &runs(self.underline.as_ref(), start, end),
         ));
         debug_assert!(
@@ -972,9 +987,7 @@ impl Document {
         Shaper {
             text: &self.text,
             underline: self.underline.as_ref(),
-            wrap: self.wrap,
-            width: self.width,
-            font: self.font,
+            shape: self.shape,
             line_height: self.line_height,
             text_system: &self.text_system,
             cached: &self.cached,
@@ -1140,8 +1153,20 @@ impl Document {
         let offset = offset.0;
         let index = self.paragraph_at(offset);
         let paragraph = self.paragraph(index);
-        let rect = self.layout(index).caret(offset - paragraph.start, trailing);
-        rect.offset(0.0, paragraph.top)
+        let layout = self.layout(index);
+        let origin = self.origin(&paragraph, &layout);
+        layout
+            .caret(offset - paragraph.start, trailing)
+            .offset(origin.x, origin.y)
+    }
+
+    /// Document coordinates start at the leading edge. Align the actual layout box, since
+    /// a paragraph reused after a resize can still have its old width.
+    pub fn origin(&self, paragraph: &Paragraph, layout: &TextLine) -> Vector2 {
+        Vector2::new(
+            if self.rtl() { -layout.box_width() } else { 0.0 },
+            paragraph.top,
+        )
     }
 
     /// The caret offset nearest a point, as for [`Line::hit`].
@@ -1149,9 +1174,8 @@ impl Document {
         self.measure_until(|measured| measured.size.y > point.y);
         let index = self.partition_point(|_, top, _| top <= point.y).max(1) - 1;
         let paragraph = self.paragraph(index);
-        let (offset, trailing) = self
-            .layout(index)
-            .hit(Vector2::new(point.x, point.y - paragraph.top));
+        let layout = self.layout(index);
+        let (offset, trailing) = layout.hit(point - self.origin(&paragraph, &layout));
         (Shown(paragraph.start + offset), trailing)
     }
 
@@ -1188,6 +1212,44 @@ impl Document {
         }
     }
 
+    /// The horizontal extent of an unwrapped selection. Only the partial paragraphs need
+    /// layouts: the measured widths include all the text between the endpoints.
+    pub fn span(&self, range: Range<usize>) -> (f32, f32) {
+        let first = self.paragraph_at(range.start);
+        let last = self.paragraph_at(range.end - 1);
+        let mut left = f32::INFINITY;
+        let mut right = f32::NEG_INFINITY;
+        let mut full = first..last + 1;
+        for i in [first, last] {
+            if !full.contains(&i) {
+                continue;
+            }
+            let p = self.paragraph(i);
+            let end = self.end(i);
+            if range.start > p.start {
+                full.start += 1;
+            } else if range.end < end {
+                full.end -= 1;
+            } else {
+                continue;
+            }
+            let layout = self.layout(i);
+            let x = self.origin(&p, &layout).x;
+            let start = range.start.max(p.start) - p.start;
+            for rect in layout.range_bounds(start..range.end.min(end) - p.start) {
+                left = left.min(x + rect.left);
+                right = right.max(x + rect.right);
+            }
+        }
+        if !full.is_empty() {
+            let width = self.measured.borrow().width(full);
+            let x = if self.rtl() { -width } else { 0.0 };
+            left = left.min(x);
+            right = right.max(x + width);
+        }
+        (left, right)
+    }
+
     /// The rectangles covering a range of text.
     #[cfg(test)]
     pub fn range_bounds(&self, range: Range<usize>) -> Vec<Rect> {
@@ -1203,11 +1265,13 @@ impl Document {
             }
             let start = range.start.max(paragraph.start) - paragraph.start;
             let end = range.end.min(self.end(index)) - paragraph.start;
+            let layout = self.layout(index);
+            let origin = self.origin(&paragraph, &layout);
             rects.extend(
-                self.layout(index)
+                layout
                     .range_bounds(start..end)
                     .into_iter()
-                    .map(|rect| rect.offset(0.0, paragraph.top)),
+                    .map(|rect| rect.offset(origin.x, origin.y)),
             );
         }
         rects
@@ -1292,6 +1356,26 @@ impl Measured {
         self.chunks.partition_point(|placed| placed.first <= index) - 1
     }
 
+    fn width(&self, range: Range<usize>) -> f32 {
+        if range.start == 0 && range.end == self.count {
+            return self.size.x;
+        }
+        let mut width = 0.0f32;
+        for placed in &self.chunks[self.chunk_of(range.start)..=self.chunk_of(range.end - 1)] {
+            let chunk = &placed.chunk;
+            let start = range.start.saturating_sub(placed.first);
+            let end = (range.end - placed.first).min(chunk.paragraphs.len());
+            if start == 0 && end == chunk.paragraphs.len() {
+                width = width.max(chunk.width);
+            } else {
+                for p in &chunk.paragraphs[start..end] {
+                    width = width.max(p.shaped.width);
+                }
+            }
+        }
+        width
+    }
+
     fn paragraph(&self, index: usize) -> Paragraph {
         let placed = &self.chunks[self.chunk_of(index)];
         let p = &placed.chunk.paragraphs[index - placed.first];
@@ -1337,9 +1421,7 @@ fn cut(text: &Rope, from: usize, limit: usize, budget: usize) -> usize {
 fn shape_all<S: std::ops::Deref<Target = str>>(
     text_system: &TextSystem,
     slices: &[(S, Vec<Run>)],
-    font: Font,
-    wrap: bool,
-    width: f32,
+    shape: &Shape,
     rewrap: Option<f32>,
     whole: bool,
 ) -> Vec<Shaped> {
@@ -1347,9 +1429,8 @@ fn shape_all<S: std::ops::Deref<Target = str>>(
         .iter()
         .map(|(text, runs)| (&**text, runs.clone()))
         .collect();
-    let shape = font.shape(wrap, width);
     let keep = whole && texts.len() <= CACHED;
-    let metrics = text_system.shape_all(&texts, &shape, |layout| {
+    let metrics = text_system.shape_all(&texts, shape, |layout| {
         let lines = paragraph_lines(&layout);
         let extent = layout.size().x;
         let rewrap = rewrap.and_then(|height| Rewrap::new(&layout, &lines, height));
@@ -1363,7 +1444,7 @@ fn shape_all<S: std::ops::Deref<Target = str>>(
         } else {
             rewrap
                 .as_ref()
-                .map_or(Keeps::NONE, |r| r.keeps(width, &lines))
+                .map_or(Keeps::NONE, |r| r.keeps(shape.width, &lines))
         };
         (lines, extent, rewrap, keeps, keep.then_some(layout))
     });
@@ -1647,15 +1728,18 @@ fn splittable(text: &Rope, range: Range<usize>) -> bool {
 struct Shaper<'a> {
     text: &'a Rope,
     underline: Option<&'a Range<usize>>,
-    wrap: bool,
-    width: f32,
-    font: Font,
+    shape: Shape<'static>,
     line_height: f32,
     text_system: &'a TextSystem,
     cached: &'a RefCell<VecDeque<Weak<Shaped>>>,
 }
 
 impl Shaper<'_> {
+    // Even Latin punctuation can resolve differently at a split in an RTL field.
+    fn can_split(&self, range: Range<usize>) -> bool {
+        self.shape.wrap && !self.shape.rtl && range.len() >= LONG && splittable(self.text, range)
+    }
+
     /// Shapes the paragraph in each range, giving its soft paragraphs, or itself, with their
     /// starts. A long wrapped paragraph is shaped in pieces, reusing those in `reuse`: soft
     /// paragraphs of an old document whose text is unchanged, at their starts, in order.
@@ -1718,7 +1802,7 @@ impl Shaper<'_> {
         range: Range<usize>,
         reuse: &[(usize, Rc<Shaped>)],
     ) -> Option<Vec<(Range<usize>, Option<Rc<Shaped>>)>> {
-        if !self.wrap || range.len() < LONG || !splittable(self.text, range.clone()) {
+        if !self.can_split(range.clone()) {
             return None;
         }
         let first = reuse.partition_point(|(start, _)| *start < range.start);
@@ -1752,16 +1836,8 @@ impl Shaper<'_> {
                 (self.text.slice(range.clone()), runs)
             })
             .collect();
-        let rewrap = self.wrap.then_some(self.line_height);
-        shape_all(
-            self.text_system,
-            &slices,
-            self.font,
-            self.wrap,
-            self.width,
-            rewrap,
-            whole,
-        )
+        let rewrap = self.shape.wrap.then_some(self.line_height);
+        shape_all(self.text_system, &slices, &self.shape, rewrap, whole)
     }
 
     /// The soft paragraphs of the long paragraph at `range`, whose break opportunities relative
@@ -1779,7 +1855,7 @@ impl Shaper<'_> {
         let mut lines = Vec::new();
         wrap(
             segments,
-            self.width,
+            self.shape.width,
             self.line_height,
             newline,
             |line, x| lines.push((line, x)),

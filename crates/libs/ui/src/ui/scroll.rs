@@ -195,7 +195,12 @@ impl<C: Component> Ui<C> {
         {
             if !shown {
                 let caret = field.display_caret();
-                self.reveal_text(w, id, caret..caret);
+                self.reveal_text(
+                    w,
+                    id,
+                    caret..caret,
+                    field.upstream && field.composition.is_none(),
+                );
             }
             return;
         }

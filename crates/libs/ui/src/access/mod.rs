@@ -221,9 +221,9 @@ pub(crate) enum Action {
     /// Replaces the text of a text field.
     SetText(String),
     /// Selects a range of a text field's displayed text.
-    SelectText(Range<usize>),
+    SelectText(Range<usize>, bool),
     /// Scrolls the views around a text field to show a range of its displayed text.
-    RevealText(Range<usize>),
+    RevealText(Range<usize>, bool),
     /// Shows or hides what an element expands, by opening its popup or clicking it.
     Expand(bool),
     /// Scrolls the views and lists around an element to show it.
@@ -235,7 +235,7 @@ pub(crate) enum Action {
 impl Action {
     /// Whether the action only changes what is shown, so it applies to disabled elements too.
     pub fn reads(&self) -> bool {
-        matches!(self, Self::RevealText(_) | Self::Reveal)
+        matches!(self, Self::RevealText(..) | Self::Reveal)
     }
 }
 
@@ -926,7 +926,7 @@ impl AccessTree {
                 if !text.text.ptr_eq(&old.text) && text.text != old.text {
                     events.push(AccessEvent::Text(node.id));
                 }
-                if text.selection != old.selection {
+                if text.selection != old.selection || text.upstream != old.upstream {
                     events.push(AccessEvent::TextSelection(node.id));
                 }
             }

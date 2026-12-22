@@ -11,6 +11,7 @@ use windows_canvas::{
 use windows_core::{Error, HRESULT};
 use windows_text::{
     FontStyle, FontWeight, GlyphOrientation, TextFormat, TextLayout, Trimming, WordWrapping,
+    WritingMode,
 };
 
 #[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
@@ -74,6 +75,26 @@ impl Offscreen {
 /// Runs work on the system thread pool.
 pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
     windows_threading::submit(work);
+}
+
+/// Reading order for an edit control, not the bidi level DirectWrite assigns to a run.
+/// Like TextBox, skip ordinary punctuation, spaces and ASCII digits, but let symbols
+/// and explicit formatting controls start a left-to-right field.
+pub(crate) fn reading_order(ch: char) -> Option<bool> {
+    if ch.is_ascii() {
+        return ch.is_ascii_alphabetic().then_some(false);
+    }
+    use bindings::*;
+    match unsafe { u_charDirection(ch as i32) } {
+        U_RIGHT_TO_LEFT | U_RIGHT_TO_LEFT_ARABIC | U_ARABIC_NUMBER => Some(true),
+        U_DIR_NON_SPACING_MARK => Some(unsafe {
+            uscript_hasScript(ch as i32, USCRIPT_HEBREW) != 0
+                || uscript_hasScript(ch as i32, USCRIPT_ARABIC) != 0
+        }),
+        U_OTHER_NEUTRAL if unsafe { u_ispunct(ch as i32) } != 0 => None,
+        _ if ch.is_whitespace() || ch == '\u{200d}' => None,
+        _ => Some(false),
+    }
 }
 
 /// The grapheme cluster boundaries in `text`, from 0 to its length, by the character break
@@ -203,7 +224,11 @@ impl Typesetter for TextSystem {
     }
 }
 fn format(shape: &Shape) -> TextFormat {
-    TextFormat::new(shape.family, shape.size)
+    let mut format = TextFormat::new(shape.family, shape.size);
+    if shape.rtl {
+        format = format.with_writing_mode(WritingMode::HorizontalRightToLeft);
+    }
+    format
         .with_word_wrapping(if shape.wrap {
             WordWrapping::Wrap
         } else {
@@ -250,6 +275,10 @@ impl Line for TextLine {
     fn size(&self) -> Vector2 {
         let metrics = self.0.metrics();
         Vector2::new(metrics.width_including_trailing_whitespace, metrics.height)
+    }
+
+    fn box_width(&self) -> f32 {
+        self.0.metrics().layout_width
     }
 
     fn set_max_size(&mut self, width: f32, height: f32) {

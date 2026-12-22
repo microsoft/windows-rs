@@ -32,6 +32,39 @@ fn assert_rects_near(a: &[Rect], b: &[Rect]) {
 }
 
 #[test]
+fn reading_order_survives_edits_across_rope_pieces() {
+    let prefix = "123 ".repeat(3000);
+    let text = Rope::from(format!("{prefix}א"));
+    assert_eq!(text.reading_order(), Some(true));
+    let changed = text.replace(prefix.len()..text.len(), "a");
+    assert_eq!(changed.reading_order(), Some(false));
+    assert_eq!(
+        changed
+            .replace(prefix.len()..changed.len(), "")
+            .reading_order(),
+        None
+    );
+    assert_eq!(text.replace(4096..4096, "a").reading_order(), Some(false));
+}
+
+#[test]
+fn reversing_reading_order_reshapes_unchanged_paragraphs() {
+    let suffix = "abc 123!\n".repeat(3000);
+    let ltr = document(None, &format!("a\n{suffix}"), 200.0);
+    let rtl = document(Some(&ltr), &format!("א\n{suffix}"), 200.0);
+    assert!(rtl.pending());
+    let at = "א\n".len();
+    assert!(rtl.caret(Shown::new(at), false).left < 0.0);
+    let resized = document(Some(&rtl), &format!("א\n{suffix}"), 180.0);
+    assert_eq!(
+        rtl.caret(Shown::new(at), false),
+        resized.caret(Shown::new(at), false)
+    );
+    let restored = document(Some(&resized), &format!("a\n{suffix}"), 180.0);
+    assert_eq!(restored.caret(Shown::new(2), false).left, 0.0);
+}
+
+#[test]
 fn paragraphs_lay_out_like_one_layout() {
     for text in [
         "one two three four five six\r\nb\r\rc\u{2028}d\n\nlast words here and more",
@@ -1006,6 +1039,21 @@ fn assert_matches_unwrapped(edited: &Document, text: &str) {
 }
 
 #[test]
+fn unwrapped_selection_width_excludes_unselected_lines_across_chunks() {
+    for line in ["a", "א"] {
+        let outside = line.repeat(100);
+        let inside = line.repeat(20);
+        let side = format!("{line}\n").repeat(600);
+        let text = format!("{outside}\n{side}{inside}\n{side}{outside}");
+        let doc = unwrapped(None, &text);
+        let span = doc.span(0..text.len());
+        assert_near(span.1 - span.0, doc.size().x);
+        let span = doc.span(outside.len() + 1..text.len() - outside.len());
+        assert_near(span.1 - span.0, unwrapped(None, &inside).size().x);
+    }
+}
+
+#[test]
 fn unwrapped_documents_measure_from_the_top() {
     let text = large_text();
     let fresh = unwrapped(None, &text);
@@ -1288,7 +1336,7 @@ fn rewrapping_reveals_the_focused_caret_like_winui_text_box() {
         if offset == text.len() {
             ctrl(&mut ui, VirtualKey::End);
         } else {
-            let action = Action::SelectText(offset..offset);
+            let action = Action::SelectText(offset..offset, false);
             send(&mut ui, Event::Action { id, action });
         }
         for width in [300.0, 120.0, 300.0] {
@@ -1305,7 +1353,7 @@ fn rewrapping_reveals_the_focused_caret_like_winui_text_box() {
     }
 
     // Scrolling away and laying out at the same width must not bring the caret back.
-    let action = Action::RevealText(0..1);
+    let action = Action::RevealText(0..1, false);
     send(&mut ui, Event::Action { id, action });
     present(&mut ui);
     ui.resize(MAIN, Vector2::new(300.0, 250.0));
@@ -1364,7 +1412,7 @@ fn revealing_text_measures_the_text_it_reaches() {
         &mut ui,
         Event::Action {
             id,
-            action: Action::RevealText(len - 10..len - 9),
+            action: Action::RevealText(len - 10..len - 9, false),
         },
     );
     present(&mut ui);
@@ -1626,6 +1674,32 @@ fn long_paragraphs_split_again_at_widths_where_they_can() {
         assert_matches_whole(&document, &text, width);
     }
     assert_eq!(document.paragraphs().len(), pieces);
+}
+
+#[test]
+fn rtl_context_reaches_across_even_a_latin_paragraph() {
+    let prefix = "א\n";
+    let prose = "word! ".repeat(4000);
+    let text = format!("{prefix}{prose}");
+    let mut old = None;
+    for width in [440.0, 500.0] {
+        let doc = document(old.as_ref(), &text, width);
+        let mut shape = Shape::line(Metrics::STANDARD.font_family, Metrics::STANDARD.font_size);
+        shape.wrap = true;
+        shape.rtl = true;
+        shape.width = width;
+        let whole = TextSystem.shape(&prose, &shape, &[]);
+        // At a soft paragraph boundary the next word still determines where the preceding
+        // exclamation mark goes. Matching line breaks alone does not establish this.
+        for line in whole.lines() {
+            let at = line.range.end - 2;
+            for trailing in [false, true] {
+                let caret = doc.caret(Shown::new(prefix.len() + at), trailing);
+                assert_near(caret.left, whole.caret(at, trailing).left - width);
+            }
+        }
+        old = Some(doc);
+    }
 }
 
 #[test]

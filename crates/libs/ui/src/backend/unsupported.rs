@@ -24,6 +24,10 @@ impl Line for TextLine {
         match *self {}
     }
 
+    fn box_width(&self) -> f32 {
+        match *self {}
+    }
+
     fn set_max_size(&mut self, _: f32, _: f32) {
         match *self {}
     }
@@ -99,6 +103,10 @@ impl Render for Surface<'_> {
 
 pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
     std::thread::spawn(work);
+}
+
+pub(crate) fn reading_order(_: char) -> Option<bool> {
+    unreachable!()
 }
 
 /// Code point boundaries, where a platform would give grapheme cluster boundaries.

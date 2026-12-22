@@ -1908,6 +1908,11 @@ impl<C: Component> ViewContext<C> {
 /// dragging or Shift+pressing then extends by that unit. A field without focus still shows a
 /// selection, in the inactive selection colors, so a find bar's match stays visible. Offsets are
 /// UTF-8 byte offsets, and the IME composes inline.
+///
+/// Reading order applies to the entire field. Leading spaces, ASCII digits and ASCII
+/// punctuation are skipped. With only those characters the field keeps its order, initially left
+/// to right. In a right-to-left field, lines start on the right and Left advances in text
+/// order. Backspace still deletes the preceding character.
 pub struct TextField {
     frame: Frame,
     data: TextFieldData,

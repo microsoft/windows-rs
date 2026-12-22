@@ -113,6 +113,8 @@ pub(crate) struct ScrollState {
     pub horizontal: bool,
     /// Distance from the left edge of the child to the left edge of the view.
     pub offset_x: f64,
+    /// The scroll position at the leading edge of the content, as last arranged.
+    pub anchor_x: f64,
     pub glide_x: Option<Glide>,
     /// The width of the child as last arranged.
     pub extent_x: f32,
@@ -804,7 +806,7 @@ impl Node {
                 if let Some(offset) = restored_offset(&mut self.children) {
                     scroll.offset = offset.y;
                     scroll.glide = None;
-                    scroll.offset_x = offset.x;
+                    scroll.offset_x = scroll.anchor_x + offset.x;
                     scroll.glide_x = None;
                 }
             }

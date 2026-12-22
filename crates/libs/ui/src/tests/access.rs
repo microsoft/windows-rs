@@ -593,8 +593,8 @@ fn links_take_only_focus_and_clicks() {
     }
     let label = find(&tree, "intro").id;
     request(&mut ui, label, Action::SetText("x".into()));
-    request(&mut ui, label, Action::SelectText(0..2));
-    request(&mut ui, label, Action::RevealText(0..2));
+    request(&mut ui, label, Action::SelectText(0..2, false));
+    request(&mut ui, label, Action::RevealText(0..2, false));
     assert!(ui.component().clicks.is_empty());
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(find(&tree, "intro").name, "Read the docs or FAQ");

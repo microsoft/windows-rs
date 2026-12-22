@@ -8,6 +8,7 @@ struct Wide {
     value: Rope,
     wrap: bool,
     height: f32,
+    session: Option<TextSession>,
 }
 
 #[derive(Clone)]
@@ -15,6 +16,7 @@ enum WideMessage {
     Changed(Rope),
     Wrap(bool),
     Select(Range<usize>),
+    Session(Option<TextSession>),
 }
 
 impl Component for Wide {
@@ -25,14 +27,18 @@ impl Component for Wide {
             WideMessage::Changed(value) => self.value = value,
             WideMessage::Wrap(wrap) => self.wrap = wrap,
             WideMessage::Select(range) => cx.select_text("area", range),
+            WideMessage::Session(session) => self.session = session,
         }
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let area = text_area(self.value.clone())
+        let mut area = text_area(self.value.clone())
             .id("area")
             .wrap(self.wrap)
             .on_change(cx.callback(WideMessage::Changed));
+        if let Some(session) = &self.session {
+            area = area.session(session);
+        }
         column()
             .child(
                 scroll_view(area)
@@ -56,14 +62,20 @@ fn wide() -> Ui<Wide> {
 
 /// An unwrapped area holding `text` in a view `height` DIPs tall, focused at the start.
 fn wide_with(text: String, height: f32) -> Ui<Wide> {
+    let mut ui = unwrapped_area(text, height);
+    click_at(&mut ui, Vector2::new(2.0, 2.0));
+    present(&mut ui);
+    ui
+}
+
+fn unwrapped_area(text: String, height: f32) -> Ui<Wide> {
     let mut ui = new_ui(Wide {
         value: text.into(),
         wrap: false,
         height,
+        session: None,
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
-    click_at(&mut ui, Vector2::new(2.0, 2.0));
     present(&mut ui);
     ui
 }
@@ -141,6 +153,110 @@ fn unwrapped_text_area_scrolls_horizontally_under_a_scrollbar() {
 }
 
 #[test]
+fn an_unwrapped_rtl_area_starts_at_the_right_and_keeps_its_caret_in_view() {
+    let mut ui = wide_with("אבג ".repeat(60) + "\nאבג", 100.0);
+    deliver(&mut ui, WideMessage::Select(0..0));
+    let scroll = scroll_state(&ui);
+    assert!(scroll.max_offset_x() - scroll.offset_x < 1.0);
+    key(&mut ui, VirtualKey::End, false);
+    present(&mut ui);
+    assert!(scroll_state(&ui).offset_x < 1.0);
+    key(&mut ui, VirtualKey::Down, false);
+    key(&mut ui, VirtualKey::Home, false);
+    present(&mut ui);
+    let scroll = scroll_state(&ui);
+    assert!(scroll.max_offset_x() - scroll.offset_x < 1.0);
+}
+
+#[test]
+fn measuring_a_wider_line_keeps_the_start_of_an_rtl_area_in_view() {
+    let mut ui = wide_with("אבג\n".repeat(2000) + &"אבג ".repeat(60), 100.0);
+    deliver(&mut ui, WideMessage::Select(0..0));
+    assert!(scroll_state(&ui).scrollbar_x().is_none());
+    ui.tick(base() + Duration::from_millis(16));
+    present(&mut ui);
+    let scroll = scroll_state(&ui);
+    assert!(scroll.max_offset_x() > 0.0);
+    assert!(scroll.max_offset_x() - scroll.offset_x < 1.0);
+}
+
+#[test]
+fn resizing_preserves_the_readers_columns_in_an_unwrapped_rtl_area() {
+    let mut ui = unwrapped_area("אבג ".repeat(60), 100.0);
+    let scroll = scroll_state(&ui);
+    assert!(scroll.max_offset_x() - scroll.offset_x < 1.0);
+    click_at(&mut ui, Vector2::new(2.0, 2.0));
+    present(&mut ui);
+    let caret = ui.text_input(MAIN).unwrap().1;
+    assert!(caret.left >= 9.0 && caret.left < 12.0);
+    send(
+        &mut ui,
+        Event::Wheel {
+            point: Vector2::new(100.0, 40.0),
+            amount: WheelAmount::Lines(3.0),
+            notches: 1.0,
+            axis: Axis::Horizontal,
+            ctrl: false,
+        },
+    );
+    present(&mut ui);
+    let right = area_bounds(&ui).right;
+    assert!(right > 300.0 + 3.0 * theme::SCROLL_LINE);
+    ui.resize(MAIN, Vector2::new(400.0, 300.0));
+    present(&mut ui);
+    assert_eq!(area_bounds(&ui).right, right + 100.0);
+}
+
+#[test]
+fn restoring_an_rtl_session_keeps_the_distance_from_the_right() {
+    let mut ui = unwrapped_area("אבג ".repeat(60), 100.0);
+    let session = TextSession::new();
+    deliver(&mut ui, WideMessage::Session(Some(session.clone())));
+    deliver(&mut ui, WideMessage::Select(210..210));
+    let right = area_bounds(&ui).right;
+    assert!(right > 300.0);
+    deliver(&mut ui, WideMessage::Session(None));
+    ui.resize(MAIN, Vector2::new(400.0, 300.0));
+    deliver(&mut ui, WideMessage::Session(Some(session)));
+    assert_eq!(area_bounds(&ui).right, right + 100.0);
+}
+
+#[test]
+fn resizing_during_an_rtl_glide_keeps_its_destination_in_range() {
+    let mut ui = unwrapped_area("אבג ".repeat(60), 100.0);
+    ui.set_animate(true);
+    let wheel = |ui: &mut Ui<Wide>, lines: f32| {
+        send(
+            ui,
+            Event::Wheel {
+                point: Vector2::new(100.0, 40.0),
+                amount: WheelAmount::Lines(lines),
+                notches: lines.signum(),
+                axis: Axis::Horizontal,
+                ctrl: false,
+            },
+        );
+    };
+    wheel(&mut ui, 100.0);
+    ui.tick(base());
+    ui.tick(at(70));
+    present(&mut ui);
+    assert_eq!(scroll_state(&ui).glide_x.as_ref().unwrap().to, 0.0);
+    ui.resize(MAIN, Vector2::new(650.0, 300.0));
+    present(&mut ui);
+    assert_eq!(scroll_state(&ui).offset_x, 0.0);
+    ui.tick(at(86));
+    present(&mut ui);
+    assert_eq!(scroll_state(&ui).offset_x, 0.0);
+    wheel(&mut ui, -1.0);
+    present(&mut ui);
+    assert_eq!(
+        scroll_state(&ui).glide_x.as_ref().unwrap().to,
+        theme::SCROLL_LINE as f64
+    );
+}
+
+#[test]
 fn caret_moves_scroll_an_unwrapped_area_horizontally() {
     let mut ui = wide();
     key(&mut ui, VirtualKey::End, false);
@@ -177,6 +293,38 @@ fn caret_moves_scroll_an_unwrapped_area_horizontally() {
     key(&mut ui, VirtualKey::Tab, true);
     present(&mut ui);
     assert_eq!(scroll_state(&ui).offset_x, offset);
+}
+
+#[test]
+fn a_selection_ending_before_an_opposite_run_stays_visible() {
+    let mut ui = wide_with(format!("abc {}", "אבג".repeat(100)), 100.0);
+    key(&mut ui, VirtualKey::End, false);
+    present(&mut ui);
+    deliver(&mut ui, WideMessage::Select(0..4));
+    assert_eq!(scroll_state(&ui).offset_x, 0.0);
+}
+
+#[test]
+fn a_selection_crossing_directions_reveals_all_its_visual_runs() {
+    let prefix = "אבג ".repeat(60);
+    let run = "abcdefghijklmnop ";
+    let mut ui = wide_with(format!("{prefix}{run}{}", "אבג ".repeat(60)), 100.0);
+    key(&mut ui, VirtualKey::End, false);
+    present(&mut ui);
+    let range = prefix.len()..prefix.len() + run.len();
+    deliver(&mut ui, WideMessage::Select(range.clone()));
+    let area = &view_node(&ui).children[0];
+    let NodeKind::TextField(field) = &area.kind else {
+        panic!()
+    };
+    let doc = field.document().unwrap();
+    let origin = field.origin(area.bounds, doc);
+    for rect in doc.range_bounds(range) {
+        assert!(
+            rect.left + origin.x >= 0.0 && rect.right + origin.x <= 300.0,
+            "{rect:?} {origin:?}"
+        );
+    }
 }
 
 #[test]

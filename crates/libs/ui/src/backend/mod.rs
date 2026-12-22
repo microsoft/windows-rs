@@ -40,11 +40,14 @@ pub(crate) trait Typesetter: Clone {
 }
 
 /// How text is shaped.
+#[derive(Clone, Copy)]
 pub(crate) struct Shape<'a> {
     pub family: &'a str,
     pub size: f32,
     /// Breaks lines at word boundaries within the box width.
     pub wrap: bool,
+    /// Read from the right edge of the layout box.
+    pub rtl: bool,
     /// Ends text that overflows the box with an ellipsis: at the width when not wrapping, or at
     /// the height when wrapping.
     pub trim: bool,
@@ -59,6 +62,7 @@ impl<'a> Shape<'a> {
             family,
             size,
             wrap: false,
+            rtl: false,
             trim: false,
             width: f32::INFINITY,
         }
@@ -82,6 +86,9 @@ pub(crate) trait Line {
 
     /// The width of the widest line including trailing whitespace, and the height of all lines.
     fn size(&self) -> Vector2;
+
+    /// The width of the layout box, which can differ from the width of the text.
+    fn box_width(&self) -> f32;
 
     /// Sets the box that a paragraph wraps and trims within. `f32::INFINITY` is unbounded.
     fn set_max_size(&mut self, width: f32, height: f32);

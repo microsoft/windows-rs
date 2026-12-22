@@ -212,6 +212,16 @@
     WS_EX_TOPMOST
     WS_MINIMIZEBOX
     WS_OVERLAPPEDWINDOW
+    u_charDirection
+    u_ispunct
+    uscript_hasScript
+    USCRIPT_HEBREW
+    USCRIPT_ARABIC
+    U_DIR_NON_SPACING_MARK
+    U_ARABIC_NUMBER
+    U_OTHER_NEUTRAL
+    U_RIGHT_TO_LEFT
+    U_RIGHT_TO_LEFT_ARABIC
     ubrk_close
     ubrk_first
     ubrk_next

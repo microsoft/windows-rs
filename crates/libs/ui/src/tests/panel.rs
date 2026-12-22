@@ -204,7 +204,7 @@ fn narrowing_a_text_area_on_a_frame_reveals_its_caret() {
     present(&mut ui);
     assert!(ui.text_input(MAIN).unwrap().1.bottom <= 150.0);
     let id = ui.root(MAIN).children[0].children[0].id;
-    let action = Action::RevealText(0..1);
+    let action = Action::RevealText(0..1, false);
     send(&mut ui, Event::Action { id, action });
     present(&mut ui);
     // A one-pixel translation and a temporary placement both preserve the final width.
@@ -262,7 +262,7 @@ fn scrolling_to_the_caret_or_a_text_range_does_not_request_another_reveal() {
     assert_eq!(ui.root(MAIN).children[0].children[0].bounds.width(), 300.0);
 
     let id = ui.root(MAIN).children[0].children[0].id;
-    let action = Action::RevealText(0..1);
+    let action = Action::RevealText(0..1, false);
     send(&mut ui, Event::Action { id, action });
     present(&mut ui);
     let field = &ui.root(MAIN).children[0].children[0];

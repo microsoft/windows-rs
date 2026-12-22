@@ -8,6 +8,7 @@ fn plain(text: &str) -> AccessText {
     AccessText {
         text: text.into(),
         selection: 0..0,
+        upstream: false,
         read_only: false,
         password: false,
         multiline: false,
@@ -178,6 +179,67 @@ fn middle(rect: Rect) -> Vector2 {
 }
 
 #[test]
+fn a_caret_at_a_direction_change_reports_the_edge_that_was_clicked() {
+    let mut ui = notes(100.0);
+    set_value(&mut ui, "ab אבג cd");
+    let point = char_point(&mut ui, 2);
+    press(&mut ui, Vector2::new(point.x + 1.0, point.y), 1, false);
+    let (id, text) = snapshot(&mut ui);
+    assert_eq!(text.selection, 3..3);
+    assert_eq!(
+        text.bounds(3..3, text.upstream)[0].left,
+        ui.text_input(MAIN).unwrap().1.left
+    );
+    let point = char_point(&mut ui, 3);
+    press(&mut ui, Vector2::new(point.x + 2.0, point.y), 1, false);
+    let (_, events) = present(&mut ui).unwrap();
+    assert_eq!(events, [AccessEvent::TextSelection(id)]);
+    let (_, other) = snapshot(&mut ui);
+    assert_eq!(other.selection, 3..3);
+    assert_eq!(
+        other.bounds(3..3, other.upstream)[0].left,
+        ui.text_input(MAIN).unwrap().1.left
+    );
+    assert_ne!(
+        text.bounds(3..3, text.upstream),
+        other.bounds(3..3, other.upstream)
+    );
+}
+
+#[test]
+fn mixed_direction_ranges_cover_only_the_selected_letters() {
+    let mut ui = notes(100.0);
+    for value in ["ab אבג cd", "אב ab גה"] {
+        set_value(&mut ui, value);
+        let (_, text) = snapshot(&mut ui);
+        let first_in_run = value.find(' ').unwrap() + 1;
+        let end = first_in_run + value[first_in_run..].chars().next().unwrap().len_utf8();
+        assert_eq!(text.bounds(0..end, false).len(), 2);
+        for (at, ch) in value.char_indices() {
+            let point = char_point(&mut ui, at);
+            let end = at + ch.len_utf8();
+            let rects = text.bounds(at..end, false);
+            assert_eq!(rects.len(), 1, "{value} {at}");
+            let rect = rects[0];
+            assert!(
+                ((rect.left + rect.right) / 2.0 - point.x).abs() < 0.01,
+                "{value} {at}"
+            );
+            if ch == ' ' {
+                continue;
+            }
+            let (left, right) = if ch.is_ascii() { (at, end) } else { (end, at) };
+            for (x, expected) in [(rect.left, left), (rect.right, right)] {
+                assert_eq!(
+                    text.hit(Vector2::new((x + point.x) / 2.0, point.y)),
+                    Some((expected, expected == end))
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn painted_text_has_lines_bounds_and_hits() {
     let mut ui = notes(60.0);
     set_value(&mut ui, &"word ".repeat(60));
@@ -203,7 +265,7 @@ fn painted_text_has_lines_bounds_and_hits() {
     let visible = text.visible();
     assert_eq!(visible.start, 0);
     assert!(starts.contains(&visible.end) && visible.end < text.len());
-    let rects = text.bounds(0..text.len());
+    let rects = text.bounds(0..text.len(), false);
     assert!(rects.len() > 1 && rects.len() < lines.len(), "{rects:?}");
     let viewport = viewport(&ui);
     assert!(
@@ -213,28 +275,28 @@ fn painted_text_has_lines_bounds_and_hits() {
     );
 
     // A character's rectangle is where the field draws it, and hitting it finds it.
-    let rect = text.bounds(6..7)[0];
+    let rect = text.bounds(6..7, false)[0];
     let drawn = char_point(&mut ui, 6);
     assert!((middle(rect).x - drawn.x).abs() < 0.5, "{rect:?} {drawn:?}");
     assert_eq!(
         text.hit(Vector2::new(rect.left + 1.0, middle(rect).y)),
-        Some(6)
+        Some((6, false))
     );
-    let second = text.bounds(starts[1]..starts[1] + 1)[0];
+    let second = text.bounds(starts[1]..starts[1] + 1, false)[0];
     assert!(second.top >= rect.bottom - 0.5);
     assert_eq!(
-        text.hit(middle(second)).map(|hit| hit >= starts[1]),
+        text.hit(middle(second)).map(|hit| hit.0 >= starts[1]),
         Some(true)
     );
     // Points below the visible lines find the last of them.
     let below = Vector2::new(rect.left + 1.0, viewport.bottom + 20.0);
-    assert_eq!(text.hit(below).map(|hit| hit < visible.end), Some(true));
+    assert_eq!(text.hit(below).map(|hit| hit.0 < visible.end), Some(true));
 
     // A caret is an empty rectangle on its line, and lines out of view have none.
-    let caret = text.bounds(6..6);
+    let caret = text.bounds(6..6, false);
     assert_eq!(caret.len(), 1);
     assert_eq!(caret[0].width(), 0.0);
-    assert!(text.bounds(text.len()..text.len()).is_empty());
+    assert!(text.bounds(text.len()..text.len(), false).is_empty());
 }
 
 #[test]
@@ -253,7 +315,7 @@ fn set_text_and_select_text_edit_through_the_field() {
     assert_eq!(text.selection, 7..7);
     assert!(events.contains(&AccessEvent::Text(id)), "{events:?}");
 
-    let action = Action::SelectText(4..7);
+    let action = Action::SelectText(4..7, false);
     send(&mut ui, Event::Action { id, action });
     assert_eq!(field(&mut ui).selection(), 4..7);
     let (tree, events) = present(&mut ui).unwrap();
@@ -335,7 +397,7 @@ fn fields_without_a_change_handler_are_read_only() {
     assert_eq!(text.text, "fixed");
 
     // Their text can still be selected for reading.
-    let action = Action::SelectText(1..3);
+    let action = Action::SelectText(1..3, false);
     send(&mut ui, Event::Action { id, action });
     assert_eq!(snapshot(&mut ui).1.selection, 1..3);
 }
@@ -346,9 +408,9 @@ fn carets_scrolled_out_of_a_field_have_no_bounds() {
     set_value(&mut ui, &"wide ".repeat(40));
     key(&mut ui, VirtualKey::End, false);
     let (_, text) = snapshot(&mut ui);
-    assert_eq!(text.bounds(text.len()..text.len()).len(), 1);
-    assert!(text.bounds(0..0).is_empty());
-    assert!(text.bounds(0..1).is_empty());
+    assert_eq!(text.bounds(text.len()..text.len(), false).len(), 1);
+    assert!(text.bounds(0..0, false).is_empty());
+    assert!(text.bounds(0..1, false).is_empty());
 }
 
 #[test]
@@ -445,7 +507,7 @@ fn reveal_text_scrolls_the_lines_of_a_range_into_view() {
             ui,
             Event::Action {
                 id,
-                action: Action::RevealText(range),
+                action: Action::RevealText(range, false),
             },
         );
         present(ui);

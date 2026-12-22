@@ -165,7 +165,7 @@ impl std::fmt::Debug for TextSession {
     }
 }
 
-/// A scroll view's offset from the left and top of its content.
+/// A scroll view's offset from the leading edge and top of its content.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct ScrollOffset {
     pub x: f64,
@@ -195,7 +195,7 @@ pub(crate) fn release_sessions(node: &mut Node, outer: Option<ScrollOffset>) {
         NodeKind::Scroll(scroll) => {
             let target = |offset: f64, glide: &Option<Glide>| glide.map_or(offset, |g| g.to);
             Some(ScrollOffset {
-                x: target(scroll.offset_x, &scroll.glide_x),
+                x: target(scroll.offset_x, &scroll.glide_x) - scroll.anchor_x,
                 y: target(scroll.offset, &scroll.glide),
             })
         }

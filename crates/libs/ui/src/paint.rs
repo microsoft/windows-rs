@@ -743,7 +743,7 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
 
     surface.clip(inner, &mut || {
         if field.text.is_empty() && field.composition.is_none() {
-            let placeholder_origin = Vector2::new(origin.x + field.scroll, origin.y);
+            let placeholder_origin = Vector2::new(bounds.left + field.padding().x, origin.y);
             surface.text(
                 placeholder_origin,
                 field.placeholder.built().unwrap(),
@@ -753,7 +753,7 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
         }
 
         for ((paragraph, layout), runs) in paragraphs.iter().zip(&runs) {
-            let origin = Vector2::new(origin.x, origin.y + paragraph.top);
+            let origin = origin + document.origin(paragraph, layout);
             for (range, fill) in &runs.fills {
                 for rect in layout.range_bounds(range.clone()) {
                     surface.fill(rect.offset(origin.x, origin.y), 0.0, *fill);
@@ -778,7 +778,7 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
                 if start >= end {
                     continue;
                 }
-                let origin = Vector2::new(origin.x, origin.y + paragraph.top);
+                let origin = origin + document.origin(paragraph, layout);
                 let range = start - paragraph.start..end - paragraph.start;
                 for rect in layout.range_bounds(range) {
                     let rect = rect.offset(origin.x, origin.y);

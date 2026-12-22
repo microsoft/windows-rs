@@ -122,6 +122,7 @@ pub(crate) struct AccessText {
     pub text: Rope,
     /// The selection, or the caret when it is empty.
     pub selection: Range<usize>,
+    pub upstream: bool,
     pub read_only: bool,
     /// Whether the text is a password's mask, which assistive technology reports.
     pub password: bool,
@@ -130,8 +131,8 @@ pub(crate) struct AccessText {
     /// The measured lines. Before the field is painted there are none, and lines are paragraphs,
     /// as they are in the text after the measured lines.
     pub lines: AccessLines,
-    /// The x position of each character boundary of the visible lines, by line index.
-    pub stops: Vec<(usize, Arc<[f32]>)>,
+    /// The leading and trailing edges of the characters on each visible line.
+    pub stops: Vec<(usize, Arc<[Stop]>)>,
     /// The window position of the text's origin.
     pub origin: Vector2,
     /// The part of the window where the text can be seen.
@@ -155,6 +156,7 @@ impl AccessText {
                 text: field.display_text(),
                 password: field.password,
                 selection,
+                upstream: false,
                 read_only,
                 multiline: field.multiline,
                 lines: AccessLines::default(),
@@ -180,6 +182,7 @@ impl AccessText {
         Self {
             text: document.text().clone(),
             password: field.password,
+            upstream: field.upstream && selection.is_empty() && field.composition.is_none(),
             selection,
             read_only,
             multiline: field.multiline,
@@ -444,20 +447,19 @@ impl AccessText {
             .map_or(self.lines.end, |line| line.start)
     }
 
-    /// The x position of a character boundary on a visible line.
-    fn x(&self, index: usize, stops: &[f32], offset: usize) -> f32 {
-        stops[self.text.chars(self.line(index).start..offset).count()]
-    }
-
-    /// The window rectangles covering a range on visible lines, one per line. A caret is an
-    /// empty rectangle.
-    pub fn bounds(&self, range: Range<usize>) -> Vec<Rect> {
+    /// The window rectangles covering a range on visible lines. A logical range can have
+    /// gaps on screen when it crosses a change of direction.
+    pub fn bounds(&self, range: Range<usize>, upstream: bool) -> Vec<Rect> {
         let mut rects = Vec::new();
+        let previous = upstream
+            && range.is_empty()
+            && range.start > 0
+            && !self.text.char_before(range.start).is_some_and(is_newline);
         for (index, stops) in &self.stops {
             let (index, line) = (*index, self.line(*index));
             let end = self.line_end(index);
             let holds = if range.is_empty() {
-                self.line_of(range.start) == index
+                self.line_of(range.start - usize::from(previous)) == index
             } else {
                 line.start < range.end && range.start < end
             };
@@ -465,24 +467,41 @@ impl AccessText {
                 continue;
             }
             let (from, to) = (range.start.max(line.start), range.end.min(end));
-            let (a, b) = (self.x(index, stops, from), self.x(index, stops, to));
-            let rect = Rect::new(a.min(b), line.top, a.max(b), line.top + line.height)
-                .offset(self.origin.x, self.origin.y);
-            let clipped = intersect(rect, self.clip);
-            let shown = if range.is_empty() {
-                (self.clip.left..=self.clip.right).contains(&rect.left)
-            } else {
-                clipped.width() > 0.0
+            let first = self.text.chars(line.start..from).count();
+            let last = first + self.text.chars(from..to).count();
+            let mut push = |a: f32, b: f32| {
+                let rect = Rect::new(a.min(b), line.top, a.max(b), line.top + line.height)
+                    .offset(self.origin.x, self.origin.y);
+                let clipped = intersect(rect, self.clip);
+                let shown = if range.is_empty() {
+                    (self.clip.left..=self.clip.right).contains(&rect.left)
+                } else {
+                    clipped.width() > 0.0
+                };
+                if shown && clipped.height() > 0.0 {
+                    rects.push(clipped);
+                }
             };
-            if shown && clipped.height() > 0.0 {
-                rects.push(clipped);
+            let mut a = if previous {
+                stops[first - 1].trailing
+            } else {
+                stops[first].leading
+            };
+            let mut b = a;
+            for stop in &stops[first..last] {
+                if stop.leading != b {
+                    push(a, b);
+                    a = stop.leading;
+                }
+                b = stop.trailing;
             }
+            push(a, b);
         }
         rects
     }
 
     /// The character boundary nearest a window point on the visible lines.
-    pub fn hit(&self, point: Vector2) -> Option<usize> {
+    pub fn hit(&self, point: Vector2) -> Option<(usize, bool)> {
         let y = point.y - self.origin.y;
         let (index, stops) = self
             .stops
@@ -493,12 +512,25 @@ impl AccessText {
             })
             .or(self.stops.last())?;
         let x = point.x - self.origin.x;
-        let nearest = (0..stops.len())
-            .min_by(|&a, &b| (stops[a] - x).abs().total_cmp(&(stops[b] - x).abs()))
-            .unwrap();
+        let mut nearest = 0;
+        let mut trailing = false;
+        let mut distance = f32::INFINITY;
+        for (i, stop) in stops.iter().enumerate() {
+            let a = (stop.leading - x).abs();
+            let b = (stop.trailing - x).abs();
+            let inside = (x - stop.leading) * (x - stop.trailing) < 0.0;
+            if inside || a.min(b) < distance {
+                trailing = b < a;
+                nearest = i + usize::from(trailing);
+                distance = a.min(b);
+                if inside {
+                    break;
+                }
+            }
+        }
         let (start, last) = (self.line(*index).start, self.line_end(*index));
         let mut boundaries = self.text.char_indices(start..last).map(|(at, _)| at);
-        Some(boundaries.nth(nearest).unwrap_or(last))
+        Some((boundaries.nth(nearest).unwrap_or(last), trailing))
     }
 
     /// The text on the visible lines.
@@ -529,7 +561,7 @@ pub(crate) struct TextCache {
     /// The lines of each chunk of the document, by its key. Holding the chunk keeps its key its
     /// own.
     chunks: HashMap<*const (), (MeasuredChunk, Arc<[TextLine]>)>,
-    stops: HashMap<usize, Arc<[f32]>>,
+    stops: HashMap<usize, Arc<[Stop]>>,
 }
 
 impl TextCache {
@@ -578,18 +610,34 @@ impl TextCache {
     }
 }
 
-/// The caret position of each character boundary on a line, from its start to its end.
-fn line_stops(document: &Document, lines: &AccessLines, index: usize) -> Arc<[f32]> {
+/// At a bidi boundary the trailing edge need not meet the next leading edge.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Stop {
+    leading: f32,
+    trailing: f32,
+}
+
+fn line_stops(document: &Document, lines: &AccessLines, index: usize) -> Arc<[Stop]> {
     let start = lines.get(index).unwrap().start;
     let end = lines.get(index + 1).map_or(lines.end, |line| line.start);
-    let text = &*document.text().slice(start..end);
-    let mut stops: Vec<f32> = text
-        .char_indices()
-        .map(|(offset, _)| document.caret(Shown::new(start + offset), false).left)
-        .collect();
-    stops.push(match text.char_indices().next_back() {
-        Some((last, _)) => document.caret(Shown::new(start + last), true).left,
-        None => document.caret(Shown::new(start), false).left,
+    let paragraph = document.paragraph_at(start);
+    let layout = document.layout(paragraph);
+    let paragraph = document.paragraph(paragraph);
+    let x = document.origin(&paragraph, &layout).x;
+    let from = start - paragraph.start;
+    let text = &layout.text()[from..end - paragraph.start];
+    let caret = |at, trailing| x + layout.caret(from + at, trailing).left;
+    let mut stops = Vec::with_capacity(text.len() + 1);
+    for (at, _) in text.char_indices() {
+        stops.push(Stop {
+            leading: caret(at, false),
+            trailing: caret(at, true),
+        });
+    }
+    let end = stops.last().map_or_else(|| caret(0, false), |s| s.trailing);
+    stops.push(Stop {
+        leading: end,
+        trailing: end,
     });
     stops.into()
 }

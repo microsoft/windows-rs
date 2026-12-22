@@ -293,6 +293,75 @@ pub(super) fn press(ui: &mut Ui<Form>, point: Vector2, clicks: u32, shift: bool)
 }
 
 #[test]
+fn rtl_fields_keep_the_leading_edge_on_the_right_like_winui_text_box() {
+    for mut ui in [form(Policy::Accept), notes(100.0)] {
+        set_value(&mut ui, "אבג");
+        for width in [300.0, 220.0, 350.0] {
+            ui.resize(MAIN, Vector2::new(width, 300.0));
+            let point = char_point(&mut ui, 0);
+            let right = field_node(&ui).bounds.right - field(&mut ui).padding().x;
+            assert!((right - point.x).abs() < 10.0, "{point:?} {right}");
+            for (dx, at) in [(-2.0, 2), (2.0, 0)] {
+                press(&mut ui, Vector2::new(point.x + dx, point.y), 1, false);
+                assert_eq!(field(&mut ui).caret, at);
+            }
+        }
+    }
+}
+
+#[test]
+fn rtl_ink_and_selection_stay_at_the_right_after_resizing() {
+    let mut ui = notes(100.0);
+    set_value(&mut ui, "אבג");
+    for width in [300, 245] {
+        ui.resize(MAIN, Vector2::new(width as f32, 300.0));
+        for selected in [false, true] {
+            key(&mut ui, VirtualKey::Home, false);
+            if selected {
+                key(&mut ui, VirtualKey::End, true);
+            }
+            let pixels = frame(&mut ui);
+            // Both text and the inactive selection are darker than the field.
+            let ink = |pixel: &[u8; 3]| pixel[0] < 240;
+            let rows = &pixels[7 * 300..24 * 300];
+            let count = rows
+                .chunks(300)
+                .flat_map(|row| &row[width - 34..width - 10])
+                .filter(|p| ink(p))
+                .count();
+            assert!(
+                count > if selected { 200 } else { 10 },
+                "{width} {selected} {count}"
+            );
+            assert!(
+                !rows
+                    .chunks(300)
+                    .any(|row| row[10..width - 40].iter().any(ink))
+            );
+        }
+    }
+}
+
+#[test]
+fn both_ends_of_a_scrolled_rtl_field_are_reachable() {
+    let mut ui = form(Policy::Accept);
+    set_value(&mut ui, &"אבג ".repeat(60));
+    for key_code in [VirtualKey::End, VirtualKey::Home, VirtualKey::End] {
+        key(&mut ui, key_code, false);
+        present(&mut ui);
+        let caret = ui.text_input(MAIN).unwrap().1;
+        let bounds = field_node(&ui).bounds;
+        let pad = field(&mut ui).padding().x;
+        let expected = if key_code == VirtualKey::Home {
+            bounds.right - pad
+        } else {
+            bounds.left + pad
+        };
+        assert!((caret.left - expected).abs() < 1.0, "{caret:?} {expected}");
+    }
+}
+
+#[test]
 fn repeated_clicks_select_words_and_lines() {
     let mut ui = notes(200.0);
     set_value(&mut ui, "hello world\nsecond line here");
@@ -745,7 +814,7 @@ fn password_field_pointer_and_access_offsets_map_masks_to_characters() {
     assert_eq!(text.text.to_string(), "\u{25cf}".repeat(4));
     assert_eq!(text.selection, 6..6);
     let id = node.id;
-    let action = Action::SelectText(3..9);
+    let action = Action::SelectText(3..9, false);
     send(&mut ui, Event::Action { id, action });
     assert_eq!(field(&mut ui).selection(), 2..6);
 }

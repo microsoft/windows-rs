@@ -746,7 +746,9 @@ impl FieldState {
             (false, f32::INFINITY)
         };
         let document = Rc::new(Document::new(
-            self.display.as_deref(),
+            self.display
+                .as_deref()
+                .filter(|old| !self.password || !old.rtl()),
             text,
             underline,
             wrap,
@@ -804,25 +806,36 @@ impl FieldState {
     }
 
     /// The rectangle from the top of the first to the bottom of the last line holding `range` of
-    /// the displayed text, and horizontally between the carets at its ends, relative to that
+    /// the displayed text, and horizontally across an unwrapped selection, relative to that
     /// text, and whether it was still being measured: finding the lines can measure more of it,
     /// which changes the field's height.
-    pub fn range_lines(&mut self, range: Range<Shown>, text_system: &TextSystem) -> (Rect, bool) {
+    pub fn range_lines(
+        &mut self,
+        range: Range<Shown>,
+        upstream: bool,
+        text_system: &TextSystem,
+    ) -> (Rect, bool) {
         let document = self.display(text_system);
         let measuring = document.pending();
-        let first = document.caret(document.floor(range.start), false);
+        let range = document.floor(range.start)..document.floor(range.end);
+        if range.is_empty() {
+            return (document.caret_at(range.start, upstream), measuring);
+        }
+        let first = document.caret(range.start, false);
         // The trailing edge of the last character, so a range ending at a line break does not
         // reach the next line.
-        let last = match range.end.get().checked_sub(1).filter(|_| !range.is_empty()) {
-            Some(last) => document.caret(document.floor(Shown::new(last)), true),
-            None => first,
-        };
-        let lines = Rect::new(
+        let last = document.caret(document.floor(Shown::new(range.end.get() - 1)), true);
+        let mut lines = Rect::new(
             first.left.min(last.left),
             first.top.min(last.top),
             first.right.max(last.right),
             first.bottom.max(last.bottom),
         );
+        if self.multiline && !self.wraps {
+            let (left, right) = document.span(range.start.get()..range.end.get());
+            lines.left = lines.left.min(left);
+            lines.right = lines.right.max(right);
+        }
         (lines, measuring)
     }
 
@@ -874,16 +887,15 @@ impl FieldState {
     /// The window position of the origin of `layout`, the displayed text, in a field placed at
     /// `bounds`.
     pub fn origin(&self, bounds: Rect, layout: &Document) -> Vector2 {
+        let x = if layout.rtl() {
+            bounds.right - self.style.padding_x + self.scroll
+        } else {
+            bounds.left + self.style.padding_x - self.scroll
+        };
         if self.multiline {
-            return Vector2::new(
-                bounds.left + self.style.padding_x,
-                bounds.top + self.style.padding_y,
-            );
+            return Vector2::new(x, bounds.top + self.style.padding_y);
         }
-        Vector2::new(
-            bounds.left + self.style.padding_x - self.scroll,
-            bounds.top + (bounds.height() - layout.size().y) / 2.0,
-        )
+        Vector2::new(x, bounds.top + (bounds.height() - layout.size().y) / 2.0)
     }
 
     /// The height of a multi-line field whose text wraps at `width`: its lines, but at least
@@ -924,7 +936,7 @@ impl FieldState {
     /// Scrolls horizontally so the caret is visible within `width`.
     pub fn reveal(&mut self, width: f32, text_system: &TextSystem) {
         let width = width.max(0.0);
-        let caret = self.caret_bounds(text_system).left;
+        let caret = self.caret_bounds(text_system).left.abs();
         let content = self.display(text_system).size().x;
         self.scroll = self.scroll.min((content - width).max(0.0));
         if caret - self.scroll > width {
@@ -1334,19 +1346,18 @@ impl FieldState {
         let selection = self.selection();
 
         match key {
-            VirtualKey::Left => {
-                let offset = if selection.is_empty() || shift || ctrl {
-                    self.previous(ctrl)
-                } else {
-                    selection.start
-                };
-                self.move_to(offset, shift);
-            }
-            VirtualKey::Right => {
-                let offset = if selection.is_empty() || shift || ctrl {
+            VirtualKey::Left | VirtualKey::Right => {
+                let forward = (key == VirtualKey::Right) != self.display(text_system).rtl();
+                let offset = if !selection.is_empty() && !shift && !ctrl {
+                    if forward {
+                        selection.end
+                    } else {
+                        selection.start
+                    }
+                } else if forward {
                     self.next(ctrl)
                 } else {
-                    selection.end
+                    self.previous(ctrl)
                 };
                 self.move_to(offset, shift);
             }

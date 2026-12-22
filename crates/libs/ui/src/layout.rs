@@ -578,7 +578,30 @@ fn arrange_scroll(scroll: &mut ScrollState, child: &mut Node, bounds: Rect, real
     // Content that fits gets the view's extent, so it has no scroll range. A view that does
     // not scroll horizontally clips content wider than it.
     scroll.extent_x = if wider { width } else { viewport.width() };
-    scroll.offset_x = scroll.offset_x.clamp(0.0, scroll.max_offset_x());
+    // Keep the same columns in view as measurement or resize moves the leading edge.
+    let max = scroll.max_offset_x();
+    let anchor = match &child.kind {
+        NodeKind::TextField(field) if field.document().is_some_and(|doc| doc.rtl()) => max,
+        _ => 0.0,
+    };
+    let shift = anchor - scroll.anchor_x;
+    scroll.anchor_x = anchor;
+    scroll.offset_x = (scroll.offset_x + shift).clamp(0.0, max);
+    if shift != 0.0
+        && let Some(glide) = &mut scroll.glide_x
+    {
+        glide.from += shift;
+        glide.to += shift;
+        if !(0.0..=max).contains(&glide.from) || !(0.0..=max).contains(&glide.to) {
+            // Clipping changes the curve. Resume at the visible offset without jumping back.
+            glide.from = scroll.offset_x;
+            glide.to = glide.to.clamp(0.0, max);
+            glide.start = None;
+        }
+        if scroll.offset_x == glide.to {
+            scroll.glide_x = None;
+        }
+    }
     scroll.extent = if realize.fit.exceeds(child.desired.y, viewport.height()) {
         child.desired.y
     } else {

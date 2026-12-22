@@ -671,11 +671,11 @@ impl Element {
             .ok_or_else(Error::empty)
     }
 
-    fn text_range(&self, range: Range<usize>) -> ITextRangeProvider {
+    fn text_range(&self, range: Range<usize>, upstream: bool) -> ITextRangeProvider {
         TextRange {
             shared: Arc::clone(&self.shared),
             id: self.id,
-            range: Mutex::new(range),
+            range: Mutex::new((range, upstream)),
         }
         .into()
     }
@@ -1332,13 +1332,13 @@ fn expand_state(expanded: bool) -> ExpandCollapseState {
 
 impl ITextProvider_Impl for Element_Impl {
     fn GetSelection(&self) -> Result<*mut SAFEARRAY> {
-        let selection = self.text(|_, text| text.selection.clone())?;
-        interfaces(&[self.text_range(selection)])
+        let (selection, upstream) = self.text(|_, text| (text.selection.clone(), text.upstream))?;
+        interfaces(&[self.text_range(selection, upstream)])
     }
 
     fn GetVisibleRanges(&self) -> Result<*mut SAFEARRAY> {
         let visible = self.text(|_, text| text.visible())?;
-        interfaces(&[self.text_range(visible)])
+        interfaces(&[self.text_range(visible, false)])
     }
 
     fn RangeFromChild(&self, _: Ref<IRawElementProviderSimple>) -> Result<ITextRangeProvider> {
@@ -1353,13 +1353,14 @@ impl ITextProvider_Impl for Element_Impl {
             ((point.x - origin.x as f64) / scale) as f32,
             ((point.y - origin.y as f64) / scale) as f32,
         );
-        let offset = self.text(|_, text| text.hit(point).unwrap_or(text.visible().start))?;
-        Ok(self.text_range(offset..offset))
+        let (offset, upstream) =
+            self.text(|_, text| text.hit(point).unwrap_or((text.visible().start, false)))?;
+        Ok(self.text_range(offset..offset, upstream))
     }
 
     fn DocumentRange(&self) -> Result<ITextRangeProvider> {
         let len = self.text(|_, text| text.len())?;
-        Ok(self.text_range(0..len))
+        Ok(self.text_range(0..len, false))
     }
 
     fn SupportedTextSelection(&self) -> Result<SupportedTextSelection> {
@@ -1387,7 +1388,8 @@ fn interfaces<T: Interface>(items: &[T]) -> Result<*mut SAFEARRAY> {
 struct TextRange {
     shared: Arc<Shared>,
     id: NodeId,
-    range: Mutex<Range<usize>>,
+    /// A point range keeps its side of a bidi or wrap boundary until its offsets change.
+    range: Mutex<(Range<usize>, bool)>,
 }
 
 // The element and offsets of a range from this provider. UI Automation passes ranges back as the
@@ -1433,30 +1435,34 @@ impl IRangeSpan_Impl for TextRange_Impl {
 impl TextRange {
     /// Reads the text from the current snapshot along with the clamped range, which `f` may
     /// change.
-    fn with<T>(&self, f: impl FnOnce(&AccessText, &mut Range<usize>) -> T) -> Result<T> {
+    fn with<T>(&self, f: impl FnOnce(&AccessText, &mut Range<usize>, bool) -> T) -> Result<T> {
         self.shared.hwnd()?;
         let tree = self.shared.tree();
         let node = tree.get(self.id).ok_or_else(not_available)?;
         let text = node.text.as_deref().ok_or_else(not_available)?;
-        let mut range = self.range.lock().unwrap();
+        let mut state = self.range.lock().unwrap();
+        let (range, upstream) = &mut *state;
+        let before = range.clone();
         let start = text.clamp(range.start);
         *range = start..text.clamp(range.end).max(start);
-        Ok(f(text, &mut range))
+        let result = f(text, range, *upstream && before == *range);
+        *upstream &= before == *range;
+        Ok(result)
     }
 
     fn get(&self) -> Result<Range<usize>> {
-        self.with(|_, range| range.clone())
+        self.with(|_, range, _| range.clone())
     }
 
     fn endpoint(&self, endpoint: TextPatternRangeEndpoint) -> Result<usize> {
         self.get().map(|range| edge(&range, endpoint))
     }
 
-    fn new_range(&self, range: Range<usize>) -> ITextRangeProvider {
+    fn new_range(&self, range: Range<usize>, upstream: bool) -> ITextRangeProvider {
         Self {
             shared: Arc::clone(&self.shared),
             id: self.id,
-            range: Mutex::new(range),
+            range: Mutex::new((range, upstream)),
         }
         .into()
     }
@@ -1501,7 +1507,8 @@ fn text_unit(unit: TextUnit) -> access::TextUnit {
 
 impl ITextRangeProvider_Impl for TextRange_Impl {
     fn Clone(&self) -> Result<ITextRangeProvider> {
-        Ok(self.new_range(self.get()?))
+        let (range, upstream) = self.with(|_, range, upstream| (range.clone(), upstream))?;
+        Ok(self.new_range(range, upstream))
     }
 
     fn Compare(&self, range: Ref<ITextRangeProvider>) -> Result<BOOL> {
@@ -1520,7 +1527,7 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
     }
 
     fn ExpandToEnclosingUnit(&self, unit: TextUnit) -> HRESULT {
-        result(self.with(|text, range| *range = text.expand(range.clone(), text_unit(unit))))
+        result(self.with(|text, range, _| *range = text.expand(range.clone(), text_unit(unit))))
     }
 
     fn FindAttribute(
@@ -1540,7 +1547,7 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
         ignore_case: BOOL,
     ) -> Result<ITextRangeProvider> {
         let needle = String::from_utf16_lossy(needle);
-        let found = self.with(|text, range| {
+        let found = self.with(|text, range, _| {
             text.find(
                 range.clone(),
                 &needle,
@@ -1549,7 +1556,7 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
             )
         })?;
         found
-            .map(|found| self.new_range(found))
+            .map(|found| self.new_range(found, false))
             .ok_or_else(Error::empty)
     }
 
@@ -1568,7 +1575,7 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
     fn GetBoundingRectangles(&self) -> Result<*mut SAFEARRAY> {
         let scale = self.shared.scale();
         let origin = self.shared.origin()?;
-        let rects = self.with(|text, range| text.bounds(range.clone()))?;
+        let rects = self.with(|text, range, upstream| text.bounds(range.clone(), upstream))?;
         let values: Vec<f64> = rects
             .into_iter()
             .flat_map(|rect| {
@@ -1594,11 +1601,11 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
     }
 
     fn GetText(&self, max: i32) -> Result<BSTR> {
-        self.with(|text, range| BSTR::from(&*text.slice(range.clone(), max)))
+        self.with(|text, range, _| BSTR::from(&*text.slice(range.clone(), max)))
     }
 
     fn Move(&self, unit: TextUnit, count: i32) -> Result<i32> {
-        self.with(|text, range| {
+        self.with(|text, range, _| {
             let (moved, count) = text.move_by(range.clone(), text_unit(unit), count);
             *range = moved;
             count
@@ -1612,7 +1619,7 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
         count: i32,
     ) -> Result<i32> {
         let end = endpoint == TextPatternRangeEndpoint_End;
-        self.with(|text, range| {
+        self.with(|text, range, _| {
             let (moved, count) = text.move_end(range.clone(), end, text_unit(unit), count);
             *range = moved;
             count
@@ -1630,12 +1637,12 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
             Err(error) => return error.code(),
         };
         let end = endpoint == TextPatternRangeEndpoint_End;
-        result(self.with(|_, range| *range = set_end(range.clone(), end, target)))
+        result(self.with(|_, range, _| *range = set_end(range.clone(), end, target)))
     }
 
     fn Select(&self) -> HRESULT {
-        match self.get() {
-            Ok(range) => result(self.shared.act(self.id, Action::SelectText(range))),
+        match self.with(|_, range, upstream| Action::SelectText(range.clone(), upstream)) {
+            Ok(action) => result(self.shared.act(self.id, action)),
             Err(error) => error.code(),
         }
     }
@@ -1650,8 +1657,8 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
 
     fn ScrollIntoView(&self, _: BOOL) -> HRESULT {
         // The views move as little as shows the range, whichever edge is asked to align.
-        match self.get() {
-            Ok(range) => result(self.shared.act(self.id, Action::RevealText(range))),
+        match self.with(|_, range, upstream| Action::RevealText(range.clone(), upstream)) {
+            Ok(action) => result(self.shared.act(self.id, action)),
             Err(error) => error.code(),
         }
     }
