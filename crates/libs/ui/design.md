@@ -113,8 +113,13 @@ These checks can block a feature at any stage. Do not defer them to a final poli
   events without Value events, character units, bidi editing and a live high-contrast switch.
   Compare Japanese IME cancellation versus completion with a native edit first. Injected keys
   did not enable the IME. Verify candidate placement across a real DPI change.
-- Run the editor on 20 MB documents, non-ASCII text and mixed line endings. Check whether
-  unwrapped width grows while idle. Compare open, edit, resize and memory with Notepad.
+- Run the editor on large non-ASCII documents and mixed line endings. Compare varied prose with
+  repeated paragraphs that all change line breaks at once.
+- Investigate a second submission after resize. On 20 KB and 22 MB of prose, 194 paced
+  `SetWindowPos` widths took 6.4 s versus 3.2-3.3 s in Notepad. `WM_SIZE` draws, then `WM_PAINT`
+  requests another frame. A border drag also produced extra frames, but not one per resize.
+  Check composed text during real drags. Preserve independent paint requests and recovery when
+  the resize frame is skipped or lost.
 - Check activation, session end, device loss, touchpad scrolling and Windows 10 icons live.
   A gallery Start Invoke once succeeded without acting right after show. A UIA Toggle brought
   the inspector to the foreground. Preserve first-show conditions; compare WinUI before assigning
