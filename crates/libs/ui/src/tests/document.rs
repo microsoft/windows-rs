@@ -1051,6 +1051,144 @@ fn unwrapped_documents_measure_from_the_top() {
     }
 }
 
+fn overestimated_text() -> String {
+    // Short lines make the estimated height much larger than the wrapped prose needs.
+    "x\n".repeat(6000) + &"long words that wrap across many lines in the editor\n".repeat(8000)
+}
+
+#[test]
+fn dragging_past_the_actual_end_paints_text_on_the_first_frame() {
+    let mut ui = notes(150.0);
+    set_value(&mut ui, &overestimated_text());
+    send(&mut ui, Event::FocusIn);
+    present(&mut ui);
+    assert!(field(&mut ui).measuring());
+
+    let view = viewport(&ui);
+    let start = Vector2::new(view.right - 5.0, view.top + 5.0);
+    let end = Vector2::new(start.x, view.top + 70.0);
+    send(&mut ui, down(start));
+    send(&mut ui, Event::PointerMove(end));
+    send(&mut ui, Event::PointerUp(end));
+    ui.tick(base() + Duration::from_millis(16));
+    let pixels = frame(&mut ui);
+    assert!(scroll_offset(&ui) > 0.0);
+    assert!(!field(&mut ui).measuring());
+    assert!(
+        pixels
+            .chunks(300)
+            .skip(10)
+            .take(130)
+            .any(|row| row[15..270].iter().any(|&p| p != [255; 3] && p[0] == p[2])),
+        "blank viewport at offset {}",
+        scroll_offset(&ui)
+    );
+    let bounds = field_node(&ui).bounds;
+    assert_eq!(bounds.bottom, view.bottom);
+    let point = Vector2::new(30.0, 30.0);
+    let area = field(&mut ui);
+    let document = area.document().unwrap();
+    let expected = document.hit(point - area.origin(bounds, document)).0.get();
+    assert!(expected < area.text.len());
+    click_at(&mut ui, point);
+    assert_eq!(field(&mut ui).caret, expected);
+}
+
+// The first line exhausts the initial budget, but both lines fit vertically without wrapping.
+fn two_long_lines() -> String {
+    "a".repeat(70_000) + "\n" + &"b".repeat(70_000)
+}
+
+#[test]
+fn a_clipped_text_area_keeps_measuring_in_batches() {
+    let mut ui = fixed(|_| {
+        grid()
+            .columns([Length::Fixed(0.0), Length::Fill(1.0)])
+            .cell(
+                0,
+                0,
+                text_area(two_long_lines()).wrap(false).min_width(300.0),
+            )
+            .into()
+    });
+    present(&mut ui);
+    let node = &ui.root(MAIN).children[0];
+    assert_eq!(node.clip.unwrap().width(), 0.0);
+    let NodeKind::TextField(field) = &node.kind else {
+        unreachable!()
+    };
+    assert!(field.measuring());
+}
+
+#[test]
+fn text_below_a_popup_keeps_measuring_in_batches() {
+    let mut ui = fixed(|_| {
+        let content = column()
+            .height(Length::Fixed(30.0))
+            .child(label("Visible").height(Length::Fixed(30.0)))
+            .child(text_area(two_long_lines()).wrap(false));
+        column()
+            .child(popup(button("Open"), content).open(true, Callback::new(|_| {})))
+            .into()
+    });
+    present(&mut ui);
+    let popup = ui.root(MAIN).children[0].popup_content().unwrap();
+    let area = &popup.children[1];
+    assert_eq!(area.bounds.top, popup.bounds.bottom);
+    assert!(area.bounds.top < 300.0);
+    let NodeKind::TextField(field) = &area.kind else {
+        unreachable!()
+    };
+    assert!(field.measuring());
+}
+
+#[test]
+fn replacing_a_document_during_layout_does_not_keep_layout_running() {
+    struct Replace(usize);
+
+    impl Layout for Replace {
+        type Child = ();
+        const BUILDS: bool = true;
+
+        fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+            Vector2::new(300.0, 150.0)
+        }
+
+        fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+            self.0 += 1;
+            assert!(self.0 < 5, "layout keeps replacing the measured document");
+            children.rebuild([text_area(two_long_lines()).wrap(false).key(self.0).into()]);
+            children.measure(0, 300.0);
+            children.place(0, Rect::from_xywh(0.0, 0.0, 300.0, 150.0));
+        }
+    }
+
+    let mut ui = fixed(|_| panel(Replace(0)).into());
+    present(&mut ui);
+}
+
+#[test]
+fn scrolling_past_two_estimates_resolves_the_first_accessible_viewport() {
+    let mut ui = fixed(|_| {
+        scroll_view(
+            column()
+                .child(text_area(overestimated_text()))
+                .child(text_area(overestimated_text())),
+        )
+        .into()
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 150.0));
+    present(&mut ui);
+    let end = Vector2::new(295.0, 55.0);
+    send(&mut ui, down(Vector2::new(295.0, 5.0)));
+    send(&mut ui, Event::PointerMove(end));
+    send(&mut ui, Event::PointerUp(end));
+    let tree = ui.access(MAIN).unwrap();
+    let last = ui.root(MAIN).children[0].children[1].id;
+    let text = tree.get(last).unwrap().text.as_ref().unwrap();
+    assert!(!text.visible().is_empty());
+}
+
 #[test]
 fn text_areas_measure_large_texts_over_ticks() {
     let text = large_text();

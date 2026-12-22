@@ -76,6 +76,8 @@ pub(crate) struct WindowState {
     repaint: Option<Instant>,
     /// Whether a text field has text not measured yet, which each tick measures more of.
     measuring: bool,
+    /// Layout changed while some text was still estimated.
+    check_visible_text: bool,
     /// A text field whose caret is scrolled into view after the next layout.
     caret_reveal: Option<NodeId>,
     /// An element given focus by a popup opening, scrolled into view after the next layout.
@@ -127,6 +129,7 @@ impl WindowState {
             animated: Vec::new(),
             repaint: None,
             measuring: false,
+            check_visible_text: false,
             caret_reveal: None,
             focus_reveal: None,
             tip: Tip::default(),
@@ -808,6 +811,7 @@ impl<C: Component> Ui<C> {
             // Realizing list rows can retire nodes, so input is checked after layout.
             window.input.retain(root);
             window.measuring = measuring(root);
+            window.check_visible_text = window.measuring;
             if reveal_on_rewrap {
                 window.reveal_after_rewrap(&realize);
             }
@@ -872,6 +876,7 @@ impl<C: Component> Ui<C> {
             realize.visible = visible;
             layout::rearrange(root, id, bounds, &mut realize);
         }
+        window.check_visible_text = window.measuring;
         window.reveal_after_rewrap(&realize);
         window.animated = realize.frames;
         window.stale_frame = true;
@@ -927,6 +932,7 @@ impl<C: Component> Ui<C> {
         let Some(w) = self.find(id) else {
             return;
         };
+        self.prepare_visible_text(w);
         let window = &mut self.windows[w];
         window.stale_frame = false;
         window.blink_due = false;
@@ -1066,6 +1072,7 @@ impl<C: Component> Ui<C> {
         self.prepare();
         let w = self.find(id)?;
         if self.windows[w].access.is_none() {
+            self.prepare_visible_text(w);
             self.windows[w].access = Some(Arc::new(self.build_access(w)));
         }
         self.windows[w].access.clone()
