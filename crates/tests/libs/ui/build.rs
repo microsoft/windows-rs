@@ -34,6 +34,11 @@ fn main() {
             "IUIAutomationTableItemPattern::GetCurrentColumnHeaderItems",
             "IUIAutomationTransformPattern::{Move,Resize,CurrentCanMove,CurrentCanResize}",
             "UIA_TransformPatternId",
+            "IUIAutomationWindowPattern::{SetWindowVisualState,CurrentWindowVisualState,Close}",
+            "UIA_WindowPatternId",
+            "WindowVisualState_Normal",
+            "WindowVisualState_Maximized",
+            "WindowVisualState_Minimized",
             "RowOrColumnMajor_RowMajor",
             "UIA_DataGridControlTypeId",
             "UIA_DataItemControlTypeId",
@@ -241,5 +246,23 @@ fn main() {
     windows_bindgen::builder()
         .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("modal.rs"))
         .filters(["GetActiveWindow", "MessageBoxW", "MB_OK"])
+        .write();
+
+    windows_bindgen::builder()
+        .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("session.rs"))
+        .filters([
+            "SetWindowsHookExW",
+            "CallNextHookEx",
+            "WH_CALLWNDPROC",
+            "CWPSTRUCT",
+            "GetCurrentThreadId",
+            "SendMessageW",
+            "WM_ENDSESSION",
+            "WM_DPICHANGED",
+            "WM_WINDOWPOSCHANGING",
+            "WM_CLOSE",
+            "WM_DESTROY",
+            "IsWindowVisible",
+        ])
         .write();
 }

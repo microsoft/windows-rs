@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn closing_is_a_request_the_application_can_defer() {
-    let mut fixture = Fixture::start();
+    let mut fixture = Fixture::start_args(&["--placement", "40,40,800,600,0"]);
     unsafe {
         let invoke = |element: &IUIAutomationElement| {
             let pattern: IUIAutomationInvokePattern =
@@ -60,23 +60,22 @@ fn closing_is_a_request_the_application_can_defer() {
         assert!(!fixture.try_find("dialog"));
         assert!(fixture.child.try_wait().unwrap().is_none());
 
-        // Discarding them exits.
+        // Discarding them exits. The frame can change while the decision is pending.
         fixture.log.clear();
         fixture.request_close();
         fixture.log.wait(&Observed::Structure(
             StructureChangeType_ChildrenInvalidated,
         ));
+        let frame = move_from_start(&fixture.window);
         invoke(&fixture.search(UIA_NamePropertyId, "Discard").unwrap());
         fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        assert_saved(&mut fixture, frame, false);
     }
-    fixture.exited();
 }
 
 #[test]
 fn a_saved_placement_is_restored_and_reported_when_closing() {
-    let fixture = Fixture::start_args(&["--placement", "120,140,900,700,0"]);
-    let expected = "Closed Some(Placement { x: 120, y: 140, width: 900, height: 700, \
-                    maximized: false })";
+    let mut fixture = Fixture::start_args(&["--placement", "120,140,900,700,0"]);
     unsafe {
         let mut placement = WINDOWPLACEMENT {
             length: size_of::<WINDOWPLACEMENT>() as u32,
@@ -92,23 +91,10 @@ fn a_saved_placement_is_restored_and_reported_when_closing() {
         );
         assert_ne!(placement.showCmd, SW_SHOWMAXIMIZED as u32);
 
-        // Edits defer the close, so the request's placement can be shown.
-        let value: IUIAutomationValuePattern = fixture
-            .find("notes")
-            .GetCurrentPatternAs(UIA_ValuePatternId)
-            .unwrap();
-        value.SetValue(&BSTR::from("draft")).ok().unwrap();
-        fixture.request_close();
-        fixture.log.wait(&Observed::Property(
-            "closed".into(),
-            UIA_NamePropertyId,
-            expected.into(),
-        ));
-        invoke_element(&fixture.search(UIA_NamePropertyId, "Discard").unwrap());
         fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        fixture.request_close();
+        assert_saved(&mut fixture, normal, false);
     }
-    let mut fixture = fixture;
-    fixture.exited();
 }
 
 #[test]
@@ -130,6 +116,95 @@ fn a_maximized_placement_shows_maximized_and_restores_to_its_frame() {
         );
     }
     fixture.close();
+}
+
+#[test]
+fn closing_immediately_after_maximizing_reports_the_moved_restore_frame() {
+    close_after_move(WindowVisualState_Maximized, false);
+}
+
+#[test]
+fn closing_while_minimized_reports_the_state_to_restore() {
+    close_after_move(WindowVisualState_Normal, true);
+    close_after_move(WindowVisualState_Maximized, true);
+}
+
+fn close_after_move(state: WindowVisualState, minimize: bool) {
+    let mut fixture = Fixture::start_args(&["--placement", "40,40,800,600,1"]);
+    unsafe {
+        let window: IUIAutomationWindowPattern = fixture
+            .window
+            .GetCurrentPatternAs(UIA_WindowPatternId)
+            .unwrap();
+        let show = |state| {
+            window.SetWindowVisualState(state).ok().unwrap();
+            let deadline = Instant::now() + TIMEOUT;
+            while window.CurrentWindowVisualState().unwrap() != state {
+                assert!(
+                    Instant::now() < deadline,
+                    "window did not reach state {state:?}"
+                );
+                std::thread::yield_now();
+            }
+        };
+        assert_eq!(
+            window.CurrentWindowVisualState().unwrap(),
+            WindowVisualState_Maximized
+        );
+        show(WindowVisualState_Normal);
+        let frame = move_from_start(&fixture.window);
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        if state == WindowVisualState_Maximized {
+            show(state);
+        }
+        if minimize {
+            show(WindowVisualState_Minimized);
+        }
+        // #5569: no further observation or wait between the state change and Close.
+        window.Close().ok().unwrap();
+        assert_saved(&mut fixture, frame, state == WindowVisualState_Maximized);
+    }
+}
+
+fn move_from_start(window: &IUIAutomationElement) -> RECT {
+    unsafe {
+        let transform: IUIAutomationTransformPattern =
+            window.GetCurrentPatternAs(UIA_TransformPatternId).unwrap();
+        transform.Move(64.0, 72.0).ok().unwrap();
+        let frame = restore_frame(window);
+        assert_ne!((frame.left, frame.top), (40, 40));
+        frame
+    }
+}
+
+// UIA moves in screen coordinates. The restore frame uses workspace coordinates.
+fn restore_frame(window: &IUIAutomationElement) -> RECT {
+    unsafe {
+        let mut current = WINDOWPLACEMENT {
+            length: size_of::<WINDOWPLACEMENT>() as u32,
+            ..Default::default()
+        };
+        let hwnd = window.CurrentNativeWindowHandle().unwrap();
+        GetWindowPlacement(hwnd.cast(), &mut current).ok().unwrap();
+        current.rcNormalPosition
+    }
+}
+
+fn expected_placement(frame: RECT, maximized: bool) -> windows_ui::Placement {
+    windows_ui::Placement {
+        x: frame.left,
+        y: frame.top,
+        width: frame.right - frame.left,
+        height: frame.bottom - frame.top,
+        maximized,
+    }
+}
+
+fn assert_saved(fixture: &mut Fixture, frame: RECT, maximized: bool) {
+    fixture.exited();
+    let output = std::io::read_to_string(fixture.child.stdout.take().unwrap()).unwrap();
+    let expected = expected_placement(frame, maximized);
+    assert_eq!(output.trim(), format!("{expected:?}"));
 }
 
 #[test]
@@ -204,8 +279,55 @@ fn background_work_completes_inside_the_system_modal_loops() {
 }
 
 #[test]
+fn session_end_during_removal_saves_the_other_window() {
+    let mut fixture = Fixture::start_args(&["--nested-session"]);
+    unsafe {
+        fixture.click(&fixture.find("inspect"));
+        let inspector = wait_for_windows(&fixture, 2)
+            .into_iter()
+            .find(|window| window.CurrentName().unwrap() == "Inspector")
+            .unwrap();
+        let removed = expected_placement(restore_frame(&inspector), false);
+        let main = expected_placement(restore_frame(&fixture.window), false);
+        let hwnd = inspector.CurrentNativeWindowHandle().unwrap();
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        // WH_CALLWNDPROC observes sent messages, not posted ones.
+        SendMessageW(hwnd.cast(), WM_CLOSE as u32, 0, 0);
+        fixture.exited();
+        let output = std::io::read_to_string(fixture.child.stdout.take().unwrap()).unwrap();
+        assert_eq!(
+            output.trim(),
+            format!("Inspector {removed:?}\n{main:?}\nReturned")
+        );
+    }
+}
+
+#[test]
+fn session_end_during_native_resize_saves_before_returning() {
+    let mut fixture = Fixture::start_args(&["--placement", "40,40,800,600,0", "--nested-session"]);
+    let hwnd = fixture.hwnd();
+    unsafe {
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        let mut frame = RECT::default();
+        GetWindowRect(hwnd, &mut frame).ok().unwrap();
+        let expected = expected_placement(restore_frame(&fixture.window), false);
+        frame.right += 32;
+        let dpi = GetDpiForWindow(hwnd);
+        SendMessageW(
+            hwnd,
+            WM_DPICHANGED as u32,
+            (dpi << 16 | dpi) as usize,
+            &frame as *const RECT as isize,
+        );
+        fixture.exited();
+        let output = std::io::read_to_string(fixture.child.stdout.take().unwrap()).unwrap();
+        assert_eq!(output.trim(), format!("{expected:?}\nReturned"));
+    }
+}
+
+#[test]
 fn session_end_ends_the_app_even_with_a_deferred_close() {
-    let mut fixture = Fixture::start();
+    let mut fixture = Fixture::start_args(&["--placement", "40,40,800,600,0", "--report-drop"]);
     unsafe {
         let value: IUIAutomationValuePattern = fixture
             .find("notes")
@@ -220,9 +342,14 @@ fn session_end_ends_the_app_even_with_a_deferred_close() {
         // The session can end once the window returns from the message, so the app has ended
         // by then, though it would ask before closing with these edits.
         let hwnd = fixture.window.CurrentNativeWindowHandle().unwrap();
+        let frame = move_from_start(&fixture.window);
         SendMessageW(hwnd.cast(), WM_ENDSESSION as u32, 1, 0);
+        fixture.exited();
+        // The component drops inside WM_ENDSESSION. A save in close_all would be too late.
+        let output = std::io::read_to_string(fixture.child.stdout.take().unwrap()).unwrap();
+        let expected = expected_placement(frame, false);
+        assert_eq!(output.trim(), format!("{expected:?}\nDropped"));
     }
-    fixture.exited();
 }
 
 /// Starts the panic fixture with `case`.
@@ -297,7 +424,7 @@ fn wait_for_windows(fixture: &Fixture, count: usize) -> Vec<IUIAutomationElement
 
 #[test]
 fn declared_windows_open_close_and_share_the_model() {
-    let fixture = Fixture::start();
+    let mut fixture = Fixture::start_args(&[]);
     unsafe {
         let invoke = |element: &IUIAutomationElement| {
             let pattern: IUIAutomationInvokePattern =
@@ -343,6 +470,7 @@ fn declared_windows_open_close_and_share_the_model() {
         ));
 
         // Closing the second window is a request; the app stops declaring it and keeps running.
+        let first = expected_placement(restore_frame(&inspector), false);
         let hwnd = inspector.CurrentNativeWindowHandle().unwrap();
         assert!(PostMessageW(hwnd.cast(), WM_CLOSE as u32, 0, 0).as_bool());
         let windows = wait_for_windows(&fixture, 1);
@@ -350,9 +478,25 @@ fn declared_windows_open_close_and_share_the_model() {
 
         // It opens again, and closing the main window ends the app with it open.
         invoke(&fixture.find("inspect"));
-        wait_for_windows(&fixture, 2);
+        let inspector = wait_for_windows(&fixture, 2)
+            .into_iter()
+            .find(|window| window.CurrentName().unwrap() == "Inspector")
+            .unwrap();
+        let second = expected_placement(restore_frame(&inspector), false);
+        let main = expected_placement(restore_frame(&fixture.window), false);
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        fixture.request_close();
+        fixture.exited();
+        let output = std::io::read_to_string(fixture.child.stdout.take().unwrap()).unwrap();
+        let mut lines = output.lines();
+        assert_eq!(lines.next().unwrap(), format!("Inspector {first:?}"));
+        let mut remaining: Vec<_> = lines.collect();
+        remaining.sort();
+        assert_eq!(
+            remaining,
+            [format!("Inspector {second:?}"), format!("{main:?}")]
+        );
     }
-    fixture.close();
 }
 
 /// The window's style bits, client size in physical pixels, and scale.

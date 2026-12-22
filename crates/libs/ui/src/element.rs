@@ -199,7 +199,8 @@ pub(crate) struct WindowData {
     pub content: Element,
     pub key: Option<Key>,
     pub title: Option<String>,
-    pub on_close: Option<Callback<Placement>>,
+    pub on_close: Option<Callback<()>>,
+    pub on_save_placement: Option<Box<dyn FnOnce(Placement)>>,
     pub size: Option<Vector2>,
     pub placement: Option<Placement>,
     pub style: WindowStyle,
@@ -1607,6 +1608,7 @@ pub fn window(content: impl Into<Element>) -> Window {
             key: None,
             title: None,
             on_close: None,
+            on_save_placement: None,
             size: None,
             placement: None,
             style: WindowStyle::default(),
@@ -1697,13 +1699,32 @@ impl Window {
         self
     }
 
-    /// Makes closing the window a request. When the user closes the window, `callback` receives
-    /// its placement and the window stays open; stop declaring the window to close it, or call
-    /// [`Context::exit`] to end the application. When the user's session ends, the update for
-    /// each window's request runs before the system ends the process, which cannot be
-    /// prevented. Without a handler, closing the window ends the application.
-    pub fn on_close(mut self, callback: Callback<Placement>) -> Self {
+    /// Makes closing the window a request. Without a handler, closing the window ends the app.
+    ///
+    /// The window stays open until the view stops declaring it or the app calls
+    /// [`Context::exit`]. Neither action sends a close request. To remember where the
+    /// window was when it actually closed, use [`Self::on_save_placement`].
+    ///
+    /// At session end the app handles close requests for all its native windows if the UI
+    /// thread can run application code. This cannot prevent shutdown.
+    pub fn on_close(mut self, callback: Callback<()>) -> Self {
         self.data.on_close = Some(callback);
+        self
+    }
+
+    /// Saves the restore frame and maximized state when the app closes a shown window.
+    ///
+    /// The last declared handler runs once, on the UI thread, when the view removes the
+    /// window or the app exits. A deferred or cancelled close request does not run it.
+    /// This does not change the default close behavior.
+    ///
+    /// Write the value directly. The component may not receive another message or run another
+    /// task. Keep the operation short. At session end, the app saves before returning to
+    /// Windows if the UI thread can run application code. Forced termination and destruction
+    /// outside the framework can prevent saving. The headless test harness has no native
+    /// placement and does not run the handler.
+    pub fn on_save_placement(mut self, save: impl FnOnce(Placement) + 'static) -> Self {
+        self.data.on_save_placement = Some(Box::new(save));
         self
     }
 }

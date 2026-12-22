@@ -84,7 +84,9 @@ among siblings. Use the same id in messages that can outlive the view.
 
 The view's root declares its windows with `window` or `windows`; without one there is a single
 window. Closing a window ends the application unless the window declares `on_close`, which makes
-closing a request the component decides.
+closing a request the component decides. To remember a window's position and size, use
+`on_save_placement` independently of that decision, as in the
+[window placement sample](https://github.com/microsoft/windows-rs/tree/master/crates/samples/ui/window-placement).
 
 Input is resolved against the geometry of the last frame submitted to the swap chain, so a click
 reaches the control that was on screen. Sizes are in device-independent pixels.

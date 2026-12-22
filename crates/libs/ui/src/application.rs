@@ -8,8 +8,12 @@ pub struct Application {
     pub(crate) placement: Option<Placement>,
 }
 
-/// Where a window is on the screen, for saving when it closes (see [`Window::on_close`]) and
-/// restoring with [`Application::placement`].
+/// A window's restore frame and maximized state. Save it with [`Window::on_save_placement`] and
+/// pass it to [`Application::placement`] or [`Window::placement`] when creating the window.
+///
+/// On Windows the frame uses `WINDOWPLACEMENT` workspace coordinates, not screen coordinates.
+/// Keep negative positions (a monitor can be left of the primary one) and do not convert the
+/// frame to the device-independent client size used by [`Window::size`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Placement {
     /// The left edge of the window's restored (not maximized or minimized) frame, in physical

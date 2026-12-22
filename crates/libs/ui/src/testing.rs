@@ -909,7 +909,7 @@ impl Platform for Headless {
     }
 
     fn placement(&self, _: WindowId) -> Option<Placement> {
-        Some(Placement::default())
+        None
     }
 
     fn dialog_open(&mut self, _: WindowId) -> bool {

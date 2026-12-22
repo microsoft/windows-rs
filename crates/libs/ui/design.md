@@ -39,15 +39,15 @@ Before stabilizing the API, have someone outside the project build a real tool w
 
 ### 2. Restore windows without observers
 
-Load a `Placement` at creation and save the final value from `Window::on_close`. The app chooses
-storage. The sample should not need a stream of observations, a cached last event or `Drop`.
-`tests/automation/lifecycle.rs` in `test-ui` covers restored and maximized frames.
+The [window-placement sample](../../samples/ui/window-placement) loads a `Placement` at creation.
+`on_close` asks the app to decide. `on_save_placement` runs once per shown window at removal,
+exit or session end. Keep the latest save handler until native teardown, not the window tree.
+Read the restore frame and state together (#5569). The app writes them directly since no further
+update is guaranteed.
 
-Reproduce #5569 exactly: restore, move, maximize and close as soon as maximization is observable.
-Check minimized restore, independent windows, a disconnected monitor, changed DPI and work area.
-Distinguish user close, removal by the model, programmatic exit and session end. Determine what
-each path needs before adding a hook. Placement uses the platform's physical restore coordinates;
-the initial client size is in DIPs.
+Check a disconnected monitor, changed DPI and work area. Session end during a nested loop in
+application code cannot reenter the app to save. Keep launcher show requests (#5359) and
+screen-point positioning (#4980) separate from saved workspace coordinates.
 
 ### 3. Put a Fluent toolbar in the title bar
 

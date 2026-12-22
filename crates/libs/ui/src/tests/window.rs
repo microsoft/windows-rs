@@ -8,7 +8,7 @@ struct App {
     window: bool,
     title: String,
     exit_on_close: bool,
-    closes: Vec<Placement>,
+    closes: usize,
     log: Vec<&'static str>,
     task: Option<Task>,
     ran: Rc<Cell<bool>>,
@@ -17,7 +17,7 @@ struct App {
 
 #[derive(Clone)]
 enum Step {
-    Close(Placement),
+    Close,
     Note(&'static str),
     Title(String),
     Window(bool),
@@ -38,8 +38,8 @@ impl Component for App {
 
     fn update(&mut self, step: Step, cx: &mut Context<Self>) {
         match step {
-            Step::Close(placement) => {
-                self.closes.push(placement);
+            Step::Close => {
+                self.closes += 1;
                 if self.exit_on_close {
                     cx.focus("note");
                     cx.exit();
@@ -63,7 +63,7 @@ impl Component for App {
         if !self.window {
             return content.into();
         }
-        let window = window(content).on_close(cx.callback(Step::Close));
+        let window = window(content).on_close(cx.message(Step::Close));
         if self.title.is_empty() {
             window.into()
         } else {
@@ -78,14 +78,6 @@ fn app(app: App) -> Ui<App> {
     ui.prepare();
     ui
 }
-
-const PLACEMENT: Placement = Placement {
-    x: 10,
-    y: 20,
-    width: 640,
-    height: 480,
-    maximized: true,
-};
 
 #[test]
 fn windows_declare_their_title_and_close_requests() {
@@ -110,9 +102,9 @@ fn windows_declare_their_title_and_close_requests() {
     ui.prepare();
 
     // A close request is a message; the window stays and keeps handling input and tasks.
-    ui.on_close(MAIN).unwrap().call(PLACEMENT);
+    ui.on_close(MAIN).unwrap().call(());
     ui.update();
-    assert_eq!(ui.component().closes, [PLACEMENT]);
+    assert_eq!(ui.component().closes, 1);
     assert!(!ui.exiting());
     present(&mut ui);
     click_at(&mut ui, Vector2::new(50.0, 20.0));
@@ -184,11 +176,11 @@ fn exiting_drops_later_messages_input_and_tasks() {
         exit_on_close: true,
         ..App::default()
     });
-    ui.on_close(MAIN).unwrap().call(PLACEMENT);
+    ui.on_close(MAIN).unwrap().call(());
     ui.queue(Step::Note("queued"));
     ui.update();
     assert!(ui.exiting());
-    assert_eq!(ui.component().closes, [PLACEMENT]);
+    assert_eq!(ui.component().closes, 1);
 
     present(&mut ui);
     assert!(
@@ -236,15 +228,13 @@ fn exiting_skips_tasks_woken_and_spawned_by_the_closing_update() {
         }
 
         fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-            window(label("Closing"))
-                .on_close(cx.callback(|_| ()))
-                .into()
+            window(label("Closing")).on_close(cx.message(())).into()
         }
     }
 
     let mut ui = new_ui(Closing::default());
     assert_eq!(ui.component().polls.get(), 1);
-    ui.on_close(MAIN).unwrap().call(PLACEMENT);
+    ui.on_close(MAIN).unwrap().call(());
     ui.update();
     assert!(ui.exiting());
     assert_eq!(ui.component().polls.get(), 1);

@@ -4,6 +4,7 @@ use windows_ui::*;
 
 #[derive(Default)]
 struct Controls {
+    _report_drop: Option<ReportDrop>,
     checked: bool,
     volume: f64,
     extra: bool,
@@ -26,11 +27,17 @@ struct Controls {
     id_width: Option<ColumnWidth>,
     // A file dialog the inspector window owns, closed by dropping the task.
     file: Option<Task>,
-    /// The placement the last close request reported.
-    closed: Option<Placement>,
     /// Background work, and its result once delivered.
     work: Option<Task>,
     worked: Option<u32>,
+}
+
+struct ReportDrop;
+
+impl Drop for ReportDrop {
+    fn drop(&mut self) {
+        println!("Dropped");
+    }
 }
 
 #[derive(Clone)]
@@ -45,7 +52,7 @@ enum Message {
     Notes(String),
     Confirm(bool),
     Discard,
-    Close(Placement),
+    Close,
     Inspect(bool),
     Work,
     Worked(u32),
@@ -90,12 +97,11 @@ impl Component for Controls {
                 }
             }
             // Edited notes are confirmed before closing.
-            Message::Close(placement) if self.edited => {
-                self.closed = Some(placement);
+            Message::Close if self.edited => {
                 self.confirming = true;
                 self.closing = true;
             }
-            Message::Close(_) => cx.exit(),
+            Message::Close => cx.exit(),
             Message::Inspect(inspecting) => self.inspecting = inspecting,
             // The work waits for a line on standard input, so the test decides when it ends, and
             // its result arrives from another thread.
@@ -146,7 +152,10 @@ impl Component for Controls {
                     .close_button("Keep")
                     .on_close(cx.message(Message::Confirm(false)))
             }));
-        let mut main = window(root).key(0u32).on_close(cx.callback(Message::Close));
+        let mut main = window(root)
+            .key(0u32)
+            .on_close(cx.message(Message::Close))
+            .on_save_placement(|placement| println!("{placement:?}"));
         if self.edited {
             main = main.title("windows-ui test fixture (edited)");
         }
@@ -169,7 +178,8 @@ impl Component for Controls {
             .max_height(if self.pinned { 200.0 } else { 240.0 })
             .minimizable(!self.pinned)
             .always_on_top(self.pinned)
-            .on_close(cx.callback(|_| Message::Inspect(false)))
+            .on_close(cx.message(Message::Inspect(false)))
+            .on_save_placement(|placement| println!("Inspector {placement:?}"))
         });
         windows(std::iter::once(main).chain(inspector))
     }
@@ -238,8 +248,7 @@ impl Controls {
             .into()
     }
 
-    /// The right column: tabs, a list, a table, notes, the file, discard, and work actions, and
-    /// the last close request's placement.
+    /// The right column: tabs, a list, a table, notes, and the file, discard and work actions.
     fn collections(&self, cx: &mut ViewContext<Self>) -> Element {
         column()
             .width(Length::Fill(1.0))
@@ -313,7 +322,6 @@ impl Controls {
                         .id("worked"),
                     ),
             )
-            .child(label(format!("Closed {:?}", self.closed)).id("closed"))
             .into()
     }
 
@@ -389,13 +397,63 @@ impl Controls {
     }
 }
 
+#[expect(non_snake_case, clippy::upper_case_acronyms)]
+mod session {
+    include!(concat!(env!("OUT_DIR"), "/session.rs"));
+
+    // Interrupt SetWindowPos during a DPI change or DestroyWindow during removal.
+    unsafe extern "system" fn hook(code: i32, wparam: usize, lparam: isize) -> isize {
+        thread_local! {
+            static TARGET: std::cell::Cell<Option<(HWND, i32)>> = const { std::cell::Cell::new(None) };
+        }
+        unsafe {
+            if code >= 0 {
+                let msg = &*(lparam as *const CWPSTRUCT);
+                match msg.message as i32 {
+                    WM_DPICHANGED if IsWindowVisible(msg.hwnd).as_bool() => {
+                        TARGET.set(Some((msg.hwnd, WM_WINDOWPOSCHANGING)));
+                    }
+                    WM_CLOSE => TARGET.set(Some((msg.hwnd, WM_DESTROY))),
+                    message if TARGET.get() == Some((msg.hwnd, message)) => {
+                        TARGET.set(None);
+                        SendMessageW(msg.hwnd, WM_ENDSESSION as u32, 1, 0);
+                        println!("Returned");
+                    }
+                    _ => {}
+                }
+            }
+            CallNextHookEx(core::ptr::null_mut(), code, wparam, lparam)
+        }
+    }
+
+    pub fn install() {
+        unsafe {
+            let handle = SetWindowsHookExW(
+                WH_CALLWNDPROC,
+                Some(hook),
+                core::ptr::null_mut(),
+                GetCurrentThreadId(),
+            );
+            assert!(!handle.is_null());
+        }
+    }
+}
+
 fn main() -> Result<()> {
+    if std::env::args().any(|arg| arg == "--nested-session") {
+        session::install();
+    }
     let application = Application::new("windows-ui test fixture").size(720.0, 620.0);
     let application = match placement() {
         Some(placement) => application.placement(placement),
         None => application,
     };
     application.run(Controls {
+        _report_drop: if std::env::args().any(|arg| arg == "--report-drop") {
+            Some(ReportDrop)
+        } else {
+            None
+        },
         notes: (1..=20)
             .map(|line| format!("line {line}\n"))
             .collect::<String>()

@@ -110,7 +110,7 @@ impl Workspaces {
             .key(index)
             .title(NAMES[index])
             .size(760.0, 480.0)
-            .on_close(cx.callback(move |_| Message::Close(index)))
+            .on_close(cx.message(Message::Close(index)))
     }
 }
 

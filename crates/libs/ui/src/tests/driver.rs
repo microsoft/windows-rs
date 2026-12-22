@@ -193,8 +193,11 @@ impl Platform for Fake {
         }
     }
 
-    fn placement(&self, _: WindowId) -> Option<Placement> {
-        Some(Placement::default())
+    fn placement(&self, id: WindowId) -> Option<Placement> {
+        Some(Placement {
+            x: id.0 as i32,
+            ..Placement::default()
+        })
     }
 
     fn dialog_open(&mut self, owner: WindowId) -> bool {
@@ -261,6 +264,7 @@ struct Probe {
     /// Whether a close request starts a task that yields once.
     spawns: bool,
     titles: bool,
+    save: bool,
     log: Log,
     hooks: Hooks,
     tasks: Vec<Task>,
@@ -274,6 +278,8 @@ enum ProbeMessage {
     Hook,
     Exit,
     Title,
+    Save(bool),
+    Order(Vec<u64>),
     Choose(Option<u64>),
     Chosen,
 }
@@ -310,6 +316,8 @@ impl Component for Probe {
             }
             ProbeMessage::Exit => cx.exit(),
             ProbeMessage::Title => self.titles = true,
+            ProbeMessage::Save(save) => self.save = save,
+            ProbeMessage::Order(keys) => self.windows = keys,
             ProbeMessage::Choose(owner) => {
                 let mut dialog = FileDialog::open();
                 if let Some(owner) = owner {
@@ -329,10 +337,16 @@ impl Component for Probe {
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         windows(self.windows.iter().map(|&key| {
             let title = if self.titles { "B" } else { "A" };
-            let window = window(label("content"))
+            let mut window = window(label("content"))
                 .key(key)
                 .title(title)
                 .size(200.0, 100.0);
+            if self.save {
+                let log = self.log.clone();
+                window = window.on_save_placement(move |p| {
+                    log.borrow_mut().push(format!("save {key} {title} {}", p.x));
+                });
+            }
             if self.handles {
                 window.on_close(cx.callback(move |_| ProbeMessage::Close(key)))
             } else {
@@ -352,6 +366,7 @@ fn probe(count: u64) -> (Probes, Log, Hooks) {
         removes: false,
         spawns: false,
         titles: false,
+        save: false,
         log: Rc::clone(&log),
         hooks: Rc::clone(&hooks),
         tasks: Vec::new(),
@@ -476,6 +491,7 @@ fn calls_are_made_after_their_step_and_their_input_applies_before_the_next_step(
 #[test]
 fn the_first_frame_is_drawn_before_show_and_a_removed_window_is_not_shown() {
     let (shell, log, _) = probe(2);
+    post(&shell, ProbeMessage::Save(true));
     post(&shell, ProbeMessage::Removes);
     // Window 1's close request removes it while it is created.
     reenter(&shell, "create 1", 1, Input::Close);
@@ -486,18 +502,100 @@ fn the_first_frame_is_drawn_before_show_and_a_removed_window_is_not_shown() {
     assert!(at("close 1").unwrap() < at("destroy 1").unwrap());
     assert_eq!(at("draw 1"), None);
     assert_eq!(at("show 1"), None);
+    assert!(!log.iter().any(|line| line.starts_with("save")));
+}
+
+#[test]
+fn placement_follows_the_shown_window_until_removal_or_exit() {
+    let (shell, log, _) = probe(2);
+    post(&shell, ProbeMessage::Save(true));
+    run(&shell);
+    take(&log);
+    shell.deliver(MAIN, Input::Close);
+    post(&shell, ProbeMessage::Order(vec![1, 0]));
+    post(&shell, ProbeMessage::Title);
+    run(&shell);
+    assert_eq!(outcomes(&log), ["close 0"]);
+
+    post(&shell, ProbeMessage::Order(vec![1]));
+    run(&shell);
+    assert_eq!(outcomes(&log), ["save 0 B 0", "destroy 0"]);
+    post(&shell, ProbeMessage::Order(vec![0, 1]));
+    run(&shell);
+    take(&log);
+    post(&shell, ProbeMessage::Exit);
+    assert_eq!(shell.frame(), Next::Exit);
+    shell.close_all();
+    assert_eq!(
+        outcomes(&log),
+        ["save 1 B 1", "save 0 B 2", "destroy 1", "destroy 2"]
+    );
+}
+
+#[test]
+fn session_end_saves_before_returning_and_not_again_at_destruction() {
+    let (shell, log, _) = probe(2);
+    post(&shell, ProbeMessage::Save(true));
+    run(&shell);
+    take(&log);
+    // Window 0 has lost its tree but the driver has not yet destroyed its native window.
+    post(&shell, ProbeMessage::Order(vec![1]));
+    drop(shell.step(Driver::end_session));
+    assert_eq!(outcomes(&log), ["close 1", "save 0 A 0", "save 1 A 1"]);
+    assert!(shell.step(Driver::end_session).is_none());
+    shell.close_all();
+    assert_eq!(outcomes(&log), ["destroy 0", "destroy 1"]);
+}
+
+#[test]
+fn removing_the_save_handler_or_losing_the_native_window_discards_the_save() {
+    let (shell, log, _) = probe(2);
+    run(&shell);
+    post(&shell, ProbeMessage::Save(true));
+    run(&shell);
+    take(&log);
+    shell.destroyed(MAIN);
+    shell.close_all();
+    assert_eq!(outcomes(&log), ["forget 0", "save 1 A 1", "destroy 1"]);
+
+    let (shell, log, _) = probe(1);
+    post(&shell, ProbeMessage::Save(true));
+    run(&shell);
+    post(&shell, ProbeMessage::Save(false));
+    run(&shell);
+    take(&log);
+    shell.close_all();
+    assert_eq!(outcomes(&log), ["destroy 0"]);
+}
+
+#[test]
+fn a_close_without_a_request_handler_saves_only_windows_already_shown() {
+    let (shell, log, _) = probe(2);
+    post(&shell, ProbeMessage::Save(true));
+    post(&shell, ProbeMessage::Unhandled);
+    // Exit while creating the second window, before it has a frame to show.
+    reenter(&shell, "create 1", 1, Input::Close);
+    assert_eq!(run(&shell), Next::Exit);
+    assert_eq!(lines(&log, "show"), ["show 0"]);
+    shell.close_all();
+    assert_eq!(outcomes(&log), ["save 0 A 0", "destroy 0", "destroy 1"]);
 }
 
 #[test]
 fn a_window_whose_first_frame_is_lost_is_shown_after_a_frame_is_presented() {
     let (shell, log, _) = probe(1);
+    post(&shell, ProbeMessage::Save(true));
     shell.driver.borrow_mut().platform.lose = 2;
+    assert_eq!(shell.frame(), Next::Frame);
+    post(&shell, ProbeMessage::Title);
     assert_eq!(run(&shell), Next::Wait);
-    let log = calls(&log);
-    let at = |line: &str| log.iter().position(|l| l == line);
-    assert_eq!(log.iter().filter(|line| *line == "show 0").count(), 1);
-    assert!(log.iter().rposition(|line| line == "lost 0").unwrap() < at("draw 0").unwrap());
+    let events = calls(&log);
+    let at = |line: &str| events.iter().position(|l| l == line);
+    assert_eq!(events.iter().filter(|line| *line == "show 0").count(), 1);
+    assert!(events.iter().rposition(|line| line == "lost 0").unwrap() < at("draw 0").unwrap());
     assert!(at("draw 0").unwrap() < at("show 0").unwrap());
+    shell.close_all();
+    assert_eq!(outcomes(&log), ["save 0 B 0", "destroy 0"]);
 }
 
 #[test]
@@ -523,7 +621,7 @@ fn a_title_is_set_before_accessibility_changes_are_raised() {
 }
 
 #[test]
-fn a_handled_close_request_is_delivered_with_the_placement() {
+fn a_handled_close_request_does_not_end_the_app() {
     let (shell, log, _) = probe(1);
     run(&shell);
     take(&log);

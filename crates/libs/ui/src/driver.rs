@@ -138,10 +138,6 @@ pub(crate) struct Driver<C: Component, P: Platform> {
     pub ui: Ui<C>,
     pub platform: P,
     app: Application,
-    /// The windows with a native window, in creation order.
-    pub windows: Vec<WindowId>,
-    /// Windows created hidden and not yet shown, and whether each is shown maximized.
-    hidden: Vec<(WindowId, bool)>,
     /// File dialogs waiting for their owner's open dialog to close.
     waiting: Vec<(WindowId, FileRequest)>,
     /// Whether a window was created, which takes the application's placement.
@@ -157,8 +153,6 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 ui,
                 platform,
                 app,
-                windows: Vec::new(),
-                hidden: Vec::new(),
                 waiting: Vec::new(),
                 started: false,
                 dark: false,
@@ -222,17 +216,23 @@ impl<C: Component, P: Platform> Shell<C, P> {
         let mut more = false;
         let mut index = 0;
         loop {
-            let Some(id) = self.driver.borrow().windows.get(index).copied() else {
-                break;
+            let (id, hidden) = {
+                let driver = self.driver.borrow();
+                let Some(window) = driver.ui.hosted.get(index) else {
+                    break;
+                };
+                (window.id, window.pending_show.is_some())
             };
             self.step(|driver| driver.sync_style(id));
             let (drawn, again) = self.step(|driver| driver.present(id, true));
             more |= again;
-            self.reveal(id, drawn);
+            if hidden {
+                self.reveal(id, drawn);
+            }
             // Calls can remove windows; the next window is the one after this one.
             let driver = self.driver.borrow();
-            index =
-                (driver.windows.iter().position(|window| *window == id)).map_or(index, |i| i + 1);
+            index = (driver.ui.hosted.iter().position(|window| window.id == id))
+                .map_or(index, |i| i + 1);
         }
         // Work left for another turn runs after pending input is handled and the frame is drawn,
         // as does input received while the driver was busy in this frame.
@@ -251,8 +251,8 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// input that destroying one causes in another is ignored.
     pub fn close_all(self: &Rc<Self>) {
         self.step(|driver| {
-            for id in std::mem::take(&mut driver.windows) {
-                driver.platform.destroy(id);
+            for window in std::mem::take(&mut driver.ui.hosted) {
+                driver.destroy(window);
             }
         });
     }
@@ -268,9 +268,9 @@ impl<C: Component, P: Platform> Shell<C, P> {
             // Destroying a window can activate another, whose messages need the driver.
             self.step(Driver::destroy_undeclared);
             let added = self.step(|driver| {
-                let Driver { ui, windows, .. } = driver;
+                let ui = &driver.ui;
                 (!ui.exiting())
-                    .then(|| ui.windows().find(|id| !windows.contains(id)))
+                    .then(|| ui.windows().find(|id| !ui.hosts(*id)))
                     .flatten()
             });
             // Creating a window runs the application's handlers, which can change the windows.
@@ -295,23 +295,17 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// calls that drawing made, unless they removed the window. A window whose frame was lost stays
     /// hidden until a later frame presents.
     fn reveal(self: &Rc<Self>, id: WindowId, drawn: Drawn) {
-        if matches!(drawn, Drawn::Lost) || self.driver.borrow().hidden.is_empty() {
+        if matches!(drawn, Drawn::Lost) {
             return;
         }
         self.step(|driver| {
-            let Driver {
-                ui,
-                platform,
-                windows,
-                hidden,
-                ..
-            } = driver;
-            hidden.retain(|(window, _)| windows.contains(window));
+            let Driver { ui, platform, .. } = driver;
             if !ui.exiting()
                 && ui.declares(id)
-                && let Some(index) = hidden.iter().position(|(window, _)| *window == id)
+                && let Some(window) = ui.hosted.iter_mut().find(|window| window.id == id)
+                && let Some(maximized) = window.pending_show.take()
             {
-                platform.show(id, hidden.remove(index).1);
+                platform.show(id, maximized);
             }
         });
     }
@@ -319,7 +313,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// Applies input, unless its window is gone.
     fn apply(self: &Rc<Self>, id: WindowId, input: Input) {
         let known = self.step(|driver| {
-            let known = driver.windows.contains(&id);
+            let known = driver.ui.hosts(id);
             if known {
                 let now = driver.platform.now();
                 driver.ui.advance(now);
@@ -371,7 +365,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
             Input::Close => self.step(|driver| driver.close(id)),
             Input::Destroyed => self.step(|driver| {
                 driver.ui.exit();
-                driver.windows.retain(|window| *window != id);
+                driver.ui.hosted.retain(|window| window.id != id);
                 driver.platform.forget(id);
             }),
         }
@@ -440,8 +434,8 @@ impl<C: Component, P: Platform> Driver<C, P> {
         self.ui.update();
         // A request that edits a composing field commits the composition, which the IME must
         // discard. Focus moving off a field also cancels it, which each window's sync sees.
-        for index in 0..self.windows.len() {
-            let id = self.windows[index];
+        for index in 0..self.ui.hosted.len() {
+            let id = self.ui.hosted[index].id;
             self.text_input(id, requests.cancel.contains(&id));
         }
         true
@@ -457,15 +451,30 @@ impl<C: Component, P: Platform> Driver<C, P> {
 
     fn destroy_undeclared(&mut self) {
         let mut index = 0;
-        while index < self.windows.len() {
-            let id = self.windows[index];
+        while index < self.ui.hosted.len() {
+            let id = self.ui.hosted[index].id;
             if self.ui.declares(id) {
                 index += 1;
             } else {
-                self.windows.remove(index);
-                self.platform.destroy(id);
+                let window = self.ui.hosted.remove(index);
+                self.destroy(window);
             }
         }
+    }
+
+    fn destroy(&mut self, mut window: HostedWindow) {
+        window.save_placement(&self.platform);
+        self.platform.destroy(window.id);
+    }
+
+    pub fn end_session(&mut self) -> Option<C> {
+        let component = self.ui.end_session()?;
+        // Windows may end the process as soon as WM_ENDSESSION returns. The normal
+        // destruction path can still run, so consume the same handlers here.
+        for window in &mut self.ui.hosted {
+            window.save_placement(&self.platform);
+        }
+        Some(component)
     }
 
     /// Creates a hidden window. The first window takes the application's size and placement
@@ -477,7 +486,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
         let title = self.ui.title(id).unwrap_or(&self.app.title).to_string();
         let size = size.unwrap_or(Vector2::new(self.app.width, self.app.height));
         let placement = placement.or(self.app.placement.filter(|_| first));
-        self.windows.push(id);
+        self.ui.host(id, placement.is_some_and(|p| p.maximized));
         let spec = WindowSpec {
             title,
             size,
@@ -485,8 +494,6 @@ impl<C: Component, P: Platform> Driver<C, P> {
             style,
         };
         self.platform.create(id, spec);
-        let maximized = placement.is_some_and(|placement| placement.maximized);
-        self.hidden.push((id, maximized));
     }
 
     /// Takes the size and scale of a new window, which its placement can move to a monitor with
@@ -506,15 +513,15 @@ impl<C: Component, P: Platform> Driver<C, P> {
             return;
         }
         self.dark = dark;
-        for &id in &self.windows {
-            self.platform.set_dark(id, dark);
+        for window in &self.ui.hosted {
+            self.platform.set_dark(window.id, dark);
         }
     }
 
     /// Brings the window a `Context::activate` request asks for to the foreground.
     fn activate(&mut self) {
         if let Some(id) = self.ui.take_activation()
-            && self.windows.contains(&id)
+            && self.ui.hosts(id)
         {
             self.platform.activate(id);
         }
@@ -528,7 +535,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
             let owner = (request.dialog.owner)
                 .and_then(|key| self.ui.window_with_key(key))
                 .or_else(|| self.platform.active())
-                .or_else(|| self.windows.first().copied());
+                .or_else(|| self.ui.hosted.first().map(|window| window.id));
             match owner {
                 Some(owner) => self.waiting.push((owner, request)),
                 None => FileState::complete(&request.state, Ok(None)),
@@ -538,7 +545,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
             if request.state.lock().unwrap().cancelled {
                 continue;
             }
-            if !self.windows.contains(&owner) {
+            if !self.ui.hosts(owner) {
                 // The owner was removed before its dialog was shown.
                 FileState::cancel(&request.state);
                 FileState::complete(&request.state, Ok(None));
@@ -571,9 +578,10 @@ impl<C: Component, P: Platform> Driver<C, P> {
     /// Draws and presents a window's frame if one is needed. Returns what drawing did and `true`
     /// if another frame is needed immediately.
     fn render(&mut self, id: WindowId, create: bool) -> (Drawn, bool) {
-        if self.ui.exiting() || !self.windows.contains(&id) {
+        if self.ui.exiting() || !self.ui.hosts(id) {
             return (Drawn::Skipped, false);
         }
+
         let Some((size, scale)) = self.ui.metrics(id) else {
             self.ui.prepare();
             return (Drawn::Skipped, false);
@@ -613,19 +621,28 @@ impl<C: Component, P: Platform> Driver<C, P> {
         (drawn, more)
     }
 
-    /// Delivers a close request to the application with the window's placement if it handles
-    /// them, or ends the application. A window the view no longer declares is about to be
+    /// Delivers a close request to the application or ends it. An undeclared window is about to be
     /// destroyed, so closing it does nothing.
     fn close(&mut self, id: WindowId) {
         if !self.ui.declares(id) {
             return;
         }
-        match (self.ui.on_close(id), self.platform.placement(id)) {
-            (Some(callback), Some(placement)) => {
-                callback.call(placement);
-                self.ui.update();
-            }
-            _ => self.ui.exit(),
+        if let Some(callback) = self.ui.on_close(id) {
+            callback.call(());
+            self.ui.update();
+        } else {
+            self.ui.exit();
+        }
+    }
+}
+
+impl HostedWindow {
+    fn save_placement(&mut self, platform: &impl Platform) {
+        if self.pending_show.is_none()
+            && let Some(save) = self.on_save_placement.take()
+            && let Some(placement) = platform.placement(self.id)
+        {
+            save(placement);
         }
     }
 }

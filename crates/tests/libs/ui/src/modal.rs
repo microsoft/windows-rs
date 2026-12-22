@@ -134,7 +134,7 @@ impl Component for Modal {
                 .key(1u32)
                 .title("Other")
                 .size(200.0, 100.0)
-                .on_close(cx.callback(|_| Message::Other(false)))
+                .on_close(cx.message(Message::Other(false)))
         });
         windows(std::iter::once(main).chain(other))
     }

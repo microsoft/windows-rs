@@ -649,11 +649,20 @@ impl<C: Component> window::Handler for Port<C> {
             limit_tracking(hwnd, self.shared.style.get(), info);
             return Some(0);
         }
-        // The system's move and size loop (a title bar drag) and menu loop (the system menu)
-        // dispatch messages until they end without returning to the frame loop, so a timer runs
-        // its turns meanwhile, as WinUI's dispatcher keeps running in them. The turns run outside
-        // `handling`, so the messages they cause are input, as in the frame loop.
         match message as i32 {
+            // Session end applies to the whole app, even if the receiving window is being
+            // destroyed. Windows can end the process as soon as this returns, so save and
+            // drop the component now unless the driver is already borrowed.
+            WM_ENDSESSION if wparam != 0 => {
+                if let Ok(mut driver) = self.shell.driver.try_borrow_mut() {
+                    drop(driver.end_session());
+                }
+                return Some(0);
+            }
+            // The system's move and size loop (a title bar drag) and menu loop (the system menu)
+            // dispatch messages until they end without returning to the frame loop, so a timer runs
+            // its turns meanwhile, as WinUI's dispatcher keeps running in them. The turns run outside
+            // `handling`, so the messages they cause are input, as in the frame loop.
             WM_ENTERSIZEMOVE | WM_ENTERMENULOOP => {
                 let set = unsafe { SetTimer(hwnd, MODAL_TIMER, USER_TIMER_MINIMUM as u32, None) };
                 assert_ne!(set, 0, "{}", Error::from_thread());
@@ -982,18 +991,6 @@ impl<C: Component> Port<C> {
             // Without a handler, closing any window ends the application. A window the view no
             // longer declares is about to be destroyed, so closing it does nothing.
             WM_CLOSE => (Some(0), Input::Close),
-            // Windows can end the process once this returns, so every window's request and its
-            // messages run now and the app ends, dropping the component, whether or not it asked
-            // to exit. Each window receives the message; once the app has ended, the others do
-            // nothing. While the driver is busy, the application cannot run, and the process
-            // ends without it.
-            WM_ENDSESSION if !busy && wparam != 0 => {
-                let mut driver = shell.driver.borrow_mut();
-                let Driver { ui, platform, .. } = &mut *driver;
-                let component = ui.end_session(|id| platform.placement(id));
-                drop(component);
-                return Some(0);
-            }
             // The host removes a window from its list before destroying it, so this is a window
             // destroyed by other code, which ends the application. Input waiting for it is
             // dropped.

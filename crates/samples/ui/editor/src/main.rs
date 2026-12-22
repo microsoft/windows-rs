@@ -322,7 +322,7 @@ impl Component for App {
         window(content)
             .key(MAIN)
             .title(format!("{}{} - Editor", dirty(document), document.name()))
-            .on_close(cx.callback(|_| Message::Request(Intent::Exit)))
+            .on_close(request(Intent::Exit))
             .into()
     }
 }

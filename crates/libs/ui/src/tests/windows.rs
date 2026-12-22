@@ -65,7 +65,7 @@ impl Component for App {
                 .key(document)
                 .title(format!("Document {document}"))
                 .size(200.0, 100.0)
-                .on_close(cx.callback(move |_| Step::Close(document)))
+                .on_close(cx.message(Step::Close(document)))
         });
         windows(main.into_iter().chain(documents))
     }
@@ -186,7 +186,7 @@ fn input_and_close_requests_belong_to_their_window() {
     assert_eq!(ui.window(one).input.focused(), None);
 
     // Closing a window is a request handled by the component, which removes the window.
-    ui.on_close(one).unwrap().call(PLACEMENT);
+    ui.on_close(one).unwrap().call(());
     ui.update();
     ui.prepare();
     assert_eq!(ui.component().closes, [1]);
@@ -231,15 +231,17 @@ fn close_requests_follow_the_view_before_the_next_frame() {
 
     // Session end asks only the windows the view still declares.
     let mut ui = app(&[1, 2]);
+    ui.host(WindowId(1), false);
+    ui.host(two, false);
     ui.queue(Step::Order(vec![2]));
     ui.update();
-    assert_eq!(ui.end_session(|_| Some(PLACEMENT)).unwrap().closes, [2]);
+    assert_eq!(ui.end_session().unwrap().closes, [2]);
 
     // A newly declared window's handler receives its close. Document 2 is window 1 here.
     let mut ui = app(&[2]);
     ui.queue(Step::Order(vec![2, 1]));
     ui.update();
-    ui.on_close(two).unwrap().call(PLACEMENT);
+    ui.on_close(two).unwrap().call(());
     ui.update();
     assert_eq!(ui.component().closes, [1]);
 }
@@ -277,7 +279,7 @@ fn declaring_no_windows_ends_the_app() {
     let mut ui = app(&[1]);
     step(&mut ui, Step::Main(false));
     assert!(!ui.exiting());
-    ui.on_close(WindowId(1)).unwrap().call(PLACEMENT);
+    ui.on_close(WindowId(1)).unwrap().call(());
     ui.update();
     ui.prepare();
     assert_eq!(ui.windows().count(), 0);
@@ -288,17 +290,18 @@ fn declaring_no_windows_ends_the_app() {
 fn session_end_delivers_every_request_after_one_exits() {
     let mut ui = app(&[1, 2]);
     ui.component_mut().exit_on_close = true;
-    // Window 2 has no native window yet, so it has no placement and no request.
-    let ended = ui
-        .end_session(|id| (id != WindowId(2)).then_some(PLACEMENT))
-        .unwrap();
+    // Window 2 has no native window yet, so it gets no request.
+    ui.host(WindowId(1), false);
+    let ended = ui.end_session().unwrap();
     assert_eq!(ended.closes, [1]);
     assert!(ui.exiting());
-    assert!(ui.end_session(|_| Some(PLACEMENT)).is_none());
+    assert!(ui.end_session().is_none());
 
     let mut ui = app(&[1, 2]);
     ui.component_mut().exit_on_close = true;
-    assert_eq!(ui.end_session(|_| Some(PLACEMENT)).unwrap().closes, [1, 2]);
+    ui.host(WindowId(1), false);
+    ui.host(WindowId(2), false);
+    assert_eq!(ui.end_session().unwrap().closes, [1, 2]);
 }
 
 #[test]

@@ -12,6 +12,17 @@ use text::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct WindowId(pub u32);
 
+type SavePlacement = Box<dyn FnOnce(Placement)>;
+
+/// A native window outlives its declaration until the driver destroys it. Only its
+/// save handler needs to survive the removal of the tree.
+pub(crate) struct HostedWindow {
+    pub id: WindowId,
+    /// `Some` until first show, with whether to maximize.
+    pub pending_show: Option<bool>,
+    pub on_save_placement: Option<SavePlacement>,
+}
+
 /// The window-independent part of a running component: view, retained trees, layout, and input.
 ///
 /// Per-window calls ignore an id the view no longer declares. Calls whose outcome depends on
@@ -42,6 +53,8 @@ pub(crate) struct Ui<C: Component> {
     /// Text fields whose selection may have changed since it was last reported.
     selections: Vec<(usize, NodeId)>,
     windows: Vec<WindowState>,
+    /// Windows with a native window, in creation order rather than declaration order.
+    pub hosted: Vec<HostedWindow>,
     next_window: u32,
     stale_view: bool,
     /// Hover and focus handlers to call for changes found when a frame is submitted, such as
@@ -86,7 +99,9 @@ pub(crate) struct WindowState {
     /// The window title declared by the view, if any.
     title: Option<String>,
     /// The close request handler declared by the view, if any.
-    on_close: Option<Callback<Placement>>,
+    on_close: Option<Callback<()>>,
+    /// Transferred to the hosted window at creation.
+    on_save_placement: Option<SavePlacement>,
     style: WindowStyle,
     /// The accessibility snapshot last published, once assistive technology has asked for one.
     access: Option<Arc<AccessTree>>,
@@ -133,6 +148,7 @@ impl WindowState {
             key_tips: Vec::new(),
             title: None,
             on_close: None,
+            on_save_placement: None,
             style: WindowStyle::default(),
             access: None,
             painted_access: None,
@@ -195,6 +211,7 @@ impl<C: Component> Ui<C> {
             requests: Requests::default(),
             selections: Vec::new(),
             windows: Vec::new(),
+            hosted: Vec::new(),
             next_window: 0,
             stale_view: true,
             reports: Vec::new(),
@@ -339,24 +356,32 @@ impl<C: Component> Ui<C> {
         self.component.take()
     }
 
-    /// Ends the app for the end of the session: delivers a close request to every declared window
-    /// that handles them and has a placement (a window not yet created has none), and the
-    /// messages they raise, even after one asks to exit, since each window's state is saved only
-    /// now. Returns the component as [`end`](Self::end) does.
-    pub fn end_session(&mut self, placement: impl Fn(WindowId) -> Option<Placement>) -> Option<C> {
+    pub fn host(&mut self, id: WindowId, maximized: bool) {
+        let w = self.index(id);
+        self.hosted.push(HostedWindow {
+            id,
+            pending_show: Some(maximized),
+            on_save_placement: self.windows[w].on_save_placement.take(),
+        });
+    }
+
+    pub fn hosts(&self, id: WindowId) -> bool {
+        self.hosted.iter().any(|window| window.id == id)
+    }
+
+    /// Delivers close requests to all declared native windows, even after one asks to exit.
+    /// Returns the component as [`end`](Self::end) does.
+    pub fn end_session(&mut self) -> Option<C> {
         self.component.as_ref()?;
         self.prepare();
-        let component = self.component.as_mut()?;
-        let requests: Vec<_> = self
-            .windows
-            .iter()
-            .filter_map(|window| Some((window.id, window.on_close.clone()?)))
-            .collect();
-        for (id, callback) in requests {
-            if let Some(placement) = placement(id) {
-                callback.call(placement);
+        for window in &self.windows {
+            if let Some(callback) = &window.on_close
+                && self.hosts(window.id)
+            {
+                callback.call(());
             }
         }
+        let component = self.component.as_mut()?;
         loop {
             let queued = self.queue.borrow_mut().pop_front();
             let Some(queued) = queued else {
@@ -386,7 +411,7 @@ impl<C: Component> Ui<C> {
 
     /// The handler for a request to close the window, if the current view declares one and the
     /// application is not exiting.
-    pub fn on_close(&mut self, id: WindowId) -> Option<Callback<Placement>> {
+    pub fn on_close(&mut self, id: WindowId) -> Option<Callback<()>> {
         self.prepare();
         let w = self.find(id)?;
         self.windows[w]
@@ -661,6 +686,7 @@ impl<C: Component> Ui<C> {
                 key: None,
                 title: None,
                 on_close: None,
+                on_save_placement: None,
                 size: None,
                 placement: None,
                 style: WindowStyle::default(),
@@ -700,10 +726,16 @@ impl<C: Component> Ui<C> {
             content: element,
             title,
             on_close,
+            on_save_placement,
             style,
             ..
         } = data;
         (window.title, window.on_close, window.style) = (title, on_close, style);
+        if let Some(hosted) = self.hosted.iter_mut().find(|hosted| hosted.id == window.id) {
+            hosted.on_save_placement = on_save_placement;
+        } else {
+            window.on_save_placement = on_save_placement;
+        }
         let scope = Scope {
             enabled: true,
             metrics: &self.theme.metrics,
