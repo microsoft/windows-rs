@@ -23,6 +23,8 @@ fn main() {
             "CreateWindowExW",
             "DestroyWindow",
             "IDXGISwapChain1::GetDesc1",
+            "IDXGISwapChain::GetBuffer",
+            "IDXGISurface::{}",
             "IDXGISwapChain::GetLastPresentCount",
             "D2DERR_PUSH_POP_UNBALANCED",
             "DXGI_ERROR_INVALID_CALL",
