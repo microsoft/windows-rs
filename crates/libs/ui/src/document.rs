@@ -332,8 +332,8 @@ pub(crate) struct Shaped {
     continues: bool,
 }
 
-/// The break opportunities of a wrapped paragraph whose lines all have the same height, so its
-/// lines at any width follow from the advances shaped once.
+/// Break opportunities for finding the widths that keep the current lines. Only paragraphs
+/// with the standard line height retain them to predict new lines at other widths.
 struct Rewrap {
     segments: Box<[Segment]>,
     line_height: f32,
@@ -1351,7 +1351,10 @@ fn shape_all<S: std::ops::Deref<Target = str>>(
     let metrics = text_system.shape_all(&texts, &shape, |layout| {
         let lines = paragraph_lines(&layout);
         let extent = layout.size().x;
-        let rewrap = rewrap.and_then(|height| Rewrap::new(&layout, &lines, height));
+        let standard = rewrap.is_some_and(|height| lines.iter().all(|line| line.height == height));
+        let rewrap = rewrap
+            .filter(|_| standard || whole && lines.len() > 1)
+            .and_then(|height| Rewrap::new(&layout, &lines, height));
         let keeps = if !whole {
             Keeps::NONE
         } else if lines.len() == 1 {
@@ -1364,6 +1367,9 @@ fn shape_all<S: std::ops::Deref<Target = str>>(
                 .as_ref()
                 .map_or(Keeps::NONE, |r| r.keeps(width, &lines))
         };
+        // A fallback run can change the height of a line it moves to. The width interval
+        // above keeps the original breaks and heights, but new breaks need native metrics.
+        let rewrap = rewrap.filter(|_| standard);
         (lines, extent, rewrap, keeps, keep.then_some(layout))
     });
     metrics
@@ -1476,11 +1482,8 @@ impl Shaped {
 
 impl Rewrap {
     fn new(layout: &TextLine, lines: &[LineBox], line_height: f32) -> Option<Self> {
-        // Tabs depend on position, vertical tabs and form feeds force breaks, and a taller
-        // fallback font changes the height of whichever line it lands on.
-        if layout.text().contains(['\t', '\u{B}', '\u{C}'])
-            || lines.iter().any(|line| line.height != line_height)
-        {
+        // Tabs depend on position, and vertical tabs and form feeds force breaks.
+        if layout.text().contains(['\t', '\u{B}', '\u{C}']) {
             return None;
         }
         Some(Self {
