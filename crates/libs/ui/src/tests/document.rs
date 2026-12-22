@@ -618,6 +618,27 @@ fn first_resize_keeps_multiline_paragraphs_between_breaks() {
 }
 
 #[test]
+fn unchanged_breaks_keep_native_line_heights_with_fallback_fonts() {
+    let text = "one two three four 中文标点，检查换行。 five six seven eight nine ten";
+    let mut before = document(None, text, 180.0);
+    let mut shared = false;
+    for width in [180.25, 100.0, 100.25, 240.0, 240.25, 180.0] {
+        let after = document(Some(&before), text, width);
+        let expected = whole(text, width).lines();
+        let lines = after.lines();
+        assert_eq!(lines.len(), expected.len());
+        for (line, native) in lines.iter().zip(&expected) {
+            assert_eq!(line.range, native.range);
+            assert_eq!(line.height, native.height);
+            assert_eq!(line.top, native.top);
+        }
+        shared |= after.shares_chunk(&before, 0);
+        before = after;
+    }
+    assert!(shared);
+}
+
+#[test]
 fn width_steps_share_the_chunks_whose_lines_stay_the_same() {
     let sentence = "The quick brown fox jumps over the lazy dog. ";
     let mut text: String = (0..600)
