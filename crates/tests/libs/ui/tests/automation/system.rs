@@ -10,6 +10,41 @@
 use super::*;
 
 #[test]
+fn clicking_a_song_selects_it_at_the_top_when_loading_finishes() {
+    let mut fixture = Fixture::start_args(&["--recent"]);
+    let selection: IUIAutomationSelectionPattern = unsafe {
+        fixture
+            .find("songs")
+            .GetCurrentPatternAs(UIA_SelectionPatternId)
+            .unwrap()
+    };
+    let third = fixture.find("Three");
+    click(&fixture, &third);
+    fixture.log.wait(&Observed::Property(
+        "songs".into(),
+        UIA_NamePropertyId,
+        "Loading".into(),
+    ));
+    assert!(access::selection(&selection).is_empty());
+    assert_eq!(
+        access::int_property(&third, UIA_PositionInSetPropertyId),
+        "3"
+    );
+
+    std::io::Write::write_all(fixture.child.stdin.as_mut().unwrap(), b"\n").unwrap();
+    fixture.log.wait(&Observed::Event(
+        "Three".into(),
+        UIA_SelectionItem_ElementSelectedEventId,
+    ));
+    assert_eq!(access::selection(&selection), ["Three"]);
+    assert_eq!(
+        access::int_property(&third, UIA_PositionInSetPropertyId),
+        "1"
+    );
+    fixture.close();
+}
+
+#[test]
 fn a_focused_field_blinks_across_window_buffer_flips() {
     let interval = unsafe { GetCaretBlinkTime() };
     let mut timeout = u32::MAX;
@@ -195,8 +230,18 @@ fn move_to(fixture: &Fixture, element: &IUIAutomationElement) {
 fn at(point: POINT, id: u32) {
     unsafe {
         let mut owner = 0;
-        GetWindowThreadProcessId(WindowFromPoint(point), &mut owner);
-        assert_eq!(owner, id, "window at {point:?}; refusing input");
+        let window = WindowFromPoint(point);
+        GetWindowThreadProcessId(window, &mut owner);
+        assert_eq!(
+            owner,
+            id,
+            "window at {point:?} (class {}); refusing input",
+            {
+                let mut class = [0; 256];
+                let len = GetClassNameW(window, PWSTR(class.as_mut_ptr()), class.len() as i32);
+                String::from_utf16_lossy(&class[..len as usize])
+            }
+        );
     }
     move_pointer(point);
 }
@@ -508,6 +553,30 @@ fn ctrl_alt_keys_do_nothing_in_a_field() {
 #[test]
 fn shift_f10_opens_the_context_menu_of_the_focused_link() {
     let fixture = Fixture::start();
+    // Windows cascades new windows. On a short desktop the link at the bottom of the
+    // form can land behind the taskbar even when the fixture has the foreground.
+    unsafe {
+        let mut work = RECT::default();
+        SystemParametersInfoW(
+            SPI_GETWORKAREA as u32,
+            0,
+            (&mut work as *mut RECT).cast(),
+            0,
+        )
+        .ok()
+        .unwrap();
+        SetWindowPos(
+            fixture.hwnd(),
+            core::ptr::null_mut(),
+            work.left,
+            work.top,
+            0,
+            0,
+            (SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
+        )
+        .ok()
+        .unwrap();
+    }
     // Pressing the link focuses and invokes it.
     click(
         &fixture,

@@ -41,10 +41,10 @@ Before stabilizing the API, have someone outside the project build a real tool w
 
 Load a `Placement` at creation and save the final value from `Window::on_close`. The app chooses
 storage. The sample should not need a stream of observations, a cached last event or `Drop`.
-`tests/automation/lifecycle.rs` in `test-ui` covers restored and maximized frames.
+`tests/automation/lifecycle.rs` in `test-ui` checks the moved restore frame on immediate close
+after maximizing (#5569) and both restore states when closing a minimized window.
 
-Reproduce #5569 exactly: restore, move, maximize and close as soon as maximization is observable.
-Check minimized restore, independent windows, a disconnected monitor, changed DPI and work area.
+Check independent windows, a disconnected monitor, changed DPI and work area.
 Distinguish user close, removal by the model, programmatic exit and session end. Determine what
 each path needs before adding a hook. Placement uses the platform's physical restore coordinates;
 the initial client size is in DIPs.
@@ -89,11 +89,9 @@ the behavior works. Keep Reactor issues separate from windows-ui results.
 | Area | Contract to demonstrate |
 | --- | --- |
 | Lists (#5562, #5380) | Realize only visible rows in a grouped list. |
-| Churn (#5146, #5206) | Preserve nonzero scroll, focus and selection through reorders. |
 | Accessibility (#5615) | Name custom rows and reveal the selected row when focus enters. |
 | Tabs (#5568) | Select by identity despite duplicate or translated labels. |
 | Themes (#5567) | Recolor open controls and popups live. |
-| Progress (#5620) | Six determinate bars updated once a second need no frames between updates. |
 | Input (#5396, #5193, #5559) | Handle the first click. Normalize edits without event echoes. |
 | Failure (#5551, #5399) | Normalize bad dimensions. Report image failures without aborting. |
 | Composition (#5178) | Place a user component in a grid like any other child. |
@@ -123,10 +121,10 @@ These checks can block a feature at any stage. Do not defer them to a final poli
   A gallery Start Invoke once succeeded without acting right after show. A UIA Toggle brought
   the inspector to the foreground. Preserve first-show conditions; compare WinUI before assigning
   blame. Compare fades on an unpainted stack when they can be observed.
-- Isolate wake rearming without unrelated messages. Exercise resize rendering and brush creation
-  failures at their source. Run behavior tests and Clippy explicitly with `--features testing` in
-  CI rather than relying on sample dependencies. Check picker cancellation races, Canvas default
-  alpha and overlapping text effects in their owning crates.
+- Exercise resize rendering and brush creation failures at their source. Run behavior tests and
+  Clippy explicitly with `--features testing` in CI rather than relying on sample dependencies.
+  Check picker cancellation races, Canvas default alpha and overlapping text effects in their
+  owning crates.
 
 ## Design rules
 
@@ -200,9 +198,10 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Appearance:** resolve metrics during reconciliation and colors at paint. Use one app theme,
   system high-contrast colors and public chrome recipes. Add per-window themes, new roles or
   replaceable indicators only when a real design cannot use these.
-- **Frames:** use paint deadlines for drawings, arrange only requesting layouts and keep drawing
-  resources while declared. Repair only caret blinks, with full submission after creation or
-  resize. Reopen for measured local animation beside expensive static content: damage saved
+- **Frames:** a turn to poll a newly started timer need not draw. Use paint deadlines for
+  drawings, arrange only requesting layouts and keep drawing resources while declared. Repair
+  only caret blinks, with full submission after creation or resize. Reopen for measured local
+  animation beside expensive static content: damage saved
   18-21% there, 3-10% across Pulse charts and cost more on a lone plot.
 - **Window resize:** let Canvas submit the first frame after a buffer resize at sync interval
   zero. During three top-left Pulse drags at 60 steps/s, the right toolbar moved up to 9 pixels

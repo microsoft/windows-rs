@@ -66,6 +66,224 @@ fn row_named(name: &str) -> Query {
     Query::name(name).and(Query::matching("a list row", is_row))
 }
 
+struct Recent {
+    songs: Vec<usize>,
+    requested: Option<usize>,
+    playing: Option<usize>,
+}
+
+enum Playback {
+    Play(usize),
+    Loaded,
+}
+
+impl Component for Recent {
+    type Message = Playback;
+
+    fn update(&mut self, message: Playback, _: &mut Context<Self>) {
+        match message {
+            Playback::Play(index) => self.requested = Some(self.songs[index]),
+            Playback::Loaded => {
+                let song = self.requested.take().unwrap();
+                self.playing = Some(song);
+                self.songs.retain(|&id| id != song);
+                self.songs.insert(0, song);
+            }
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        cx.list(self.songs.len(), 40.0, |this, index, _| {
+            let song = this.songs[index];
+            row()
+                .key(song)
+                .name(format!("Song {song}"))
+                .child(label(format!("Song {song}")).width(Length::Fill(1.0)))
+                .child(button("..."))
+                .into()
+        })
+        .width(Length::Fill(1.0))
+        .height(Length::Fill(1.0))
+        .selected(
+            self.songs
+                .iter()
+                .position(|&song| Some(song) == self.playing),
+        )
+        .on_select(cx.callback(Playback::Play))
+        .into()
+    }
+}
+
+#[test]
+fn a_song_moves_to_the_top_only_when_loaded() {
+    // #5206: click the row beside its button. The click does not change the selection.
+    for start in [0, 3] {
+        let mut ui = Harness::new(Recent {
+            songs: (0..start + 5).collect(),
+            requested: None,
+            playing: None,
+        })
+        .size(300.0, 200.0);
+        if start != 0 {
+            ui.wheel(row_named("Song 0"), -1.0);
+        }
+        let before = row_elements(&ui);
+        let song = start + 2;
+        assert_eq!(before[2].name(), format!("Song {song}"));
+        ui.click(&before[2]);
+        assert_eq!(ui.component().requested, Some(song));
+        assert_eq!(ui.find(&before[2]).selected(), Some(false));
+
+        ui.send(Playback::Loaded);
+        assert_eq!(ui.find(&before[1]).bounds().top, before[2].bounds().top);
+        assert_eq!(ui.find(&before[1]).name(), before[1].name());
+        if start != 0 {
+            assert!(ui.try_find(&before[2]).is_none());
+            assert_eq!(ui.focused().unwrap().role(), Some(Role::List));
+            ui.wheel(&before[1], 1.0);
+        }
+        let first = &row_elements(&ui)[0];
+        assert_eq!(first.name(), format!("Song {song}"));
+        assert_eq!(first.selected(), Some(true));
+        ui.key(VirtualKey::Down);
+        assert_eq!(ui.component().requested, Some(0));
+    }
+}
+
+#[test]
+fn an_edit_follows_its_key_through_churn_in_a_scrolled_list() {
+    struct Fields(Vec<usize>);
+
+    impl Component for Fields {
+        type Message = Vec<usize>;
+
+        fn update(&mut self, order: Vec<usize>, _: &mut Context<Self>) {
+            self.0 = order;
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            cx.list(self.0.len(), 40.0, |this, index, _| {
+                let id = this.0[index];
+                row()
+                    .key(id)
+                    .child(text_field("same").name(format!("Field {id}")))
+                    .into()
+            })
+            .width(Length::Fill(1.0))
+            .height(Length::Fill(1.0))
+            .into()
+        }
+    }
+
+    let mut ui = Harness::new(Fields((0..12).collect())).size(300.0, 200.0);
+    ui.wheel(Query::name("Field 1"), -1.0);
+    let field = ui.find(Query::name("Field 5"));
+    ui.click(&field);
+    ui.key(VirtualKey::Home);
+    ui.key(VirtualKey::Right);
+    assert_eq!(ui.find(&field).selection(), Some(1..1));
+
+    // Remove, insert and reorder. Equal text must not transfer the caret to the old index.
+    ui.send(vec![0, 1, 2, 8, 5, 12, 4, 6, 7, 9, 10, 11]);
+    let moved = ui.find(&field);
+    assert_eq!(moved.bounds().top, field.bounds().top - 40.0);
+    assert_eq!(focused(&ui), "Field 5");
+    assert_eq!(moved.selection(), Some(1..1));
+    assert_eq!(ui.find(Query::name("Field 12")).selection(), Some(0..0));
+}
+
+struct Messages {
+    keys: Vec<usize>,
+    selected: Option<usize>,
+}
+
+impl Component for Messages {
+    type Message = (Vec<usize>, usize);
+
+    fn update(&mut self, (keys, index): Self::Message, cx: &mut Context<Self>) {
+        self.keys = keys;
+        self.selected = Some(index);
+        cx.reveal("messages");
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let list = cx
+            .list(self.keys.len(), 30.0, |this, index, _| {
+                let key = this.keys[index];
+                label(key.to_string()).key(key).into()
+            })
+            .id("messages")
+            .width(Length::Fill(1.0))
+            .height(Length::Fixed(300.0))
+            .selected(self.selected);
+        column().child(list).into()
+    }
+}
+
+#[test]
+fn replacing_the_middle_of_a_list_keeps_both_ends_and_reveals_the_append() {
+    let mut ui = Harness::new(Messages {
+        keys: (0..9).collect(),
+        selected: None,
+    });
+    let before = row_elements(&ui);
+    // #5146 reduced: remove seven at index 1, insert there, append and reveal the append.
+    // The app declares the resulting order once, not the intermediate collection mutations.
+    ui.send((vec![0, 9, 8, 10], 3));
+    assert_eq!(ui.find(&before[0]).position(), Some((1, 4)));
+    assert_eq!(ui.find(&before[8]).position(), Some((3, 4)));
+    assert!(ui.try_find(&before[1]).is_none());
+    assert_eq!(ui.find(row_named("9")).position(), Some((2, 4)));
+    assert_eq!(ui.find(row_named("10")).selected(), Some(true));
+}
+
+#[test]
+fn replacing_keyed_rows_reveals_the_new_selection_in_the_same_update() {
+    // #5146, seed 1. Use 0..60 for messages and 60..66 for headers.
+    fn items(state: &mut u64) -> Vec<usize> {
+        let mut next = |bound| {
+            *state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (*state >> 33) as usize % bound
+        };
+        let count = 12 + next(8);
+        let mut keys = Vec::new();
+        while keys.len() < count {
+            let key = if next(5) == 0 { 60 + next(6) } else { next(60) };
+            if !keys.contains(&key) {
+                keys.push(key);
+            }
+        }
+        keys
+    }
+
+    let mut state = 1;
+    let mut ui = Harness::new(Messages {
+        keys: items(&mut state),
+        selected: None,
+    })
+    .size(600.0, 400.0);
+    assert_eq!(ui.find(Query::id("messages")).bounds().height(), 300.0);
+    for round in 0..300 {
+        let keys = items(&mut state);
+        let index = (state >> 40) as usize % keys.len();
+        ui.send((keys, index));
+        let keys = &ui.component().keys;
+        let rows = row_elements(&ui);
+        assert_eq!(rows.len(), 10, "round {round}");
+        let first = rows[0].position().unwrap().0 - 1;
+        assert!(
+            (first..first + rows.len()).contains(&index),
+            "round {round}"
+        );
+        for (i, row) in (first..).zip(rows) {
+            assert_eq!(row.name(), keys[i].to_string(), "round {round}");
+            assert_eq!(row.selected(), Some(i == index), "round {round}");
+        }
+    }
+}
+
 struct MixedKeys(usize);
 
 impl Component for MixedKeys {
