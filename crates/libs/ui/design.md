@@ -120,10 +120,8 @@ These checks can block a feature at any stage. Do not defer them to a final poli
   A gallery Start Invoke once succeeded without acting right after show. A UIA Toggle brought
   the inspector to the foreground. Preserve first-show conditions; compare WinUI before assigning
   blame. Compare fades on an unpainted stack when they can be observed.
-- Exercise resize rendering and brush creation failures at their source. Run behavior tests and
-  Clippy explicitly with `--features testing` in CI rather than relying on sample dependencies.
-  Check picker cancellation races, Canvas default alpha and overlapping text effects in their
-  owning crates.
+- Exercise resize rendering and brush creation failures at their source. Check picker cancellation
+  races, Canvas default alpha and overlapping text effects in their owning crates.
 
 ## Design rules
 

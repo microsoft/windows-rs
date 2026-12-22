@@ -9,9 +9,38 @@
 
 use super::*;
 
+/// Cascaded windows can put controls behind the taskbar. Move once before querying targets,
+/// except in the first-show test, which must exercise the window as it appears.
+fn start(args: &[&str]) -> Fixture {
+    let fixture = Fixture::start_args(args);
+    unsafe {
+        let mut work = RECT::default();
+        SystemParametersInfoW(
+            SPI_GETWORKAREA as u32,
+            0,
+            (&mut work as *mut RECT).cast(),
+            0,
+        )
+        .ok()
+        .unwrap();
+        SetWindowPos(
+            fixture.hwnd(),
+            core::ptr::null_mut(),
+            work.left,
+            work.top,
+            0,
+            0,
+            (SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
+        )
+        .ok()
+        .unwrap();
+    }
+    fixture
+}
+
 #[test]
 fn clicking_a_song_selects_it_at_the_top_when_loading_finishes() {
-    let mut fixture = Fixture::start_args(&["--recent"]);
+    let mut fixture = start(&["--recent"]);
     let selection: IUIAutomationSelectionPattern = unsafe {
         fixture
             .find("songs")
@@ -60,7 +89,7 @@ fn a_focused_field_blinks_across_window_buffer_flips() {
     if matches!(interval, 0 | u32::MAX) || timed && timeout <= interval {
         return;
     }
-    let fixture = Fixture::start();
+    let fixture = start(&[]);
     ready(&fixture);
     let field = fixture.find("name");
     fixture.click(&field);
@@ -306,20 +335,32 @@ fn chord(fixture: &Fixture, keys: &[i32]) {
     send(&inputs);
 }
 
-/// The cursor the system shows.
-fn cursor() -> HCURSOR {
+#[track_caller]
+fn assert_cursor(window: HWND, expected: PCWSTR, location: &str) {
     unsafe {
         let mut info = CURSORINFO {
             cbSize: size_of::<CURSORINFO>() as u32,
             ..Default::default()
         };
         GetCursorInfo(&mut info).ok().unwrap();
-        info.hCursor
+        assert_eq!(
+            WindowFromPoint(info.ptScreenPos),
+            window,
+            "{location}: window"
+        );
+        // During process startup Windows displays the working-in-background cursor for
+        // the arrow. GetCursor on the fixture thread still returns IDC_ARROW.
+        if expected == IDC_ARROW && info.hCursor == system_cursor(IDC_APPSTARTING) {
+            return;
+        }
+        assert_eq!(info.hCursor, system_cursor(expected), "{location}");
     }
 }
 
 fn system_cursor(name: PCWSTR) -> HCURSOR {
-    unsafe { LoadCursorW(core::ptr::null_mut(), name) }
+    let cursor = unsafe { LoadCursorW(core::ptr::null_mut(), name) };
+    assert!(!cursor.is_null());
+    cursor
 }
 
 fn toggled(state: i32) -> Observed {
@@ -403,12 +444,8 @@ fn a_click_as_the_window_appears_reaches_the_control_drawn_there() {
 
 #[test]
 fn the_cursor_follows_what_is_under_the_pointer() {
-    let fixture = Fixture::start();
-    let (arrow, beam, hand) = (
-        system_cursor(IDC_ARROW),
-        system_cursor(IDC_IBEAM),
-        system_cursor(IDC_HAND),
-    );
+    let fixture = start(&[]);
+    let window = fixture.hwnd();
     // Each move is followed by a click whose effect is observed, and the cursor is set for the
     // move before the click is handled.
     click(&fixture, &fixture.find("notes-view"));
@@ -416,7 +453,7 @@ fn the_cursor_follows_what_is_under_the_pointer() {
         "notes".into(),
         UIA_Text_TextSelectionChangedEventId,
     ));
-    assert_eq!(cursor(), beam, "over the notes");
+    assert_cursor(window, IDC_IBEAM, "over the notes");
 
     // A dialog opened through UI Automation covers the notes under the stationary pointer, and
     // closing it uncovers them. No input follows the click, so only the frames set the cursor,
@@ -426,22 +463,22 @@ fn the_cursor_follows_what_is_under_the_pointer() {
     invoke_element(&fixture.find("discard"));
     fixture.log.wait(&structure);
     assert!(fixture.try_find("dialog"));
-    assert_eq!(cursor(), arrow, "over the dialog's scrim");
+    assert_cursor(window, IDC_ARROW, "over the dialog's scrim");
     fixture.log.clear();
     invoke_element(&fixture.search(UIA_NamePropertyId, "Keep").unwrap());
     fixture.log.wait(&structure);
     assert!(!fixture.try_find("dialog"));
-    assert_eq!(cursor(), beam, "over the notes once the dialog closes");
+    assert_cursor(window, IDC_IBEAM, "over the notes once the dialog closes");
 
     click(
         &fixture,
         &fixture.search(UIA_NamePropertyId, "site").unwrap(),
     );
     fixture.log.wait(&visited(1));
-    assert_eq!(cursor(), hand, "over the link");
+    assert_cursor(window, IDC_HAND, "over the link");
     click(&fixture, &fixture.find("check"));
     fixture.log.wait(&toggled(ToggleState_On));
-    assert_eq!(cursor(), arrow, "over the check box");
+    assert_cursor(window, IDC_ARROW, "over the check box");
     fixture.close();
 }
 
@@ -515,68 +552,70 @@ impl Drop for Restore {
 
 #[test]
 fn ctrl_shortcuts_cut_and_paste_through_the_system_clipboard() {
-    let fixture = Fixture::start();
+    let fixture = start(&[]);
     let _restore = Restore(clipboard());
-    let value =
-        |text: &str| Observed::Property("name".into(), UIA_ValueValuePropertyId, text.into());
     set_clipboard(Some("Grace"));
-    click(&fixture, &fixture.find("name"));
+    let sequence = unsafe { GetClipboardSequenceNumber() };
+    let field = fixture.find("name");
+    let wait = |step: &str, expected: &str, sequence: u32| {
+        let event = Observed::Property("name".into(), UIA_ValueValuePropertyId, expected.into());
+        if let Err(events) = fixture.log.wait_matching(|e| *e == event) {
+            // Sample only on failure. A clipboard reader may have released it by now.
+            unsafe {
+                let changed = GetClipboardSequenceNumber() != sequence;
+                let focused = field.CurrentHasKeyboardFocus().map(|v| v.as_bool());
+                let value = field
+                    .GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
+                    .and_then(|pattern| pattern.CurrentValue())
+                    .map(|text| {
+                        if text == expected {
+                            "expected"
+                        } else if text.is_empty() {
+                            "empty"
+                        } else {
+                            "unexpected"
+                        }
+                    });
+                panic!(
+                    "{step}: {event:?} not raised; got {events:?}; at timeout: \
+                     focused={focused:?}, value={value:?}, \
+                     clipboard changed={changed}"
+                );
+            }
+        }
+    };
+    click(&fixture, &field);
     // Ctrl is read from the system's key state, which posted messages do not change.
     chord(&fixture, &[VK_CONTROL, b'V' as i32]);
-    fixture.log.wait(&value("Grace"));
+    wait("Ctrl+V", "Grace", sequence);
     set_clipboard(Some("unchanged"));
+    let sequence = unsafe { GetClipboardSequenceNumber() };
     chord(&fixture, &[VK_CONTROL, b'A' as i32]);
     chord(&fixture, &[VK_CONTROL, b'X' as i32]);
-    fixture.log.wait(&value(""));
+    wait("Ctrl+X", "", sequence);
     assert_eq!(clipboard().as_deref(), Some("Grace"));
     fixture.close();
 }
 
 #[test]
 fn ctrl_alt_keys_do_nothing_in_a_field() {
-    let fixture = Fixture::start();
-    let _restore = Restore(clipboard());
+    let fixture = start(&[]);
     let value =
         |text: &str| Observed::Property("name".into(), UIA_ValueValuePropertyId, text.into());
-    set_clipboard(Some("Grace"));
     click(&fixture, &fixture.find("name"));
-    chord(&fixture, &[VK_CONTROL, b'V' as i32]);
-    fixture.log.wait(&value("Grace"));
+    chord(&fixture, &[VK_SPACE]);
+    fixture.log.wait(&value(" "));
     // As in WinUI, Ctrl+Alt+Backspace deletes nothing; the system reports it as a plain key
     // with both modifiers held, not as a system key.
     chord(&fixture, &[VK_CONTROL, VK_MENU, VK_BACK]);
-    chord(&fixture, &[VK_CONTROL, b'V' as i32]);
-    fixture.log.wait(&value("GraceGrace"));
+    chord(&fixture, &[VK_SPACE]);
+    fixture.log.wait(&value("  "));
     fixture.close();
 }
 
 #[test]
 fn shift_f10_opens_the_context_menu_of_the_focused_link() {
-    let fixture = Fixture::start();
-    // Windows cascades new windows. On a short desktop the link at the bottom of the
-    // form can land behind the taskbar even when the fixture has the foreground.
-    unsafe {
-        let mut work = RECT::default();
-        SystemParametersInfoW(
-            SPI_GETWORKAREA as u32,
-            0,
-            (&mut work as *mut RECT).cast(),
-            0,
-        )
-        .ok()
-        .unwrap();
-        SetWindowPos(
-            fixture.hwnd(),
-            core::ptr::null_mut(),
-            work.left,
-            work.top,
-            0,
-            0,
-            (SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
-        )
-        .ok()
-        .unwrap();
-    }
+    let fixture = start(&[]);
     // Pressing the link focuses and invokes it.
     click(
         &fixture,
@@ -632,7 +671,7 @@ fn id_width(width: f64) -> impl Fn(&Observed) -> bool {
 
 #[test]
 fn a_drag_follows_the_pointer_outside_the_window_until_release() {
-    let fixture = Fixture::start();
+    let fixture = start(&[]);
     let window = fixture.hwnd();
     let id = fixture.child.id();
     let dpi = unsafe { GetDpiForWindow(window) } as i32;
