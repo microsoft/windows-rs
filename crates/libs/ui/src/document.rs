@@ -4,7 +4,7 @@
 //! after a break is dropped. An edit reshapes only the paragraphs between the unchanged head and
 //! tail, and paint, hit testing, and navigation touch only the paragraphs they need.
 //!
-//! A width change keeps paragraphs laid out as one line no wider than the new width. Others wrap
+//! A width change keeps paragraphs whose line breaks hold at the new width. Others wrap
 //! without shaping from the break opportunities they recorded (`Rewrap`), breaking greedily as
 //! DirectWrite does, when every line has the font's own line height (compared as line metrics,
 //! since a taller fallback font depends on which line it lands on), no tab, vertical tab, or form
@@ -460,16 +460,21 @@ impl Document {
             |old| old.line_height,
         );
         let old = old.filter(|old| old.wrap == wrap);
+        // A resize alone needs no edit. If both arrive together, apply the edit at the new width.
+        let rewrapped = old
+            .filter(|old| wrap && old.width != width)
+            .map(|old| old.at_width(width));
+        let old = match rewrapped {
+            Some(resized) if resized.underline == underline && resized.text == text => {
+                return resized;
+            }
+            Some(ref resized) => Some(resized),
+            None => old,
+        };
         // A change that reaches the text the old document has not measured leaves none of its
         // measured paragraphs after the change, so the new text is measured from the change
         // rather than measuring the old text first.
         let unmeasured = old.is_some_and(|old| old.pending() && old.changes_unmeasured(&text));
-        // At another width the old paragraphs are wrapped at it first, so the edit below reuses
-        // them as at the same width. Without wrapping, the width does not change the lines.
-        let rewrapped = old
-            .filter(|old| wrap && old.width != width)
-            .map(|old| old.at_width(width));
-        let old = rewrapped.as_ref().or(old);
         let (head, mut tail, prefix, suffix) = match old {
             Some(old) => old.reusable(&text, underline.as_ref()),
             None => (0, 0, 0, 0),
@@ -643,44 +648,43 @@ impl Document {
                 index += 1;
             }
             let run = &placed[first..index];
-            let paragraphs: Vec<_> = (run.iter())
+            let mut paragraphs = (run.iter())
                 .flat_map(|placed| {
                     let held = placed.chunk.paragraphs.iter();
-                    held.map(|p| (placed.start + p.start, p.shaped.clone()))
+                    held.map(|p| (placed.start + p.start, &p.shaped))
                 })
-                .collect();
+                .peekable();
             let end = run
                 .last()
                 .map(|placed| placed.start + placed.chunk.len)
                 .unwrap();
-            let paragraph_end = |index: usize| paragraphs.get(index + 1).map_or(end, |p| p.0);
-            let mut wrapped = Vec::new();
-            let mut index = 0;
-            while index < paragraphs.len() {
-                let (start, shaped) = &paragraphs[index];
+            let mut wrapped = Vec::with_capacity(run[0].chunk.paragraphs.len());
+            // Leave one slot for each paragraph that needs shaping. Shape them in one batch
+            // and fill the slots in order, since each can expand into several soft paragraphs.
+            let mut ranges = Vec::new();
+            while let Some((start, shaped)) = paragraphs.next() {
+                if shaped.keeps.contains(width) {
+                    wrapped.push(Some((start, shaped.clone())));
+                    continue;
+                }
                 if shaped.continues {
-                    let mut last = index;
-                    while paragraphs[last].1.continues {
-                        last += 1;
+                    let mut group = vec![(start, shaped.clone())];
+                    while group.last().unwrap().1.continues {
+                        let (at, piece) = paragraphs.next().unwrap();
+                        group.push((at, piece.clone()));
                     }
-                    let group = &paragraphs[index..=last];
-                    let range = *start..paragraph_end(last);
+                    let range = start..paragraphs.peek().map_or(end, |p| p.0);
                     let segments = joined(group.iter().map(|(at, p)| (at - start, &**p)));
                     let newline = group[group.len() - 1].1.rewrap.as_ref().unwrap().newline;
-                    wrapped.push(
-                        shaper
-                            .soft(range.clone(), &segments, newline, group)
-                            .ok_or(range),
-                    );
-                    index = last + 1;
+                    if let Some(soft) = shaper.soft(range.clone(), &segments, newline, &group) {
+                        wrapped.extend(soft.into_iter().map(Some));
+                    } else {
+                        ranges.push(range);
+                        wrapped.push(None);
+                    }
                     continue;
                 }
-                let range = *start..paragraph_end(index);
-                if shaped.keeps.contains(width) {
-                    wrapped.push(Ok(vec![(*start, shaped.clone())]));
-                    index += 1;
-                    continue;
-                }
+                let range = start..paragraphs.peek().map_or(end, |p| p.0);
                 // A long paragraph left whole because it had nowhere to split at its old width
                 // may split at this one.
                 let split = (shaped.rewrap.as_ref())
@@ -689,20 +693,23 @@ impl Document {
                         shaper.soft(range.clone(), &rewrap.segments, rewrap.newline, &[])
                     })
                     .filter(|soft| soft.len() > 1);
-                let kept = split.or_else(|| {
-                    let kept = shaped.rewrap(width)?;
-                    Some(vec![(*start, Rc::new(kept))])
-                });
-                wrapped.push(kept.ok_or(range));
-                index += 1;
+                if let Some(soft) = split {
+                    wrapped.extend(soft.into_iter().map(Some));
+                } else if let Some(kept) = shaped.rewrap(width) {
+                    wrapped.push(Some((start, Rc::new(kept))));
+                } else {
+                    ranges.push(range);
+                    wrapped.push(None);
+                }
             }
-            let ranges: Vec<_> = (wrapped.iter())
-                .filter_map(|wrapped| wrapped.as_ref().err().cloned())
-                .collect();
             let mut shaped = shaper.paragraphs(&ranges, &[]).into_iter();
-            let paragraphs: Vec<_> = (wrapped.into_iter())
-                .flat_map(|wrapped| wrapped.unwrap_or_else(|_| shaped.next().unwrap()))
-                .collect();
+            let mut paragraphs = Vec::with_capacity(wrapped.len());
+            for paragraph in wrapped {
+                match paragraph {
+                    Some(p) => paragraphs.push(p),
+                    None => paragraphs.extend(shaped.next().unwrap()),
+                }
+            }
             if let [placed] = run {
                 let held = paragraphs.into_iter().map(|(at, p)| (at - placed.start, p));
                 all.push(Chunk::new(held, placed.chunk.len));
@@ -845,8 +852,7 @@ impl Document {
         ));
         debug_assert!(
             shaped.rewrap.is_none() || {
-                let newline = layout.text().ends_with(is_newline);
-                let lines = Shaped::measured(layout.lines(), 0.0, newline, None, None).lines;
+                let lines = paragraph_lines(&layout);
                 let ranges = |lines: &[LineBox]| -> Vec<Range<usize>> {
                     lines.iter().map(|line| line.range.clone()).collect()
                 };
@@ -1321,8 +1327,8 @@ fn cut(text: &Rope, from: usize, limit: usize, budget: usize) -> usize {
     limit
 }
 
-/// Shapes paragraphs in one batch. Without `keep`, or in a large batch, only line metrics are
-/// kept, so the layouts are released as they are shaped.
+/// Only whole paragraphs need width intervals, and only small batches keep their layouts.
+/// A temporary piece contributes break opportunities to the paragraph it belongs to.
 fn shape_all<S: std::ops::Deref<Target = str>>(
     text_system: &TextSystem,
     slices: &[(S, Vec<Run>)],
@@ -1330,30 +1336,44 @@ fn shape_all<S: std::ops::Deref<Target = str>>(
     wrap: bool,
     width: f32,
     rewrap: Option<f32>,
-    keep: bool,
+    whole: bool,
 ) -> Vec<Shaped> {
     let texts: Vec<_> = slices
         .iter()
         .map(|(text, runs)| (&**text, runs.clone()))
         .collect();
     let shape = font.shape(wrap, width);
-    if keep && texts.len() <= CACHED {
-        let lines = text_system.shape_all(&texts, &shape, |line| line);
-        let shaped = lines.into_iter().map(|line| Shaped::new(line, rewrap));
-        shaped.collect()
-    } else {
-        let metrics = text_system.shape_all(&texts, &shape, |line| {
-            let newline = line.text().ends_with(is_newline);
-            let segments = segments(&line, rewrap);
-            (line.lines(), line.size().x, newline, segments)
-        });
-        let measured = metrics.into_iter();
-        measured
-            .map(|(lines, width, newline, segments)| {
-                Shaped::measured(lines, width, newline, segments, None)
-            })
-            .collect()
-    }
+    let keep = whole && texts.len() <= CACHED;
+    let metrics = text_system.shape_all(&texts, &shape, |layout| {
+        let lines = paragraph_lines(&layout);
+        let extent = layout.size().x;
+        let rewrap = rewrap.and_then(|height| Rewrap::new(&layout, &lines, height));
+        let keeps = if !whole {
+            Keeps::NONE
+        } else if lines.len() == 1 {
+            Keeps {
+                min: extent,
+                max: f32::INFINITY,
+            }
+        } else {
+            rewrap
+                .as_ref()
+                .map_or(Keeps::NONE, |r| r.keeps(width, &lines))
+        };
+        (lines, extent, rewrap, keeps, keep.then_some(layout))
+    });
+    metrics
+        .into_iter()
+        .map(|(lines, width, rewrap, keeps, layout)| Shaped {
+            height: lines.last().map_or(0.0, |line| line.top + line.height),
+            lines,
+            width,
+            layout: RefCell::new(layout.map(Rc::new)),
+            rewrap: rewrap.map(Rc::new),
+            keeps,
+            continues: false,
+        })
+        .collect()
 }
 
 /// A shaped paragraph, recorded as the newest holding a layout if it has one.
@@ -1405,79 +1425,19 @@ fn runs(underline: Option<&Range<usize>>, start: usize, end: usize) -> Vec<Run> 
         .collect()
 }
 
-/// The break opportunities of a paragraph that can wrap without shaping, with the font's line
-/// height. A tab advances to the next tab stop, so its advance changes when wrapping moves it,
-/// and a vertical tab or form feed ends a line within the paragraph.
-fn segments(line: &TextLine, line_height: Option<f32>) -> Option<(Vec<Segment>, f32)> {
-    line_height
-        .filter(|_| !line.text().contains(['\t', '\u{B}', '\u{C}']))
-        .map(|height| (line.segments(), height))
+/// DirectWrite ends a paragraph break with an empty line, which the next paragraph replaces.
+fn paragraph_lines(layout: &TextLine) -> Vec<LineBox> {
+    let mut lines = layout.lines();
+    if lines.len() > 1
+        && lines.last().unwrap().range.is_empty()
+        && layout.text().ends_with(is_newline)
+    {
+        lines.pop();
+    }
+    lines
 }
 
 impl Shaped {
-    fn new(layout: TextLine, line_height: Option<f32>) -> Self {
-        let newline = layout.text().ends_with(is_newline);
-        let segments = segments(&layout, line_height);
-        Self::measured(
-            layout.lines(),
-            layout.size().x,
-            newline,
-            segments,
-            Some(layout),
-        )
-    }
-
-    fn measured(
-        mut lines: Vec<LineBox>,
-        width: f32,
-        newline: bool,
-        segments: Option<(Vec<Segment>, f32)>,
-        layout: Option<TextLine>,
-    ) -> Self {
-        // DirectWrite ends a paragraph break with an empty line, which the next paragraph's
-        // first line replaces.
-        if lines.len() > 1
-            && let Some(last) = lines.last()
-            && last.range.is_empty()
-            && newline
-        {
-            lines.pop();
-        }
-        let height = lines.last().map_or(0.0, |line| line.top + line.height);
-        // A fallback font can make a line taller than the font's line height, so a paragraph
-        // whose lines all have that height has no such font and wraps the same at any width.
-        let rewrap = segments.and_then(|(segments, line_height)| {
-            lines
-                .iter()
-                .all(|line| line.height == line_height)
-                .then(|| {
-                    Rc::new(Rewrap {
-                        segments: segments.into(),
-                        line_height,
-                        newline: lines.last().unwrap().newline,
-                    })
-                })
-        });
-        // A paragraph laid out as one line no wider than the box lays out the same way in it.
-        let keeps = if lines.len() == 1 {
-            Keeps {
-                min: width,
-                max: f32::INFINITY,
-            }
-        } else {
-            Keeps::NONE
-        };
-        Self {
-            lines,
-            height,
-            width,
-            layout: RefCell::new(layout.map(Rc::new)),
-            rewrap,
-            keeps,
-            continues: false,
-        }
-    }
-
     /// The length of the text.
     fn len(&self) -> usize {
         self.lines.last().map_or(0, |line| line.range.end)
@@ -1492,18 +1452,54 @@ impl Shaped {
     /// extended by the next word.
     fn rewrap(&self, width: f32) -> Option<Self> {
         let rewrap = self.rewrap.as_ref()?;
-        let (lines, keeps) = wrap(&rewrap.segments, width, rewrap.line_height, rewrap.newline)?;
-        let width = lines.iter().fold(0.0f32, |widest, (_, x)| widest.max(*x));
-        let lines: Vec<_> = lines.into_iter().map(|(line, _)| line).collect();
+        let mut lines = Vec::new();
+        let mut widest = 0.0f32;
+        let keeps = rewrap.wrap(width, |line, x| {
+            widest = widest.max(x);
+            lines.push(line);
+        })?;
         Some(Self {
             height: lines.last().map_or(0.0, |line| line.top + line.height),
             lines,
-            width,
+            width: widest,
             layout: RefCell::new(None),
             rewrap: Some(rewrap.clone()),
             keeps,
             continues: false,
         })
+    }
+}
+
+impl Rewrap {
+    fn new(layout: &TextLine, lines: &[LineBox], line_height: f32) -> Option<Self> {
+        // Tabs depend on position, vertical tabs and form feeds force breaks, and a taller
+        // fallback font changes the height of whichever line it lands on.
+        if layout.text().contains(['\t', '\u{B}', '\u{C}'])
+            || lines.iter().any(|line| line.height != line_height)
+        {
+            return None;
+        }
+        Some(Self {
+            segments: layout.segments().into(),
+            line_height,
+            newline: lines.last()?.newline,
+        })
+    }
+
+    /// Trust the width interval only when the predicted breaks match DirectWrite.
+    fn keeps(&self, width: f32, lines: &[LineBox]) -> Keeps {
+        let mut actual = lines.iter();
+        let mut same = true;
+        let keeps = self.wrap(width, |line, _| {
+            same &= actual.next().is_some_and(|a| a.range == line.range);
+        });
+        keeps
+            .filter(|_| same && actual.next().is_none())
+            .unwrap_or(Keeps::NONE)
+    }
+
+    fn wrap(&self, width: f32, emit: impl FnMut(LineBox, f32)) -> Option<Keeps> {
+        wrap(&self.segments, width, self.line_height, self.newline, emit)
     }
 }
 
@@ -1516,14 +1512,14 @@ fn wrap(
     width: f32,
     line_height: f32,
     newline: usize,
-) -> Option<(Vec<(LineBox, f32)>, Keeps)> {
-    if segments.iter().any(|segment| segment.word > width) {
-        return None;
-    }
+    mut emit: impl FnMut(LineBox, f32),
+) -> Option<Keeps> {
     let mut keeps = Keeps::ALL;
-    let mut lines = Vec::new();
     let (mut start, mut end, mut x, mut top) = (0, 0, 0.0f32, 0.0);
     for segment in segments {
+        if segment.word > width {
+            return None;
+        }
         keeps.min = keeps.min.max(segment.word);
         if end > start {
             let extent = x + segment.word;
@@ -1536,7 +1532,7 @@ fn wrap(
                     top,
                     height: line_height,
                 };
-                lines.push((line, x));
+                emit(line, x);
                 top += line_height;
                 (start, x) = (end, 0.0);
             } else {
@@ -1552,8 +1548,8 @@ fn wrap(
         top,
         height: line_height,
     };
-    lines.push((line, x));
-    Some((lines, keeps))
+    emit(line, x);
+    Some(keeps)
 }
 
 /// The break opportunities of consecutive paragraphs, each with its start relative to the first.
@@ -1743,8 +1739,8 @@ impl Shaper<'_> {
         (pieces.len() > 1).then_some(pieces)
     }
 
-    /// Shapes the paragraphs or pieces in `ranges`, keeping their layouts if `keep`.
-    fn shape(&self, ranges: &[Range<usize>], keep: bool) -> Vec<Shaped> {
+    /// Shapes the whole paragraphs or temporary pieces in `ranges`.
+    fn shape(&self, ranges: &[Range<usize>], whole: bool) -> Vec<Shaped> {
         let slices: Vec<_> = (ranges.iter())
             .map(|range| {
                 let runs = runs(self.underline, range.start, range.end);
@@ -1759,7 +1755,7 @@ impl Shaper<'_> {
             self.wrap,
             self.width,
             rewrap,
-            keep,
+            whole,
         )
     }
 
@@ -1775,7 +1771,14 @@ impl Shaper<'_> {
         newline: usize,
         old: &[(usize, Rc<Shaped>)],
     ) -> Option<Vec<(usize, Rc<Shaped>)>> {
-        let (lines, _) = wrap(segments, self.width, self.line_height, newline)?;
+        let mut lines = Vec::new();
+        wrap(
+            segments,
+            self.width,
+            self.line_height,
+            newline,
+            |line, x| lines.push((line, x)),
+        )?;
         let old_at = |offset: usize| old.binary_search_by_key(&offset, |(start, _)| *start).ok();
         let mut soft = Vec::new();
         let mut first = 0;

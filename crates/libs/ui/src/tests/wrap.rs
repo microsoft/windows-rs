@@ -96,6 +96,23 @@ fn deliver(ui: &mut Ui<Wide>, message: WideMessage) {
 }
 
 #[test]
+fn an_unwrapped_area_grows_as_idle_ticks_reach_a_wide_line() {
+    // The wide line is past the initial measurement but within the first idle batch.
+    let mut text = "short\n".repeat(2000);
+    text.push_str(&long_text());
+    let mut ui = wide_with(text, 100.0);
+    assert!(scroll_state(&ui).scrollbar_x().is_none());
+    assert!(ui.animating());
+    ui.tick(base() + Duration::from_millis(16));
+    present(&mut ui);
+    assert!(!ui.animating());
+    let scroll = scroll_state(&ui);
+    assert!(scroll.scrollbar_x().is_some());
+    assert_eq!(scroll.extent_x, area_bounds(&ui).width());
+    assert_eq!(scroll.offset_x, 0.0);
+}
+
+#[test]
 fn unwrapped_text_area_scrolls_horizontally_under_a_scrollbar() {
     let mut ui = wide();
     assert_eq!(painted_lines(&mut ui), 2);

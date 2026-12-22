@@ -325,7 +325,7 @@ fn underline_and_width_changes_reshape_what_they_affect() {
         Rope::from(text),
         None,
         true,
-        200.0,
+        210.0,
         Font::STANDARD,
         &system,
     );
@@ -343,7 +343,7 @@ fn underline_and_width_changes_reshape_what_they_affect() {
     assert_eq!(reused(&committed, &narrow), [false, false, false]);
     assert!(narrow.lines().len() > 3);
 
-    // A paragraph keeps its layout at a new width only if it is one line that fits.
+    // The short paragraphs keep their layouts while the middle one wraps and unwraps.
     let text = "one\nsome words that wrap at a narrow width\nthree";
     let resized = |old: &Document, width: f32, wrap: bool| {
         let document = Document::new(
@@ -606,6 +606,18 @@ fn line_moves_cross_wrapped_paragraphs() {
 }
 
 #[test]
+fn first_resize_keeps_multiline_paragraphs_between_breaks() {
+    let text = "The quick brown fox jumps over the lazy dog.\r\n".repeat(2000);
+    let before = document(None, &text, 150.0);
+    assert!(before.pending());
+    let after = document(Some(&before), &text, 150.5);
+    assert_eq!(after.measured(), before.measured());
+    assert!(after.shares_chunk(&before, 0));
+    assert_matches_fresh(&after, &text, 150.5);
+    assert!(after.lines().len() > 4000);
+}
+
+#[test]
 fn width_steps_share_the_chunks_whose_lines_stay_the_same() {
     let sentence = "The quick brown fox jumps over the lazy dog. ";
     let mut text: String = (0..600)
@@ -617,8 +629,7 @@ fn width_steps_share_the_chunks_whose_lines_stay_the_same() {
         .map(|n| format!("INFO request {n}\n"))
         .collect::<String>();
     let mut before = document(None, &text, 400.0);
-    // A short line outside the last chunk, which an edit that changes nothing rebuilds.
-    let short = before.paragraphs().len() - 300;
+    let last = before.paragraphs().len() - 1;
     let widths = (1..30).map(|n| 400.0 - n as f32 * 9.7);
     let widths = widths.chain((0..40).map(|n| 110.0 + n as f32 * 11.3));
     for (step, width) in widths.enumerate() {
@@ -638,7 +649,8 @@ fn width_steps_share_the_chunks_whose_lines_stay_the_same() {
         assert_near(after.size().y, fresh.size().y);
         // The short lines at the end fit at these widths, so their chunks are shared.
         if width >= 200.0 {
-            assert!(after.shares_chunk(&before, short), "{width}");
+            assert!(after.shares_chunk(&before, last - 300), "{width}");
+            assert!(after.shares_chunk(&before, last), "{width}");
         }
         before = after;
     }
@@ -1409,6 +1421,18 @@ fn paragraphs_of_many_lines_rewrap() {
     let wide = document(Some(&narrow), &text, 20.0);
     assert!(wide.rewrapped(0));
     assert_matches_whole(&wide, &text, 20.0);
+}
+
+#[test]
+fn resize_keeps_paragraph_order_across_splits_and_native_layouts() {
+    let prose = "abc  def ".repeat(2000);
+    let text = format!("a\tb c d\r\nx\n{prose}\nword word word\nend\t1234\n");
+    let mut before = document(None, &text, 31.0);
+    for width in [47.0, 31.0, 12.0, 150.0] {
+        let after = document(Some(&before), &text, width);
+        assert_matches_fresh(&after, &text, width);
+        before = after;
+    }
 }
 
 #[test]
