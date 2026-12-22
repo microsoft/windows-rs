@@ -346,17 +346,14 @@ impl Cluster {
 
 /// The clusters of `text` ending at or before `offset`, a cluster boundary, nearest first.
 fn clusters_before(text: &Rope, offset: usize) -> impl Iterator<Item = Cluster> + '_ {
-    let mut boundaries = Vec::new();
+    let mut boundaries = Vec::new().into_iter();
     let mut end = offset;
     std::iter::from_fn(move || {
-        let before = text.char_before(end)?;
-        if boundaries.first().is_none_or(|&first| first >= end) {
-            boundaries = text.graphemes(end - before.len_utf8());
+        if boundaries.as_slice().is_empty() {
+            let before = text.char_before(end)?;
+            boundaries = text.graphemes(end - before.len_utf8()).into_iter();
         }
-        let start = *boundaries
-            .iter()
-            .rfind(|&&boundary| boundary < end)
-            .unwrap();
+        let start = boundaries.rfind(|&boundary| boundary < end).unwrap();
         let cluster = Cluster::new(text, start..end);
         end = start;
         Some(cluster)
@@ -365,17 +362,14 @@ fn clusters_before(text: &Rope, offset: usize) -> impl Iterator<Item = Cluster> 
 
 /// The clusters of `text` starting at or after `offset`, a cluster boundary, nearest first.
 fn clusters_after(text: &Rope, offset: usize) -> impl Iterator<Item = Cluster> + '_ {
-    let mut boundaries = Vec::new();
+    let mut boundaries = Vec::new().into_iter();
     let mut start = offset;
     std::iter::from_fn(move || {
-        text.char_after(start)?;
-        if boundaries.last().is_none_or(|&last| last <= start) {
-            boundaries = text.graphemes(start);
+        if boundaries.as_slice().is_empty() {
+            text.char_after(start)?;
+            boundaries = text.graphemes(start).into_iter();
         }
-        let end = *boundaries
-            .iter()
-            .find(|&&boundary| boundary > start)
-            .unwrap();
+        let end = boundaries.find(|&boundary| boundary > start).unwrap();
         let cluster = Cluster::new(text, start..end);
         start = end;
         Some(cluster)

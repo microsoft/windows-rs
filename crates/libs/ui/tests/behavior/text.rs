@@ -93,8 +93,12 @@ impl Component for Form {
 
 /// A form whose editor has keyboard focus, as the first Tab stop.
 fn form(editor: Editor, policy: Policy) -> Harness<Form> {
+    form_with_value(editor, policy, String::new())
+}
+
+fn form_with_value(editor: Editor, policy: Policy, value: String) -> Harness<Form> {
     let harness = Harness::new(Form {
-        value: String::new(),
+        value,
         policy,
         changes: 0,
         editor,
@@ -343,6 +347,39 @@ fn undo_coalesces_typing_and_external_changes_clear_history() {
     harness.key(letter(b'Z'));
     assert_eq!(value(&harness), "xyz");
     assert_eq!(harness.component().changes, changes);
+}
+
+#[test]
+fn editing_at_the_end_of_a_large_unicode_document() {
+    let prefix = "東京 e\u{301} שלום\r\nمرحبا 👩‍💻\n".repeat(6000);
+    let word = "漢".repeat(4096);
+    let last = "終e\u{301}👩‍💻";
+    let original = format!("{prefix}{word}\r\n{last}");
+    let mut harness = form_with_value(Editor::Area, Policy::Accept, original.clone());
+
+    harness.key(ctrl(VirtualKey::End));
+    let end = original.len();
+    assert_eq!(field_selection(&harness), end..end);
+    let start = end - last.len();
+    let newline = start - "\r\n".len();
+    for offset in [end - "👩‍💻".len(), start + "終".len(), start, newline] {
+        harness.key(shift(VirtualKey::Left));
+        assert_eq!(selection(&harness), (end, offset));
+        assert_eq!(field_selection(&harness), offset..end);
+    }
+    harness.type_text("語");
+    assert!(harness.component().value == format!("{prefix}{word}語"));
+    harness.key(letter(b'Z'));
+    assert!(harness.component().value == original);
+    assert_eq!(selection(&harness), (end, newline));
+
+    harness.key(VirtualKey::Right);
+    harness.key(VirtualKey::Home);
+    assert_eq!(field_selection(&harness), start..start);
+    harness.key(ctrl(VirtualKey::Left));
+    assert_eq!(field_selection(&harness), prefix.len()..prefix.len());
+    harness.key(ctrl(VirtualKey::Right));
+    assert_eq!(field_selection(&harness), start..start);
 }
 
 #[test]
