@@ -470,7 +470,7 @@ pub(super) fn type_text(ui: &mut Ui<Form>, text: &str) {
     }
 }
 
-pub(super) fn ctrl(ui: &mut Ui<Form>, key: VirtualKey) {
+pub(super) fn ctrl(ui: &mut Ui<impl Component>, key: VirtualKey) {
     send(
         ui,
         Event::KeyDown {

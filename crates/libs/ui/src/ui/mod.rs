@@ -722,6 +722,12 @@ impl<C: Component> Ui<C> {
 
     /// Brings a window's layout up to date.
     fn layout(&mut self, w: usize) {
+        self.layout_pass(w, true);
+    }
+
+    // A panel can choose a width from its visible area. Scrolling to the caret or a text
+    // range must not request another reveal if the scroll position changes that width.
+    fn layout_pass(&mut self, w: usize, reveal_on_rewrap: bool) {
         if self.component.is_none() {
             return;
         }
@@ -754,6 +760,8 @@ impl<C: Component> Ui<C> {
                 metrics: &self.theme.metrics,
                 fit,
                 built: false,
+                focused: window.input.focused(),
+                wrap_widths: None,
                 now: self.executor.now(),
                 frame: false,
                 animate: self.animate,
@@ -800,13 +808,16 @@ impl<C: Component> Ui<C> {
             // Realizing list rows can retire nodes, so input is checked after layout.
             window.input.retain(root);
             window.measuring = measuring(root);
+            if reveal_on_rewrap {
+                window.reveal_after_rewrap(&realize);
+            }
             window.animated = realize.frames;
             window.stale_frame = true;
         }
 
         if let Some(id) = self.windows[w].focus_reveal.take() {
             self.reveal(w, id);
-            self.layout(w);
+            self.layout_pass(w, reveal_on_rewrap);
         }
         if let Some(id) = self.windows[w].caret_reveal.take()
             && let Some(caret) = self.field_caret(w, id)
@@ -821,8 +832,7 @@ impl<C: Component> Ui<C> {
                 caret.right + padding.x,
                 caret.bottom + padding.y,
             );
-            self.windows[w].reveal_rect(id, rect);
-            self.layout(w);
+            self.reveal_field_rect(w, id, rect);
         }
     }
 
@@ -848,6 +858,8 @@ impl<C: Component> Ui<C> {
                 scale: window.scale,
             },
             built: false,
+            focused: window.input.focused(),
+            wrap_widths: None,
             now: self.executor.now(),
             frame: true,
             animate: self.animate,
@@ -860,10 +872,11 @@ impl<C: Component> Ui<C> {
             realize.visible = visible;
             layout::rearrange(root, id, bounds, &mut realize);
         }
+        window.reveal_after_rewrap(&realize);
         window.animated = realize.frames;
         window.stale_frame = true;
-        if realize.built {
-            window.stale_layout = true;
+        window.stale_layout = realize.built;
+        if window.stale_layout || window.caret_reveal.is_some() {
             self.layout(w);
         }
     }
@@ -947,6 +960,8 @@ impl<C: Component> Ui<C> {
                         scale: window.scale,
                     },
                     built: false,
+                    focused: None,
+                    wrap_widths: None,
                     now: self.executor.now(),
                     frame: false,
                     animate: self.animate,
