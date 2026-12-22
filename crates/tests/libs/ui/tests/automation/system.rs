@@ -230,8 +230,18 @@ fn move_to(fixture: &Fixture, element: &IUIAutomationElement) {
 fn at(point: POINT, id: u32) {
     unsafe {
         let mut owner = 0;
-        GetWindowThreadProcessId(WindowFromPoint(point), &mut owner);
-        assert_eq!(owner, id, "window at {point:?}; refusing input");
+        let window = WindowFromPoint(point);
+        GetWindowThreadProcessId(window, &mut owner);
+        assert_eq!(
+            owner,
+            id,
+            "window at {point:?} (class {}); refusing input",
+            {
+                let mut class = [0; 256];
+                let len = GetClassNameW(window, PWSTR(class.as_mut_ptr()), class.len() as i32);
+                String::from_utf16_lossy(&class[..len as usize])
+            }
+        );
     }
     move_pointer(point);
 }
@@ -543,6 +553,30 @@ fn ctrl_alt_keys_do_nothing_in_a_field() {
 #[test]
 fn shift_f10_opens_the_context_menu_of_the_focused_link() {
     let fixture = Fixture::start();
+    // Windows cascades new windows. On a short desktop the link at the bottom of the
+    // form can land behind the taskbar even when the fixture has the foreground.
+    unsafe {
+        let mut work = RECT::default();
+        SystemParametersInfoW(
+            SPI_GETWORKAREA as u32,
+            0,
+            (&mut work as *mut RECT).cast(),
+            0,
+        )
+        .ok()
+        .unwrap();
+        SetWindowPos(
+            fixture.hwnd(),
+            core::ptr::null_mut(),
+            work.left,
+            work.top,
+            0,
+            0,
+            (SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
+        )
+        .ok()
+        .unwrap();
+    }
     // Pressing the link focuses and invokes it.
     click(
         &fixture,
