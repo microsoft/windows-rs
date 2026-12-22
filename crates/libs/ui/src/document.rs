@@ -348,11 +348,10 @@ pub(crate) struct LineIndex {
     line: usize,
 }
 
-/// Whether a paragraph break ends at `end`. A carriage return followed by a line feed is one
-/// break.
-fn break_before(text: &Rope, end: usize) -> bool {
-    match text.char_before(end) {
-        Some('\r') => text.char_after(end) != Some('\n'),
+/// Whether a hard line break ends between these characters. CRLF is one break.
+pub(crate) fn hard_break(before: Option<char>, at: Option<char>) -> bool {
+    match before {
+        Some('\r') => at != Some('\n'),
         Some(ch) => is_newline(ch),
         None => false,
     }
@@ -920,7 +919,7 @@ impl Document {
         let mut index = tail;
         while index < count && self.start(index) < changed + 4 {
             let start = self.start(index).wrapping_add_signed(shift);
-            if start != 0 && !break_before(text, start) {
+            if start != 0 && !hard_break(text.char_before(start), text.char_after(start)) {
                 tail = index + 1;
             }
             index += 1;

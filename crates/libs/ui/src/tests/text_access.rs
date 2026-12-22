@@ -371,6 +371,31 @@ fn large_text() -> String {
 }
 
 #[test]
+fn offscreen_lines_keep_hard_breaks_as_measurement_catches_up() {
+    let prefix = "東京\r\n中文\n👩‍💻\r".repeat(1000);
+    let text = format!("{prefix}one\u{85}two\u{2028}three\u{2029}four\r\n");
+    let mut ui = notes(150.0);
+    ui.access(MAIN);
+    set_value(&mut ui, &text);
+    let (_, pending) = snapshot(&mut ui);
+    assert!(0 < pending.lines.end && pending.lines.end < prefix.len());
+    ctrl(&mut ui, VirtualKey::End);
+    let (_, measured) = snapshot(&mut ui);
+    assert_eq!(measured.lines.end, text.len());
+
+    let mut start = prefix.len();
+    for line in ["one\u{85}", "two\u{2028}", "three\u{2029}", "four\r\n"] {
+        let end = start + line.len();
+        for snapshot in [&measured, &pending] {
+            assert_eq!(snapshot.expand(start..start, TextUnit::Line), start..end);
+            assert_eq!(snapshot.previous(end, TextUnit::Line), Some(start));
+        }
+        start = end;
+    }
+    assert_eq!(pending.expand(start..start, TextUnit::Line), start..start);
+}
+
+#[test]
 fn snapshots_leave_large_texts_to_be_measured_over_ticks() {
     let text = large_text();
     let mut ui = notes(150.0);
@@ -382,7 +407,7 @@ fn snapshots_leave_large_texts_to_be_measured_over_ticks() {
     let document = field(&mut ui).document().unwrap().clone();
     assert!(snapshot_text.text.ptr_eq(document.text()));
 
-    // Lines after the measured text are paragraphs, and line moves cross into them.
+    // Line moves cross from measured wraps to hard breaks.
     let lines = &snapshot_text.lines;
     let end = lines.end;
     assert!(0 < end && end < text.len(), "{end}");
