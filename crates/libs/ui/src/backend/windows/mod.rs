@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use windows_canvas::{
-    Bitmap, Brush, DrawingSession, GpuDevice, ImageData, Path, PathBuilder, RectShadow, RoundedRect,
+    Bitmap, Brush, DrawingSession, GpuDevice, ImageData, Path, PathBuilder, RectShadow,
+    RoundedRect, is_device_lost,
 };
 use windows_core::{Error, HRESULT};
 use windows_text::{
@@ -377,15 +378,14 @@ pub(crate) struct Direct2D<'a> {
     /// Created by the first shadow in the frame, and reused by the rest.
     shadow: std::cell::OnceCell<RectShadow>,
     images: &'a Images,
-    /// The first error from drawing, returned once painting is done since `Render` calls do
-    /// not fail.
+    /// Returned once painting is done since `Render` calls do not fail.
     error: Cell<Option<Error>>,
 }
 
 impl<'a> Direct2D<'a> {
     /// Paints with `session` on `device`, using GPU copies of images from `images`, which must
-    /// belong to the same device, and returns the first error drawing raised. Copies of images
-    /// that have been dropped are released.
+    /// belong to the same device. Device loss takes precedence over the first drawing error.
+    /// Copies of images that have been dropped are released.
     pub fn draw(
         session: &'a DrawingSession<'a>,
         device: &'a GpuDevice,
@@ -409,10 +409,12 @@ impl<'a> Direct2D<'a> {
         surface.error.take().map_or(Ok(()), Err)
     }
 
-    /// Keeps the first error drawing raised.
     fn fail(&self, error: Error) {
-        let first = self.error.take().unwrap_or(error);
-        self.error.set(Some(first));
+        let error = match self.error.take() {
+            Some(first) if is_device_lost(first.code()) || !is_device_lost(error.code()) => first,
+            _ => error,
+        };
+        self.error.set(Some(error));
     }
 
     /// Builds a path through `points`, closed and filled or open and hollow.
