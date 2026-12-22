@@ -116,6 +116,9 @@ impl SwapChain {
 
     /// Resizes the swap chain buffers. A zero width or height is ignored.
     ///
+    /// If DXGI rejects the resize without losing the device, Canvas rebinds the original
+    /// buffers and returns the resize error. If rebinding fails, it returns that error instead.
+    ///
     /// On a window swap chain, the first frame submitted after resizing uses sync interval
     /// zero to keep the content in step with the window frame. Subsequent frames and
     /// composition swap chains use interval one.
@@ -123,11 +126,17 @@ impl SwapChain {
         if width == 0 || height == 0 {
             return Ok(());
         }
-        unsafe {
+        let result = unsafe {
             self.d2d_context.SetTarget(None);
             self.swap_chain
                 .ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0)
-                .ok()?;
+                .ok()
+        };
+        if let Err(error) = result {
+            if !is_device_lost(error.code()) {
+                self.set_target()?;
+            }
+            return Err(error);
         }
         self.width = width;
         self.height = height;

@@ -644,6 +644,30 @@ mod tests {
     }
 
     #[test]
+    fn rejected_resize_keeps_the_original_buffers_drawable() {
+        let device = GpuDevice::new_warp().unwrap();
+        let mut chain = device.create_swap_chain(64, 64).unwrap();
+        // DXGI cannot resize while a caller holds a back buffer.
+        let buffer: IDXGISurface = unsafe {
+            chain
+                .as_interface::<IDXGISwapChain1>()
+                .GetBuffer(0)
+                .unwrap()
+        };
+        assert_eq!(
+            chain.resize(80, 96).unwrap_err().code(),
+            DXGI_ERROR_INVALID_CALL
+        );
+        drop(buffer);
+        assert_eq!((chain.width(), chain.height()), (64, 64));
+        chain.begin_draw().unwrap().clear(ColorF::RED);
+        assert!(chain.present().unwrap());
+        chain.resize(80, 96).unwrap();
+        chain.begin_draw().unwrap().clear(ColorF::BLUE);
+        assert!(chain.present().unwrap());
+    }
+
+    #[test]
     fn resize_zero_is_noop() {
         let device = GpuDevice::new_warp().unwrap();
         let mut chain = device.create_swap_chain(64, 64).unwrap();
