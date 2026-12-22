@@ -462,7 +462,8 @@ impl Platform for Win32 {
             images,
             ..
         } = graphics;
-        let result = if chain.width() != width || chain.height() != height {
+        let resized = chain.width() != width || chain.height() != height;
+        let result = if resized {
             chain.resize(width, height)
         } else {
             Ok(())
@@ -470,6 +471,12 @@ impl Platform for Win32 {
 
         let result = result.and_then(|()| {
             let session = chain.begin_draw()?;
+            if resized {
+                // The full draw covers pending damage. Validate before calling application
+                // code so any new invalidation still requests a paint. Device loss dirties
+                // the frame independently of WM_PAINT.
+                unsafe { ValidateRect(native.hwnd, core::ptr::null()).ok()? };
+            }
             let mut damage = None;
             let painted = Direct2D::draw(&session, device, images, |surface| {
                 damage = paint(surface, retained);

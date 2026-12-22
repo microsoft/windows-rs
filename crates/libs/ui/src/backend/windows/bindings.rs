@@ -77,6 +77,7 @@ windows_core::link!("user32.dll" "system" fn ShowWindow(hwnd : HWND, ncmdshow : 
 windows_core::link!("user32.dll" "system" fn SystemParametersInfoW(uiaction : UINT, uiparam : UINT, pvparam : PVOID, fwinini : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TrackMouseEvent(lpeventtrack : LPTRACKMOUSEEVENT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TranslateMessage(lpmsg : *const MSG) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn ValidateRect(hwnd : HWND, lprect : *const RECT) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(hhandle : HANDLE, dwmilliseconds : DWORD) -> DWORD);
 windows_core::link!("icuuc.dll" "C" fn ubrk_close(bi : *mut UBreakIterator));
 windows_core::link!("icuuc.dll" "C" fn ubrk_first(bi : *mut UBreakIterator) -> int32_t);

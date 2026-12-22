@@ -138,6 +138,7 @@
     TrackMouseEvent
     TranslateMessage
     USER_TIMER_MINIMUM
+    ValidateRect
     WaitForSingleObject
     WM_ENTERMENULOOP
     WM_ENTERSIZEMOVE

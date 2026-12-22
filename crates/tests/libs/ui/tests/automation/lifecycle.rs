@@ -3,6 +3,17 @@
 use super::*;
 
 #[test]
+fn a_resize_covers_pending_damage_but_not_an_invalidation_during_drawing() {
+    use std::io::Write;
+
+    let mut fixture = Fixture::start_args(&["--resize"]);
+    let mut input = fixture.child.stdin.take().unwrap();
+    writeln!(input, "{}", fixture.hwnd() as usize).unwrap();
+    fixture.click(&fixture.find("resize"));
+    fixture.exited();
+}
+
+#[test]
 fn closing_is_a_request_the_application_can_defer() {
     let mut fixture = Fixture::start();
     unsafe {

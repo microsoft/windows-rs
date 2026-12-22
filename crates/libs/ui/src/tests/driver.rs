@@ -222,12 +222,6 @@ impl Platform for Fake {
         if !create && !self.surfaces.contains(&id) {
             return Drawn::Skipped;
         }
-        if self.lose > 0 {
-            self.lose -= 1;
-            self.surfaces.retain(|surface| *surface != id);
-            self.log.borrow_mut().push(format!("lost {}", id.0));
-            return Drawn::Lost;
-        }
         if !self.surfaces.contains(&id) {
             self.surfaces.push(id);
         }
@@ -236,6 +230,12 @@ impl Platform for Fake {
                 paint(surface, false);
             })
             .unwrap();
+        if self.lose > 0 {
+            self.lose -= 1;
+            self.surfaces.retain(|surface| *surface != id);
+            self.log.borrow_mut().push(format!("lost {}", id.0));
+            return Drawn::Lost;
+        }
         self.log.borrow_mut().push(format!("draw {}", id.0));
         Drawn::Presented
     }
@@ -627,6 +627,21 @@ fn a_resize_uses_the_size_it_carries_and_draws() {
     shell.deliver(MAIN, Input::Resize { size, scale: 2.0 });
     assert_eq!(shell.driver.borrow().ui.metrics(MAIN), Some((size, 2.0)));
     assert_eq!(take(&log), ["draw 0", "raise 0"]);
+}
+
+#[test]
+fn a_resize_lost_after_painting_recovers_without_another_message() {
+    let (shell, log, _) = probe(1);
+    run(&shell);
+    take(&log);
+    shell.driver.borrow_mut().platform.lose = 1;
+    let size = Vector2::new(220.0, 100.0);
+    shell.driver.borrow_mut().platform.pixels = size;
+    shell.deliver(MAIN, Input::Resize { size, scale: 1.0 });
+    assert_eq!(calls(&log), ["lost 0", "raise 0"]);
+    assert!(shell.driver.borrow().ui.needs_frame(MAIN));
+    assert_eq!(run(&shell), Next::Wait);
+    assert_eq!(lines(&log, "draw"), ["draw 0"]);
 }
 
 #[test]

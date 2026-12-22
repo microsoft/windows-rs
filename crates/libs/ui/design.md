@@ -115,10 +115,9 @@ These checks can block a feature at any stage. Do not defer them to a final poli
   did not enable the IME. Verify candidate placement across a real DPI change.
 - Run the editor on large non-ASCII documents and mixed line endings. Compare varied prose with
   repeated paragraphs that all change line breaks at once.
-- Remeasure the editor's 194 paced `SetWindowPos` widths on 20 KB and 22 MB of prose with
-  interval zero after resize. `WM_SIZE` draws, then `WM_PAINT` requests another frame. Check
-  composed text during real drags before changing paint handling. Preserve independent paint
-  requests and recovery when the resize frame is skipped or lost.
+- In bottom-right drags with 22 MB of prose, the composed text sometimes matched a width one
+  step (3 pixels) away from the caption, with or without resize validation. Check both landmarks
+  before attributing that difference to layout or presentation.
 - Check activation, session end, device loss, touchpad scrolling and Windows 10 icons live.
   A gallery Start Invoke once succeeded without acting right after show. A UIA Toggle brought
   the inspector to the foreground. Preserve first-show conditions; compare WinUI before assigning
@@ -209,6 +208,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   against the fixed caption buttons at interval one (420 of 428 composed frames). At interval
   zero it stayed aligned in 430 of 430. Recheck both landmarks if changing presentation pacing;
   counting draws or tracking the window rectangle alone misses the movement.
+- **Resize paint:** the full draw after resizing the buffers covers pending client damage.
+  Validate it before calling application code so new invalidations still request a paint.
+  In 144-step editor drags this cut extra draws from 136-137 to zero. Do not suppress the next
+  `WM_PAINT`: cross-thread `SetWindowPos` can invalidate after the resize draw.
 - **Scale:** one dashboard label change costs about 70% of changing 125. Measure a subtree with
   explicit inputs before caching. Profile ink, hit targets and popups before changing tree walks.
   Try a disposable second backend before committing to another platform. Move window policy out
