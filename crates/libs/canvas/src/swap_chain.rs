@@ -4,12 +4,17 @@ use super::*;
 pub struct SwapChain {
     pub(crate) swap_chain: IDXGISwapChain1,
     d2d_context: ID2D1DeviceContext,
-    alpha_mode: D2D1_ALPHA_MODE,
+    target: Target,
     end_draw_result: Cell<HRESULT>,
     width: u32,
     height: u32,
     dpi_x: f32,
     dpi_y: f32,
+}
+
+enum Target {
+    Composition,
+    Window { resized: Cell<bool> },
 }
 
 impl SwapChain {
@@ -35,7 +40,7 @@ impl SwapChain {
                 .CreateSwapChainForComposition(device.d3d_device(), &desc, None)?
         };
 
-        Self::from_swap_chain(device, swap_chain, D2D1_ALPHA_MODE_PREMULTIPLIED)
+        Self::from_swap_chain(device, swap_chain, Target::Composition)
     }
 
     pub(crate) fn new_for_hwnd(
@@ -71,15 +76,19 @@ impl SwapChain {
             )?
         };
 
-        // Window buffers are opaque. On premultiplied targets, Direct2D's default text
-        // antialiasing falls back to grayscale instead of the system ClearType setting.
-        Self::from_swap_chain(device, swap_chain, D2D1_ALPHA_MODE_IGNORE)
+        Self::from_swap_chain(
+            device,
+            swap_chain,
+            Target::Window {
+                resized: Cell::new(false),
+            },
+        )
     }
 
     fn from_swap_chain(
         device: &GpuDevice,
         swap_chain: IDXGISwapChain1,
-        alpha_mode: D2D1_ALPHA_MODE,
+        target: Target,
     ) -> Result<Self> {
         let d2d_context = unsafe {
             device
@@ -90,7 +99,7 @@ impl SwapChain {
         let mut result = Self {
             swap_chain,
             d2d_context,
-            alpha_mode,
+            target,
             end_draw_result: Cell::new(HRESULT(0)),
             width: 0,
             height: 0,
@@ -106,6 +115,10 @@ impl SwapChain {
     }
 
     /// Resizes the swap chain buffers. A zero width or height is ignored.
+    ///
+    /// On a window swap chain, the first frame submitted after resizing uses sync interval
+    /// zero to keep the content in step with the window frame. Subsequent frames and
+    /// composition swap chains use interval one.
     pub fn resize(&mut self, width: u32, height: u32) -> Result<()> {
         if width == 0 || height == 0 {
             return Ok(());
@@ -118,6 +131,9 @@ impl SwapChain {
         }
         self.width = width;
         self.height = height;
+        if let Target::Window { resized } = &self.target {
+            resized.set(true);
+        }
         self.set_target()
     }
 
@@ -159,6 +175,7 @@ impl SwapChain {
             return Ok(false);
         }
         self.end_draw_result()?;
+        let interval = self.sync_interval();
         let result = if let Some(mut rect) = rect {
             if rect.left < 0
                 || rect.top < 0
@@ -174,15 +191,25 @@ impl SwapChain {
                 pDirtyRects: &mut rect,
                 ..Default::default()
             };
-            unsafe { self.swap_chain.Present1(1, 0, &parameters) }
+            unsafe { self.swap_chain.Present1(interval, 0, &parameters) }
         } else {
-            unsafe { self.swap_chain.Present(1, 0) }
+            unsafe { self.swap_chain.Present(interval, 0) }
         };
         if is_device_lost(result) {
             return Ok(false);
         }
         result.ok()?;
+        if let Target::Window { resized } = &self.target {
+            resized.set(false);
+        }
         Ok(true)
+    }
+
+    fn sync_interval(&self) -> u32 {
+        match &self.target {
+            Target::Window { resized } if resized.get() => 0,
+            _ => 1,
+        }
     }
 
     pub fn create_solid_brush(&self, color: ColorF) -> Result<Brush> {
@@ -256,7 +283,12 @@ impl SwapChain {
             let props = D2D1_BITMAP_PROPERTIES1 {
                 pixelFormat: D2D1_PIXEL_FORMAT {
                     format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                    alphaMode: self.alpha_mode,
+                    // Opaque window buffers keep the system ClearType setting. Premultiplied
+                    // targets default to grayscale text.
+                    alphaMode: match self.target {
+                        Target::Window { .. } => D2D1_ALPHA_MODE_IGNORE,
+                        Target::Composition => D2D1_ALPHA_MODE_PREMULTIPLIED,
+                    },
                 },
                 dpiX: self.dpi_x,
                 dpiY: self.dpi_y,
@@ -270,5 +302,89 @@ impl SwapChain {
             self.d2d_context.SetDpi(self.dpi_x, self.dpi_y);
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(feature = "system")]
+    #[test]
+    fn only_the_first_submitted_frame_after_a_window_resize_skips_sync() {
+        let window = windows_window::Window::new("")
+            .visible(false)
+            .create()
+            .unwrap();
+        let device = GpuDevice::new_warp().unwrap();
+        let mut chain = device
+            .create_swap_chain_for_window(&window, 64, 64)
+            .unwrap();
+        chain.resize(0, 80).unwrap();
+        assert_eq!(chain.sync_interval(), 1);
+        for (size, rect) in [(80, false), (64, true)] {
+            chain.resize(size, size).unwrap();
+            {
+                let session = chain.begin_draw().unwrap();
+                session.clear(ColorF::RED);
+                // Defer an unbalanced clip error to EndDraw.
+                unsafe {
+                    session
+                        .as_interface::<ID2D1DeviceContext>()
+                        .PopAxisAlignedClip();
+                }
+            }
+            assert!(chain.present().is_err());
+            assert_eq!(chain.sync_interval(), 0);
+            chain.begin_draw().unwrap().clear(ColorF::BLUE);
+            // DXGI rejects a partial first frame after ResizeBuffers.
+            assert!(chain.present_rect_pixels([0, 0, 1, 1]).is_err());
+            assert_eq!(chain.sync_interval(), 0);
+            if rect {
+                assert!(chain.present_rect_pixels([0, 0, 64, 64]).unwrap());
+            } else {
+                assert!(chain.present().unwrap());
+            }
+            assert_eq!(chain.sync_interval(), 1);
+        }
+    }
+
+    #[cfg(feature = "system")]
+    #[test]
+    fn rebuilding_a_failed_target_keeps_the_buffer_resize() {
+        let window = windows_window::Window::new("")
+            .visible(false)
+            .create()
+            .unwrap();
+        let device = GpuDevice::new_warp().unwrap();
+        let mut chain = device
+            .create_swap_chain_for_window(&window, 64, 64)
+            .unwrap();
+        // A context from another device cannot make a bitmap from the resized surface.
+        let other = GpuDevice::new_warp().unwrap();
+        let foreign = unsafe {
+            other
+                .d2d_device()
+                .CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE)
+                .unwrap()
+        };
+        unsafe { chain.d2d_context.SetTarget(None) };
+        let context = std::mem::replace(&mut chain.d2d_context, foreign);
+        assert!(chain.resize(72, 72).is_err());
+        assert_eq!(chain.width(), 72);
+        chain.d2d_context = context;
+        chain.set_target().unwrap();
+        chain.begin_draw().unwrap().clear(ColorF::BLUE);
+        assert_eq!(chain.sync_interval(), 0);
+        assert!(chain.present().unwrap());
+        assert_eq!(chain.sync_interval(), 1);
+    }
+
+    #[test]
+    fn composition_resize_keeps_sync() {
+        let device = GpuDevice::new_warp().unwrap();
+        let mut chain = device.create_swap_chain(64, 64).unwrap();
+        chain.resize(80, 80).unwrap();
+        assert_eq!(chain.sync_interval(), 1);
     }
 }
