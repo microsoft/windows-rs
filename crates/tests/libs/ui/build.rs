@@ -250,4 +250,19 @@ fn main() {
         .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("modal.rs"))
         .filters(["GetActiveWindow", "MessageBoxW", "MB_OK"])
         .write();
+
+    windows_bindgen::builder()
+        .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("resize.rs"))
+        .filters([
+            "GetUpdateRect",
+            "GetWindowThreadProcessId",
+            "InvalidateRect",
+            "PostMessageW",
+            "SetWindowPos",
+            "SWP_NOACTIVATE",
+            "SWP_NOMOVE",
+            "SWP_NOZORDER",
+            "WM_CLOSE",
+        ])
+        .write();
 }

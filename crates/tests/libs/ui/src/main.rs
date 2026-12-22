@@ -2,6 +2,8 @@
 
 use windows_ui::*;
 
+mod resize;
+
 #[derive(Default)]
 struct Controls {
     checked: bool,
@@ -471,6 +473,9 @@ fn main() -> Result<()> {
         Some(placement) => application.placement(placement),
         None => application,
     };
+    if std::env::args().any(|arg| arg == "--resize") {
+        return application.run(resize::Resize::default());
+    }
     application.run(Controls {
         notes: (1..=20)
             .map(|line| format!("line {line}\n"))
