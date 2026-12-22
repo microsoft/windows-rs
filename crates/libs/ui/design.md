@@ -115,11 +115,10 @@ These checks can block a feature at any stage. Do not defer them to a final poli
   did not enable the IME. Verify candidate placement across a real DPI change.
 - Run the editor on large non-ASCII documents and mixed line endings. Compare varied prose with
   repeated paragraphs that all change line breaks at once.
-- Investigate a second submission after resize. On 20 KB and 22 MB of prose, 194 paced
-  `SetWindowPos` widths took 6.4 s versus 3.2-3.3 s in Notepad. `WM_SIZE` draws, then `WM_PAINT`
-  requests another frame. A border drag also produced extra frames, but not one per resize.
-  Check composed text during real drags. Preserve independent paint requests and recovery when
-  the resize frame is skipped or lost.
+- Remeasure the editor's 194 paced `SetWindowPos` widths on 20 KB and 22 MB of prose with
+  interval zero after resize. `WM_SIZE` draws, then `WM_PAINT` requests another frame. Check
+  composed text during real drags before changing paint handling. Preserve independent paint
+  requests and recovery when the resize frame is skipped or lost.
 - Check activation, session end, device loss, touchpad scrolling and Windows 10 icons live.
   A gallery Start Invoke once succeeded without acting right after show. A UIA Toggle brought
   the inspector to the foreground. Preserve first-show conditions; compare WinUI before assigning
@@ -205,6 +204,11 @@ core can avoid. In each case, show how the change simplifies the app and library
   resources while declared. Repair only caret blinks, with full submission after creation or
   resize. Reopen for measured local animation beside expensive static content: damage saved
   18-21% there, 3-10% across Pulse charts and cost more on a lone plot.
+- **Window resize:** let Canvas submit the first frame after a buffer resize at sync interval
+  zero. During three top-left Pulse drags at 60 steps/s, the right toolbar moved up to 9 pixels
+  against the fixed caption buttons at interval one (420 of 428 composed frames). At interval
+  zero it stayed aligned in 430 of 430. Recheck both landmarks if changing presentation pacing;
+  counting draws or tracking the window rectangle alone misses the movement.
 - **Scale:** one dashboard label change costs about 70% of changing 125. Measure a subtree with
   explicit inputs before caching. Profile ink, hit targets and popups before changing tree walks.
   Try a disposable second backend before committing to another platform. Move window policy out
