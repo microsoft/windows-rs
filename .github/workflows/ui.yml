@@ -1,0 +1,62 @@
+name: test_ui
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    paths-ignore:
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'crates/libs/rdl/rdl.md'
+      - 'docs/**'
+  push:
+    branches: [master]
+    paths-ignore:
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'crates/libs/rdl/rdl.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  test:
+    name: UI tests (${{ matrix.target }})
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The Arm64 image's first sign-in window holds the foreground (actions/runner-images#14069).
+        target: [x86_64-pc-windows-msvc, i686-pc-windows-msvc]
+    env:
+      RUSTFLAGS: -D warnings
+      CARGO_BUILD_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Update toolchain
+        run: >-
+          rustup update --no-self-update stable && rustup default stable &&
+          rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+      - name: Check UI feature combinations
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo clippy -p windows-ui -p test-ui --all-targets
+          cargo clippy -p windows-ui --no-default-features --all-targets
+          cargo clippy -p windows-ui --features testing --all-targets
+      - name: Run headless behavior tests
+        run: cargo test -p windows-ui --features testing --test behavior
+      - name: Run live UI tests
+        run: cargo test -p test-ui
+      - name: Check diff
+        shell: bash
+        run: |
+          git add -N .
+          git diff --exit-code || (echo 'Tests changed code in the repo.'; exit 1)

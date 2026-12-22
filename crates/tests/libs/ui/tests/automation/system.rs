@@ -517,17 +517,45 @@ impl Drop for Restore {
 fn ctrl_shortcuts_cut_and_paste_through_the_system_clipboard() {
     let fixture = Fixture::start();
     let _restore = Restore(clipboard());
-    let value =
-        |text: &str| Observed::Property("name".into(), UIA_ValueValuePropertyId, text.into());
     set_clipboard(Some("Grace"));
-    click(&fixture, &fixture.find("name"));
+    let sequence = unsafe { GetClipboardSequenceNumber() };
+    let field = fixture.find("name");
+    let wait = |step: &str, expected: &str, sequence: u32| {
+        let event = Observed::Property("name".into(), UIA_ValueValuePropertyId, expected.into());
+        if let Err(events) = fixture.log.wait_matching(|e| *e == event) {
+            // Sample only on failure. A clipboard reader may have released it by now.
+            unsafe {
+                let changed = GetClipboardSequenceNumber() != sequence;
+                let focused = field.CurrentHasKeyboardFocus().map(|v| v.as_bool());
+                let value = field
+                    .GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
+                    .and_then(|pattern| pattern.CurrentValue())
+                    .map(|text| {
+                        if text == expected {
+                            "expected"
+                        } else if text.is_empty() {
+                            "empty"
+                        } else {
+                            "unexpected"
+                        }
+                    });
+                panic!(
+                    "{step}: {event:?} not raised; got {events:?}; at timeout: \
+                     focused={focused:?}, value={value:?}, \
+                     clipboard changed={changed}"
+                );
+            }
+        }
+    };
+    click(&fixture, &field);
     // Ctrl is read from the system's key state, which posted messages do not change.
     chord(&fixture, &[VK_CONTROL, b'V' as i32]);
-    fixture.log.wait(&value("Grace"));
+    wait("Ctrl+V", "Grace", sequence);
     set_clipboard(Some("unchanged"));
+    let sequence = unsafe { GetClipboardSequenceNumber() };
     chord(&fixture, &[VK_CONTROL, b'A' as i32]);
     chord(&fixture, &[VK_CONTROL, b'X' as i32]);
-    fixture.log.wait(&value(""));
+    wait("Ctrl+X", "", sequence);
     assert_eq!(clipboard().as_deref(), Some("Grace"));
     fixture.close();
 }
@@ -535,18 +563,16 @@ fn ctrl_shortcuts_cut_and_paste_through_the_system_clipboard() {
 #[test]
 fn ctrl_alt_keys_do_nothing_in_a_field() {
     let fixture = Fixture::start();
-    let _restore = Restore(clipboard());
     let value =
         |text: &str| Observed::Property("name".into(), UIA_ValueValuePropertyId, text.into());
-    set_clipboard(Some("Grace"));
     click(&fixture, &fixture.find("name"));
-    chord(&fixture, &[VK_CONTROL, b'V' as i32]);
-    fixture.log.wait(&value("Grace"));
+    chord(&fixture, &[VK_SPACE]);
+    fixture.log.wait(&value(" "));
     // As in WinUI, Ctrl+Alt+Backspace deletes nothing; the system reports it as a plain key
     // with both modifiers held, not as a system key.
     chord(&fixture, &[VK_CONTROL, VK_MENU, VK_BACK]);
-    chord(&fixture, &[VK_CONTROL, b'V' as i32]);
-    fixture.log.wait(&value("GraceGrace"));
+    chord(&fixture, &[VK_SPACE]);
+    fixture.log.wait(&value("  "));
     fixture.close();
 }
 

@@ -181,6 +181,7 @@ fn main() {
             "EmptyClipboard",
             "GetAsyncKeyState",
             "GetClipboardData",
+            "GetClipboardSequenceNumber",
             "GetCursorInfo",
             "GetForegroundWindow",
             "GetCaretBlinkTime",

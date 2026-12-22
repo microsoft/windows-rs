@@ -31,9 +31,14 @@ milliseconds, and UI Automation's event thread, which connects to each window as
 then blocks the client for its 60 s connection timeout; the test waiting at that moment fails.
 Each fixture prints a warning, shown with a failing test's output, while Teams is running.
 
-CI runs the tests on the x64 and i686 hosted runners. The Arm64 runner is excluded in `test.yml`
-because its first sign-in window covers the desktop and holds the foreground
+`ui.yml` runs `test-ui` in separate x64 and i686 jobs, outside the workspace test run. It checks
+the UI feature combinations and runs `cargo test -p windows-ui --features testing --test behavior`.
+The Arm64 runner is excluded because its first sign-in window holds the foreground
 (actions/runner-images#14069).
+
+If a clipboard shortcut times out, compare the field's focus and value with the events received.
+The clipboard sequence number detects a change of contents, not another process opening the
+clipboard for reading. A reader can block a paste without changing the sequence number.
 
 The test process is per-monitor DPI aware, as screen readers are, so the coordinates it passes
 and receives are physical pixels.

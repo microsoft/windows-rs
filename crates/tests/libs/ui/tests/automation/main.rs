@@ -58,17 +58,25 @@ impl Log {
 
     /// Waits for an event that matches `matches`, failing with what arrived instead.
     fn wait_for(&self, expected: &str, matches: impl Fn(&Observed) -> bool) {
+        if let Err(got) = self.wait_matching(matches) {
+            panic!("{expected} not raised; got {got:?}");
+        }
+    }
+
+    fn wait_matching(
+        &self,
+        matches: impl Fn(&Observed) -> bool,
+    ) -> std::result::Result<(), Vec<Observed>> {
         let deadline = Instant::now() + TIMEOUT;
         let mut events = self.events.lock().unwrap();
         while !events.iter().any(&matches) {
             let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
-                let got = events.clone();
-                drop(events);
-                panic!("{expected} not raised; got {got:?}");
+                return Err(events.clone());
             }
             events = self.changed.wait_timeout(events, left).unwrap().0;
         }
+        Ok(())
     }
 
     /// Forgets the events received so far, so that waits observe only later ones.
