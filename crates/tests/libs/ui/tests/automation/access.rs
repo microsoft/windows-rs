@@ -566,11 +566,11 @@ fn dialogs_are_dialog_panes_and_hide_the_page() {
     fixture.close();
 }
 
-fn int_property(element: &IUIAutomationElement, property: PROPERTYID) -> String {
+pub(super) fn int_property(element: &IUIAutomationElement, property: PROPERTYID) -> String {
     text(&unsafe { element.GetCurrentPropertyValue(property).unwrap() })
 }
 
-fn selection(pattern: &IUIAutomationSelectionPattern) -> Vec<String> {
+pub(super) fn selection(pattern: &IUIAutomationSelectionPattern) -> Vec<String> {
     unsafe {
         let selected = pattern.GetCurrentSelection().unwrap();
         (0..selected.Length().unwrap())

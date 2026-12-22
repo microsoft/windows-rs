@@ -1671,9 +1671,36 @@ mod tests {
         // Wakes before the next turn post once.
         assert!(posted());
         assert!(!posted());
-        wake.posted.store(false, Ordering::Release);
-        Waker::from(wake.clone()).wake();
+
+        // Run a real turn without opening a visible window. A wake during the turn must post
+        // again, even if no unrelated message ever reaches the queue.
+        struct Rearm;
+
+        impl Component for Rearm {
+            type Message = Waker;
+
+            fn update(&mut self, wake: Waker, cx: &mut Context<Self>) {
+                wake.wake();
+                cx.exit();
+            }
+
+            fn view(&self, _: &mut ViewContext<Self>) -> Element {
+                label("wake").into()
+            }
+        }
+
+        let ui = Ui::new(TextSystem, Rearm, Instant::now(), wake.clone().into());
+        ui.queue(wake.clone().into());
+        let platform = Win32 {
+            wake: wake.clone(),
+            timer: DeadlineTimer::new().unwrap(),
+            natives: Vec::new(),
+            calls: Vec::new(),
+        };
+        let shell = Rc::new(Shell::new(ui, platform, Application::new("wake")));
+        assert_eq!(turn(&shell, false), Next::Exit);
         assert!(posted());
+        assert!(!posted());
 
         // Once the window is gone, a wake posts nothing: not to the window, and not as a thread
         // message to the waking thread, which posting to a null window would do.

@@ -853,6 +853,61 @@ impl Component for Rows {
 }
 
 #[test]
+fn six_determinate_progress_bars_draw_only_on_their_one_second_ticks() {
+    struct Progress(u32);
+
+    impl Component for Progress {
+        type Message = ();
+
+        fn start(&mut self, cx: &mut Context<Self>) {
+            cx.spawn(cx.timer(Duration::from_secs(1))).detach();
+        }
+
+        fn update(&mut self, (): (), cx: &mut Context<Self>) {
+            self.0 += 1;
+            self.start(cx);
+        }
+
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            column()
+                .children((0..6).map(|_| progress_bar(self.0 as f32 / 600.0)))
+                .into()
+        }
+    }
+
+    let log = Log::default();
+    let mut fake = Fake::new(&log);
+    fake.animate = true;
+    fake.pixels = Vector2::new(600.0, 100.0);
+    let shell = Rc::new(Shell::new(
+        new_ui(Progress(0)),
+        fake,
+        Application::new("app"),
+    ));
+    shell.step(|driver| driver.motion());
+    assert_eq!(shell.frame(), Next::Wait);
+    assert_eq!(lines(&log, "draw"), ["draw 0"]);
+    for second in 1..=10 {
+        let due = second * 1000;
+        assert_eq!(shell.driver.borrow().platform.deadline, Some(at(due)));
+        shell.driver.borrow_mut().platform.elapsed = Duration::from_millis(due - 1);
+        assert_eq!(shell.frame(), Next::Wait);
+        assert!(lines(&log, "draw").is_empty());
+
+        shell.driver.borrow_mut().platform.elapsed = Duration::from_millis(due);
+        let mut next = shell.frame();
+        assert_eq!(shell.driver.borrow().ui.component().0, second as u32);
+        assert_eq!(lines(&log, "draw"), ["draw 0"]);
+        // The update starts the next timer. Polling it must not draw a second frame.
+        if next == Next::Frame {
+            next = shell.frame();
+            assert!(lines(&log, "draw").is_empty());
+        }
+        assert_eq!(next, Next::Wait);
+    }
+}
+
+#[test]
 fn a_drawing_wakes_the_idle_window_at_its_earliest_request() {
     let log = Log::default();
     let ui = fixed(|_| {

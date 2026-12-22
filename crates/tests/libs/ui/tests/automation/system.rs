@@ -10,6 +10,41 @@
 use super::*;
 
 #[test]
+fn clicking_a_song_selects_it_at_the_top_when_loading_finishes() {
+    let mut fixture = Fixture::start_args(&["--recent"]);
+    let selection: IUIAutomationSelectionPattern = unsafe {
+        fixture
+            .find("songs")
+            .GetCurrentPatternAs(UIA_SelectionPatternId)
+            .unwrap()
+    };
+    let third = fixture.find("Three");
+    click(&fixture, &third);
+    fixture.log.wait(&Observed::Property(
+        "songs".into(),
+        UIA_NamePropertyId,
+        "Loading".into(),
+    ));
+    assert!(access::selection(&selection).is_empty());
+    assert_eq!(
+        access::int_property(&third, UIA_PositionInSetPropertyId),
+        "3"
+    );
+
+    std::io::Write::write_all(fixture.child.stdin.as_mut().unwrap(), b"\n").unwrap();
+    fixture.log.wait(&Observed::Event(
+        "Three".into(),
+        UIA_SelectionItem_ElementSelectedEventId,
+    ));
+    assert_eq!(access::selection(&selection), ["Three"]);
+    assert_eq!(
+        access::int_property(&third, UIA_PositionInSetPropertyId),
+        "1"
+    );
+    fixture.close();
+}
+
+#[test]
 fn a_focused_field_blinks_across_window_buffer_flips() {
     let interval = unsafe { GetCaretBlinkTime() };
     let mut timeout = u32::MAX;
