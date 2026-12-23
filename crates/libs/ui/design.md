@@ -61,16 +61,19 @@ work the app must do to keep them correct before adding a mechanism.
 
 ### 3. Learn the model by building small apps
 
-Give each sample one idea and no shared sample framework. Reuse an existing sample when it
-already teaches the idea clearly.
+Give each sample one idea and no shared sample framework. A shortcut for a static window
+stops helping at the first edit. Keep the same `Component` from [hello](../../samples/ui/hello)
+onward. A message can be the value itself (`String` or `Appearance`); use an enum when the
+app needs to distinguish actions, as in [counter](../../samples/ui/counter).
+
+Use [converter](../../samples/ui/converter) for editing either field without rewriting the
+one being edited, [async](../../samples/ui/async) for discarding stale results by replacing
+the task, and [settings](../../samples/ui/settings) for changing and saving the app theme.
+Reuse an existing sample when it already teaches the idea clearly.
 
 | Sample | What a reader should be able to do |
 | --- | --- |
-| `hello`, `counter` | Open a window, then add state and a message. |
-| `converter` | Edit either field without echoing changes or losing the caret. |
-| `async` | Start background work, show progress, cancel it and ignore stale results. |
 | `custom-control` | Build a reusable control with keyboard, pointer, theme and UIA support. |
-| `settings` | Change appearance live and persist a preference. |
 | `secondary-window` | Close one of several windows. |
 
 Use [todo](../../samples/ui/todo) for editable rows and [components](../../samples/ui/components)
