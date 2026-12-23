@@ -587,6 +587,73 @@ fn initial_focus_settles_after_placement_and_before_show() {
 }
 
 #[test]
+fn initial_focus_and_selection_reserve_the_caption_buttons() {
+    struct Page(String);
+
+    impl Component for Page {
+        type Message = String;
+
+        fn start(&mut self, cx: &mut Context<Self>) {
+            cx.focus("editor");
+            cx.select_text("editor", 1..3);
+        }
+
+        fn update(&mut self, text: String, _: &mut Context<Self>) {
+            self.0 = text;
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let strip = cx.responsive(|this, size, cx| {
+                if size.x < 150.0 {
+                    row()
+                        .child(button("Back").width(Length::Fixed(40.0)))
+                        .child(
+                            text_field(this.0.clone())
+                                .id("editor")
+                                .on_change(cx.callback(|text| text)),
+                        )
+                        .into()
+                } else {
+                    label("Wide").into()
+                }
+            });
+            window(label("Body"))
+                .title_bar(strip.width(Length::Fill(1.0)).height(Length::Fixed(40.0)))
+                .into()
+        }
+    }
+
+    // The buttons reserve 80 DIPs before show and 100 after. At 240 the editor appears
+    // only after show, too late for the initial requests.
+    for (width, expected) in [(200.0, "Axce"), (240.0, "Alice")] {
+        let mut fake = Fake::new(&Log::default());
+        fake.pixels.x = width;
+        fake.reentry
+            .push_back(("show 0".into(), MAIN, Input::Event(Event::FocusIn)));
+        let shell = Rc::new(Shell::new(
+            new_ui(Page("Alice".into())),
+            fake,
+            Application::new("app"),
+        ));
+        shell.frame();
+        {
+            let driver = shell.driver.borrow();
+            let editor = driver
+                .ui
+                .root(MAIN)
+                .find_marked(&Mark::Id("editor"))
+                .unwrap();
+            assert_eq!(
+                driver.ui.window(MAIN).input.focused() == Some(editor),
+                width == 200.0
+            );
+        }
+        shell.deliver(MAIN, Input::Event(Event::Char('x')));
+        assert_eq!(shell.driver.borrow().ui.component().0, expected);
+    }
+}
+
+#[test]
 fn opening_another_window_does_not_delay_focus_past_the_next_key() {
     struct Page(Option<String>);
 

@@ -245,8 +245,9 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **One sequence.** The host and `Harness` share the driver. Messages, update, view, reconciliation,
   layout and paint run on one UI thread. Queue input during native calls; never reenter app code
   during a commit. Settle an update's requests before the next input, even when sizing a new
-  window sends messages. Use the window's initial client size, maximized if requested, not an
-  intermediate size or the restore bounds. The host supplies time. Dropping a `Task` cancels its
+  window sends messages. Resolve requests with the initial client size (maximized if requested)
+  and the caption bounds available before show. A change to the buttons after show triggers
+  layout, not a retry of missing requests. The host supplies time. Dropping a `Task` cancels its
   future.
 - **Shutdown.** Callbacks do not own the message queue. No task is polled after an update requests
   exit. An ordinary close can wait for the driver. `WM_ENDSESSION` cannot: Windows can terminate

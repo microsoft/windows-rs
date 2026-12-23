@@ -557,7 +557,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
         self.hidden.push((id, maximized));
     }
 
-    /// Takes the client size and scale after placement or a change of frame.
+    /// Takes the client size, scale and caption bounds before layout resolves requests.
     fn refresh(&mut self, id: WindowId) {
         if !self.windows.contains(&id) {
             return;
@@ -565,6 +565,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
         let (pixels, scale) = self.platform.refresh(id);
         self.ui.set_scale(id, scale);
         self.ui.resize(id, pixels / scale);
+        self.sync_caption(id);
     }
 
     /// Brings the window a `Context::activate` request asks for to the foreground.
