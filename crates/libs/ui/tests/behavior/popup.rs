@@ -121,6 +121,57 @@ fn an_open_combo_box_takes_presses_on_its_list() {
 }
 
 #[test]
+fn tab_leaves_a_popup_without_tab_stops_but_not_its_dialog() {
+    let mut ui = app(|_| {
+        column()
+            .child(button("Outside"))
+            .child(modal(
+                column()
+                    .child(popup(anchor(), label("Hint")))
+                    .child(button("Next"))
+                    .child(button("Last")),
+            ))
+            .into()
+    });
+    let tab = Shortcut::new(VirtualKey::Tab);
+    for (key, expected, back) in [(tab, "Next", tab.shift()), (tab.shift(), "Last", tab)] {
+        assert_eq!(focused(&ui), "Open");
+        ui.key(VirtualKey::Enter);
+        ui.find(Query::name("Hint"));
+        ui.key(key);
+        assert_eq!(focused(&ui), expected);
+        assert!(ui.try_find(Query::name("Hint")).is_none());
+        ui.key(back);
+    }
+}
+
+#[test]
+fn tab_only_asks_the_topmost_popup_to_close() {
+    let mut ui = app(|cx| {
+        column()
+            .child(popup(button("First"), label("First hint")).open(true, cx.callback(|_| 1)))
+            .child(popup(button("Second"), label("Second hint")).open(true, cx.callback(|_| 2)))
+            .into()
+    });
+    ui.key(VirtualKey::Tab);
+    assert_eq!(ui.component().clicks, [2]);
+    assert_eq!(focused(&ui), "First");
+}
+
+#[test]
+fn tab_stays_in_a_modal_without_tab_stops() {
+    let mut ui = app(|_| {
+        column()
+            .child(button("Outside"))
+            .child(modal(label("Wait")))
+            .into()
+    });
+    ui.key(VirtualKey::Tab);
+    assert!(ui.focused().is_none());
+    ui.find(Query::name("Wait"));
+}
+
+#[test]
 fn popup_keeps_keyboard_focus_until_it_closes() {
     let mut harness = app(popups);
     assert_eq!(focused(&harness), "Before");

@@ -1422,6 +1422,8 @@ impl From<ScrollView> for Element {
 /// elements beneath; a press outside only closes it. Focus moves to the
 /// [selected](Stack::selected) focusable element in the content, else the first, which is
 /// scrolled into view. Tab and the arrow keys move within it, and focus returns when it closes.
+/// If the topmost popup has no tab stops, Tab and Shift+Tab ask to close it and continue
+/// in the next layer with tab stops, without leaving a modal overlay.
 ///
 /// The content is placed below the anchor, or above it when there is more room there, within the
 /// window. Content with a `Fill` width is at least as wide as the anchor.

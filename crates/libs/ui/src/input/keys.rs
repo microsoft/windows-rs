@@ -180,7 +180,7 @@ impl Input {
             || self.bound(stroke, root, effects)
             || self.access_toggle(stroke)
             || self.defaults(stroke, root, effects)
-            || self.tab_key(stroke, root);
+            || self.tab_key(stroke, root, effects);
     }
 
     /// A letter or digit pressed with Alt is an access key. A held key invokes once: its repeats
@@ -493,13 +493,27 @@ impl Input {
         true
     }
 
-    /// Tab moves focus through the window, or through the topmost popup while one is open.
-    fn tab_key(&mut self, stroke: Stroke, root: &Tree) -> bool {
+    /// As in WinUI's AutoSuggestBox, Tab can leave a popup that kept focus in the field.
+    /// Only the top layer gets a close request. A modal always bounds traversal.
+    fn tab_order(&self, root: &Tree, effects: &mut Effects) -> Vec<(NodeId, usize)> {
+        for (depth, id) in root.open_popups().into_iter().rev().enumerate() {
+            let popup = root.find(id).unwrap();
+            let order = self.stops(root, popup.popup_content().unwrap());
+            if popup.is_modal() || !order.is_empty() {
+                return order;
+            }
+            if depth == 0 {
+                effects.popups.push((id, false));
+            }
+        }
+        self.stops(root, root.root())
+    }
+
+    fn tab_key(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
         if stroke.key != VirtualKey::Tab {
             return false;
         }
-        let content = root.top_popup().map_or(root.root(), |(_, content)| content);
-        let order = self.stops(root, content);
+        let order = self.tab_order(root, effects);
         if !order.is_empty() {
             let next = match (self.stop_index(&order), stroke.shift) {
                 (None, false) => 0,
