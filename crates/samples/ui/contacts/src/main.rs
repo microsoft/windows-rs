@@ -34,11 +34,18 @@ impl Contact {
             city: CITIES[id as usize * 7 % CITIES.len()],
         }
     }
+
+    fn matches(&self, filter: &str) -> bool {
+        filter.is_empty()
+            || self.name.to_lowercase().contains(filter)
+            || self.city.to_lowercase().contains(filter)
+    }
 }
 
 struct Contacts {
     contacts: Vec<Contact>,
     filter: String,
+    // Matching indices in contact order.
     visible: Vec<usize>,
     selected: Option<u64>,
     next_id: u64,
@@ -69,16 +76,11 @@ impl Contacts {
     fn refresh(&mut self) {
         let filter = self.filter.to_lowercase();
         self.visible = (0..self.contacts.len())
-            .filter(|&index| {
-                let contact = &self.contacts[index];
-                contact.name.to_lowercase().contains(&filter)
-                    || contact.city.to_lowercase().contains(&filter)
-            })
+            .filter(|&index| self.contacts[index].matches(&filter))
             .collect();
     }
 
-    fn selected(&self) -> Option<usize> {
-        let id = self.selected?;
+    fn index(&self, id: u64) -> Option<usize> {
         self.contacts.iter().position(|contact| contact.id == id)
     }
 }
@@ -95,9 +97,21 @@ impl Component for Contacts {
                 return;
             }
             Message::Rename(id, name) => {
-                if let Some(contact) = self.contacts.iter_mut().find(|contact| contact.id == id) {
-                    contact.name = name;
+                let Some(index) = self.index(id) else {
+                    return;
+                };
+                let contact = &mut self.contacts[index];
+                contact.name = name;
+                // Only this contact can enter or leave the filtered list.
+                let matches = contact.matches(&self.filter.to_lowercase());
+                match self.visible.binary_search(&index) {
+                    Ok(row) if !matches => {
+                        self.visible.remove(row);
+                    }
+                    Err(row) if matches => self.visible.insert(row, index),
+                    _ => {}
                 }
+                return;
             }
             Message::Add => {
                 let mut contact = Contact::new(self.next_id);
@@ -108,7 +122,7 @@ impl Component for Contacts {
                 self.filter.clear();
             }
             Message::Delete => {
-                if let Some(index) = self.selected() {
+                if let Some(index) = self.selected.and_then(|id| self.index(id)) {
                     self.contacts.remove(index);
                     self.selected = None;
                 }
@@ -118,14 +132,11 @@ impl Component for Contacts {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let selected_row = self.selected.and_then(|id| {
-            self.visible
-                .iter()
-                .position(|&index| self.contacts[index].id == id)
-        });
+        let selected = self.selected.and_then(|id| self.index(id));
+        let selected_row = selected.and_then(|index| self.visible.binary_search(&index).ok());
 
         let mut detail = column().width(Length::Fixed(260.0)).spacing(8.0);
-        detail = match self.selected() {
+        detail = match selected {
             Some(index) => {
                 let contact = &self.contacts[index];
                 let id = contact.id;
@@ -149,7 +160,7 @@ impl Component for Contacts {
                 .child(button("Add").on_click(cx.message(Message::Add)))
                 .child(
                     button("Delete")
-                        .enabled(self.selected().is_some())
+                        .enabled(selected.is_some())
                         .on_click(cx.message(Message::Delete)),
                 ),
         );
@@ -217,6 +228,46 @@ fn a_late_edit_cannot_rename_the_current_selection() {
     ui.send(Message::Rename(0, "Edited".into()));
     assert_eq!(ui.component().contacts[0].name, "Edited");
     assert_eq!(ui.component().contacts[1].name, name);
+}
+
+#[test]
+fn editing_a_contact_out_of_the_filter_keeps_its_editor() {
+    use testing::*;
+
+    let mut ui = Harness::new(Contacts::new()).size(720.0, 600.0);
+    ui.focus(Query::role(Role::Edit));
+    ui.type_text("Avery Abbott");
+    let rows = Query::role(Role::ListItem);
+    ui.wheel(Query::name("Contacts"), -1.0);
+    let before = ui.find_all(&rows);
+    let edited = &before[1];
+    let next = &before[2];
+    let position = edited.position().unwrap().0;
+    assert!(position > 2);
+    ui.click(edited);
+    let field = ui.find(Query::name("Contact name"));
+    ui.focus(&field);
+    ui.key(VirtualKey::Home);
+    ui.key(VirtualKey::Delete);
+    assert!(ui.try_find(edited).is_none());
+    assert_eq!(ui.find(next).position().unwrap().0, position);
+    assert!(
+        ui.find_all(&rows)
+            .iter()
+            .all(|row| row.selected() == Some(false))
+    );
+    assert!(ui.find(&field).is_focused());
+    assert_eq!(ui.find(&field).text(), Some("very Abbott"));
+    ui.key(Shortcut::new(VirtualKey::Letter(b'Z')).ctrl());
+    assert_eq!(ui.find(&field).text(), Some("Avery Abbott"));
+    assert_eq!(
+        ui.find(rows.and(Query::selected(true)))
+            .position()
+            .unwrap()
+            .0,
+        position
+    );
+    assert_eq!(ui.find(next).position().unwrap().0, position + 1);
 }
 
 #[test]

@@ -12,6 +12,7 @@ use windows_core::Interface;
 pub struct Sampler {
     started: Instant,
     sequence: u64,
+    process_words: usize,
     cpu: Option<Result<CpuSampler, String>>,
     disk: Option<Result<DiskSampler, String>>,
     network: Option<(Instant, Octets)>,
@@ -24,6 +25,7 @@ impl Sampler {
         Self {
             started: Instant::now(),
             sequence: 0,
+            process_words: 0,
             cpu: None,
             disk: None,
             network: None,
@@ -46,7 +48,9 @@ impl Sampler {
         if processors == 0 {
             return Err(io::Error::last_os_error());
         }
-        let buffer = system_processes()?;
+        // Start with the last successful size to avoid a second system query on most samples.
+        let buffer = system_processes(self.process_words)?;
+        self.process_words = buffer.len();
         let sampled_at = self.elapsed();
         self.sequence = self.sequence.checked_add(1).unwrap();
         Ok(Snapshot {
@@ -144,8 +148,8 @@ impl Sampler {
 }
 
 /// Returns the `SystemProcessInformation` entries in a u64-aligned buffer.
-fn system_processes() -> io::Result<Vec<u64>> {
-    let mut buffer = Vec::<u64>::new();
+fn system_processes(words: usize) -> io::Result<Vec<u64>> {
+    let mut buffer = vec![0u64; words];
     loop {
         let capacity = u32::try_from(buffer.len() * size_of::<u64>()).unwrap();
         let mut length = 0;
@@ -860,7 +864,7 @@ mod tests {
             (value(created), value(kernel) + value(user))
         };
         let before = times();
-        let buffer = system_processes().unwrap();
+        let buffer = system_processes(0).unwrap();
         let after = times();
         let pid = std::process::id();
         let current = entries(&buffer)

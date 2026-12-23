@@ -54,6 +54,32 @@ on every warm update. With it, changing one label in the main window cost 0.77-0
 Pulse took 2.34-2.55 ms. Only the update frames are compared, not other activity such as
 caret blinks. In the idle form, a blink took 0.30-0.33 ms from draw to partial submission.
 
+In [navigation](../../samples/ui/navigation), typing in either editor submitted both visible
+windows on every edit. A minimized window submitted nothing and idle caret blinks updated only
+the focused window. With UI Automation attached, warm median time from `update` to the edited
+window's submission was 0.70-0.72 ms alone, 0.71-0.74 ms first in the pair and 0.89-0.91 ms
+second (three release runs at 144 DPI). Compare both orders: work after one submission can
+delay the next.
+
+At 144 DPI on a 60 Hz desktop, [Clock](../../samples/ui/clock) drew and submitted its whole
+900 x 900 surface about 60 times a second even when another window covered half or all of it.
+Minimizing stopped both. Animation was visible again on exposure and restore. These counts say
+nothing about which pixels the compositor displayed. The DXGI occlusion event signaled at
+registration but not on cover or exposure. Don't suspend drawing on a guess: a missed exposure
+could leave stale content. Revisit this with a reliable per-window signal.
+
+For tabs, declare only the active page. An opaque sibling over Clock left it drawing at 60 Hz.
+Omitting Clock gave the same visible result with no further frames. A drawing fully outside
+its clip also stops requesting frames.
+
+With live sampling at about 320 processes, switching Pulse from smooth graphs to a temporary
+static Settings page cut paints from about 30 per second to about one. Each sample still
+updated the model and history. Ordering rows took about 0.15 ms and rebuilding, laying out
+and submitting Settings took about 0.35 ms per sample. Skipping both saved less time than
+avoiding the process list size query. Keep rows current: ordering also maintains selection
+and expanded groups. Reconsider skipping view updates if unchanged pages cost more in a
+faster stream.
+
 Revisit full redraws if a real app spends too much time painting unchanged content. Skipping
 view construction alone would save little in the form or Pulse. If declaration cost matters
 in a workload like the dashboard, try reusing one subtree with explicit inputs and count the
@@ -71,14 +97,16 @@ one being edited, [async](../../samples/ui/async) for discarding stale results b
 the task, and [settings](../../samples/ui/settings) for changing and saving the app theme.
 Reuse an existing sample when it already teaches the idea clearly.
 
-| Sample | What a reader should be able to do |
-| --- | --- |
-| `custom-control` | Build a reusable control with keyboard, pointer, theme and UIA support. |
-| `secondary-window` | Close one of several windows. |
+Use [navigation](../../samples/ui/navigation) for independent windows sharing a theme. Key
+each window by workspace, not its position among open windows. Closing one drops its editing
+session without disturbing the other. Try building a reusable control with keyboard, pointer,
+theme and UIA support outside the crate.
 
 Use [todo](../../samples/ui/todo) for editable rows and [components](../../samples/ui/components)
-for children with tasks. Check parent inputs (`view` takes none), repeated automation ids and
-how to make a change of owner explicit for a detail pane without requiring a component per item.
+for children with tasks. In [contacts](../../samples/ui/contacts), the contact id keys the
+detail editor and travels with each edit. Filtering out its row keeps the editor and its undo
+history; selecting another contact changes the owner even when both names match. Check parent
+inputs (`view` takes none) and repeated automation ids.
 
 Use the number box and date picker in `controls`, `photos`, `feed` and `code` as examples of
 extensions outside the crate. Try search suggestions and a responsive command bar there first.
