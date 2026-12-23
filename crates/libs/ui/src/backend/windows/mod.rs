@@ -282,18 +282,14 @@ impl Line for TextLine {
         self.0.range_bounds(range)
     }
 
-    fn segments(&self) -> Vec<Segment> {
+    fn segments(&self) -> (Vec<Segment>, Vec<f32>) {
         let clusters = self.0.cluster_metrics();
         let mut segments: Vec<Segment> = Vec::new();
-        let (mut word, mut trailing, mut blank) = (0.0, 0.0, true);
-        for cluster in &clusters {
-            if cluster.is_whitespace {
-                trailing += cluster.width;
-            } else {
-                // Whitespace that no break follows, such as a no-break space, joins the word.
-                word += trailing + cluster.width;
-                trailing = 0.0;
-                blank = false;
+        let (mut start, mut word) = (0, 0);
+        for (index, cluster) in (1..).zip(&clusters) {
+            // Whitespace that no break follows, such as a no-break space, joins the word.
+            if !cluster.is_whitespace {
+                word = index;
             }
             // The last cluster always allows a break, as text ends with one.
             if cluster.can_wrap_line_after {
@@ -301,20 +297,21 @@ impl Line for TextLine {
                 match segments.last_mut() {
                     // Whitespace hangs after a line, so a line never breaks before a segment
                     // of only whitespace; it extends the previous segment's whitespace.
-                    Some(last) if blank => {
+                    Some(last) if word <= start => {
                         last.end = end;
-                        last.trailing += trailing;
+                        last.trailing = index;
                     }
                     _ => segments.push(Segment {
                         end,
                         word,
-                        trailing,
+                        trailing: index,
                     }),
                 }
-                (word, trailing, blank) = (0.0, 0.0, true);
+                start = index;
             }
         }
-        segments
+        let advances = clusters.iter().map(|cluster| cluster.width).collect();
+        (segments, advances)
     }
 
     fn bands(&self) -> Option<Vec<Band>> {

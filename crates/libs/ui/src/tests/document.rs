@@ -673,6 +673,54 @@ fn rewrapping_keeps_native_line_heights_with_fallback_fonts() {
 }
 
 #[test]
+fn rewrapping_breaks_lines_that_exactly_fill_the_width_like_directwrite() {
+    let family = "MS Gothic";
+    let font = Font { family, size: 13.3 };
+    let unit = "The quick brown fox jumps over the lazy dog while plain ascii words run on until \
+                the line is long enough 日本語のテキスト。 ";
+    let (segments, advances) = TextSystem
+        .shape(unit, &font.shape(false, 0.0), &[])
+        .segments();
+    // The widths the first line exactly fills when it ends after each word.
+    let mut exact = Vec::new();
+    let (mut x, mut words) = (0.0f32, segments.iter().map(|s| s.word as usize).peekable());
+    for (count, advance) in (1..).zip(&advances) {
+        x += advance;
+        if words.next_if_eq(&count).is_some() && x > 100.0 {
+            exact.push(x);
+        }
+    }
+    assert!(exact.len() > 10);
+    for repeat in [1, 200] {
+        let text = format!("{}\nnext", unit.repeat(repeat));
+        let make = |old: Option<&Document>, width| {
+            let rope = Rope::from(text.as_str());
+            Document::new(old, rope, None, true, width, font, &TextSystem)
+        };
+        let mut before = make(None, 300.0);
+        for exact in &exact {
+            for width in [
+                exact.next_down(),
+                *exact,
+                exact.next_up(),
+                *exact,
+                exact.next_down(),
+            ] {
+                let after = make(Some(&before), width);
+                assert!(after.rewrapped(0), "{width}");
+                let native = TextSystem.shape(&text, &font.shape(true, width), &[]);
+                let (lines, expected) = (after.lines(), native.lines());
+                assert_eq!(lines.len(), expected.len(), "{width}");
+                for (line, expected) in lines.iter().zip(&expected) {
+                    assert_eq!(line.range, expected.range, "{width}");
+                }
+                before = after;
+            }
+        }
+    }
+}
+
+#[test]
 fn width_steps_share_the_chunks_whose_lines_stay_the_same() {
     let sentence = "The quick brown fox jumps over the lazy dog. ";
     let mut text: String = (0..600)
