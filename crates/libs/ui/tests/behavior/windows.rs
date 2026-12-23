@@ -100,6 +100,56 @@ fn reordered_windows_keep_their_own_focus() {
 }
 
 #[test]
+fn initial_focus_finds_controls_built_during_layout() {
+    struct Editor(bool);
+
+    impl Component for Editor {
+        type Message = ();
+
+        fn start(&mut self, cx: &mut Context<Self>) {
+            cx.focus("row");
+        }
+
+        fn update(&mut self, _: (), cx: &mut Context<Self>) {
+            self.0 = true;
+            cx.focus("name");
+            cx.select_text("name", 1..3);
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let rows = cx
+                .list(1, 40.0, |_, _, _| button("Open").id("row").into())
+                .height(Length::Fixed(40.0));
+            let mut pages = vec![window(column().child(button("Other")).child(rows))];
+            if self.0 {
+                let panel = cx
+                    .responsive(|_, _, _| text_field("Alice").id("name").into())
+                    .width(Length::Fixed(160.0))
+                    .height(Length::Fixed(40.0));
+                pages.push(window(column().child(button("Cancel")).child(panel)).key(1u64));
+            }
+            windows(pages)
+        }
+    }
+
+    let mut harness = Harness::new(Editor(false));
+    assert_eq!(focused_id(&harness).as_deref(), Some("row"));
+    harness.send(());
+    harness.window(1u64);
+    assert_eq!(focused_id(&harness).as_deref(), Some("name"));
+    assert_eq!(harness.find(Query::id("name")).selection(), Some(1..3));
+}
+
+#[test]
+fn a_missing_focus_target_is_not_retried_when_a_window_opens() {
+    let mut harness = documents(&[]);
+    harness.send(Step::Focus("one"));
+    harness.send(Step::Open(1));
+    harness.window(1u64);
+    assert_eq!(focused(&harness), "Click");
+}
+
+#[test]
 fn focus_requests_find_the_window_with_the_tag() {
     let mut harness = documents(&[1, 2]);
     assert_eq!(focused(&harness), "Click");

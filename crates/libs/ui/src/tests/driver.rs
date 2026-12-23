@@ -18,6 +18,7 @@ struct Fake {
     calls: Vec<String>,
     /// Input delivered while making the first call with the given log line.
     reentry: VecDeque<(String, WindowId, Input)>,
+    destroyed: Option<WindowId>,
     offscreen: Offscreen,
     surfaces: Vec<WindowId>,
     titles: Vec<(WindowId, String)>,
@@ -49,6 +50,7 @@ impl Fake {
             log: Rc::clone(log),
             calls: Vec::new(),
             reentry: VecDeque::new(),
+            destroyed: None,
             offscreen: Offscreen::new().unwrap(),
             surfaces: Vec::new(),
             titles: Vec::new(),
@@ -76,7 +78,7 @@ impl Platform for Fake {
     type Call = String;
 
     fn perform<C: Component>(shell: &Rc<Shell<C, Self>>, call: String) {
-        // Calls are made with the driver free, so the input they cause is applied at once.
+        // Calls are made with the driver free, even during an update.
         assert!(!shell.busy());
         let reentry = {
             let mut driver = shell.driver.borrow_mut();
@@ -86,7 +88,12 @@ impl Platform for Fake {
             position.map(|position| fake.reentry.remove(position).unwrap())
         };
         if let Some((_, id, input)) = reentry {
-            shell.deliver(id, input);
+            if matches!(input, Input::Destroyed) {
+                shell.driver.borrow_mut().platform.destroyed = Some(id);
+                shell.destroyed(id);
+            } else {
+                shell.deliver(id, input);
+            }
         }
     }
 
@@ -121,7 +128,8 @@ impl Platform for Fake {
         self.queue(format!("create {}", id.0));
     }
 
-    fn refresh(&mut self, _: WindowId) -> (Vector2, f32) {
+    fn refresh(&mut self, id: WindowId) -> (Vector2, f32) {
+        assert_ne!(self.destroyed, Some(id));
         (self.pixels, self.scale)
     }
 
@@ -161,6 +169,9 @@ impl Platform for Fake {
         self.framed.retain(|window| *window != id);
         if style.title_bar {
             self.framed.push(id);
+        }
+        if changed {
+            self.queue(format!("style {}", id.0));
         }
         changed
     }
@@ -508,6 +519,211 @@ fn calls_are_made_after_their_step_and_their_input_applies_before_the_next_step(
 }
 
 #[test]
+fn initial_focus_settles_after_placement_and_before_show() {
+    struct Page(Log, bool);
+
+    impl Component for Page {
+        type Message = bool;
+
+        fn start(&mut self, cx: &mut Context<Self>) {
+            cx.focus("target");
+        }
+
+        fn update(&mut self, inside: bool, _: &mut Context<Self>) {
+            self.0.borrow_mut().push(format!("fallback {inside}"));
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let first = column()
+                .child(
+                    column()
+                        .child(button("Fallback"))
+                        .on_focus(cx.callback(|v| v)),
+                )
+                .child(
+                    cx.responsive(|_, size, _| {
+                        if size.x >= 150.0 {
+                            button("Target").id("target").into()
+                        } else {
+                            label("Narrow").into()
+                        }
+                    })
+                    .width(Length::Fill(1.0))
+                    .height(Length::Fixed(40.0)),
+                );
+            let mut pages = vec![window(first)];
+            if self.1 {
+                pages.push(window(button("Other").id("target")));
+            }
+            windows(pages)
+        }
+    }
+
+    for second in [false, true] {
+        let log = Log::default();
+        let mut fake = Fake::new(&log);
+        // Placement can send a resize before the driver reads the final client size.
+        fake.reentry.push_back((
+            "create 0".into(),
+            MAIN,
+            Input::Resize {
+                size: Vector2::new(100.0, 100.0),
+                scale: 1.0,
+            },
+        ));
+        fake.reentry
+            .push_back(("show 0".into(), MAIN, Input::Event(Event::FocusIn)));
+        let shell = Rc::new(Shell::new(
+            new_ui(Page(log.clone(), second)),
+            fake,
+            Application::new("app"),
+        ));
+        shell.frame();
+        let driver = shell.driver.borrow();
+        let id = driver.ui.window(MAIN).input.focused().unwrap();
+        assert_eq!(label_of(driver.ui.root(MAIN).find(id).unwrap()), "Target");
+        assert!(lines(&log, "fallback").is_empty());
+    }
+}
+
+#[test]
+fn initial_focus_and_selection_reserve_the_caption_buttons() {
+    struct Page(String);
+
+    impl Component for Page {
+        type Message = String;
+
+        fn start(&mut self, cx: &mut Context<Self>) {
+            cx.focus("editor");
+            cx.select_text("editor", 1..3);
+        }
+
+        fn update(&mut self, text: String, _: &mut Context<Self>) {
+            self.0 = text;
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let strip = cx.responsive(|this, size, cx| {
+                if size.x < 150.0 {
+                    row()
+                        .child(button("Back").width(Length::Fixed(40.0)))
+                        .child(
+                            text_field(this.0.clone())
+                                .id("editor")
+                                .on_change(cx.callback(|text| text)),
+                        )
+                        .into()
+                } else {
+                    label("Wide").into()
+                }
+            });
+            window(label("Body"))
+                .title_bar(strip.width(Length::Fill(1.0)).height(Length::Fixed(40.0)))
+                .into()
+        }
+    }
+
+    // The buttons reserve 80 DIPs before show and 100 after. At 240 the editor appears
+    // only after show, too late for the initial requests.
+    for (width, expected) in [(200.0, "Axce"), (240.0, "Alice")] {
+        let mut fake = Fake::new(&Log::default());
+        fake.pixels.x = width;
+        fake.reentry
+            .push_back(("show 0".into(), MAIN, Input::Event(Event::FocusIn)));
+        let shell = Rc::new(Shell::new(
+            new_ui(Page("Alice".into())),
+            fake,
+            Application::new("app"),
+        ));
+        shell.frame();
+        {
+            let driver = shell.driver.borrow();
+            let editor = driver
+                .ui
+                .root(MAIN)
+                .find_marked(&Mark::Id("editor"))
+                .unwrap();
+            assert_eq!(
+                driver.ui.window(MAIN).input.focused() == Some(editor),
+                width == 200.0
+            );
+        }
+        shell.deliver(MAIN, Input::Event(Event::Char('x')));
+        assert_eq!(shell.driver.borrow().ui.component().0, expected);
+    }
+}
+
+#[test]
+fn opening_another_window_does_not_delay_focus_past_the_next_key() {
+    struct Page(Option<String>);
+
+    impl Component for Page {
+        type Message = String;
+
+        fn update(&mut self, name: String, cx: &mut Context<Self>) {
+            if self.0.replace(name).is_none() {
+                cx.focus("name");
+            }
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let main = column()
+                .child(button("Open").on_click(cx.message(String::new())))
+                .child(
+                    text_field(self.0.clone().unwrap_or_default())
+                        .id("name")
+                        .on_change(cx.callback(|s| s)),
+                );
+            let mut pages = vec![window(main)];
+            if self.0.is_some() {
+                pages.push(window(label("Other")));
+            }
+            windows(pages)
+        }
+    }
+
+    for queued in [false, true] {
+        let mut fake = Fake::new(&Log::default());
+        if queued {
+            fake.reentry.push_back((
+                "create 1".into(),
+                WindowId(1),
+                Input::Resize {
+                    size: Vector2::new(150.0, 100.0),
+                    scale: 1.0,
+                },
+            ));
+        }
+        let shell = Rc::new(Shell::new(
+            new_ui(Page(None)),
+            fake,
+            Application::new("app"),
+        ));
+        shell.frame();
+        shell.deliver(MAIN, Input::Event(Event::FocusIn));
+        let type_name = || {
+            shell.deliver(
+                MAIN,
+                Input::Event(Event::KeyDown {
+                    key: VirtualKey::Enter,
+                    ctrl: false,
+                    alt: false,
+                    shift: false,
+                }),
+            );
+            shell.deliver(MAIN, Input::Event(Event::Char('x')));
+        };
+        if queued {
+            shell.step(|_| type_name());
+            shell.frame();
+        } else {
+            type_name();
+        }
+        assert_eq!(shell.driver.borrow().ui.component().0.as_deref(), Some("x"));
+    }
+}
+
+#[test]
 fn the_first_frame_is_drawn_before_show_and_a_removed_window_is_not_shown() {
     let (shell, log, _) = probe(2);
     post(&shell, ProbeMessage::Removes);
@@ -537,6 +753,25 @@ fn a_window_without_a_title_bar_reserves_nothing_for_the_system() {
     run(&shell);
     let mut driver = shell.driver.borrow_mut();
     assert!(driver.ui.window_mut(MAIN).caption == Caption::default());
+}
+
+#[test]
+fn a_hidden_window_retries_with_the_current_title_bar_before_show() {
+    for framed in [true, false] {
+        let (shell, log, _) = probe(1);
+        post(&shell, ProbeMessage::TitleBar(framed));
+        // Lose both the initial draw and the regular drawing pass in the same turn.
+        shell.driver.borrow_mut().platform.lose = 2;
+        assert_eq!(shell.frame(), Next::Frame);
+        assert!(!take(&log).iter().any(|line| line == "show 0"));
+
+        post(&shell, ProbeMessage::TitleBar(!framed));
+        assert_eq!(run(&shell), Next::Wait);
+        let log = calls(&log);
+        let at = |line: &str| log.iter().position(|l| l == line).unwrap();
+        assert!(at("style 0") < at("draw 0"));
+        assert!(at("draw 0") < at("show 0"));
+    }
 }
 
 #[test]
@@ -602,6 +837,27 @@ fn exit_ends_the_loop_without_another_frame() {
     post(&shell, ProbeMessage::Exit);
     assert_eq!(shell.frame(), Next::Exit);
     assert!(log.borrow().iter().all(|line| !line.starts_with("draw")));
+}
+
+#[test]
+fn destruction_during_a_native_call_prevents_reading_the_client_size() {
+    for call in ["create 0", "style 0"] {
+        let (shell, log, _) = probe(1);
+        reenter(&shell, call, 0, Input::Destroyed);
+        if call == "style 0" {
+            run(&shell);
+            post(&shell, ProbeMessage::TitleBar(true));
+            shell.deliver(
+                MAIN,
+                Input::Resize {
+                    size: Vector2::new(240.0, 120.0),
+                    scale: 1.0,
+                },
+            );
+        }
+        assert_eq!(shell.frame(), Next::Exit);
+        assert_eq!(lines(&log, "forget"), ["forget 0"]);
+    }
 }
 
 #[test]

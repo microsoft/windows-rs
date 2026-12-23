@@ -102,7 +102,12 @@ impl Component for Controls {
                 println!("{placement:?}");
                 cx.exit();
             }
-            Message::Inspect(inspecting) => self.inspecting = inspecting,
+            Message::Inspect(inspecting) => {
+                self.inspecting = inspecting;
+                if inspecting {
+                    cx.focus("inspector-editor");
+                }
+            }
             // The work waits for a line on standard input, so the test decides when it ends, and
             // its result arrives from another thread.
             Message::Work => {
@@ -166,6 +171,16 @@ impl Component for Controls {
                         button("Choose file")
                             .id("choose")
                             .on_click(cx.message(Message::Choose)),
+                    )
+                    .child(
+                        cx.responsive(|this: &Self, _, cx| {
+                            text_field(this.name.clone())
+                                .id("inspector-editor")
+                                .on_change(cx.callback(Message::Name))
+                                .into()
+                        })
+                        .width(Length::Fill(1.0))
+                        .height(Length::Fixed(32.0)),
                     ),
             )
             .key(1u32)
@@ -461,6 +476,41 @@ impl Component for Recent {
     }
 }
 
+struct InitialFocus(String);
+
+impl Component for InitialFocus {
+    type Message = String;
+
+    fn start(&mut self, cx: &mut Context<Self>) {
+        cx.focus("editor");
+        cx.select_text("editor", 1..3);
+    }
+
+    fn update(&mut self, name: String, _: &mut Context<Self>) {
+        self.0 = name;
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .child(button("Cancel"))
+            .child(
+                cx.responsive(|this: &Self, size, cx| {
+                    if size.x < 400.0 {
+                        label("Narrow").id("narrow").into()
+                    } else {
+                        text_field(this.0.clone())
+                            .id("editor")
+                            .on_change(cx.callback(|name| name))
+                            .into()
+                    }
+                })
+                .width(Length::Fill(1.0))
+                .height(Length::Fixed(40.0)),
+            )
+            .into()
+    }
+}
+
 fn main() -> Result<()> {
     if std::env::args().any(|arg| arg == "--recent") {
         return Application::new("Recent").size(400.0, 240.0).run(Recent {
@@ -474,6 +524,9 @@ fn main() -> Result<()> {
         Some(placement) => application.placement(placement),
         None => application,
     };
+    if std::env::args().any(|arg| arg == "--initial-focus") {
+        return application.run(InitialFocus("Alice".into()));
+    }
     if std::env::args().any(|arg| arg == "--resize") {
         return application.run(resize::Resize::default());
     }

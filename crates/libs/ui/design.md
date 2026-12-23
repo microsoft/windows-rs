@@ -112,11 +112,6 @@ Use the number box and date picker in `controls`, `photos`, `feed` and `code` as
 extensions outside the crate. Try a responsive command bar there first.
 Before stabilizing the API, have someone outside the project build a real tool with it.
 
-Resolve focus requests for new windows before revisiting popup focus. `Context::focus` can
-run before the window has a size. A button declared directly gets focus, but the same button
-inside a responsive panel or list row does not. Check startup and an update that opens a second
-window. A request for an absent target must not linger.
-
 Settle popup focus before revisiting search suggestions. An overlapping grid lets clicks on
 padding reach the field underneath. A non-blocking popup stopped those clicks but exposed
 disagreements about which layer owns focus. Keep the public API unchanged while testing these
@@ -249,7 +244,11 @@ core can avoid. In each case, show how the change simplifies the app and library
 
 - **One sequence.** The host and `Harness` share the driver. Messages, update, view, reconciliation,
   layout and paint run on one UI thread. Queue input during native calls; never reenter app code
-  during a commit. The host supplies time. Dropping a `Task` cancels its future.
+  during a commit. Settle an update's requests before the next input, even when sizing a new
+  window sends messages. Resolve requests with the initial client size (maximized if requested)
+  and the caption bounds available before show. A change to the buttons after show triggers
+  layout, not a retry of missing requests. The host supplies time. Dropping a `Task` cancels its
+  future.
 - **Shutdown.** Callbacks do not own the message queue. No task is polled after an update requests
   exit. An ordinary close can wait for the driver. `WM_ENDSESSION` cannot: Windows can terminate
   the process on return. When free, deliver all close requests with placements and their updates

@@ -1,9 +1,8 @@
 //! The turn driver: the order in which input, tasks, requests, windows, and frames are handled,
 //! shared by every host. A [`Platform`] does quiet work under the driver's borrow and queues native
-//! calls that can send messages; [`Shell::step`] performs them once the borrow is released, so
-//! input they cause is applied reentrantly as nested steps. Input that arrives while the driver is
-//! borrowed, such as during application code or a nested modal loop, waits in the inbox and is
-//! applied in order before newer input once the driver is free.
+//! calls that can send messages; [`Shell::step`] performs them once the borrow is released.
+//! Input waits in the inbox until the current update and its requests have finished, including
+//! native calls made to size new windows.
 
 use super::*;
 use std::sync::Arc;
@@ -137,6 +136,7 @@ pub(crate) trait Platform: Sized {
 pub(crate) struct Shell<C: Component, P: Platform> {
     pub driver: RefCell<Driver<C, P>>,
     pub inbox: RefCell<VecDeque<(WindowId, Input)>>,
+    processing: Cell<bool>,
 }
 
 pub(crate) struct Driver<C: Component, P: Platform> {
@@ -166,12 +166,18 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 started: false,
             }),
             inbox: RefCell::default(),
+            processing: Cell::new(false),
         }
     }
 
     /// Whether the driver is borrowed, by application code or the platform's quiet work.
     pub fn busy(&self) -> bool {
         self.driver.try_borrow_mut().is_err()
+    }
+
+    /// A native call releases the driver borrow, but cannot start another update mid-request.
+    pub fn can_process(&self) -> bool {
+        !self.processing.get() && !self.busy()
     }
 
     /// Runs `f` with the driver, then performs the calls it queued with the driver free.
@@ -187,7 +193,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
         result
     }
 
-    /// Applies input now, after the input already waiting, unless the driver is busy.
+    /// Applies input in order once the current update and its requests are complete.
     pub fn deliver(self: &Rc<Self>, id: WindowId, input: Input) {
         self.inbox.borrow_mut().push_back((id, input));
         self.drain();
@@ -196,17 +202,34 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// Drops the input waiting for a window destroyed by other code and delivers `Destroyed`.
     pub fn destroyed(self: &Rc<Self>, id: WindowId) {
         self.inbox.borrow_mut().retain(|(window, _)| *window != id);
-        self.deliver(id, Input::Destroyed);
+        // A native call can destroy the window whose size the next step will read.
+        // Retire it without draining unrelated input in the middle of an update.
+        if self.busy() {
+            self.deliver(id, Input::Destroyed);
+        } else {
+            self.apply(id, Input::Destroyed);
+        }
     }
 
-    /// Applies the waiting input in order, until the driver is busy again.
+    /// Only the outermost caller drains the inbox. A native call can send another message
+    /// between the steps that apply one input and settle its requests.
     fn drain(self: &Rc<Self>) {
-        while !self.busy() {
+        if !self.can_process() {
+            return;
+        }
+        loop {
             let Some((id, input)) = self.inbox.borrow_mut().pop_front() else {
                 return;
             };
-            self.apply(id, input);
+            self.process(|| self.apply(id, input));
         }
+    }
+
+    fn process(self: &Rc<Self>, update: impl FnOnce()) {
+        assert!(!self.processing.replace(true));
+        update();
+        self.settle();
+        self.processing.set(false);
     }
 
     /// Runs tasks, follows the declared windows, and draws each window that needs a frame.
@@ -214,8 +237,8 @@ impl<C: Component, P: Platform> Shell<C, P> {
         // Input received while the driver was busy is applied before the tasks it can affect.
         self.drain();
         // Tasks and timers run first, so focus they request is settled before drawing.
-        self.step(Driver::tick);
-        self.settle();
+        self.process(|| self.step(Driver::tick));
+        self.drain();
         self.sync_windows();
         self.step(Driver::activate);
         self.step(Driver::show_dialogs);
@@ -226,17 +249,14 @@ impl<C: Component, P: Platform> Shell<C, P> {
             let Some(id) = self.driver.borrow().windows.get(index).copied() else {
                 break;
             };
-            self.step(|driver| driver.sync_style(id));
-            let (drawn, again) = self.step(|driver| driver.present(id, true));
+            let (_, again) = self.present(id);
             more |= again;
-            more |= self.reveal(id, drawn);
             // Calls can remove windows; the next window is the one after this one.
             let driver = self.driver.borrow();
             index =
                 (driver.windows.iter().position(|window| *window == id)).map_or(index, |i| i + 1);
         }
-        // Work left for another turn runs after pending input is handled and the frame is drawn,
-        // as does input received while the driver was busy in this frame.
+        // Work and input left by drawing run on the next turn.
         let driver = self.driver.borrow();
         more |= driver.ui.busy() || !self.inbox.borrow().is_empty();
         if driver.ui.exiting() {
@@ -260,54 +280,82 @@ impl<C: Component, P: Platform> Shell<C, P> {
 
     /// Resolves focus and text requests until none remain.
     fn settle(self: &Rc<Self>) {
-        while self.step(Driver::settle_once) {}
-    }
-
-    /// Destroys the windows the view no longer declares and creates the ones it newly declares.
-    fn sync_windows(self: &Rc<Self>) {
-        loop {
-            // Destroying a window can activate another, whose messages need the driver.
-            self.step(Driver::destroy_undeclared);
+        while self.driver.borrow().ui.has_requests() {
+            // Requests search in declaration order, including rows and panels built by
+            // layout. Size new windows before resolving, not after the next input.
             let added = self.step(|driver| {
-                let Driver { ui, windows, .. } = driver;
-                (!ui.exiting())
-                    .then(|| ui.windows().find(|id| !windows.contains(id)))
-                    .flatten()
+                driver.ui.prepare_view();
+                driver.uncreated()
             });
-            // Creating a window runs the application's handlers, which can change the windows.
-            match added {
-                Some(id) => self.open(id),
-                None => return,
+            if let Some(id) = added {
+                self.create(id);
+            } else {
+                self.step(Driver::settle_once);
             }
         }
     }
 
-    /// Creates a window, sizes and places it as declared, and shows it after drawing its first
-    /// frame, so the system never shows an unpainted window.
-    fn open(self: &Rc<Self>, id: WindowId) {
+    /// Creates the window hidden. Placement can reenter the driver with a provisional size.
+    fn create(self: &Rc<Self>, id: WindowId) {
         self.step(|driver| driver.create(id));
+        // The final measurements supersede any intermediate ones sent during placement.
+        self.inbox.borrow_mut().retain(|(window, input)| {
+            *window != id || !matches!(input, Input::Resize { .. } | Input::Rescale(_))
+        });
         self.step(|driver| driver.refresh(id));
-        self.settle();
-        let (drawn, _) = self.step(|driver| driver.present(id, true));
-        self.reveal(id, drawn);
+    }
+
+    /// Destroys the windows the view no longer declares and creates the ones it newly declares.
+    fn sync_windows(self: &Rc<Self>) {
+        // A lost first frame stays hidden for the regular drawing pass to retry.
+        let mut lost = Vec::new();
+        loop {
+            // Destroying a window can activate another, whose messages need the driver.
+            self.step(Driver::destroy_undeclared);
+            let driver = self.driver.borrow();
+            if driver.ui.exiting() {
+                return;
+            }
+            if let Some(&(id, _)) = driver.hidden.iter().find(|(id, _)| !lost.contains(id)) {
+                drop(driver);
+                let (drawn, _) = self.present(id);
+                if matches!(drawn, Drawn::Lost) {
+                    lost.push(id);
+                }
+            } else if let Some(id) = driver.uncreated() {
+                drop(driver);
+                self.process(|| self.create(id));
+                self.drain();
+            } else {
+                return;
+            }
+        }
+    }
+
+    /// Applies the native style in its own step so any resize it sends runs before drawing.
+    fn present(self: &Rc<Self>, id: WindowId) -> (Drawn, bool) {
+        self.step(|driver| driver.sync_style(id));
+        let (drawn, mut again) = self.step(|driver| driver.present(id));
+        if !matches!(drawn, Drawn::Lost) {
+            again |= self.reveal(id);
+        }
+        (drawn, again)
     }
 
     /// Shows a window created hidden once a frame is drawn without losing the device, after the
     /// calls that drawing made, unless they removed the window. A window whose frame was lost stays
     /// hidden until a later frame presents. Returns whether showing it needs another frame.
-    fn reveal(self: &Rc<Self>, id: WindowId, drawn: Drawn) -> bool {
-        if matches!(drawn, Drawn::Lost) || self.driver.borrow().hidden.is_empty() {
+    fn reveal(self: &Rc<Self>, id: WindowId) -> bool {
+        if self.driver.borrow().hidden.is_empty() {
             return false;
         }
         let framed = self.step(|driver| {
             let Driver {
                 ui,
                 platform,
-                windows,
                 hidden,
                 ..
             } = driver;
-            hidden.retain(|(window, _)| windows.contains(window));
             if !ui.exiting()
                 && ui.declares(id)
                 && let Some(index) = hidden.iter().position(|(window, _)| *window == id)
@@ -352,7 +400,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 self.step(|driver| {
                     // A frame change can send a nested WM_SIZE, ignored by the host while it
                     // handles this one. The outer size then belongs to the old frame.
-                    if changed && driver.windows.contains(&id) {
+                    if changed {
                         driver.refresh(id);
                     }
                     driver.sync_blink();
@@ -387,13 +435,13 @@ impl<C: Component, P: Platform> Shell<C, P> {
             Input::Destroyed => self.step(|driver| {
                 driver.ui.exit();
                 driver.windows.retain(|window| *window != id);
+                driver.hidden.retain(|(window, _)| *window != id);
                 driver.platform.forget(id);
             }),
         }
     }
 
-    /// Applies an event and its callbacks, makes its capture changes, then brings the component
-    /// up to date and settles its requests.
+    /// Applies an event and its callbacks, makes its capture changes, then updates the component.
     fn dispatch(self: &Rc<Self>, id: WindowId, event: Event) {
         let cancel = self.step(|driver| {
             let effects = driver.ui.event(id, event);
@@ -411,7 +459,6 @@ impl<C: Component, P: Platform> Shell<C, P> {
             driver.platform.cursor(id, cursor);
             driver.text_input(id, cancel);
         });
-        self.settle();
     }
 }
 
@@ -443,10 +490,10 @@ impl<C: Component, P: Platform> Driver<C, P> {
     }
 
     /// Resolves one round of requests, running effects such as a committed composition's change
-    /// handler, which can request focus again. Returns whether there were any.
-    fn settle_once(&mut self) -> bool {
+    /// handler, which can request focus again.
+    fn settle_once(&mut self) {
         let Some(requests) = self.ui.resolve_requests() else {
-            return false;
+            return;
         };
         for call in requests.calls {
             call();
@@ -458,7 +505,6 @@ impl<C: Component, P: Platform> Driver<C, P> {
             let id = self.windows[index];
             self.text_input(id, requests.cancel.contains(&id));
         }
-        true
     }
 
     fn text_input(&mut self, id: WindowId, cancel: bool) {
@@ -469,6 +515,13 @@ impl<C: Component, P: Platform> Driver<C, P> {
         self.platform.text_input(id, input, cancel);
     }
 
+    fn uncreated(&self) -> Option<WindowId> {
+        if self.ui.exiting() {
+            return None;
+        }
+        self.ui.windows().find(|id| !self.windows.contains(id))
+    }
+
     fn destroy_undeclared(&mut self) {
         let mut index = 0;
         while index < self.windows.len() {
@@ -477,6 +530,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
                 index += 1;
             } else {
                 self.windows.remove(index);
+                self.hidden.retain(|(window, _)| *window != id);
                 self.platform.destroy(id);
             }
         }
@@ -503,11 +557,15 @@ impl<C: Component, P: Platform> Driver<C, P> {
         self.hidden.push((id, maximized));
     }
 
-    /// Takes the client size and scale after placement or a change of frame.
+    /// Takes the client size, scale and caption bounds before layout resolves requests.
     fn refresh(&mut self, id: WindowId) {
+        if !self.windows.contains(&id) {
+            return;
+        }
         let (pixels, scale) = self.platform.refresh(id);
         self.ui.set_scale(id, scale);
         self.ui.resize(id, pixels / scale);
+        self.sync_caption(id);
     }
 
     /// Brings the window a `Context::activate` request asks for to the foreground.
@@ -572,8 +630,8 @@ impl<C: Component, P: Platform> Driver<C, P> {
     /// Draws a window's frame, then matches its title bar to the theme, shows its title and
     /// reports its accessibility changes, so clients that see the changes see the title. Returns
     /// what drawing did and whether another frame is needed.
-    fn present(&mut self, id: WindowId, create: bool) -> (Drawn, bool) {
-        let drawn = self.render(id, create);
+    fn present(&mut self, id: WindowId) -> (Drawn, bool) {
+        let drawn = self.render(id, true);
         self.platform
             .set_theme(id, self.ui.dark(), self.ui.caption_color(id));
         let title = self.ui.title(id).unwrap_or(&self.app.title);
