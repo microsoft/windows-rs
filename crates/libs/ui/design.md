@@ -26,7 +26,7 @@ already teaches the idea clearly.
 | `async` | Start background work, show progress, cancel it and ignore stale results. |
 | `custom-control` | Build a reusable control with keyboard, pointer, theme and UIA support. |
 | `settings` | Change appearance live and persist a preference. |
-| `window-placement`, `secondary-window` | Restore a window and close one of several windows. |
+| `secondary-window` | Close one of several windows. |
 | `title-bar`, `drag-drop` | Teach the desktop features below once their contracts hold. |
 
 Use [todo](../../samples/ui/todo) for editable rows and [components](../../samples/ui/components)
@@ -39,15 +39,18 @@ Before stabilizing the API, have someone outside the project build a real tool w
 
 ### 2. Restore windows without observers
 
-Load a `Placement` at creation and save the final value from `Window::on_close`. The app chooses
-storage. The sample should not need a stream of observations, a cached last event or `Drop`.
-`tests/automation/lifecycle.rs` in `test-ui` checks the moved restore frame on immediate close
-after maximizing (#5569) and both restore states when closing a minimized window.
+Load a `Placement` at creation and save the final value from `Window::on_close`, as the
+[window-placement](../../samples/ui/window-placement) sample does. The app chooses storage and
+needs no stream of observations, cached last event or `Drop`. `tests/automation/lifecycle.rs` in
+`test-ui` checks the moved restore frame on immediate close after maximizing (#5569) and both
+restore states when closing a minimized window.
 
-Check independent windows, a disconnected monitor, changed DPI and work area.
-Distinguish user close, removal by the model, programmatic exit and session end. Determine what
-each path needs before adding a hook. Placement uses the platform's physical restore coordinates;
-the initial client size is in DIPs.
+Check independent windows, a disconnected monitor, changed DPI and work area. Placement uses the
+platform's physical restore coordinates; the initial client size is in DIPs.
+
+User close and session end deliver a placement. Removal by the model and `Context::exit` do not,
+so an app with its own Exit command cannot save one there. Find an app that needs it before
+adding API.
 
 ### 3. Put a Fluent toolbar in the title bar
 
@@ -72,9 +75,6 @@ adding CPU-specific fallbacks or distinguishing low-power efficiency cores.
 
 Other Pulse investigations, one at a time:
 
-- **Memory:** after the UIA client exits, compare private bytes with live Rust allocations.
-  Two stress rounds settled at 737 and 739 KiB live. Resizing alone grew private bytes with flat
-  Rust allocations. Identify native retention before calling it a leak.
 - **Graph gaps:** distinguish missing observations from intervals over 1.5 seconds. Occasional
   missing GPU readings do not explain gaps on other charts. Check GPU accuracy and collection
   cost on other drivers and hardware.
@@ -108,11 +108,9 @@ touch panning, RTL mirroring, rich text editing, SVG or animated images.
 These checks can block a feature at any stage. Do not defer them to a final polish pass.
 
 - Walk an app with Narrator and NVDA. Check virtual rows, offscreen line navigation, text change
-  events without Value events, character units, bidi editing and a live high-contrast switch.
+  events without Value events, character units and a live high-contrast switch.
   Compare Japanese IME cancellation versus completion with a native edit first. Injected keys
   did not enable the IME. Verify candidate placement across a real DPI change.
-- Run the editor on large non-ASCII documents and mixed line endings. Compare varied prose with
-  repeated paragraphs that all change line breaks at once.
 - In bottom-right drags with 22 MB of prose, the composed text sometimes matched a width one
   step (3 pixels) away from the caption, with or without resize validation. Check both landmarks
   before attributing that difference to layout or presentation.
@@ -120,8 +118,8 @@ These checks can block a feature at any stage. Do not defer them to a final poli
   A gallery Start Invoke once succeeded without acting right after show. A UIA Toggle brought
   the inspector to the foreground. Preserve first-show conditions; compare WinUI before assigning
   blame. Compare fades on an unpainted stack when they can be observed.
-- Exercise resize rendering and brush creation failures at their source. Check picker cancellation
-  races, Canvas default alpha and overlapping text effects in their owning crates.
+- Check picker cancellation races, Canvas default alpha and overlapping text effects in their
+  owning crates.
 
 ## Design rules
 
@@ -189,6 +187,11 @@ core can avoid. In each case, show how the change simplifies the app and library
   patterns. Keep default roles contextual. Extend only for a concrete missing pattern. Text-only
   cells use their text as the name, unlike Explorer's column name and value. Ctrl+Left/Right and
   UIA resize columns; revisit if this conflicts with navigation or screen reader use.
+- **Text scope:** `text_area` edits plain text; it is not a code editor engine. Reopen it for wrong
+  text or carets, crashes, data loss, accessibility or IME failures, or an app that is measurably
+  too slow. If wrapping without shaping causes another bug, first consider removing or narrowing
+  it. Single-line fields share this layout, caret and UIA code, so a Cargo feature would add
+  a second text path rather than remove one.
 - **Text:** keep undo, selection, caret and composition in `text_input`. Use one model/display
   projection and ICU graphemes, not glyph clusters. Query visible color runs at paint. Revisit
   for a second editor needing its own input client, shaping changes or accessible run attributes.
@@ -201,14 +204,45 @@ core can avoid. In each case, show how the change simplifies the app and library
   line exactly fills, totals chose different breaks in 8% of cases across the installed fonts.
   For cost, alternate 500 and 255 DIPs after Ctrl+End in 6,000 mixed-script paragraphs and check
   initial measurement of long unbroken text.
+- **Bidirectional editing: shelved.** The `ui-bidi` branch (`2fc2a31497`) keeps the
+  phrasebook, editing and UIA tests and a DirectWrite comparison. Reopen when incremental
+  layout preserves bidi context without reshaping a long paragraph on each edit or resize.
+  In a release WARP `Harness`, put one Hebrew letter and a newline before 1 MiB of English
+  prose without line breaks. Insert and erase a digit at the start of the prose and alternate
+  widths of 440 and 500 DIPs. Shaping whole took about 173 ms per edit and 140 ms per resize
+  against 6 and 4 ms on the LTR baseline. Many short paragraphs hid the cost. Splitting at
+  wrapped lines in repeated `"word! "` kept the same breaks but moved a caret over 400 DIPs.
+  Compare both character edges against one layout, not just line metrics.
+  - WinUI 2.6.4 `TextBox` detects reading order across the field independently of parent
+    mirroring. Delete the `a` in `"a\u{05d0}\u{05d1}\u{05d2}"`: Home moves to the right and
+    Left advances. Keep the decision in the field, not in the lifetime of a cached layout.
+  - Replacing Hebrew with ASCII digits keeps RTL until refocus. With an English keyboard
+    refocus restores LTR, even in a mirrored parent. Check the converse with an RTL keyboard.
+    RichEdit uses `BOE_CONTEXTREADING` and `BOE_CONTEXTALIGNMENT`. ICU punctuation classes
+    alone missed the distinction between `\u{3010}` and `\u{2014}` before Hebrew (LTR vs RTL).
+  - Preserve the clicked caret edge through UIA point ranges, cloning, selection and reveal.
+    One offset can have two visual positions. Reveal the selected runs, not just the endpoints,
+    and preserve distance from the leading edge through resize, measurement and session restore.
 - **Appearance:** resolve metrics during reconciliation and colors at paint. Use one app theme,
   system high-contrast colors and public chrome recipes. Add per-window themes, new roles or
   replaceable indicators only when a real design cannot use these.
+- **Solid brushes:** keep one mutable brush per frame and separate brushes for text ranges.
+  With 40 identical lines of 20 ranges, reusing brushes across lines took 2.39-2.53 ms per
+  offscreen frame against 2.48-2.66 ms on hardware. Revisit caching for a measured app cost.
+  Check creation independently of `EndDraw`: with a process memory limit, WARP returned
+  `E_OUTOFMEMORY` for both the frame brush and a later text brush without losing the device.
+  Keep memory pressure out of shared tests. A limited hardware probe faulted in the NVIDIA driver.
 - **Frames:** a turn to poll a newly started timer need not draw. Use paint deadlines for
   drawings, arrange only requesting layouts and keep drawing resources while declared. Repair
   only caret blinks, with full submission after creation or resize. Reopen for measured local
   animation beside expensive static content: damage saved
   18-21% there, 3-10% across Pulse charts and cost more on a lone plot.
+- **Resize memory:** no workaround for device-lifetime retention on NVIDIA T1000. At 144 DPI,
+  resize Pulse `--demo --frames 1` from 1280x800 to 1664x992 and back in 8x4 pixel steps with
+  `SetWindowPos`. Over 200 cycles live heap grew 15.5 MiB on 595.79 and 14.4 MiB on 621.47,
+  only 0.38 MiB in the last 80 cycles on 621.47. The extra blocks survived `Trim` and window
+  teardown but not final D3D11 device release. Shorter Intel UHD 770 and WARP runs did not
+  show this pattern. Revisit for growth in ordinary use or evidence of retained UI resources.
 - **Window resize:** let Canvas submit the first frame after a buffer resize at sync interval
   zero. During three top-left Pulse drags at 60 steps/s, the right toolbar moved up to 9 pixels
   against the fixed caption buttons at interval one (420 of 428 composed frames). At interval
