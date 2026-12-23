@@ -75,8 +75,8 @@ pub struct Harness<C: Component> {
     wake: Arc<Signal>,
     /// Where the pointer was last moved, so a move is sent only when it changes.
     pointer: Option<Vector2>,
-    /// A press is held, so the pointer reaches the window wherever it is.
-    held: bool,
+    /// The press went to the client rather than the system.
+    client_press: bool,
     /// Whether [`Keyboard::Alt`] holds Alt down.
     alt: bool,
 }
@@ -92,6 +92,7 @@ impl<C: Component> Harness<C> {
             now,
             offscreen: Offscreen::new().unwrap(),
             driven: None,
+            captured: false,
             tree: Arc::default(),
             frame: None,
             cursor: None,
@@ -110,7 +111,7 @@ impl<C: Component> Harness<C> {
             scale: 1.0,
             wake,
             pointer: None,
-            held: false,
+            client_press: false,
             alt: false,
         };
         harness.settle();
@@ -327,7 +328,7 @@ impl<C: Component> Harness<C> {
         self.move_to(from);
         self.down(from, 1);
         self.move_to(to);
-        self.dispatch(Event::PointerUp(to));
+        self.up(to);
     }
 
     /// The element that would take a click aimed at the center of the element the query matches,
@@ -389,7 +390,11 @@ impl<C: Component> Harness<C> {
                 self.move_to(point);
                 self.up(point);
             }
-            Pointer::Cancel => self.dispatch(Event::PointerCancel),
+            Pointer::Cancel => {
+                self.client_press = false;
+                self.shell.driver.borrow_mut().platform.captured = false;
+                self.dispatch(Event::PointerCancel);
+            }
             Pointer::Leave => {
                 self.pointer = None;
                 self.dispatch(Event::PointerLeave);
@@ -730,7 +735,11 @@ impl<C: Component> Harness<C> {
     /// Whether the system takes the pointer at `point`, in the title bar.
     fn drags(&self, point: Vector2) -> bool {
         let driver = self.shell.driver.borrow();
-        !self.held && (driver.platform.driven).is_some_and(|id| driver.ui.drags_window(id, point))
+        !driver.platform.captured
+            && driver
+                .platform
+                .driven
+                .is_some_and(|id| driver.ui.drags_window(id, point))
     }
 
     #[track_caller]
@@ -743,16 +752,15 @@ impl<C: Component> Harness<C> {
     /// Releases a press, unless the system took it in the title bar.
     #[track_caller]
     fn up(&mut self, point: Vector2) {
-        if self.held {
+        if std::mem::take(&mut self.client_press) && !self.drags(point) {
             self.dispatch(Event::PointerUp(point));
         }
     }
 
     #[track_caller]
     fn down(&mut self, point: Vector2, clicks: u32) {
-        self.dispatch(if self.drags(point) {
-            Event::FramePress
-        } else {
+        self.client_press = !self.drags(point);
+        self.dispatch(if self.client_press {
             Event::PointerDown {
                 point,
                 clicks,
@@ -760,6 +768,8 @@ impl<C: Component> Harness<C> {
                 // The system's default.
                 drag_distance: Vector2::new(4.0, 4.0),
             }
+        } else {
+            Event::FramePress
         });
     }
 
@@ -770,11 +780,6 @@ impl<C: Component> Harness<C> {
         let Some(id) = self.shell.driver.borrow().platform.driven else {
             panic!("the view declares no window");
         };
-        match event {
-            Event::PointerDown { .. } => self.held = true,
-            Event::PointerUp(_) | Event::PointerCancel => self.held = false,
-            _ => {}
-        }
         self.shell.deliver(id, Input::Event(event));
         self.settle();
     }
@@ -828,6 +833,7 @@ impl<C: Component> Harness<C> {
                 ui.update();
             }
             platform.driven = next;
+            platform.captured = false;
             platform.tree = Arc::default();
             platform.frame = None;
             platform.cursor = None;
@@ -845,6 +851,7 @@ impl<C: Component> Harness<C> {
         self.target = target;
         if changed {
             self.pointer = None;
+            self.client_press = false;
         }
     }
 
@@ -872,6 +879,7 @@ struct Headless {
     offscreen: Offscreen,
     /// The window being driven, once the view declares one.
     driven: Option<WindowId>,
+    captured: bool,
     /// The accessibility snapshot of the driven window's last frame.
     tree: Arc<AccessTree>,
     /// The driven window's last frame, painted.
@@ -945,7 +953,13 @@ impl Platform for Headless {
         None
     }
 
-    fn capture(&mut self, _: WindowId, _: Option<bool>, _: bool) {}
+    fn capture(&mut self, id: WindowId, capture: Option<bool>, _: bool) {
+        if self.driven == Some(id)
+            && let Some(capture) = capture
+        {
+            self.captured = capture;
+        }
+    }
 
     fn text_input(&mut self, _: WindowId, _: Option<((NodeId, u64), Rect, f32)>, _: bool) {}
 

@@ -229,9 +229,11 @@ fn the_background_continues_behind_the_system_buttons() {
     // It still does in each buffer after repaints of the caret alone.
     let field = fixture.find("text");
     fixture.click(&field);
-    for shown in [true, false, true] {
-        wait_until("the caret blinks", &|| caret_shown(hwnd, &field) == shown);
-        assert!(glyph());
+    if caret_blink().is_some() {
+        for shown in [true, false, true] {
+            wait_until("the caret blinks", &|| caret_shown(hwnd, &field) == shown);
+            assert!(glyph());
+        }
     }
     // A full-width popup from the bottom stops below the system buttons.
     let background = pixel(min + 2, y);

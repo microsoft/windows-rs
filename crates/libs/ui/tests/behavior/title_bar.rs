@@ -171,6 +171,27 @@ fn only_controls_in_the_title_bar_are_hovered() {
 }
 
 #[test]
+fn a_press_on_empty_content_does_not_capture_the_pointer_over_the_title_bar() {
+    let mut harness = bars(Strip::Bar);
+    let title = Vector2::new(1.0, 5.0);
+    harness.pointer(Pointer::Down(Vector2::new(10.0, 200.0), 1));
+    harness.pointer(Pointer::Move(title));
+    harness.pointer(Pointer::Up(title));
+    assert_eq!(harness.component().hovers, 0);
+}
+
+#[test]
+fn cancelling_selection_returns_the_title_bar_to_the_system() {
+    let mut harness = bars(Strip::Bar);
+    let field = harness.find(Query::id("field")).bounds();
+    let start = Vector2::new(field.left + 5.0, (field.top + field.bottom) / 2.0);
+    harness.pointer(Pointer::Down(start, 1));
+    harness.pointer(Pointer::Cancel);
+    harness.hover(Query::id("title"));
+    assert_eq!(harness.component().hovers, 0);
+}
+
+#[test]
 fn a_drag_from_the_content_continues_over_the_title_bar() {
     let mut harness = bars(Strip::Bar);
     harness.click(Query::id("field"));

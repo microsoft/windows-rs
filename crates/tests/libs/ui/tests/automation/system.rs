@@ -73,8 +73,8 @@ fn clicking_a_song_selects_it_at_the_top_when_loading_finishes() {
     fixture.close();
 }
 
-#[test]
-fn a_focused_field_blinks_across_window_buffer_flips() {
+/// The blink interval and idle timeout if the test can observe the caret disappear.
+pub(super) fn caret_blink() -> Option<(Duration, Duration)> {
     let interval = unsafe { GetCaretBlinkTime() };
     let mut timeout = u32::MAX;
     let timed = unsafe {
@@ -86,9 +86,19 @@ fn a_focused_field_blinks_across_window_buffer_flips() {
         )
         .as_bool()
     };
-    if matches!(interval, 0 | u32::MAX) || timed && timeout <= interval {
-        return;
+    if !timed {
+        timeout = u32::MAX;
     }
+    let interval = Duration::from_millis(interval.into());
+    let idle = Duration::from_millis(timeout.into());
+    (!interval.is_zero() && interval < TIMEOUT && interval < idle).then_some((interval, idle))
+}
+
+#[test]
+fn a_focused_field_blinks_across_window_buffer_flips() {
+    let Some((interval, idle)) = caret_blink() else {
+        return;
+    };
     let fixture = start(&[]);
     ready(&fixture);
     let field = fixture.find("name");
@@ -101,9 +111,8 @@ fn a_focused_field_blinks_across_window_buffer_flips() {
     wait_until("caret erased", &|| !shown());
     wait_until("caret shown again", &shown);
     // A timeout can fall in either half-cycle. After it, observe a whole cycle with no erasure.
-    let cycle = Duration::from_millis(u64::from(interval) * 2);
-    let idle = Duration::from_millis(u64::from(timeout));
-    if timed && idle + cycle <= TIMEOUT {
+    let cycle = interval * 2;
+    if idle + cycle <= TIMEOUT {
         let start = Instant::now() + idle;
         wait_until("caret steady after timeout", &|| {
             let visible = shown();
