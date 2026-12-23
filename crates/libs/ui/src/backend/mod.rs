@@ -107,10 +107,34 @@ pub(crate) trait Line {
     /// backend would break the same text into.
     fn segments(&self) -> Vec<Segment>;
 
+    /// The vertical metrics of consecutive runs in text order, if available for reflow.
+    fn bands(&self) -> Option<Vec<Band>>;
+
     /// The bounds of the outlines of the drawn glyphs and decorations, relative to the layout
     /// box, or `None` if nothing is drawn. Rasterization can touch the pixels these bounds
     /// partly cover and their neighbors.
     fn ink(&self) -> Option<Rect>;
+}
+
+/// Runs with the same distances above and below the baseline.
+#[derive(Clone, Copy)]
+pub(crate) struct Band {
+    pub end: u32,
+    pub above: f32,
+    pub below: f32,
+}
+
+impl Band {
+    pub fn append_to(self, bands: &mut Vec<Self>) {
+        if let Some(last) = bands.last_mut()
+            && last.above == self.above
+            && last.below == self.below
+        {
+            last.end = self.end;
+        } else {
+            bands.push(self);
+        }
+    }
 }
 
 /// Text up to and including a line break opportunity.

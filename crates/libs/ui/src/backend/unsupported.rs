@@ -48,6 +48,10 @@ impl Line for TextLine {
         match *self {}
     }
 
+    fn bands(&self) -> Option<Vec<Band>> {
+        match *self {}
+    }
+
     fn ink(&self) -> Option<Rect> {
         match *self {}
     }

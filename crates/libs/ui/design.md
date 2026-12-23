@@ -192,6 +192,12 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Text:** keep undo, selection, caret and composition in `text_input`. Use one model/display
   projection and ICU graphemes, not glyph clusters. Query visible color runs at paint. Revisit
   for a second editor needing its own input client, shaping changes or accessible run attributes.
+- **Reflow:** keep run metrics, not a layout per paragraph. A shorter run can stand alone after
+  a resize even when every original line had the same height. Keeping 6,000 DirectWrite layouts
+  added about 150 MiB and changing their width cost as much as creating fresh layouts. Compare
+  against a single layout for lines, carets and hits, including fonts whose units per em are not
+  a power of two (Sitka), where scaling rounds. For cost, alternate 500 and 255 DIPs after
+  Ctrl+End in 6,000 mixed-script paragraphs and check initial measurement of long unbroken text.
 - **Appearance:** resolve metrics during reconciliation and colors at paint. Use one app theme,
   system high-contrast colors and public chrome recipes. Add per-window themes, new roles or
   replaceable indicators only when a real design cannot use these.
