@@ -162,6 +162,9 @@ impl Platform for Fake {
         if style.title_bar {
             self.framed.push(id);
         }
+        if changed {
+            self.queue(format!("style {}", id.0));
+        }
         changed
     }
 
@@ -654,6 +657,25 @@ fn a_window_without_a_title_bar_reserves_nothing_for_the_system() {
     run(&shell);
     let mut driver = shell.driver.borrow_mut();
     assert!(driver.ui.window_mut(MAIN).caption == Caption::default());
+}
+
+#[test]
+fn a_hidden_window_retries_with_the_current_title_bar_before_show() {
+    for framed in [true, false] {
+        let (shell, log, _) = probe(1);
+        post(&shell, ProbeMessage::TitleBar(framed));
+        // Lose both the initial draw and the regular drawing pass in the same turn.
+        shell.driver.borrow_mut().platform.lose = 2;
+        assert_eq!(shell.frame(), Next::Frame);
+        assert!(!take(&log).iter().any(|line| line == "show 0"));
+
+        post(&shell, ProbeMessage::TitleBar(!framed));
+        assert_eq!(run(&shell), Next::Wait);
+        let log = calls(&log);
+        let at = |line: &str| log.iter().position(|l| l == line).unwrap();
+        assert!(at("style 0") < at("draw 0"));
+        assert!(at("draw 0") < at("show 0"));
+    }
 }
 
 #[test]

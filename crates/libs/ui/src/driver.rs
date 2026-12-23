@@ -229,10 +229,8 @@ impl<C: Component, P: Platform> Shell<C, P> {
             let Some(id) = self.driver.borrow().windows.get(index).copied() else {
                 break;
             };
-            self.step(|driver| driver.sync_style(id));
-            let (drawn, again) = self.step(|driver| driver.present(id, true));
+            let (_, again) = self.present(id);
             more |= again;
-            more |= self.reveal(id, drawn);
             // Calls can remove windows; the next window is the one after this one.
             let driver = self.driver.borrow();
             index =
@@ -300,11 +298,10 @@ impl<C: Component, P: Platform> Shell<C, P> {
             }
             if let Some(&(id, _)) = driver.hidden.iter().find(|(id, _)| !lost.contains(id)) {
                 drop(driver);
-                let (drawn, _) = self.step(|driver| driver.present(id, true));
+                let (drawn, _) = self.present(id);
                 if matches!(drawn, Drawn::Lost) {
                     lost.push(id);
                 }
-                self.reveal(id, drawn);
             } else if let Some(id) = driver.uncreated() {
                 drop(driver);
                 self.create(id);
@@ -315,11 +312,21 @@ impl<C: Component, P: Platform> Shell<C, P> {
         }
     }
 
+    /// Applies the native style in its own step so any resize it sends runs before drawing.
+    fn present(self: &Rc<Self>, id: WindowId) -> (Drawn, bool) {
+        self.step(|driver| driver.sync_style(id));
+        let (drawn, mut again) = self.step(|driver| driver.present(id));
+        if !matches!(drawn, Drawn::Lost) {
+            again |= self.reveal(id);
+        }
+        (drawn, again)
+    }
+
     /// Shows a window created hidden once a frame is drawn without losing the device, after the
     /// calls that drawing made, unless they removed the window. A window whose frame was lost stays
     /// hidden until a later frame presents. Returns whether showing it needs another frame.
-    fn reveal(self: &Rc<Self>, id: WindowId, drawn: Drawn) -> bool {
-        if matches!(drawn, Drawn::Lost) || self.driver.borrow().hidden.is_empty() {
+    fn reveal(self: &Rc<Self>, id: WindowId) -> bool {
+        if self.driver.borrow().hidden.is_empty() {
             return false;
         }
         let framed = self.step(|driver| {
@@ -606,8 +613,8 @@ impl<C: Component, P: Platform> Driver<C, P> {
     /// Draws a window's frame, then matches its title bar to the theme, shows its title and
     /// reports its accessibility changes, so clients that see the changes see the title. Returns
     /// what drawing did and whether another frame is needed.
-    fn present(&mut self, id: WindowId, create: bool) -> (Drawn, bool) {
-        let drawn = self.render(id, create);
+    fn present(&mut self, id: WindowId) -> (Drawn, bool) {
+        let drawn = self.render(id, true);
         self.platform
             .set_theme(id, self.ui.dark(), self.ui.caption_color(id));
         let title = self.ui.title(id).unwrap_or(&self.app.title);
