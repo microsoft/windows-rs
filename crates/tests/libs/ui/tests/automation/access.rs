@@ -154,10 +154,17 @@ fn bounds_are_on_screen_and_points_find_elements() {
         assert_eq!(
             found.CurrentAutomationId().unwrap(),
             "check",
-            "{center:?} found {:?} ({:?}) in window {:?}",
+            "{center:?} found {:?} ({:?}) in window {:?}; fixture {:?}, window and process at point {:?}",
             found.CurrentName().unwrap(),
             found.CurrentControlType().unwrap(),
             found.CurrentNativeWindowHandle().unwrap(),
+            fixture.hwnd(),
+            {
+                let window = WindowFromPoint(center);
+                let mut owner = 0;
+                GetWindowThreadProcessId(window, &mut owner);
+                (window, owner)
+            },
         );
     }
     fixture.close();

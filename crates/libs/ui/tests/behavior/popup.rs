@@ -110,6 +110,252 @@ fn press_outside_a_popup_only_closes_it() {
 }
 
 #[test]
+fn a_modal_keeps_only_the_popup_whose_content_contains_it() {
+    struct Page {
+        in_anchor: bool,
+        shown: bool,
+    }
+
+    impl Component for Page {
+        type Message = bool;
+
+        fn update(&mut self, shown: bool, _: &mut Context<Self>) {
+            self.shown = shown;
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let mut anchor = column().child(button("Open"));
+            let mut content = column().child(button("Item"));
+            if self.shown {
+                let dialog = modal(column().child(button("First")).child(button("Last")))
+                    .on_dismiss(cx.message(false));
+                if self.in_anchor {
+                    anchor = anchor.child(dialog);
+                } else {
+                    content = content.child(dialog);
+                }
+            }
+            popup(anchor, content).non_blocking().into()
+        }
+    }
+
+    for in_anchor in [true, false] {
+        let mut ui = Harness::new(Page {
+            in_anchor,
+            shown: false,
+        });
+        ui.click(Query::name("Open"));
+        assert_eq!(focused(&ui), "Item");
+        ui.send(true);
+        assert_eq!(focused(&ui), "First");
+        ui.key(VirtualKey::Tab);
+        assert_eq!(focused(&ui), "Last");
+        ui.key(VirtualKey::Tab);
+        assert_eq!(focused(&ui), "First");
+        ui.key(VirtualKey::Escape);
+        assert!(!ui.component().shown);
+        assert_eq!(ui.try_find(Query::name("Item")).is_some(), !in_anchor);
+        assert_eq!(focused(&ui), if in_anchor { "Open" } else { "Item" });
+    }
+}
+
+#[test]
+fn closing_a_popup_for_an_anchor_modal_drops_its_content_modal() {
+    let mut ui = flag(|initial| {
+        let mut anchor = column().child(button("Open"));
+        let mut content = column().child(button("Item"));
+        if !initial {
+            anchor = anchor.child(modal(button("Stay")));
+            content = content.child(modal(button("Removed")));
+        }
+        popup(anchor, content)
+            .open(true, Callback::new(|_| {}))
+            .into()
+    });
+    assert_eq!(focused(&ui), "Item");
+    for _ in 0..2 {
+        ui.send(false);
+        assert_eq!(focused(&ui), "Stay");
+        assert!(ui.try_find(Query::name("Removed")).is_none());
+    }
+}
+
+#[test]
+fn a_popup_opening_with_a_modal_still_returns_focus_to_its_anchor() {
+    let mut ui = flag(|show| {
+        let mut content = column().child(button("Item"));
+        if show {
+            content = content.child(modal(button("Close")));
+        }
+        popup(button("Open"), content).into()
+    });
+    ui.click(Query::name("Open"));
+    assert_eq!(focused(&ui), "Close");
+    ui.send(false);
+    assert_eq!(focused(&ui), "Item");
+    ui.focus(Query::name("Item"));
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "Open");
+}
+
+#[test]
+fn closing_a_popup_before_its_dialog_returns_focus_to_the_anchor() {
+    let mut ui = flag(|closed| {
+        popup(button("Open"), column().child(modal(button("Close"))))
+            .open(!closed, Callback::new(|_| {}))
+            .into()
+    });
+    assert_eq!(focused(&ui), "Open");
+    ui.send(false);
+    assert_eq!(focused(&ui), "Close");
+    ui.send(true);
+    assert_eq!(focused(&ui), "Open");
+}
+
+#[test]
+fn focus_returns_through_a_dialog_and_popup_changed_in_the_same_view() {
+    let state = Rc::new(Cell::new((false, false)));
+    let view = state.clone();
+    let mut ui = built(move || {
+        let (open, dialog) = view.get();
+        let mut anchor = column().child(button("Open"));
+        let mut content = column().child(button("Item"));
+        if dialog {
+            let close = modal(button("Close"));
+            if open {
+                content = content.child(close);
+            } else {
+                anchor = anchor.child(close);
+            }
+        }
+        popup(anchor, content)
+            .open(open, Callback::new(|_| {}))
+            .into()
+    });
+    assert_eq!(focused(&ui), "Open");
+    for (open, dialog, expected) in [
+        (false, true, "Close"),
+        (true, false, "Item"),
+        (false, false, "Open"),
+        (true, false, "Item"),
+        (true, true, "Close"),
+        (false, false, "Open"),
+    ] {
+        state.set((open, dialog));
+        ui.send(());
+        assert_eq!(focused(&ui), expected);
+    }
+}
+
+#[test]
+fn escape_closes_the_popup_drawn_over_its_anchors_menu() {
+    let mut ui = app(|_| {
+        popup(
+            row()
+                .child(button("Show"))
+                .child(popup(button("More"), label("Menu"))),
+            label("Hint"),
+        )
+        .non_blocking()
+        .into()
+    });
+    ui.click(Query::name("Show"));
+    ui.click(Query::name("More"));
+    ui.find(Query::name("Hint"));
+    ui.find(Query::name("Menu"));
+    ui.key(VirtualKey::Escape);
+    assert!(ui.try_find(Query::name("Hint")).is_none());
+    ui.find(Query::name("Menu"));
+}
+
+#[test]
+fn non_blocking_popup_shields_its_padding_but_not_its_neighbors() {
+    let mut ui = app(|cx| {
+        column()
+            .align(Align::Start)
+            .child(popup(button("Neighbor"), button("Menu")).context())
+            .child(popup(anchor(), column().padding(24.0).child(button("Hint"))).non_blocking())
+            .child(item("Beneath", 1, cx))
+            .into()
+    });
+    ui.click(Query::name("Open"));
+    let bounds = ui.find(Query::name("Beneath")).bounds();
+    let point = Vector2::new(bounds.left + 8.0, bounds.top + 12.0);
+    ui.pointer(Pointer::Down(point, 1));
+    ui.pointer(Pointer::Up(point));
+    assert!(ui.component().clicks.is_empty());
+    ui.right_click(Query::name("Neighbor"));
+    assert_eq!(focused(&ui), "Menu");
+    ui.find(Query::name("Hint"));
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "Menu");
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "Open");
+}
+
+#[test]
+fn non_blocking_popup_passes_presses_only_as_far_as_the_dialog() {
+    let mut ui = app(|cx| {
+        column()
+            .align(Align::Start)
+            .child(item("Outside", 1, cx))
+            .child(modal(
+                column()
+                    .child(item("Inside", 2, cx))
+                    .child(popup(anchor(), label("Hint")).non_blocking()),
+            ))
+            .into()
+    });
+    ui.click(Query::name("Open"));
+    ui.click_over(Query::name("Outside"));
+    assert!(ui.component().clicks.is_empty());
+    ui.click(Query::name("Inside"));
+    assert_eq!(ui.component().clicks, [2]);
+    ui.find(Query::name("Hint"));
+    ui.key(VirtualKey::Escape);
+    assert!(ui.try_find(Query::name("Hint")).is_none());
+    ui.find(Query::name("Inside"));
+}
+
+#[test]
+fn non_blocking_popup_does_not_bypass_an_enclosing_menu() {
+    let mut ui = app(|cx| {
+        column()
+            .child(item("Before", 1, cx))
+            .child(popup(
+                button("Menu"),
+                popup(anchor(), label("Hint")).non_blocking(),
+            ))
+            .into()
+    });
+    ui.click(Query::name("Menu"));
+    ui.click(Query::name("Open"));
+    ui.find(Query::name("Hint"));
+    ui.click_over(Query::name("Before"));
+    assert!(open(&ui).is_empty());
+    assert!(ui.component().clicks.is_empty());
+}
+
+#[test]
+fn non_blocking_popup_keeps_the_wheel_inside_its_content() {
+    let mut ui = app(|cx| {
+        scroll_view(
+            column()
+                .child(item("Before", 1, cx))
+                .child(popup(anchor(), item("Hint", 2, cx)).non_blocking())
+                .child(row().height(Length::Fixed(400.0))),
+        )
+        .into()
+    });
+    ui.click(Query::name("Open"));
+    let before = ui.find(Query::name("Open")).bounds().top;
+    ui.wheel(Query::name("Hint"), -1.0);
+    assert_eq!(ui.find(Query::name("Open")).bounds().top, before);
+    ui.wheel(Query::name("Before"), -1.0);
+    assert!(ui.find(Query::name("Open")).bounds().top < before);
+}
+
+#[test]
 fn an_open_combo_box_takes_presses_on_its_list() {
     let mut harness = app(|_| combo_box(["One", "Two"], Some(0)).into());
     harness.click(Query::role(Role::ComboBox));

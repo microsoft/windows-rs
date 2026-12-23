@@ -390,7 +390,9 @@ impl Input {
         let Some(path) = target.and_then(|id| root.path(id)) else {
             return;
         };
-        let owners = root.top_popup().and_then(|(top, content)| {
+        let (popup, _) = self.pointer_layer(point);
+        let owners = popup.and_then(|top| {
+            let content = root.find(top)?.popup_content()?;
             let beneath = !path.iter().any(|node| node.id == content.id);
             beneath.then(|| root.path(top).unwrap_or_default())
         });
@@ -430,11 +432,12 @@ impl Input {
         root: &Tree,
         effects: &mut Effects,
     ) {
-        let target = pointer_target(self.layer().iter(), point, root);
+        let (popup, layer) = self.pointer_layer(point);
+        let target = pointer_target(layer.iter(), point, root);
         let Some(mut path) = target.and_then(|id| root.path(id)) else {
             return;
         };
-        if let Some((_, content)) = root.top_popup()
+        if let Some(content) = popup.and_then(|id| root.find(id)?.popup_content())
             && let Some(start) = path.iter().position(|node| node.id == content.id)
         {
             path.drain(..start);

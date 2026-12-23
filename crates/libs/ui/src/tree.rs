@@ -85,6 +85,7 @@ pub(crate) struct PopupState {
     /// Whether this is a modal overlay: open while declared, centered over a scrim, and closed
     /// only by removing its declaration.
     pub modal: bool,
+    pub non_blocking: bool,
     /// Whether a context request in the anchor opens it.
     pub context: bool,
     /// Where a context request opened it: a point, as an empty rectangle, or the focused element.
@@ -99,7 +100,7 @@ pub(crate) struct PopupState {
     pub declared: Option<bool>,
     pub on_open: Option<Callback<bool>>,
     /// The focus, and focused link, to restore when the popup closes.
-    pub restore: Option<(NodeId, usize)>,
+    pub restore: Cell<Option<(NodeId, usize)>>,
 }
 
 /// A scrolling viewport over a single child, vertically and optionally horizontally.
@@ -824,12 +825,14 @@ impl Node {
                     anchor,
                     content,
                     modal,
+                    non_blocking,
                     context,
                     side,
                     on_dismiss,
                     open,
                 } = *data;
                 state.modal = modal;
+                state.non_blocking = non_blocking;
                 state.context = context;
                 state.side = side;
                 state.on_dismiss = on_dismiss;
@@ -1223,18 +1226,27 @@ impl Node {
         result
     }
 
-    /// Open popups in tree order, so a popup follows the popups containing it.
+    /// Back to front: a popup covers its anchor's popups but is covered by its content's.
+    pub fn visit_popups(&self, f: &mut impl FnMut(NodeId, &PopupState, &Self)) {
+        if let (NodeKind::Popup(state), [anchor, content]) = (&self.kind, &self.children[..]) {
+            anchor.visit_popups(f);
+            f(self.id, state, content);
+            content.visit_popups(f);
+        } else {
+            for child in &self.children {
+                child.visit_popups(f);
+            }
+        }
+    }
+
+    /// Open popups in paint order.
     pub fn open_popups(&self) -> Vec<NodeId> {
         let mut result = Vec::new();
-        self.visit(&mut |node| {
-            if node.popup_content().is_some() {
-                result.push(node.id);
-            }
-        });
+        self.visit_popups(&mut |id, _, _| result.push(id));
         result
     }
 
-    /// The content of the innermost open popup, which holds keyboard focus.
+    /// The topmost open popup and its content.
     pub fn top_popup(&self) -> Option<(NodeId, &Self)> {
         let id = *self.open_popups().last()?;
         Some((id, self.find(id)?.popup_content()?))

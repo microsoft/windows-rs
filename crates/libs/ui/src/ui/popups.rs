@@ -57,19 +57,15 @@ impl WindowState {
     /// without one. Closing returns focus from its content to where it was before the popup
     /// opened. Returns whether it opened or closed.
     pub(super) fn set_popup(&mut self, id: NodeId, open: bool, at: Option<Rect>) -> bool {
-        let focus = self.input.focus();
-        let focused = focus.map(|(id, _)| id);
         let Some(root) = self.root.as_mut() else {
             return false;
         };
         // While a modal overlay is shown, only popups inside it open.
         let outside_modal = open
-            && self.modals.last().is_some_and(|&(modal, _)| {
-                !root
-                    .find(modal)
-                    .and_then(Node::popup_content)
-                    .is_some_and(|content| content.find(id).is_some())
-            });
+            && self
+                .modals
+                .last()
+                .is_some_and(|&(modal, _)| !in_modal(root, modal, id));
         let Some(node) = root.find_mut(id) else {
             return false;
         };
@@ -80,21 +76,14 @@ impl WindowState {
         if state.modal || state.open == open || outside_modal {
             return false;
         }
-        state.open = open;
-        state.at = at;
         if open {
-            state.restore = focus;
+            state.open = true;
+            state.at = at;
+            // The popup may close with a dialog still taking focus in its content.
+            state.restore.set(self.input.focus());
             self.opened.push(id);
         } else {
-            let restore = state.restore.take();
-            let inside = focused.is_none_or(|focused| {
-                node.children
-                    .get(1)
-                    .is_some_and(|content| content.find(focused).is_some())
-            });
-            if inside {
-                self.input.set_focus(restore);
-            }
+            close_popup(root, id, &mut self.input);
         }
         true
     }
@@ -103,26 +92,51 @@ impl WindowState {
     /// closed, and focus moving into popups opened since. Called after each view and after
     /// layout builds content, such as list rows, whose declarations the view did not have.
     pub(super) fn sync_declarations(&mut self) {
+        // Return focus through departing dialogs before closing their containing popups.
+        let root = self.root.as_ref().unwrap();
+        for index in (0..self.modals.len()).rev() {
+            let (id, restore) = self.modals[index];
+            if root.find(id).is_none() {
+                self.modals.remove(index);
+                if self
+                    .input
+                    .focused()
+                    .is_none_or(|id| root.find(id).is_none())
+                {
+                    self.input.set_focus(restore);
+                }
+            }
+        }
+        // Drop suppressed popup content before discovering the overlays it declares.
+        let declared = root.declared_popups();
+        self.sync_declared_popups(&declared);
         let mut root = self.root.take().unwrap();
         self.sync_modals(&mut root);
-        let declared = root.declared_popups();
-        self.root = Some(root);
-        self.sync_declared_popups(&declared);
-        let root = self.root.take().unwrap();
-        // A popup opened in content built during layout, such as a list row, has no content
-        // until layout builds it again, so it waits for the next sync while it stays open.
+        // Wait for content built during layout and for any dialog covering the popup to close.
         self.opened.retain(|&id| {
             let Some(node) = root.find(id) else {
                 return false;
             };
-            if !matches!(&node.kind, NodeKind::Popup(state) if state.open) {
+            let NodeKind::Popup(state) = &node.kind else {
+                unreachable!()
+            };
+            if !state.open {
                 return false;
             }
             let Some(content) = node.popup_content() else {
                 return true;
             };
+            if self
+                .modals
+                .last()
+                .is_some_and(|&(modal, _)| !in_modal(&root, modal, id))
+            {
+                return true;
+            }
             let entry = content.selected_focusable();
             if let Some(entry) = entry.or_else(|| content.focusables().first().copied()) {
+                // A containing dialog may have taken focus since the popup opened.
+                state.restore.set(self.input.focus());
                 self.input.set_focus(Some((entry, 0)));
                 self.focus_reveal = Some(entry);
             }
@@ -132,56 +146,68 @@ impl WindowState {
         self.root = Some(root);
     }
 
-    /// Follows the modal overlays a new view declares. Focus moves into one that appears, and
-    /// returns to where it was when one is removed while focus was inside it. Showing a modal
-    /// overlay closes the popups outside it.
+    /// Showing a modal overlay closes the popups outside it and takes focus.
     pub(super) fn sync_modals(&mut self, root: &mut Node) {
         let current = root.modals();
-        let mut shown = Vec::new();
-        for (id, restore) in std::mem::take(&mut self.modals).into_iter().rev() {
-            if current.contains(&id) {
-                shown.insert(0, (id, restore));
-            } else if self
-                .input
-                .focused()
-                .is_none_or(|id| root.find(id).is_none())
-            {
-                // Innermost first, so a restore target inside an outer overlay that is also
-                // removed gives way to the outer overlay's.
-                self.input.set_focus(restore);
-            }
-        }
+        self.modals.retain(|(id, _)| current.contains(id));
         for id in current {
-            if shown.iter().any(|(shown, _)| *shown == id) {
+            if self.modals.iter().any(|(shown, _)| *shown == id) {
                 continue;
             }
-            let restore = self.input.focus();
-            for popup in root.open_popups() {
-                // A popup inside one closed earlier is already gone.
-                let Some(node) = root.find(popup) else {
-                    continue;
-                };
-                let content = root.find(id).and_then(Node::popup_content).unwrap();
-                if !node.is_modal() && content.find(popup).is_none() && node.find(id).is_none() {
-                    close_popup(root.find_mut(popup).unwrap());
+            // An earlier overlay may have closed the popup holding this one.
+            let Some(dialog) = root.find(id).and_then(Node::popup_content) else {
+                continue;
+            };
+            let mut outside = Vec::new();
+            root.visit_popups(&mut |popup, state, content| {
+                if !state.modal && dialog.find(popup).is_none() && content.find(id).is_none() {
+                    outside.push(popup);
                 }
+            });
+            // Close from the top down so the dialog saves a surviving focus target.
+            for popup in outside.into_iter().rev() {
+                let content = root.find(popup).unwrap().popup_content().unwrap();
+                self.modals.retain(|(id, _)| content.find(*id).is_none());
+                close_popup(root, popup, &mut self.input);
+                root.find_mut(popup).unwrap().children.truncate(1);
             }
+            let restore = self.input.focus();
             let content = root.find(id).and_then(Node::popup_content).unwrap();
             let first = content.focusables().first().copied();
             self.input.set_focus(first.map(|id| (id, 0)));
-            shown.push((id, restore));
+            self.modals.push((id, restore));
         }
-        self.modals = shown;
     }
 }
 
-/// Closes a popup outside of input, as when a modal overlay appears: its content is dropped and
-/// focus is not restored, since the overlay takes it.
-pub(super) fn close_popup(node: &mut Node) {
-    if let NodeKind::Popup(state) = &mut node.kind {
-        state.open = false;
-        state.at = None;
-        state.restore = None;
+fn in_modal(root: &Tree, modal: NodeId, id: NodeId) -> bool {
+    root.find(modal)
+        .and_then(Node::popup_content)
+        .is_some_and(|content| content.find(id).is_some())
+}
+
+fn close_popup(root: &mut Node, id: NodeId, input: &mut Input) {
+    let node = root.find_mut(id).unwrap();
+    let NodeKind::Popup(state) = &mut node.kind else {
+        unreachable!()
+    };
+    state.open = false;
+    state.at = None;
+    let restore = state.restore.take();
+    let Some(content) = root.find(id).unwrap().popup_content() else {
+        return;
+    };
+    if input.focused().is_none_or(|id| content.find(id).is_some()) {
+        input.set_focus(restore);
     }
-    node.children.truncate(1);
+    // A popup opened later can be below this one. Its return target must survive us.
+    root.visit_popups(&mut |_, state, _| {
+        if state
+            .restore
+            .get()
+            .is_some_and(|(target, _)| content.find(target).is_some())
+        {
+            state.restore.set(restore);
+        }
+    });
 }

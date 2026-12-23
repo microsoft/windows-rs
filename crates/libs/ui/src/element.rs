@@ -245,6 +245,7 @@ pub(crate) struct PopupData {
     /// Called only while the popup is open.
     pub content: Box<dyn FnOnce() -> Element>,
     pub modal: bool,
+    pub non_blocking: bool,
     /// Whether a context request in the anchor opens the popup, rather than invoking it.
     pub context: bool,
     /// Whether the content is placed beside the anchor rather than below it.
@@ -1414,12 +1415,12 @@ impl From<ScrollView> for Element {
 /// Shows content over the window next to an anchor. Created with [`popup`].
 ///
 /// Invoking a clickable stack in the anchor, such as a button, opens or closes the popup.
-/// Invoking one in the content closes it, along with any popups containing it. Escape, a press
-/// outside it, or the window losing focus also close it. The popup keeps its own open state, like
+/// Invoking one in the content closes it, along with any popups containing it. Escape or the
+/// window losing focus also close it. The popup keeps its own open state, like
 /// a scroll view keeps its offset.
 ///
-/// While open, the content is drawn over the window and input outside it does not reach the
-/// elements beneath; a press outside only closes it. Focus moves to the
+/// While open, the content is drawn over the window. By default a press outside only closes
+/// it; see [`non_blocking`](Self::non_blocking) to pass pointer input through. Focus moves to the
 /// [selected](Stack::selected) focusable element in the content, else the first, which is
 /// scrolled into view. Tab and the arrow keys move within it, and focus returns when it closes.
 /// If the topmost popup has no tab stops, Tab and Shift+Tab ask to close it and continue
@@ -1458,6 +1459,7 @@ pub fn popup_with(
             anchor: anchor.into(),
             content: Box::new(content),
             modal: false,
+            non_blocking: false,
             context: false,
             side: false,
             on_dismiss: None,
@@ -1467,13 +1469,24 @@ pub fn popup_with(
 }
 
 impl Popup {
+    /// Lets pointer input outside the content reach the layer beneath without dismissing this
+    /// popup. The content still blocks input, including in its padding. Other popups and modal
+    /// overlays still apply their own rules.
+    ///
+    /// For suggestions, use [`open`](Self::open) to close the popup when focus leaves the
+    /// field. This does not change keyboard handling, frame presses or window deactivation.
+    pub fn non_blocking(mut self) -> Self {
+        self.data.non_blocking = true;
+        self
+    }
+
     /// Opens the popup on a context request anywhere in the anchor: a secondary click, Shift+F10,
     /// or the Menu key, rather than when something in the anchor is invoked. The content is
     /// placed at the pointer, or at the focused element for a key.
     ///
     /// A pointer request opens the innermost enabled context region under the pointer; over a
     /// list row it first focuses the list and selects the row, as Explorer does. A request
-    /// outside an open popup only closes it, as a press does. A key request opens the innermost
+    /// outside a blocking popup only closes it, as a press does. A key request opens the innermost
     /// region holding focus, unless focus is in a popup's content. The anchor does not report
     /// expanding and collapsing to assistive technology.
     pub fn context(mut self) -> Self {
@@ -1555,6 +1568,7 @@ pub fn modal(content: impl Into<Element>) -> Modal {
                 Box::new(move || content)
             },
             modal: true,
+            non_blocking: false,
             context: false,
             side: false,
             on_dismiss: None,

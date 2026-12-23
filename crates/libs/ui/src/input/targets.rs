@@ -125,6 +125,7 @@ pub(crate) enum TargetKind {
     /// layer, are within the content. A modal layer covers the window, so keep the bounds of
     /// its content separately from the scrim.
     Layer {
+        non_blocking: bool,
         modal: Option<Rect>,
     },
     /// Takes no input but keeps a second click on a newly disabled control from maximizing.
@@ -300,24 +301,21 @@ pub(crate) fn collect_targets(
 
 /// Records the targets of open popups after all others, each starting a layer.
 pub(crate) fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>, scale: f32) {
-    if let (NodeKind::Popup(_), [anchor, content]) = (&node.kind, &node.children[..]) {
-        collect_popups(anchor, window, targets, scale);
+    node.visit_popups(&mut |id, state, content| {
         let bounds = intersect(content.bounds, window);
         // A modal overlay's layer covers the window, so presses outside its content stay in it.
-        let modal = node.is_modal().then_some(bounds);
+        let modal = state.modal.then_some(bounds);
         targets.push(Target {
-            id: node.id,
+            id,
             bounds: if modal.is_some() { window } else { bounds },
-            kind: TargetKind::Layer { modal },
+            kind: TargetKind::Layer {
+                modal,
+                non_blocking: state.non_blocking,
+            },
             row: None,
         });
         collect_targets(content, bounds, targets, scale, None);
-        collect_popups(content, window, targets, scale);
-        return;
-    }
-    for child in &node.children {
-        collect_popups(child, window, targets, scale);
-    }
+    });
 }
 
 /// Records a list's targets: the list, its pinned header and rows, then its scrollbars.

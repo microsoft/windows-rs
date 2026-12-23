@@ -7,17 +7,20 @@ mod date;
 mod date_picker;
 mod number_box;
 mod select_all;
+mod suggestions;
 
 use date::Date;
 use date_picker::*;
 use number_box::*;
 use select_all::*;
+use suggestions::*;
 use windows_ui::*;
 
 const MUTE: [&str; 3] = ["For 1 hour", "Until tomorrow", "Until I turn it back on"];
 const EXTRAS: [&str; 3] = ["Gift wrap", "Greeting card", "Printed receipt"];
 
 struct Order {
+    product: Suggestions,
     quantity: NumberBox,
     delivery: DatePicker,
     notify: bool,
@@ -29,6 +32,7 @@ struct Order {
 
 #[derive(Clone)]
 enum Message {
+    Product(SuggestionMessage),
     Quantity(NumberBoxMessage),
     Delivery(DatePickerMessage),
     Notify(bool),
@@ -45,6 +49,16 @@ impl Component for Order {
 
     fn update(&mut self, message: Message, cx: &mut Context<Self>) {
         match message {
+            Message::Product(message) => {
+                if matches!(
+                    message,
+                    SuggestionMessage::Edit(_) | SuggestionMessage::Finish(Some(_))
+                ) {
+                    self.placed = false;
+                }
+                self.product
+                    .update(message, &mut cx.child(Message::Product));
+            }
             Message::Quantity(message) => {
                 self.quantity
                     .update(message, &mut cx.child(Message::Quantity));
@@ -134,6 +148,10 @@ impl Component for Order {
             .padding(24.0)
             .spacing(20.0)
             .child(
+                self.product
+                    .view(&mut cx.child(|order: &Self| &order.product, Message::Product)),
+            )
+            .child(
                 row()
                     .spacing(24.0)
                     .align(Align::End)
@@ -167,6 +185,7 @@ impl Component for Order {
 impl Order {
     fn new() -> Self {
         Self {
+            product: Suggestions::new("Product", &["Notebook", "Pencil", "Pen", "Ruler"]),
             quantity: NumberBox::new("Quantity", 1.0, 1.0, 99.0),
             delivery: DatePicker::new("Delivery date"),
             notify: true,
@@ -190,12 +209,136 @@ mod tests {
     use windows_ui::testing::*;
 
     #[test]
+    fn focusing_product_does_not_clear_the_order_confirmation() {
+        let mut order = Order::new();
+        order.delivery.date = Some(Date::today());
+        let mut ui = Harness::new(order);
+        ui.click(Query::name("Place order"));
+        assert!(ui.component().placed);
+        ui.click(Query::name("Product").and(Query::role(Role::Edit)));
+        assert!(ui.component().placed);
+        ui.type_text("p");
+        assert!(!ui.component().placed);
+    }
+
+    #[test]
+    fn winui_suggestions_preview_without_leaving_the_edit() {
+        let mut ui = Harness::new(Order::new());
+        let field = ui.find(Query::name("Product").and(Query::role(Role::Edit)));
+        ui.focus(&field);
+        ui.type_text("pe");
+        let pencil = ui.find(Query::name("Pencil").and(Query::role(Role::ListItem)));
+        assert_eq!(ui.find(&pencil).selected(), Some(false));
+        ui.key(VirtualKey::Down);
+        assert!(ui.find(&field).is_focused());
+        assert_eq!(ui.find(&field).text(), Some("Pencil"));
+        assert_eq!(ui.find(&pencil).selected(), Some(true));
+        ui.key(VirtualKey::Up);
+        assert_eq!(ui.find(&field).text(), Some("pe"));
+        ui.key(VirtualKey::Up);
+        assert_eq!(ui.find(&field).text(), Some("Pen"));
+        ui.key(VirtualKey::Escape);
+        assert!(ui.try_find(&pencil).is_none());
+        assert_eq!(ui.find(&field).text(), Some("pe"));
+        assert!(ui.find(&field).is_focused());
+    }
+
+    #[test]
+    fn winui_canceling_a_preview_restores_the_query_but_not_its_undo_history() {
+        for preview in [false, true] {
+            let mut ui = Harness::new(Order::new());
+            ui.focus(Query::name("Product").and(Query::role(Role::Edit)));
+            ui.type_text("p");
+            if preview {
+                ui.key(VirtualKey::Down);
+                ui.key(VirtualKey::Escape);
+            }
+            ui.key(Shortcut::new(VirtualKey::Letter(b'Z')).ctrl());
+            assert_eq!(
+                ui.focused().unwrap().text(),
+                Some(if preview { "p" } else { "" })
+            );
+        }
+    }
+
+    #[test]
+    fn winui_clicking_in_the_query_keeps_suggestions_and_moves_the_caret() {
+        let mut ui = Harness::new(Order::new());
+        let field = ui.find(Query::name("Product").and(Query::role(Role::Edit)));
+        ui.focus(&field);
+        ui.type_text("pe");
+        ui.key(VirtualKey::Down);
+        let bounds = field.bounds();
+        let point = Vector2::new(bounds.left + 24.0, bounds.top + bounds.height() / 2.0);
+        ui.pointer(Pointer::Down(point, 1));
+        ui.pointer(Pointer::Up(point));
+        ui.find(Query::name("Pencil").and(Query::role(Role::ListItem)));
+        let selection = ui.find(&field).selection().unwrap();
+        assert!(selection.is_empty() && (1.."Pencil".len()).contains(&selection.start));
+    }
+
+    #[test]
+    fn winui_clicking_elsewhere_keeps_the_preview_and_activates_the_target() {
+        let mut ui = Harness::new(Order::new());
+        let field = ui.find(Query::name("Product").and(Query::role(Role::Edit)));
+        ui.focus(&field);
+        ui.type_text("pe");
+        ui.key(VirtualKey::Down);
+        assert_eq!(ui.find(&field).text(), Some("Pencil"));
+        ui.click(Query::name("Gift wrap"));
+        assert!(ui.component().extras[0]);
+        assert_eq!(ui.find(&field).text(), Some("Pencil"));
+        assert!(ui.try_find(Query::role(Role::ListItem)).is_none());
+    }
+
+    #[test]
+    fn winui_tab_leaves_the_open_suggestions() {
+        let mut ui = Harness::new(Order::new());
+        ui.focus(Query::name("Product").and(Query::role(Role::Edit)));
+        ui.type_text("pe");
+        ui.find(Query::role(Role::ListItem).and(Query::name("Pen")));
+        ui.key(VirtualKey::Down);
+        assert_eq!(ui.focused().unwrap().text(), Some("Pencil"));
+        ui.key(VirtualKey::Tab);
+        assert!(
+            ui.find(Query::name("Quantity").and(Query::role(Role::Edit)))
+                .is_focused()
+        );
+        assert_eq!(
+            ui.find(Query::name("Product").and(Query::role(Role::Edit)))
+                .text(),
+            Some("pe")
+        );
+        assert!(ui.try_find(Query::role(Role::ListItem)).is_none());
+    }
+
+    #[test]
+    fn choosing_a_suggestion_by_pointer_or_enter_keeps_the_editable_value() {
+        for pointer in [false, true] {
+            let mut ui = Harness::new(Order::new());
+            let field = ui.find(Query::name("Product").and(Query::role(Role::Edit)));
+            ui.focus(&field);
+            ui.type_text("pe");
+            if pointer {
+                ui.click(Query::role(Role::ListItem).and(Query::name("Pencil")));
+            } else {
+                ui.key(VirtualKey::Down);
+                ui.key(VirtualKey::Enter);
+            }
+            assert!(ui.try_find(Query::role(Role::ListItem)).is_none());
+            assert_eq!(ui.find(&field).text(), Some("Pencil"));
+            ui.type_text("s");
+            assert_eq!(ui.find(&field).text(), Some("Pencils"));
+        }
+    }
+
+    #[test]
     fn a_draft_commits_when_focus_moves_to_another_control() {
         let mut harness = Harness::new(Order::new());
         let large = Query::matching("the large order bar", |found| {
             found.name().starts_with("Large order.")
         });
-        harness.click(Query::role(Role::Edit));
+        harness.click(Query::name("Quantity").and(Query::role(Role::Edit)));
         harness.key(Shortcut::new(VirtualKey::Letter(b'A')).ctrl());
         harness.type_text("60");
         assert_eq!(harness.component().quantity.value, 1.0);

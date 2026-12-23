@@ -270,20 +270,25 @@ impl Input {
         )
     }
 
-    /// The targets of the topmost popup, or of the whole window when no popup is open. Input
-    /// outside these targets does not reach those beneath.
-    fn layer(&self) -> &[Target] {
-        top_layer(&self.submitted)
+    /// Skip non-blocking popups outside the point. Keep the layer marker so even empty
+    /// space in the content takes the hit instead of the control beneath it.
+    fn pointer_layer(&self, point: Vector2) -> (Option<NodeId>, &[Target]) {
+        let mut end = self.submitted.len();
+        for (index, target) in self.submitted.iter().enumerate().rev() {
+            if let TargetKind::Layer { non_blocking, .. } = target.kind {
+                if !non_blocking || contains(&target.bounds, point) {
+                    return (Some(target.id), &self.submitted[index..end]);
+                }
+                end = index;
+            }
+        }
+        (None, &self.submitted[..end])
     }
 
-    /// The popup whose layer is topmost, if one is open, and the element on top at `point`.
+    /// The popup that takes input at `point`, if any, and the element on top there.
     #[cfg(feature = "testing")]
     pub fn on_top(&self, point: Vector2, root: &Tree) -> (Option<NodeId>, Option<NodeId>) {
-        let layer = self
-            .submitted
-            .iter()
-            .rfind(|target| matches!(target.kind, TargetKind::Layer { .. }))
-            .map(|target| target.id);
+        let (layer, _) = self.pointer_layer(point);
         (
             layer,
             self.under(point, root).path.first().map(|node| node.id),
@@ -294,8 +299,8 @@ impl Input {
     /// modal overlay. This is the one hit test: presses, hover, the cursor, tooltips, moves, the
     /// wheel, and context requests all go from the element under the pointer outward.
     fn under<'a>(&'a self, point: Vector2, root: &'a Tree) -> Hit<'a> {
-        let targets: Vec<_> = self
-            .layer()
+        let (_, layer) = self.pointer_layer(point);
+        let targets: Vec<_> = layer
             .iter()
             .rev()
             .filter(|target| contains(&target.bounds, point))
@@ -312,17 +317,21 @@ impl Input {
         self.under(point, root).innermost(TargetKind::takes_pointer)
     }
 
-    /// Closes the popups a press is outside of, innermost first. The press itself reaches only
-    /// the topmost popup's targets, so it does nothing else outside them. A modal overlay's layer
-    /// covers the window, so nothing beneath it closes, even for a press on the frame, which has
-    /// no point.
+    /// An outside press dismisses blocking popups down to the first containing layer.
+    /// A frame press has no point and dismisses both kinds, but never crosses a modal.
     fn dismiss_outside(&self, point: Option<Vector2>, effects: &mut Effects) {
         for target in self.submitted.iter().rev() {
-            if let TargetKind::Layer { modal } = target.kind {
+            if let TargetKind::Layer {
+                modal,
+                non_blocking,
+            } = target.kind
+            {
                 if modal.is_some() || point.is_some_and(|point| contains(&target.bounds, point)) {
                     break;
                 }
-                effects.popups.push((target.id, false));
+                if !non_blocking || point.is_none() {
+                    effects.popups.push((target.id, false));
+                }
             }
         }
     }
@@ -335,6 +344,7 @@ impl Input {
             && !self.submitted.iter().any(|target| match target.kind {
                 TargetKind::Layer {
                     modal: Some(content),
+                    ..
                 } => contains(&content, point),
                 TargetKind::Layer { .. } | TargetKind::Disabled => contains(&target.bounds, point),
                 _ => target.kind.takes_pointer() && contains(&target.bounds, point),
@@ -694,13 +704,14 @@ impl Input {
     /// placed against it. As `WM_CONTEXTMENU` does, the request passes from the target to its
     /// containers, so an element drawn over a region but outside it does not open the region's
     /// menu, and popup content does not reach the popups beneath it. A pointer request outside
-    /// the topmost popup only closes popups, as a press does. One over a list row first focuses
+    /// a blocking popup only closes popups, as a press does. One over a list row first focuses
     /// the list and selects the row, as a press does, so the menu acts on the row.
     fn context_menu(&mut self, point: Option<Vector2>, root: &Tree, effects: &mut Effects) {
         let target = match point {
             Some(point) => {
                 self.dismiss_outside(Some(point), effects);
-                pointer_target(self.layer().iter(), point, root)
+                let (_, layer) = self.pointer_layer(point);
+                pointer_target(layer.iter(), point, root)
             }
             None => self.focused(),
         };
@@ -1033,7 +1044,7 @@ fn pointer_target<'a>(
 ) -> Option<NodeId> {
     targets.rev().find_map(|target| match target.kind {
         _ if !contains(&target.bounds, point) => None,
-        TargetKind::Layer { modal } => {
+        TargetKind::Layer { modal, .. } => {
             let popup = root.find(target.id)?;
             let content = popup.popup_content()?;
             Some(if modal.is_none_or(|bounds| contains(&bounds, point)) {

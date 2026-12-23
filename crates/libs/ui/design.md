@@ -108,8 +108,11 @@ detail editor and travels with each edit. Filtering out its row keeps the editor
 history; selecting another contact changes the owner even when both names match. Check parent
 inputs (`view` takes none) and repeated automation ids.
 
-Use the number box and date picker in `controls`, `photos`, `feed` and `code` as examples of
-extensions outside the crate. Try search suggestions and a responsive command bar there first.
+Use the number box, date picker and product suggestions in `controls`, plus `photos`, `feed`
+and `code`, as examples of extensions outside the crate. Suggestions use a non-blocking popup:
+overlapping grid cells let clicks on list padding focus the covered quantity field. The popup
+owns hit testing; the field decides what to keep on focus loss. Check asynchronous results
+against WinUI. Try a responsive command bar outside the crate first.
 Before stabilizing the API, have someone outside the project build a real tool with it.
 
 ### 4. Use the controls with assistive technology
