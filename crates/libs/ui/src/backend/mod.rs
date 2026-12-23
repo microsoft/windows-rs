@@ -102,10 +102,10 @@ pub(crate) trait Line {
     /// The rectangles covering a range of text.
     fn range_bounds(&self, range: Range<usize>) -> Vec<Rect>;
 
-    /// The text split after each line break opportunity, in text order. Advances come from the
-    /// shaped text, so breaking these segments greedily within a width gives the lines the
-    /// backend would break the same text into.
-    fn segments(&self) -> Vec<Segment>;
+    /// The text split after each line break opportunity, and the advance of each cluster, both in
+    /// text order. The backend breaks lines greedily, adding advances one at a time in `f32` from
+    /// the start of each line. Adding them in another order rounds differently.
+    fn segments(&self) -> (Vec<Segment>, Vec<f32>);
 
     /// The vertical metrics of consecutive runs in text order, if available for reflow.
     fn bands(&self) -> Option<Vec<Band>>;
@@ -142,10 +142,10 @@ impl Band {
 pub(crate) struct Segment {
     /// The end of the segment, relative to the start of the text.
     pub end: u32,
-    /// The advance of the segment without its trailing whitespace.
-    pub word: f32,
-    /// The advance of the trailing whitespace, including a newline.
-    pub trailing: f32,
+    /// The index of the cluster after its last one that is not trailing whitespace.
+    pub word: u32,
+    /// The index of the cluster after its trailing whitespace, including a newline.
+    pub trailing: u32,
 }
 
 /// Draws a frame in device-independent pixels. Colors have straight, not premultiplied, alpha.

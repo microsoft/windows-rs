@@ -332,6 +332,8 @@ pub(crate) struct Shaped {
 /// Break opportunities and run metrics for laying out a paragraph at another width.
 struct Rewrap {
     segments: Box<[Segment]>,
+    /// The advance of each cluster of the segments.
+    advances: Box<[f32]>,
     bands: Box<[Band]>,
     /// The length of the paragraph break ending the last line.
     newline: usize,
@@ -1502,8 +1504,10 @@ impl Rewrap {
         {
             return None;
         }
+        let (segments, advances) = layout.segments();
         Some(Self {
-            segments: layout.segments().into(),
+            segments: segments.into(),
+            advances: advances.into(),
             bands,
             newline: lines.last()?.newline,
         })
@@ -1529,11 +1533,18 @@ impl Rewrap {
             .segments
             .partition_point(|segment| segment.end <= start);
         let to = self.segments.partition_point(|segment| segment.end <= end);
-        let segments = self.segments[from..to]
+        let segments = &self.segments[from..to];
+        let first = from
+            .checked_sub(1)
+            .map_or(0, |last| self.segments[last].trailing);
+        let last = segments.last().map_or(first, |segment| segment.trailing);
+        let advances = self.advances[first as usize..last as usize].into();
+        let segments = segments
             .iter()
             .map(|segment| Segment {
                 end: segment.end - start,
-                ..*segment
+                word: segment.word - first,
+                trailing: segment.trailing - first,
             })
             .collect();
         let from = self.bands.partition_point(|band| band.end <= start);
@@ -1547,43 +1558,45 @@ impl Rewrap {
             .collect();
         Self {
             segments,
+            advances,
             bands,
             newline,
         }
     }
 
-    /// Breaks segments greedily within `width`, before a segment that would overflow a line, as
-    /// DirectWrite does, giving each line with its width including trailing whitespace, and the
-    /// widths that make the same comparisons. Returns `None` if a segment is wider than `width`, as
-    /// DirectWrite then breaks within it.
+    /// Breaks segments greedily within `width`, before a segment that would overflow a line, with
+    /// the same `f32` additions as DirectWrite. Gives each line with its width including trailing
+    /// whitespace, and the widths that make the same comparisons. Returns `None` if a segment is
+    /// wider than `width`, as DirectWrite then breaks within it.
     fn wrap(&self, width: f32, mut emit: impl FnMut(LineBox, f32)) -> Option<Keeps> {
         let mut bands = &self.bands[..];
         let mut keeps = Keeps::ALL;
+        let sum = |x: f32, advances: &[f32]| advances.iter().fold(x, |x, advance| x + advance);
         let (mut start, mut end, mut x, mut top) = (0, 0, 0.0f32, 0.0);
+        let mut cluster = 0;
         for segment in &self.segments {
-            if segment.word > width {
+            let word = &self.advances[cluster..segment.word as usize];
+            cluster = segment.trailing as usize;
+            let trailing = &self.advances[segment.word as usize..cluster];
+            let mut extent = sum(x, word);
+            if extent > width && end > start {
+                keeps.max = keeps.max.min(extent);
+                let line = LineBox {
+                    range: start..end,
+                    newline: 0,
+                    top,
+                    height: line_height(&mut bands, end),
+                };
+                top += line.height;
+                emit(line, x);
+                start = end;
+                extent = sum(0.0, word);
+            }
+            if extent > width {
                 return None;
             }
-            keeps.min = keeps.min.max(segment.word);
-            if end > start {
-                let extent = x + segment.word;
-                if extent > width {
-                    keeps.max = keeps.max.min(extent);
-                    let range = start..end;
-                    let line = LineBox {
-                        range,
-                        newline: 0,
-                        top,
-                        height: line_height(&mut bands, end),
-                    };
-                    top += line.height;
-                    emit(line, x);
-                    (start, x) = (end, 0.0);
-                } else {
-                    keeps.min = keeps.min.max(extent);
-                }
-            }
-            x += segment.word + segment.trailing;
+            keeps.min = keeps.min.max(extent);
+            x = sum(extent, trailing);
             end = segment.end as usize;
         }
         let line = LineBox {
@@ -1618,6 +1631,7 @@ fn line_height(bands: &mut &[Band], end: usize) -> f32 {
 /// Join consecutive pieces, each with its start relative to the first.
 fn joined<'a>(paragraphs: impl Iterator<Item = (usize, &'a Shaped)>) -> Rewrap {
     let mut segments = Vec::new();
+    let mut advances = Vec::new();
     let mut bands = Vec::new();
     let mut newline = 0;
     for (start, shaped) in paragraphs {
@@ -1631,13 +1645,17 @@ fn joined<'a>(paragraphs: impl Iterator<Item = (usize, &'a Shaped)>) -> Rewrap {
             }
             .append_to(&mut bands);
         }
+        let first = u32::try_from(advances.len()).unwrap();
         segments.extend(held.segments.iter().map(|segment| Segment {
             end: segment.end + base,
-            ..*segment
+            word: segment.word + first,
+            trailing: segment.trailing + first,
         }));
+        advances.extend_from_slice(&held.advances);
     }
     Rewrap {
         segments: segments.into(),
+        advances: advances.into(),
         bands: bands.into(),
         newline,
     }

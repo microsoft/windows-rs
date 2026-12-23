@@ -44,7 +44,7 @@ impl Line for TextLine {
         match *self {}
     }
 
-    fn segments(&self) -> Vec<Segment> {
+    fn segments(&self) -> (Vec<Segment>, Vec<f32>) {
         match *self {}
     }
 
