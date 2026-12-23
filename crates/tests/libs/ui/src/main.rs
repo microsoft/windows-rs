@@ -102,7 +102,12 @@ impl Component for Controls {
                 println!("{placement:?}");
                 cx.exit();
             }
-            Message::Inspect(inspecting) => self.inspecting = inspecting,
+            Message::Inspect(inspecting) => {
+                self.inspecting = inspecting;
+                if inspecting {
+                    cx.focus("inspector-editor");
+                }
+            }
             // The work waits for a line on standard input, so the test decides when it ends, and
             // its result arrives from another thread.
             Message::Work => {
@@ -166,6 +171,16 @@ impl Component for Controls {
                         button("Choose file")
                             .id("choose")
                             .on_click(cx.message(Message::Choose)),
+                    )
+                    .child(
+                        cx.responsive(|this: &Self, _, cx| {
+                            text_field(this.name.clone())
+                                .id("inspector-editor")
+                                .on_change(cx.callback(Message::Name))
+                                .into()
+                        })
+                        .width(Length::Fill(1.0))
+                        .height(Length::Fixed(32.0)),
                     ),
             )
             .key(1u32)

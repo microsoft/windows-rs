@@ -432,6 +432,15 @@ fn declared_windows_open_close_and_share_the_model() {
         assert_eq!(named(&inspector, "inspector-name"), "Name []");
         fixture.watch_names(&inspector);
 
+        // The opening update focused the editor built by layout, not the first Tab stop.
+        let hwnd = inspector.CurrentNativeWindowHandle().unwrap();
+        assert!(PostMessageW(hwnd.cast(), WM_CHAR as u32, 'A' as usize, 0).as_bool());
+        fixture.log.wait(&Observed::Property(
+            "inspector-name".into(),
+            UIA_NamePropertyId,
+            "Name [A]".into(),
+        ));
+
         // An edit in the main window shows in the other, which draws the same model.
         let value: IUIAutomationValuePattern = fixture
             .find("name")
@@ -451,7 +460,6 @@ fn declared_windows_open_close_and_share_the_model() {
         ));
 
         // Closing the second window is a request; the app stops declaring it and keeps running.
-        let hwnd = inspector.CurrentNativeWindowHandle().unwrap();
         assert!(PostMessageW(hwnd.cast(), WM_CLOSE as u32, 0, 0).as_bool());
         let windows = wait_for_windows(&fixture, 1);
         assert_eq!(windows[0].CurrentName().unwrap(), "windows-ui test fixture");

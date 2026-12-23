@@ -172,24 +172,29 @@ impl<C: Component> Ui<C> {
         Some(state.realized.clone()?.start + position)
     }
 
+    pub fn has_requests(&self) -> bool {
+        !self.requests.exit.get()
+            && (self.requests.focus.borrow().is_some()
+                || self.requests.reveal.borrow().is_some()
+                || !self.requests.text.borrow().is_empty()
+                || !self.reports.is_empty())
+    }
+
     /// Resolves `Context::focus` and text requests against the current view and layout, or
     /// returns `None` if there are none.
     pub fn resolve_requests(&mut self) -> Option<Resolved> {
-        if self.requests.exit.get() {
+        if !self.has_requests() {
             return None;
         }
         let focus = self.requests.focus.take();
         let reveal = self.requests.reveal.take();
         let text = std::mem::take(&mut *self.requests.text.borrow_mut());
-        if focus.is_none() && reveal.is_none() && text.is_empty() && self.reports.is_empty() {
-            return None;
-        }
         let mut effects = Effects {
             calls: std::mem::take(&mut self.reports),
             ..Effects::default()
         };
-        let mut cancel = Vec::new();
         self.prepare();
+        let mut cancel = Vec::new();
         // A field's text never held its composition, so requests that target it discard the
         // composition rather than commit it, which would move the text they name.
         for request in &text {

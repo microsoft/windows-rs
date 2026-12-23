@@ -151,6 +151,8 @@ pub(crate) struct Driver<C: Component, P: Platform> {
     waiting: Vec<(WindowId, FileRequest)>,
     /// Whether a window was created, which takes the application's placement.
     started: bool,
+    /// Placement can send resize messages before the final client size is known.
+    creating: bool,
 }
 
 impl<C: Component, P: Platform> Shell<C, P> {
@@ -164,6 +166,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 hidden: Vec::new(),
                 waiting: Vec::new(),
                 started: false,
+                creating: false,
             }),
             inbox: RefCell::default(),
         }
@@ -260,36 +263,56 @@ impl<C: Component, P: Platform> Shell<C, P> {
 
     /// Resolves focus and text requests until none remain.
     fn settle(self: &Rc<Self>) {
-        while self.step(Driver::settle_once) {}
-    }
-
-    /// Destroys the windows the view no longer declares and creates the ones it newly declares.
-    fn sync_windows(self: &Rc<Self>) {
-        loop {
-            // Destroying a window can activate another, whose messages need the driver.
-            self.step(Driver::destroy_undeclared);
+        while self.driver.borrow().can_settle() {
+            // Requests search in declaration order, including rows and panels built by
+            // layout. Size new windows before resolving, not after the next input.
             let added = self.step(|driver| {
-                let Driver { ui, windows, .. } = driver;
-                (!ui.exiting())
-                    .then(|| ui.windows().find(|id| !windows.contains(id)))
-                    .flatten()
+                driver.ui.prepare_view();
+                driver.uncreated()
             });
-            // Creating a window runs the application's handlers, which can change the windows.
-            match added {
-                Some(id) => self.open(id),
-                None => return,
+            if let Some(id) = added {
+                self.create(id);
+            } else {
+                self.step(Driver::settle_once);
             }
         }
     }
 
-    /// Creates a window, sizes and places it as declared, and shows it after drawing its first
-    /// frame, so the system never shows an unpainted window.
-    fn open(self: &Rc<Self>, id: WindowId) {
+    /// Creates the window hidden. Placement can reenter the driver with a provisional size.
+    fn create(self: &Rc<Self>, id: WindowId) {
         self.step(|driver| driver.create(id));
-        self.step(|driver| driver.refresh(id));
-        self.settle();
-        let (drawn, _) = self.step(|driver| driver.present(id, true));
-        self.reveal(id, drawn);
+        self.step(|driver| {
+            driver.refresh(id);
+            driver.creating = false;
+        });
+    }
+
+    /// Destroys the windows the view no longer declares and creates the ones it newly declares.
+    fn sync_windows(self: &Rc<Self>) {
+        // A lost first frame stays hidden for the regular drawing pass to retry.
+        let mut lost = Vec::new();
+        loop {
+            // Destroying a window can activate another, whose messages need the driver.
+            self.step(Driver::destroy_undeclared);
+            let driver = self.driver.borrow();
+            if driver.ui.exiting() {
+                return;
+            }
+            if let Some(&(id, _)) = driver.hidden.iter().find(|(id, _)| !lost.contains(id)) {
+                drop(driver);
+                let (drawn, _) = self.step(|driver| driver.present(id, true));
+                if matches!(drawn, Drawn::Lost) {
+                    lost.push(id);
+                }
+                self.reveal(id, drawn);
+            } else if let Some(id) = driver.uncreated() {
+                drop(driver);
+                self.create(id);
+                self.settle();
+            } else {
+                return;
+            }
+        }
     }
 
     /// Shows a window created hidden once a frame is drawn without losing the device, after the
@@ -303,11 +326,9 @@ impl<C: Component, P: Platform> Shell<C, P> {
             let Driver {
                 ui,
                 platform,
-                windows,
                 hidden,
                 ..
             } = driver;
-            hidden.retain(|(window, _)| windows.contains(window));
             if !ui.exiting()
                 && ui.declares(id)
                 && let Some(index) = hidden.iter().position(|(window, _)| *window == id)
@@ -387,6 +408,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
             Input::Destroyed => self.step(|driver| {
                 driver.ui.exit();
                 driver.windows.retain(|window| *window != id);
+                driver.hidden.retain(|(window, _)| *window != id);
                 driver.platform.forget(id);
             }),
         }
@@ -442,11 +464,15 @@ impl<C: Component, P: Platform> Driver<C, P> {
         self.platform.set_deadline(self.ui.deadline());
     }
 
+    fn can_settle(&self) -> bool {
+        !self.creating && self.ui.has_requests()
+    }
+
     /// Resolves one round of requests, running effects such as a committed composition's change
-    /// handler, which can request focus again. Returns whether there were any.
-    fn settle_once(&mut self) -> bool {
+    /// handler, which can request focus again.
+    fn settle_once(&mut self) {
         let Some(requests) = self.ui.resolve_requests() else {
-            return false;
+            return;
         };
         for call in requests.calls {
             call();
@@ -458,7 +484,6 @@ impl<C: Component, P: Platform> Driver<C, P> {
             let id = self.windows[index];
             self.text_input(id, requests.cancel.contains(&id));
         }
-        true
     }
 
     fn text_input(&mut self, id: WindowId, cancel: bool) {
@@ -469,6 +494,13 @@ impl<C: Component, P: Platform> Driver<C, P> {
         self.platform.text_input(id, input, cancel);
     }
 
+    fn uncreated(&self) -> Option<WindowId> {
+        if self.ui.exiting() {
+            return None;
+        }
+        self.ui.windows().find(|id| !self.windows.contains(id))
+    }
+
     fn destroy_undeclared(&mut self) {
         let mut index = 0;
         while index < self.windows.len() {
@@ -477,6 +509,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
                 index += 1;
             } else {
                 self.windows.remove(index);
+                self.hidden.retain(|(window, _)| *window != id);
                 self.platform.destroy(id);
             }
         }
@@ -485,6 +518,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
     /// Creates a hidden window. The first window takes the application's size and placement
     /// unless it declares its own.
     fn create(&mut self, id: WindowId) {
+        self.creating = true;
         let first = !std::mem::replace(&mut self.started, true);
         let (size, placement) = self.ui.window(id).created;
         let style = self.ui.window_style(id).unwrap();

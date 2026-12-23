@@ -14,8 +14,8 @@
 //! processing rather than reentering the host. The loop ends when the application exits, and
 //! `run` then destroys the remaining windows.
 //!
-//! The host keeps a `Native` per [`WindowId`], creating and destroying them in the frame loop to
-//! follow the declared windows; a new window draws its first frame before `ShowWindow`. A saved
+//! The host keeps a `Native` per [`WindowId`]. The driver can create a window during input to
+//! lay it out for a request. The frame loop draws its first frame before `ShowWindow`. A saved
 //! placement is applied twice before the window is shown, so a size saved on a monitor with
 //! another DPI is not rescaled by `WM_DPICHANGED`. Titles are set after the frame is drawn and
 //! before its UIA events. The pointer shape applies on `WM_SETCURSOR` (client area only) and

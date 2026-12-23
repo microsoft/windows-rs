@@ -70,8 +70,6 @@ pub struct Harness<C: Component> {
     shell: Rc<Shell<C, Headless>>,
     /// The key of the window to drive, or `None` for the first.
     target: Option<WindowId>,
-    size: Vector2,
-    scale: f32,
     wake: Arc<Signal>,
     /// Where the pointer was last moved, so a move is sent only when it changes.
     pointer: Option<Vector2>,
@@ -91,6 +89,8 @@ impl<C: Component> Harness<C> {
         let platform = Headless {
             now,
             offscreen: Offscreen::new().unwrap(),
+            size: SIZE,
+            scale: 1.0,
             driven: None,
             captured: false,
             tree: Arc::default(),
@@ -107,8 +107,6 @@ impl<C: Component> Harness<C> {
         let mut harness = Self {
             shell: Rc::new(Shell::new(ui, platform, app)),
             target: None,
-            size: SIZE,
-            scale: 1.0,
             wake,
             pointer: None,
             client_press: false,
@@ -120,9 +118,9 @@ impl<C: Component> Harness<C> {
 
     /// Resizes the window, in device-independent pixels.
     pub fn size(mut self, width: f32, height: f32) -> Self {
-        self.size = Vector2::new(width, height);
-        let size = self.size;
+        let size = Vector2::new(width, height);
         self.step(|driver| {
+            driver.platform.size = size;
             if let Some(id) = driver.platform.driven {
                 driver.ui.resize(id, size);
             }
@@ -148,8 +146,8 @@ impl<C: Component> Harness<C> {
 
     /// Sets the device pixels per device-independent pixel, such as 1.5 for 144 DPI.
     pub fn scale(mut self, scale: f32) -> Self {
-        self.scale = scale;
         self.step(|driver| {
+            driver.platform.scale = scale;
             if let Some(id) = driver.platform.driven {
                 driver.ui.set_scale(id, scale);
             }
@@ -810,7 +808,7 @@ impl<C: Component> Harness<C> {
     /// asking for its snapshots. The window driven before, if still declared, loses focus and
     /// the pointer.
     fn follow_window(&mut self) {
-        let (target, size, scale) = (self.target, self.size, self.scale);
+        let target = self.target;
         let (target, changed) = self.step(|driver| {
             let Driver { ui, platform, .. } = driver;
             let mut target = platform.activated.take().or(target);
@@ -838,8 +836,8 @@ impl<C: Component> Harness<C> {
             platform.frame = None;
             platform.cursor = None;
             if let Some(id) = next {
-                ui.resize(id, size);
-                ui.set_scale(id, scale);
+                ui.resize(id, platform.size);
+                ui.set_scale(id, platform.scale);
                 ui.access(id);
                 for call in ui.event(id, Event::FocusIn).calls {
                     call();
@@ -877,6 +875,8 @@ impl<C: Component> Harness<C> {
 struct Headless {
     now: Instant,
     offscreen: Offscreen,
+    size: Vector2,
+    scale: f32,
     /// The window being driven, once the view declares one.
     driven: Option<WindowId>,
     captured: bool,
@@ -917,9 +917,8 @@ impl Platform for Headless {
 
     fn create(&mut self, _: WindowId, _: WindowSpec) {}
 
-    /// Windows have no area until the harness drives them.
     fn refresh(&mut self, _: WindowId) -> (Vector2, f32) {
-        (Vector2::new(0.0, 0.0), 1.0)
+        (self.size * self.scale, self.scale)
     }
 
     fn show(&mut self, _: WindowId, _: bool) {}

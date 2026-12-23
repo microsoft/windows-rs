@@ -686,6 +686,14 @@ impl<C: Component> Ui<C> {
 
     /// Brings the retained trees and layouts up to date.
     pub fn prepare(&mut self) {
+        self.prepare_view();
+        for w in 0..self.windows.len() {
+            self.layout(w);
+        }
+    }
+
+    /// Brings the window declarations up to date before the host supplies their sizes.
+    pub fn prepare_view(&mut self) {
         if self.component.is_none() {
             return;
         }
@@ -699,9 +707,6 @@ impl<C: Component> Ui<C> {
                 self.sync_palette();
             }
             self.reconcile_windows(element);
-        }
-        for w in 0..self.windows.len() {
-            self.layout(w);
         }
     }
 

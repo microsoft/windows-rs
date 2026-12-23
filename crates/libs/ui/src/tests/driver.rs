@@ -508,6 +508,123 @@ fn calls_are_made_after_their_step_and_their_input_applies_before_the_next_step(
 }
 
 #[test]
+fn initial_focus_settles_after_placement_and_before_show() {
+    struct Page(Log, bool);
+
+    impl Component for Page {
+        type Message = bool;
+
+        fn start(&mut self, cx: &mut Context<Self>) {
+            cx.focus("target");
+        }
+
+        fn update(&mut self, inside: bool, _: &mut Context<Self>) {
+            self.0.borrow_mut().push(format!("fallback {inside}"));
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let first = column()
+                .child(
+                    column()
+                        .child(button("Fallback"))
+                        .on_focus(cx.callback(|v| v)),
+                )
+                .child(
+                    cx.responsive(|_, size, _| {
+                        if size.x >= 150.0 {
+                            button("Target").id("target").into()
+                        } else {
+                            label("Narrow").into()
+                        }
+                    })
+                    .width(Length::Fill(1.0))
+                    .height(Length::Fixed(40.0)),
+                );
+            let mut pages = vec![window(first)];
+            if self.1 {
+                pages.push(window(button("Other").id("target")));
+            }
+            windows(pages)
+        }
+    }
+
+    for second in [false, true] {
+        let log = Log::default();
+        let mut fake = Fake::new(&log);
+        // Placement can send a resize before the driver reads the final client size.
+        fake.reentry.push_back((
+            "create 0".into(),
+            MAIN,
+            Input::Resize {
+                size: Vector2::new(100.0, 100.0),
+                scale: 1.0,
+            },
+        ));
+        fake.reentry
+            .push_back(("show 0".into(), MAIN, Input::Event(Event::FocusIn)));
+        let shell = Rc::new(Shell::new(
+            new_ui(Page(log.clone(), second)),
+            fake,
+            Application::new("app"),
+        ));
+        shell.frame();
+        let driver = shell.driver.borrow();
+        let id = driver.ui.window(MAIN).input.focused().unwrap();
+        assert_eq!(label_of(driver.ui.root(MAIN).find(id).unwrap()), "Target");
+        assert!(lines(&log, "fallback").is_empty());
+    }
+}
+
+#[test]
+fn opening_another_window_does_not_delay_focus_past_the_next_key() {
+    struct Page(Option<String>);
+
+    impl Component for Page {
+        type Message = String;
+
+        fn update(&mut self, name: String, cx: &mut Context<Self>) {
+            if self.0.replace(name).is_none() {
+                cx.focus("name");
+            }
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let main = column()
+                .child(button("Open").on_click(cx.message(String::new())))
+                .child(
+                    text_field(self.0.clone().unwrap_or_default())
+                        .id("name")
+                        .on_change(cx.callback(|s| s)),
+                );
+            let mut pages = vec![window(main)];
+            if self.0.is_some() {
+                pages.push(window(label("Other")));
+            }
+            windows(pages)
+        }
+    }
+
+    let shell = Rc::new(Shell::new(
+        new_ui(Page(None)),
+        Fake::new(&Log::default()),
+        Application::new("app"),
+    ));
+    shell.frame();
+    shell.deliver(MAIN, Input::Event(Event::FocusIn));
+    shell.deliver(
+        MAIN,
+        Input::Event(Event::KeyDown {
+            key: VirtualKey::Enter,
+            ctrl: false,
+            alt: false,
+            shift: false,
+        }),
+    );
+    shell.deliver(MAIN, Input::Event(Event::Char('x')));
+    assert_eq!(shell.driver.borrow().ui.component().0.as_deref(), Some("x"));
+}
+
+#[test]
 fn the_first_frame_is_drawn_before_show_and_a_removed_window_is_not_shown() {
     let (shell, log, _) = probe(2);
     post(&shell, ProbeMessage::Removes);
