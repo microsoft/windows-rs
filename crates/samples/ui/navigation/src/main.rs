@@ -207,6 +207,45 @@ mod tests {
     }
 
     #[test]
+    fn reopening_one_workspace_preserves_only_the_surviving_edit_history() {
+        let mut ui = Harness::new(Workspaces::new());
+        let other = || Query::name("Open other workspace");
+        let note = || Query::name("Note");
+        let undo = Shortcut::new(VirtualKey::Letter(b'Z')).ctrl();
+
+        ui.click(page("Editor"));
+        ui.focus(note());
+        ui.type_text("first");
+        // Both the closed and reopened editors are empty, but only the old one can undo.
+        ui.key(Shortcut::new(VirtualKey::Letter(b'A')).ctrl());
+        ui.key(VirtualKey::Backspace);
+        assert_eq!(ui.find(note()).text(), Some(""));
+        ui.click(other());
+        ui.click(page("Editor"));
+        ui.focus(note());
+        ui.type_text("second");
+        ui.key(VirtualKey::Home);
+        ui.key(VirtualKey::Right);
+        ui.type_text("-");
+
+        // Closing the first window moves the other to the front of the declaration.
+        ui.send(Message::Close(0));
+        assert_eq!(ui.find(note()).selection(), Some(2..2));
+        ui.click(other());
+        ui.click(page("Editor"));
+        ui.focus(note());
+        ui.key(undo);
+        assert_eq!(ui.find(note()).text(), Some(""));
+
+        ui.click(other());
+        ui.focus(note());
+        assert_eq!(ui.find(note()).text(), Some("s-econd"));
+        assert_eq!(ui.find(note()).selection(), Some(2..2));
+        ui.key(undo);
+        assert_eq!(ui.find(note()).text(), Some("second"));
+    }
+
+    #[test]
     fn each_window_keeps_its_own_workspace_until_it_closes() {
         let mut harness = Harness::new(Workspaces::new());
         harness.click(Query::name("Increment"));
