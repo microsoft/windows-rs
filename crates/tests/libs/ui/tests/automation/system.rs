@@ -643,7 +643,7 @@ fn shift_f10_opens_the_context_menu_of_the_focused_link() {
 /// Releases the left button if a failed step left it held, which would otherwise refuse the
 /// input of every later case. A failed test does not also fail here, since a second panic would
 /// abort the run.
-struct Release;
+pub(super) struct Release;
 
 impl Drop for Release {
     fn drop(&mut self) {

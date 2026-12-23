@@ -277,17 +277,23 @@ fn the_title_bar_drags_maximizes_and_opens_the_system_menu() {
         y: heading.y,
     };
     at(from, id);
+    let release = Release;
     send(&[mouse(MOUSEEVENTF_LEFTDOWN, 0, 0)]);
     let target = POINT {
         x: heading.x,
         y: heading.y + 40,
     };
     at(target, id);
+    // When Windows drags only the outline, the window moves on release.
+    wait_until("the system move loop", &|| {
+        lifecycle::modal_flags(hwnd) & GUI_INMOVESIZE as u32 != 0
+    });
+    send(&[mouse(MOUSEEVENTF_LEFTUP, 0, 0)]);
     wait_until("the window moves", &|| {
         let after = client(hwnd).0;
         (after.left - before.left, after.top - before.top) == (60, 40)
     });
-    send(&[mouse(MOUSEEVENTF_LEFTUP, 0, 0)]);
+    drop(release);
 
     // A secondary click opens the system menu.
     let open = |fixture: &Fixture| {

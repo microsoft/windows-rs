@@ -236,7 +236,7 @@ fn background_work_delivers_its_result_to_the_ui_thread() {
 }
 
 /// The fixture thread's modal loop flags, such as `GUI_INMENUMODE`.
-fn modal_flags(hwnd: HWND) -> u32 {
+pub(super) fn modal_flags(hwnd: HWND) -> u32 {
     unsafe {
         let thread = GetWindowThreadProcessId(hwnd, core::ptr::null_mut());
         let mut info = GUITHREADINFO {
