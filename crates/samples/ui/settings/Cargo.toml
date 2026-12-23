@@ -1,0 +1,16 @@
+[package]
+name = "sample_ui_settings"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+windows-registry = { workspace = true }
+windows-result = { workspace = true }
+windows-ui = { workspace = true, features = ["accessibility"] }
+
+[dev-dependencies]
+windows-ui = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true
