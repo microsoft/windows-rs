@@ -13,7 +13,7 @@ fn main() {
             "COINIT_MULTITHREADED",
             "CLSCTX_INPROC_SERVER",
             "CUIAutomation",
-            "IUIAutomation::{ElementFromPoint,GetRootElement,CreatePropertyCondition,CreateTrueCondition,AddAutomationEventHandler,AddPropertyChangedEventHandlerNativeArray,AddStructureChangedEventHandler,RemoveAllEventHandlers}",
+            "IUIAutomation::{ElementFromHandle,ElementFromPoint,GetRootElement,CreatePropertyCondition,CreateTrueCondition,AddAutomationEventHandler,AddPropertyChangedEventHandlerNativeArray,AddStructureChangedEventHandler,RemoveAllEventHandlers}",
             "IUIAutomationElement::{FindFirst,FindAll,CurrentName,CurrentAutomationId,CurrentControlType,CurrentIsEnabled,CurrentIsOffscreen,CurrentNativeWindowHandle,CurrentBoundingRectangle,CurrentHasKeyboardFocus,GetCurrentPatternAs,GetCurrentPropertyValue,SetFocus}",
             "IUIAutomationElementArray::{Length,GetElement}",
             "IUIAutomationInvokePattern::Invoke",

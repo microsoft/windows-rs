@@ -1722,9 +1722,13 @@ impl Window {
 
     /// Makes closing the window a request. When the user closes the window, `callback` receives
     /// its placement and the window stays open; stop declaring the window to close it, or call
-    /// [`Context::exit`] to end the application. When the user's session ends, the update for
-    /// each window's request runs before the system ends the process, which cannot be
-    /// prevented. Without a handler, closing the window ends the application.
+    /// [`Context::exit`] to end the application. Without a handler, closing the window ends
+    /// the application.
+    ///
+    /// Session end cannot be prevented. The application processes close requests for windows
+    /// with a placement before returning to Windows when possible. If the notification arrives
+    /// while `update` is running a message box, for example, the application cannot run another
+    /// update and Windows may end the process immediately. Save important changes as you go.
     pub fn on_close(mut self, callback: Callback<Placement>) -> Self {
         self.data.on_close = Some(callback);
         self

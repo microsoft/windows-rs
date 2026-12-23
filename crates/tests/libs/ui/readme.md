@@ -66,7 +66,9 @@ open, closes it, and checks that the input then applies.
   window in one `render` call before it reads input. The `system` case clicks the moment
   `EnumWindows` finds the window visible, before any UIA client asks. Removing the pre-show frame
   does not fail it (that frame keeps DWM from showing an unpainted surface); drawing after input
-  is read would.
+  is read would. The `access` case connects at first visibility and invokes once without first
+  subscribing to events. `Invoke` posts a request. Check the resulting count in the published
+  snapshot, not the return code or an immediate read.
 - Prefer posting window messages to the fixture's window for translation cases; use `SendInput`
   only where the system input path is the claim, and check the target owns the point first.
 - A failure names the case and step and prints the fixture's state; a rerun that passes does not

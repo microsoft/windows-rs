@@ -286,6 +286,32 @@ fn background_work_completes_inside_the_system_modal_loops() {
 }
 
 #[test]
+fn session_end_cannot_reenter_an_update_or_wait_like_an_ordinary_close() {
+    let fixture = Fixture::start_with(env!("CARGO_BIN_EXE_test-ui-modal"));
+    invoke_element(&fixture.find("other"));
+    let main = fixture.hwnd();
+    let other = wait_for_windows(&fixture, 2)
+        .into_iter()
+        .map(|window| unsafe { window.CurrentNativeWindowHandle().unwrap().cast() })
+        .find(|&hwnd| hwnd != main)
+        .unwrap();
+    let increment = fixture.find("increment");
+    let message_box = show_box(&fixture, "update", "From update");
+    // Windows can terminate the process on return. Simulate only the notification so we can
+    // check what runs after the box closes: the increment (i) and the ordinary close (c).
+    unsafe { SendMessageW(other, WM_ENDSESSION as u32, 1, 0) };
+    invoke_element(&increment);
+    post_close(other, "the other window");
+    post_close(message_box, "the message box");
+    fixture.log.wait(&Observed::Property(
+        "order".into(),
+        UIA_NamePropertyId,
+        "Order ic".into(),
+    ));
+    fixture.close();
+}
+
+#[test]
 fn session_end_ends_the_app_even_with_a_deferred_close() {
     let mut fixture = Fixture::start();
     unsafe {

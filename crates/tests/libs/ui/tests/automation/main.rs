@@ -265,9 +265,8 @@ impl Fixture {
         serial
     }
 
-    /// Attaches a UI Automation client to the first window `child` shows.
-    fn attach(child: Process, serial: MutexGuard<'static, ()>) -> Self {
-        let client: IUIAutomation = unsafe {
+    fn client() -> IUIAutomation {
+        unsafe {
             let mut raw = core::ptr::null_mut();
             CoCreateInstance(
                 &CUIAutomation,
@@ -279,7 +278,12 @@ impl Fixture {
             .ok()
             .unwrap();
             IUIAutomation::from_raw(raw)
-        };
+        }
+    }
+
+    /// Attaches a UI Automation client to the first window `child` shows.
+    fn attach(child: Process, serial: MutexGuard<'static, ()>) -> Self {
+        let client = Self::client();
         // The window appears when the fixture shows it; there is no earlier signal to wait on.
         let condition = unsafe {
             client

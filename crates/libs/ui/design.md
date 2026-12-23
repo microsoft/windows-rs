@@ -14,7 +14,52 @@ in rustdoc, not a change log here.
 
 ## Plan
 
-### 1. Learn the model by building small apps
+Keep the API in preview. Before adding more desktop features, establish what applications can
+rely on and what ordinary updates cost. Keep the programming model: the app owns its state,
+handles messages and describes the view. The framework owns the retained tree and the native
+windows. A failure in any of the following areas can block a feature.
+
+### 1. Check the first interaction
+
+Gallery's Start Invoke once returned success without an observed change right after show.
+An immediate read can still say Start: in 19 of 20 launches it did, but all 20 changed to Stop
+and enabled Lap after one Invoke. That does not establish what happened in the original case.
+If it recurs, trace the first connection, queued action and submitted state without a warm-up
+action or retry. The first snapshot can come from prepared layout. Establish whether that
+matters before changing publication.
+
+A UIA Toggle once brought the inspector to the foreground. Distinguish activation on show,
+activation of the window containing the check box and changes to the inspector's window style.
+Compare WinUI before assigning blame.
+
+### 2. Keep full declarations
+
+Three interleaved release runs at 144 DPI (bd17af2c35). Times in milliseconds from entry to
+`update` through submission of the last window, not input latency or physical display. Totals
+show the range of warm medians and include work between phases. Each phase shows the middle
+of the three medians. Draw includes `EndDraw`. The 33 ms dashboard is `ui-compare` d900641.
+
+| Change | Total | View + reconciliation | Layout | Draw | Present |
+| --- | --- | --- | --- | --- | --- |
+| One of 125 labels | 0.49-0.51 | 0.05 | 0.05 | 0.31 | 0.07 |
+| All 125 labels | 0.86-0.90 | 0.10 | 0.39 | 0.30 | 0.08 |
+| One of 500 labels | 1.02-1.06 | 0.13 | 0.10 | 0.70 | 0.08 |
+| Edit one of 60 fields | 1.01-1.03 | 0.05 | 0.07 | 0.62 | 0.07 |
+| Streaming dashboard | 1.90-1.93 | 0.63 | 0.46 | 0.68 | 0.08 |
+| Pulse demo, once a second | 2.04-2.20 | 0.05 | 0.99 | 0.63 | 0.07 |
+
+Updating one of five children with 25 labels each cost 0.47-0.49 ms. Even changing none of
+125 labels cost 0.46 ms. A second, static 125-label window laid out and submitted a full frame
+on every warm update. With it, changing one label in the main window cost 0.77-0.85 ms and
+Pulse took 2.34-2.55 ms. Only the update frames are compared, not other activity such as
+caret blinks. In the idle form, a blink took 0.30-0.33 ms from draw to partial submission.
+
+Revisit full redraws if a real app spends too much time painting unchanged content. Skipping
+view construction alone would save little in the form or Pulse. If declaration cost matters
+in a workload like the dashboard, try reusing one subtree with explicit inputs and count the
+work the app must do to keep them correct before adding a mechanism.
+
+### 3. Learn the model by building small apps
 
 Give each sample one idea and no shared sample framework. Reuse an existing sample when it
 already teaches the idea clearly.
@@ -27,7 +72,6 @@ already teaches the idea clearly.
 | `custom-control` | Build a reusable control with keyboard, pointer, theme and UIA support. |
 | `settings` | Change appearance live and persist a preference. |
 | `secondary-window` | Close one of several windows. |
-| `title-bar`, `drag-drop` | Teach the desktop features below once their contracts hold. |
 
 Use [todo](../../samples/ui/todo) for editable rows and [components](../../samples/ui/components)
 for children with tasks. Check parent inputs (`view` takes none), repeated automation ids and
@@ -37,7 +81,36 @@ Use the number box and date picker in `controls`, `photos`, `feed` and `code` as
 extensions outside the crate. Try search suggestions and a responsive command bar there first.
 Before stabilizing the API, have someone outside the project build a real tool with it.
 
-### 2. Restore windows without observers
+### 4. Use the controls with assistive technology
+
+Walk a form and Pulse with Narrator and NVDA. Check names, focus and selection as virtual
+rows enter and leave the viewport. Navigate offscreen lines, check character units and text
+change events without Value events. Switch high contrast live with a popup open and check
+the title bar, system buttons, text, focus and selection.
+
+### 5. Exercise real text input
+
+Compare Japanese IME cancellation and completion with a native edit. Injected keys did not
+enable the IME. Check candidate placement across a real DPI change. Compare varied scripts,
+line breaks, hits and caret positions with DirectWrite. Keep the text scope and the conditions
+for reopening bidirectional editing below.
+
+### 6. Check native recovery and lifetime
+
+Exercise native device loss and resize failure through recovery. Check the next submitted
+frame, input targets and accessibility state, not just a successful draw. Track resource
+retention through repeated resize and window creation and destruction. Distinguish growth
+while a device lives from resources retained after its release.
+
+In bottom-right drags with 22 MB of prose, the composed text sometimes matched a width one
+step (3 pixels) away from the caption, with or without resize validation. Check both landmarks
+before attributing that difference to layout or presentation.
+
+Check activation, touchpad scrolling and Windows 10 icons live. Compare fades on an unpainted
+stack when they can be observed. Check picker cancellation races, Canvas default alpha and
+overlapping text effects in their owning crates.
+
+#### Placement and display changes
 
 Load a `Placement` at creation and save the final value from `Window::on_close`, as the
 [window-placement](../../samples/ui/window-placement) sample does. The app chooses storage and
@@ -48,11 +121,10 @@ restore states when closing a minimized window.
 Check independent windows, a disconnected monitor, changed DPI and work area. Placement uses the
 platform's physical restore coordinates; the initial client size is in DIPs.
 
-User close and session end deliver a placement. Removal by the model and `Context::exit` do not,
-so an app with its own Exit command cannot save one there. Find an app that needs it before
-adding API.
+Removal by the model and `Context::exit` do not deliver a placement, so an app with its own
+Exit command cannot save one there. Find an app that needs it before adding API.
 
-### 3. Finish the title bar
+#### Native frame
 
 `Window::title_bar` puts app content in the title bar beside the system's buttons, as the
 [title-bar](../../samples/ui/title-bar) sample does. `tests/automation/title_bar.rs` in `test-ui`
@@ -60,12 +132,14 @@ checks the native frame. Still to do:
 
 - Decide whether taller strips need taller buttons. The system's are about 30 DIPs high and stay at
   the top, so they sit above the center of a strip that holds a 32 DIP control and padding.
-- Check high contrast, mixed DPI, Windows 10 and an auto-hide taskbar, which a maximized custom
-  frame can cover.
+- Check button alignment and hit testing across DPI changes, Windows 10 and an auto-hide
+  taskbar, which a maximized custom frame can cover.
 - Build overflow as a control (#5535), not window policy.
 - Treat Mica, Acrylic and transparency separately.
 
-### 4. Extend Pulse coverage
+## Workloads and deferred features
+
+### Pulse
 
 Keep the flat processor grid on multi-group or multi-node systems until the PDH mapping is
 verified there. A NUMA node is not a processor group. Do not infer core type from numbering
@@ -80,7 +154,7 @@ Other Pulse investigations, one at a time:
 - **Latency:** separate input, submission, desktop updates and physical display. Keep workloads,
   recording semantics and measurements in the [Pulse reference](../pulse/plan.md).
 
-### 5. Test Reactor workloads, not control counts
+### Test Reactor workloads, not control counts
 
 Use the original repros, including closed issues. A different implementation is not evidence that
 the behavior works. Keep Reactor issues separate from windows-ui results.
@@ -96,29 +170,11 @@ the behavior works. Keep Reactor issues separate from windows-ui results.
 | Composition (#5178) | Place a user component in a grid like any other child. |
 | Menus (#5403) | Test shortcuts, context targets, flyout placement and keyboard dismissal. |
 
-Prioritize owned windows and OLE drag and drop next. A drop can contain both files and text
-(#5619). Use #5401 and #5402 to test pre-show configuration, activation, icons, maximize policy
-and the need for native access. Investigate notification icons and app notifications as shell
-services (#5404, #5550), not control types. Wait for an app before adding WebView2 hosting,
-touch panning, RTL mirroring, rich text editing, SVG or animated images.
-
-### 6. Establish accessibility, editing and runtime reliability
-
-These checks can block a feature at any stage. Do not defer them to a final polish pass.
-
-- Walk an app with Narrator and NVDA. Check virtual rows, offscreen line navigation, text change
-  events without Value events, character units and a live high-contrast switch.
-  Compare Japanese IME cancellation versus completion with a native edit first. Injected keys
-  did not enable the IME. Verify candidate placement across a real DPI change.
-- In bottom-right drags with 22 MB of prose, the composed text sometimes matched a width one
-  step (3 pixels) away from the caption, with or without resize validation. Check both landmarks
-  before attributing that difference to layout or presentation.
-- Check activation, session end, device loss, touchpad scrolling and Windows 10 icons live.
-  A gallery Start Invoke once succeeded without acting right after show. A UIA Toggle brought
-  the inspector to the foreground. Preserve first-show conditions; compare WinUI before assigning
-  blame. Compare fades on an unpainted stack when they can be observed.
-- Check picker cancellation races, Canvas default alpha and overlapping text effects in their
-  owning crates.
+After the fundamentals, prioritize owned windows and OLE drag and drop. A drop can contain both
+files and text (#5619). Use #5401 and #5402 to test pre-show configuration, activation, icons,
+maximize policy and the need for native access. Treat notification icons and app notifications
+as shell services (#5404, #5550), not control types. Wait for an app before adding WebView2
+hosting, touch panning, RTL mirroring, rich text editing, SVG or animated images.
 
 ## Design rules
 
@@ -144,7 +200,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   layout and paint run on one UI thread. Queue input during native calls; never reenter app code
   during a commit. The host supplies time. Dropping a `Task` cancels its future.
 - **Shutdown.** Callbacks do not own the message queue. No task is polled after an update requests
-  exit. Session end still delivers every window's close request before dropping the component.
+  exit. An ordinary close can wait for the driver. `WM_ENDSESSION` cannot: Windows can terminate
+  the process on return. When free, deliver all close requests with placements and their updates
+  before dropping the component, even if one requests exit. Never reenter the app or queue a
+  final save behind a nested message loop. Keep both cases in `test-ui`'s lifecycle tests.
 - **State and lifetime.** Parents own child components and tasks. Declarations control values;
   only input produces change events. Match siblings by key or unkeyed position. A change of key
   or kind replaces the node even at a window root or list header. The tree holds focus, selection,
@@ -271,8 +330,7 @@ core can avoid. In each case, show how the change simplifies the app and library
   Validate it before calling application code so new invalidations still request a paint.
   In 144-step editor drags this cut extra draws from 136-137 to zero. Do not suppress the next
   `WM_PAINT`: cross-thread `SetWindowPos` can invalidate after the resize draw.
-- **Scale:** one dashboard label change costs about 70% of changing 125. Measure a subtree with
-  explicit inputs before caching. Profile ink, hit targets and popups before changing tree walks.
+- **Scale:** profile ink, hit targets and popups before changing tree walks.
   Try a disposable second backend before committing to another platform. Move window policy out
   of the Windows host only where another backend repeats it.
 
