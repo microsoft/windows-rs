@@ -586,7 +586,7 @@ impl Tree {
     }
 
     pub fn find(&self, id: NodeId) -> Option<&Node> {
-        let found = self.locate(id);
+        let found = self.locate(id, |node| &node.children);
         debug_assert_eq!(
             found.map(|node| node.id),
             self.root.find(id).map(|node| node.id)
@@ -594,12 +594,17 @@ impl Tree {
         found
     }
 
-    fn locate(&self, id: NodeId) -> Option<&Node> {
+    /// Unlike a lookup for retained state, an action needs a current declaration.
+    pub fn action_target(&self, id: NodeId) -> Option<&Node> {
+        self.locate(id, Node::current_children)
+    }
+
+    fn locate(&self, id: NodeId, children: impl Fn(&Node) -> &[Node] + Copy) -> Option<&Node> {
         if id == self.root.id {
             return Some(&self.root);
         }
         let &(parent, position) = self.parents().get(&id)?;
-        Some(&self.locate(parent)?.children[position])
+        children(self.locate(parent, children)?).get(position)
     }
 
     /// The nodes from the root down to `id`, outermost first, or `None` if `id` is not in the
@@ -1179,13 +1184,27 @@ impl Node {
         }
     }
 
+    /// Layout can keep children from the previous view for reuse. Until it rebuilds them,
+    /// only the children declared by the view itself, such as a list header, can take actions.
+    fn current_children(&self) -> &[Self] {
+        match &self.kind {
+            NodeKind::List(list) if list.realized.is_none() => {
+                &self.children[..list.header as usize]
+            }
+            NodeKind::Panel(layout) if layout.needs_rebuild() => &[],
+            _ => &self.children,
+        }
+    }
+
     /// The first popup inside this node that is not a context popup, such as the menu of a split
     /// button, which expanding the node opens.
     pub fn held_popup(&self) -> Option<&Self> {
-        self.children.iter().find_map(|child| match &child.kind {
-            NodeKind::Popup(state) if !state.context => Some(child),
-            _ => child.held_popup(),
-        })
+        self.current_children()
+            .iter()
+            .find_map(|child| match &child.kind {
+                NodeKind::Popup(state) if !state.context => Some(child),
+                _ => child.held_popup(),
+            })
     }
 
     /// Whether a stack lays the node out among its siblings. A modal overlay takes no space.

@@ -767,17 +767,18 @@ impl Input {
     /// Performs a request from assistive technology on an element, if it still accepts it.
     /// Elements outside the innermost modal overlay accept none, as they take no other input.
     fn act(&mut self, id: NodeId, action: Action, root: &Tree, effects: &mut Effects) {
+        let link = split_link(id);
+        let target = link.map_or(id, |(label, _)| label);
+        let Some(node) = root.action_target(target) else {
+            return;
+        };
         if let Some(&modal) = root.modals().last() {
-            let target = split_link(id).map_or(id, |(label, _)| label);
             let content = root.find(modal).and_then(Node::popup_content);
             if content.is_none_or(|content| content.find(target).is_none()) {
                 return;
             }
         }
-        if let Some((label, link)) = split_link(id) {
-            let Some(node) = root.find(label) else {
-                return;
-            };
+        if let Some((label, link)) = link {
             if !matches!(&node.kind, NodeKind::Label { links, .. } if link < links.len()) {
                 return;
             }
@@ -793,9 +794,6 @@ impl Input {
             }
             return;
         }
-        let Some(node) = root.find(id) else {
-            return;
-        };
         match action {
             // Revealing text is reading, so it applies to disabled fields too.
             Action::RevealText(range) => {

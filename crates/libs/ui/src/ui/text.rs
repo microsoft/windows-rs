@@ -163,6 +163,14 @@ impl<C: Component> Ui<C> {
         let Some(root) = window.root.as_mut() else {
             return;
         };
+        // Focus can leave a retained field before layout declares it again. Its old
+        // change handler cannot accept a commit on behalf of the new view.
+        if edit.is_none() && root.action_target(id).is_none() {
+            if let Some((field, _)) = field_at(root, id) {
+                effects.cancel_composition |= field.discard_composition();
+            }
+            return;
+        }
         // A page is the visible height of the innermost scroll view containing the field, above
         // any horizontal scrollbar.
         let view = scroll_ancestor(root, id);

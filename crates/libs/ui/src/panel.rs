@@ -411,6 +411,8 @@ pub(crate) trait Erased: Any {
 
     fn builds(&self) -> bool;
 
+    fn needs_rebuild(&self) -> bool;
+
     /// Hands the layout and child data of a declaration of the same layout type to this one, or
     /// returns a declaration of another type.
     fn update(&mut self, new: Box<dyn Erased>) -> Option<Box<dyn Erased>>;
@@ -429,9 +431,8 @@ struct Typed<L: Layout> {
     /// The data of every child, including modal overlays, in order. A layout that builds its
     /// children is declared with none and keeps those it built, which have the default.
     data: Vec<L::Child>,
-    /// Whether a view has declared the layout since it last arranged. A layout that builds its
-    /// children must then build them again, since they can show what the view was built from.
-    declared: bool,
+    /// A layout that builds its children must rebuild them after each view.
+    needs_rebuild: bool,
 }
 
 impl<L: Layout> Typed<L> {
@@ -439,7 +440,7 @@ impl<L: Layout> Typed<L> {
         Box::new(Self {
             layout,
             data: Vec::new(),
-            declared: true,
+            needs_rebuild: L::BUILDS,
         })
     }
 }
@@ -493,10 +494,10 @@ impl<L: Layout> Erased for Typed<L> {
             ..
         } = state;
         assert!(
-            !(L::BUILDS && self.declared) || rebuilt,
+            !self.needs_rebuild || rebuilt,
             "a layout that builds its children must build them again after each view"
         );
-        self.declared = false;
+        self.needs_rebuild = false;
         // Arranging a subtree can clamp scroll offsets or build content. Do it only at its
         // final placement, after the layout has finished measuring and placing children.
         let origin = Rect::from_xywh(bounds.left, bounds.top, 0.0, 0.0);
@@ -529,13 +530,17 @@ impl<L: Layout> Erased for Typed<L> {
         L::BUILDS
     }
 
+    fn needs_rebuild(&self) -> bool {
+        self.needs_rebuild
+    }
+
     fn update(&mut self, new: Box<dyn Erased>) -> Option<Box<dyn Erased>> {
         if !(&*new as &dyn Any).is::<Self>() {
             return Some(new);
         }
         let new = (new as Box<dyn Any>).downcast::<Self>().unwrap();
         self.layout.update(new.layout);
-        self.declared = true;
+        self.needs_rebuild = L::BUILDS;
         // A layout that builds its children keeps the data of those it built.
         if !L::BUILDS {
             self.data = new.data;

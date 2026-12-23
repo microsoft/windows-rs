@@ -124,6 +124,90 @@ fn act(ui: &mut Ui<impl Component>, id: &str, action: Action) {
     send(ui, Event::Action { id, action });
 }
 
+#[test]
+fn actions_skip_children_waiting_for_layout_but_not_the_list_header() {
+    fn content(page: &Popper, cx: &ViewContext<Popper>, id: &'static str) -> Element {
+        if page.clicks.is_empty() {
+            row()
+                .child(button(id).id(id).on_click(cx.message(1)))
+                .into()
+        } else {
+            label("Removed").into()
+        }
+    }
+
+    let mut ui = popper(|cx| {
+        let panel = cx
+            .responsive(|page, _, cx| content(page, cx, "panel"))
+            .width(Length::Fixed(160.0))
+            .height(Length::Fixed(40.0));
+        let list = cx
+            .list(1, 40.0, |page, _, cx| content(page, cx, "row"))
+            .header(button("Header").id("header").on_click(cx.message(2)))
+            .height(Length::Fixed(120.0));
+        column().child(panel).child(list).into()
+    });
+    ui.access(MAIN);
+    ui.resize(MAIN, Vector2::zero());
+    // Minimizing alone does not invalidate a declaration. The first click removes both
+    // buttons, but the last submitted snapshot still exposes them.
+    act(&mut ui, "panel", Action::Click);
+    assert_eq!(ui.component().clicks, [1]);
+    for id in ["panel", "row", "header"] {
+        act(&mut ui, id, Action::Click);
+    }
+    assert_eq!(ui.component().clicks, [1, 2]);
+}
+
+#[test]
+fn moving_focus_does_not_commit_to_a_field_waiting_for_rebuild() {
+    let mut ui = popper(|cx| {
+        let editor = cx
+            .responsive(|page: &Popper, _, cx| {
+                if page.clicks.is_empty() {
+                    text_field("")
+                        .id("editor")
+                        .on_change(cx.callback(|_: Rope| 2))
+                        .into()
+                } else {
+                    label("Removed").into()
+                }
+            })
+            .width(Length::Fixed(160.0))
+            .height(Length::Fixed(40.0));
+        column()
+            .child(editor)
+            .child(button("Next").id("next"))
+            .into()
+    });
+    act(&mut ui, "editor", Action::Focus);
+    send(
+        &mut ui,
+        Event::Compose {
+            text: "a".into(),
+            cursor: 1,
+        },
+    );
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(1);
+    ui.update();
+    let id = find(&ui.access(MAIN).unwrap(), "next").id;
+    let effects = ui.event(
+        MAIN,
+        Event::Action {
+            id,
+            action: Action::Focus,
+        },
+    );
+    assert!(effects.cancel_composition);
+    for call in effects.calls {
+        call();
+    }
+    ui.update();
+    assert_eq!(focused_label(&ui), "Next");
+    assert_eq!(ui.component().clicks, [1]);
+}
+
 /// The harness reads no snapshots or events.
 #[test]
 fn snapshots_start_when_a_client_asks() {
