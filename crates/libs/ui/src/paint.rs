@@ -226,11 +226,10 @@ impl Painter<'_> {
     }
 }
 
-/// Paints the content of open popups over everything else, in tree order.
+/// Paints the content of open popups over everything else.
 fn paint_popups(painter: &Painter, node: &Node) {
-    if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &node.children[..]) {
-        paint_popups(painter, anchor);
-        if state.modal && painter.palette.smoke != Rgba::TRANSPARENT {
+    node.visit_popups(&mut |popup, content| {
+        if popup.is_modal() && painter.palette.smoke != Rgba::TRANSPARENT {
             // Popups paint outside every node's clip, so the clip here is the window.
             painter
                 .surface
@@ -242,12 +241,7 @@ fn paint_popups(painter: &Painter, node: &Node) {
         let outer = painter.clip.replace(bounds);
         painter.clipped(bounds, &mut || paint_within(painter, content, ROOT, false));
         painter.clip.set(outer);
-        paint_popups(painter, content);
-        return;
-    }
-    for child in &node.children {
-        paint_popups(painter, child);
-    }
+    });
 }
 
 /// A callback can produce different pixels on each call. Never replay a strip of its output.

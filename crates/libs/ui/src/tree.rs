@@ -1223,21 +1223,31 @@ impl Node {
         result
     }
 
-    /// Open popups in tree order, so a popup follows the popups containing it.
+    /// Back to front: a popup covers its anchor's popups but is covered by its content's.
+    pub fn visit_popups<'a>(&'a self, f: &mut impl FnMut(&'a Self, &'a Self)) {
+        if let (NodeKind::Popup(_), [anchor, content]) = (&self.kind, &self.children[..]) {
+            anchor.visit_popups(f);
+            f(self, content);
+            content.visit_popups(f);
+        } else {
+            for child in &self.children {
+                child.visit_popups(f);
+            }
+        }
+    }
+
+    /// Open popups in paint order.
     pub fn open_popups(&self) -> Vec<NodeId> {
         let mut result = Vec::new();
-        self.visit(&mut |node| {
-            if node.popup_content().is_some() {
-                result.push(node.id);
-            }
-        });
+        self.visit_popups(&mut |popup, _| result.push(popup.id));
         result
     }
 
-    /// The content of the innermost open popup, which holds keyboard focus.
+    /// The topmost popup and its content.
     pub fn top_popup(&self) -> Option<(NodeId, &Self)> {
-        let id = *self.open_popups().last()?;
-        Some((id, self.find(id)?.popup_content()?))
+        let mut top = None;
+        self.visit_popups(&mut |popup, content| top = Some((popup.id, content)));
+        top
     }
 
     /// The innermost stack with roving focus around `id`, and how it roves. Popup content

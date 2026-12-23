@@ -300,24 +300,18 @@ pub(crate) fn collect_targets(
 
 /// Records the targets of open popups after all others, each starting a layer.
 pub(crate) fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>, scale: f32) {
-    if let (NodeKind::Popup(_), [anchor, content]) = (&node.kind, &node.children[..]) {
-        collect_popups(anchor, window, targets, scale);
+    node.visit_popups(&mut |popup, content| {
         let bounds = intersect(content.bounds, window);
         // A modal overlay's layer covers the window, so presses outside its content stay in it.
-        let modal = node.is_modal().then_some(bounds);
+        let modal = popup.is_modal().then_some(bounds);
         targets.push(Target {
-            id: node.id,
+            id: popup.id,
             bounds: if modal.is_some() { window } else { bounds },
             kind: TargetKind::Layer { modal },
             row: None,
         });
         collect_targets(content, bounds, targets, scale, None);
-        collect_popups(content, window, targets, scale);
-        return;
-    }
-    for child in &node.children {
-        collect_popups(child, window, targets, scale);
-    }
+    });
 }
 
 /// Records a list's targets: the list, its pinned header and rows, then its scrollbars.
