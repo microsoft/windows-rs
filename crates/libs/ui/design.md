@@ -112,6 +112,11 @@ Use the number box and date picker in `controls`, `photos`, `feed` and `code` as
 extensions outside the crate. Try a responsive command bar there first.
 Before stabilizing the API, have someone outside the project build a real tool with it.
 
+Resolve focus requests for new windows before revisiting popup focus. `Context::focus` can
+run before the window has a size. A button declared directly gets focus, but the same button
+inside a responsive panel or list row does not. Check startup and an update that opens a second
+window. A request for an absent target must not linger.
+
 Settle popup focus before revisiting search suggestions. An overlapping grid lets clicks on
 padding reach the field underneath. A non-blocking popup stopped those clicks but exposed
 disagreements about which layer owns focus. Keep the public API unchanged while testing these
