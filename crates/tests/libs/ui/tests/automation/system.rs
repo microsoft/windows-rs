@@ -394,8 +394,8 @@ fn visited(count: u32) -> Observed {
     )
 }
 
-/// The visible top-level window of process `id`, if it has one yet.
-fn visible_window(id: u32) -> Option<HWND> {
+/// Finds the first visible window without asking UI Automation or waiting for activation.
+pub(super) fn first_window(id: u32) -> HWND {
     unsafe extern "system" fn each(window: HWND, param: LPARAM) -> BOOL {
         let (id, found) = unsafe { &mut *(param as *mut (u32, Option<HWND>)) };
         let mut owner = 0;
@@ -407,8 +407,15 @@ fn visible_window(id: u32) -> Option<HWND> {
         true.into()
     }
     let mut search = (id, None);
-    unsafe { _ = EnumWindows(Some(each), &mut search as *mut _ as LPARAM) };
-    search.1
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        unsafe { _ = EnumWindows(Some(each), &mut search as *mut _ as LPARAM) };
+        if let Some(window) = search.1 {
+            return window;
+        }
+        assert!(Instant::now() < deadline, "fixture window not shown");
+        std::thread::yield_now();
+    }
 }
 
 #[test]
@@ -427,14 +434,7 @@ fn a_click_as_the_window_appears_reaches_the_control_drawn_there() {
     // window is shown, so the click hits the check box drawn in it.
     let serial = Fixture::prepare();
     let child = Process(Command::new(env!("CARGO_BIN_EXE_test-ui")).spawn().unwrap());
-    let deadline = Instant::now() + TIMEOUT;
-    let window = loop {
-        if let Some(window) = visible_window(child.id()) {
-            break window;
-        }
-        assert!(Instant::now() < deadline, "fixture window not shown");
-        std::thread::yield_now();
-    };
+    let window = first_window(child.id());
     unsafe { GetWindowRect(window, &mut rect).ok().unwrap() };
     // Activation can follow the window becoming visible, so the click waits for it.
     focus(window, child.id());

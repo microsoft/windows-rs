@@ -3,6 +3,34 @@
 use super::*;
 
 #[test]
+fn the_first_invoke_as_the_window_appears_reaches_the_app() {
+    // Connect at first visibility, before registering event handlers or requesting focus.
+    let serial = Fixture::prepare();
+    let client = Fixture::client();
+    let child = Process(
+        Command::new(env!("CARGO_BIN_EXE_test-ui-modal"))
+            .spawn()
+            .unwrap(),
+    );
+    let hwnd = system::first_window(child.id());
+    let window = unsafe { client.ElementFromHandle(hwnd.cast()).unwrap() };
+    let fixture = Fixture {
+        child,
+        client,
+        window,
+        log: Arc::default(),
+        _serial: serial,
+    };
+    invoke_element(&fixture.find("increment"));
+    // Invoke posts a request. The count changes in the snapshot published after submission.
+    let count = fixture.find("count");
+    wait_until("the first increment", &|| unsafe {
+        count.CurrentName().unwrap() == "Count 1"
+    });
+    fixture.close();
+}
+
+#[test]
 fn controls_expose_types_names_and_state() {
     let fixture = Fixture::start();
     unsafe {
