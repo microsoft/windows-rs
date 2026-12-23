@@ -94,12 +94,8 @@ pub(crate) struct PopupState {
     pub side: bool,
     /// What Escape invokes in a modal overlay.
     pub on_dismiss: Option<Callback<()>>,
-    /// Whether the application declares the popup open, if it decides, and its handler for
-    /// requests to change that.
-    pub declared: Option<bool>,
+    /// Receives open and close requests when the application decides.
     pub on_open: Option<Callback<bool>>,
-    /// The focus, and focused link, to restore when the popup closes.
-    pub restore: Option<(NodeId, usize)>,
 }
 
 /// A scrolling viewport over a single child, vertically and optionally horizontally.
@@ -838,15 +834,14 @@ impl Node {
                 state.context = context;
                 state.side = side;
                 state.on_dismiss = on_dismiss;
-                state.open |= modal;
-                (state.declared, state.on_open) = open.unzip();
-                // A context request's point is kept only until the application answers it.
-                if state.declared == Some(false) && !state.open {
+                let (declared, on_open) = open.unzip();
+                state.on_open = on_open;
+                state.open = modal || declared.unwrap_or(state.open);
+                if !state.open {
                     state.at = None;
                 }
                 let mut elements = vec![anchor];
-                // A popup declared open has its content built now; the window then opens it.
-                if state.open || state.declared == Some(true) {
+                if state.open {
                     elements.push(content());
                 }
                 let old = std::mem::take(&mut self.children);
@@ -1227,19 +1222,13 @@ impl Node {
         result
     }
 
-    /// Popups whose application declares them open or closed while they are not, in tree order,
-    /// with what is declared.
-    pub fn declared_popups(&self) -> Vec<(NodeId, bool)> {
-        let mut result = Vec::new();
-        self.visit(&mut |node| {
-            if let NodeKind::Popup(state) = &node.kind
-                && let Some(open) = state.declared
-                && open != state.open
-            {
-                result.push((node.id, open));
-            }
-        });
-        result
+    /// Children in the same layer. A popup's content starts another layer.
+    pub fn layer_children(&self) -> &[Self] {
+        if matches!(self.kind, NodeKind::Popup(_)) {
+            &self.children[..1]
+        } else {
+            &self.children
+        }
     }
 
     /// Back to front: a popup covers its anchor's popups but is covered by its content's.

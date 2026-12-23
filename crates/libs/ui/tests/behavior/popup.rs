@@ -176,6 +176,375 @@ fn escape_and_tab_ask_the_layer_that_receives_the_click_to_close() {
 }
 
 #[test]
+fn popup_focus_follows_paint_order_in_both_directions() {
+    struct Layers(u8);
+
+    impl Component for Layers {
+        type Message = u8;
+
+        fn update(&mut self, depth: u8, _: &mut Context<Self>) {
+            self.0 = depth;
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let menu = popup(anchor(), button("Menu")).open(self.0 >= 1, cx.callback(|_| 0));
+            let top = row().name("Top").focusable(true).selected(true);
+            let content = popup(button("Middle"), top).open(self.0 >= 3, cx.callback(|_| 2));
+            column()
+                .align(Align::Start)
+                .child(popup(menu, content).open(self.0 >= 2, cx.callback(|_| 1)))
+                .into()
+        }
+    }
+
+    for depths in [&[1, 2, 3][..], &[2], &[3]] {
+        let mut ui = Harness::new(Layers(0));
+        let names = ["Open", "Menu", "Middle", "Top"];
+        for &depth in depths {
+            ui.send(depth);
+            assert_eq!(focused(&ui), names[depth as usize]);
+        }
+        let depth = ui.component().0;
+        for depth in (0..depth).rev() {
+            ui.key(VirtualKey::Escape);
+            assert_eq!(ui.component().0, depth);
+            assert_eq!(focused(&ui), names[depth as usize]);
+        }
+        ui.send(3);
+        ui.send(0);
+        assert_eq!(focused(&ui), "Open");
+    }
+}
+
+#[test]
+fn changing_a_covered_popup_preserves_focus_and_the_return_path() {
+    #[derive(Clone, Copy)]
+    enum Upper {
+        Closed,
+        Hint,
+        Button,
+    }
+    use Upper::*;
+    struct Page(bool, Upper);
+
+    impl Component for Page {
+        type Message = (bool, Upper);
+
+        fn update(&mut self, message: Self::Message, _: &mut Context<Self>) {
+            (self.0, self.1) = message;
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let content: Element = match self.1 {
+                Button => button("Upper").into(),
+                _ => label("Hint").into(),
+            };
+            column()
+                .child(button("Before"))
+                .child(
+                    popup(button("A"), button("Lower"))
+                        .open(self.0, cx.callback(|_| (false, Closed))),
+                )
+                .child(
+                    popup(button("B"), content)
+                        .open(!matches!(self.1, Closed), cx.callback(|_| (false, Closed))),
+                )
+                .into()
+        }
+    }
+
+    let mut ui = Harness::new(Page(false, Closed));
+    for lower in [true, false] {
+        ui.send((lower, Button));
+        assert_eq!(focused(&ui), "Upper");
+        ui.send((!lower, Button));
+        assert_eq!(focused(&ui), "Upper");
+        ui.send((!lower, Closed));
+        assert_eq!(focused(&ui), if lower { "Before" } else { "Lower" });
+        ui.send((false, Closed));
+        assert_eq!(focused(&ui), "Before");
+    }
+
+    ui.send((true, Hint));
+    assert_eq!(focused(&ui), "Lower");
+    ui.send((false, Hint));
+    assert_eq!(focused(&ui), "Before");
+    ui.send((false, Closed));
+
+    ui.send((false, Button));
+    ui.send((false, Hint));
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "Before");
+}
+
+#[test]
+fn an_unchanged_popup_respects_focus_moved_by_its_key_handler() {
+    let mut ui = app(|_| {
+        column()
+            .child(popup(anchor(), button("Item")))
+            .on_key_press(|press| {
+                if press.event().key != VirtualKey::Function(3) {
+                    return false;
+                }
+                press.focus_child(0);
+                true
+            })
+            .into()
+    });
+    ui.key(VirtualKey::Enter);
+    assert_eq!(focused(&ui), "Item");
+    ui.key(VirtualKey::Function(3));
+    assert_eq!(focused(&ui), "Open");
+    ui.send(0);
+    assert_eq!(open(&ui), ["Open"]);
+    assert_eq!(focused(&ui), "Open");
+}
+
+#[test]
+fn changes_to_an_open_popup_keep_enter_in_its_content() {
+    struct Page(u8, Vec<u8>);
+    impl Component for Page {
+        type Message = u8;
+        fn update(&mut self, message: u8, _: &mut Context<Self>) {
+            match message {
+                0..=2 => self.0 = message,
+                hit => self.1.push(hit),
+            }
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let mut content = column().child(label("Status"));
+            if self.0 != 0 {
+                content = content
+                    .child(button("Other").on_click(cx.message(3)))
+                    .child(button("Save").enabled(self.0 == 1).on_click(cx.message(2)));
+            }
+            column()
+                .child(button("Before"))
+                .child(popup(anchor(), content).open(true, cx.callback(|_| 0)))
+                .child(button("After").on_click(cx.message(4)))
+                .into()
+        }
+    }
+    for initial in [1, 0] {
+        let mut ui = Harness::new(Page(initial, Vec::new()));
+        ui.send(1);
+        assert_eq!(focused(&ui), "Other");
+        ui.key(VirtualKey::Tab);
+        assert_eq!(focused(&ui), "Save");
+        ui.key(VirtualKey::Enter);
+        ui.key(VirtualKey::Enter);
+        assert_eq!(ui.component().1, [3]);
+    }
+}
+
+#[test]
+fn a_dialog_inside_a_popup_blocks_sibling_popups() {
+    let ui = app(|cx| {
+        column()
+            .child(popup(anchor(), modal(button("Done"))).open(true, cx.callback(|_| 0)))
+            .child(popup(button("Other"), button("Outside")).open(true, cx.callback(|_| 0)))
+            .into()
+    });
+    assert_eq!(focused(&ui), "Done");
+    assert!(ui.try_find(Query::name("Outside")).is_none());
+}
+
+#[test]
+fn a_dialog_rebuilt_during_layout_keeps_its_popup() {
+    let mut ui = app(|cx| {
+        column()
+            .child(modal(button("First")))
+            .child(
+                cx.responsive(|_, _, _| modal(popup(anchor(), button("Menu"))).into())
+                    .width(Length::Fixed(180.0))
+                    .height(Length::Fixed(60.0)),
+            )
+            .into()
+    });
+    assert_eq!(focused(&ui), "Open");
+    ui.key(VirtualKey::Enter);
+    assert_eq!(focused(&ui), "Menu");
+    ui.send(0);
+    assert_eq!(focused(&ui), "Menu");
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "Open");
+}
+
+#[test]
+fn only_the_top_dialog_can_open_a_popup() {
+    struct Page(u8);
+    impl Component for Page {
+        type Message = u8;
+        fn update(&mut self, depth: u8, _: &mut Context<Self>) {
+            self.0 = depth;
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let mut body = column().child(modal(button("First")));
+            if self.0 > 0 {
+                body = body.child(
+                    modal(
+                        popup(button("Second"), button("Menu"))
+                            .open(self.0 == 2, cx.callback(|_| 1)),
+                    )
+                    .on_dismiss(cx.message(0)),
+                );
+            }
+            body.child(
+                popup(button("Outside"), modal(button("Suppressed")))
+                    .open(self.0 == 2, cx.callback(|_| 0)),
+            )
+            .into()
+        }
+    }
+    let mut ui = Harness::new(Page(0));
+    assert_eq!(focused(&ui), "First");
+    ui.send(2);
+    assert_eq!(focused(&ui), "Menu");
+    assert!(ui.try_find(Query::name("Suppressed")).is_none());
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "Second");
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "First");
+}
+
+#[test]
+fn a_dialog_opened_by_a_popup_returns_to_the_anchor() {
+    struct Page(Vec<&'static str>);
+    impl Component for Page {
+        type Message = &'static str;
+
+        fn update(&mut self, message: Self::Message, _: &mut Context<Self>) {
+            self.0.push(message);
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let item = column()
+                .on_focus(cx.callback(|inside| if inside { "enter" } else { "leave" }))
+                .child(button("Settings").on_click(cx.message("invoke")));
+            let mut body = column()
+                .align(Align::Start)
+                .child(button("Before"))
+                .child(popup(anchor(), item));
+            if self.0.contains(&"invoke") && !self.0.contains(&"dismiss") {
+                body = body.child(modal(button("Done")).on_dismiss(cx.message("dismiss")));
+            }
+            body.into()
+        }
+    }
+    for pointer in [false, true] {
+        let mut ui = Harness::new(Page(Vec::new()));
+        ui.key(VirtualKey::Tab);
+        ui.key(VirtualKey::Enter);
+        assert_eq!(focused(&ui), "Settings");
+        if pointer {
+            ui.click(Query::name("Settings"));
+        } else {
+            ui.key(VirtualKey::Enter);
+        }
+        assert_eq!(focused(&ui), "Done");
+        ui.key(VirtualKey::Escape);
+        assert_eq!(ui.component().0, ["enter", "invoke", "leave", "dismiss"]);
+        assert_eq!(focused(&ui), "Open");
+    }
+}
+
+#[test]
+fn a_covered_popup_losing_its_item_does_not_send_enter_to_the_page() {
+    struct Page(u8, bool, Vec<&'static str>);
+    impl Component for Page {
+        type Message = &'static str;
+        fn update(&mut self, message: Self::Message, _: &mut Context<Self>) {
+            match message {
+                "open" => self.0 += 1,
+                "close" => self.0 -= 1,
+                "replace" => self.1 = true,
+                hit => self.2.push(hit),
+            }
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let lower = column()
+                .child(
+                    button("Item")
+                        .key(u64::from(self.1))
+                        .on_click(cx.message("item")),
+                )
+                .child(button("Other").key(2u64));
+            column()
+                .child(button("Before").on_click(cx.message("page")))
+                .child(popup(button("A"), lower).open(self.0 >= 1, cx.callback(|_| "close")))
+                .child(
+                    popup(button("B"), button("Upper")).open(self.0 >= 2, cx.callback(|_| "close")),
+                )
+                .into()
+        }
+    }
+    let mut ui = Harness::new(Page(0, false, Vec::new()));
+    ui.send("open");
+    assert_eq!(focused(&ui), "Item");
+    ui.send("open");
+    ui.send("replace");
+    assert_eq!(focused(&ui), "Upper");
+    ui.key(VirtualKey::Escape);
+    assert_eq!(open(&ui), ["A"]);
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().2, ["item"]);
+}
+
+#[test]
+fn a_popup_above_a_row_menu_restores_the_selected_item_in_view() {
+    struct Page(u8);
+
+    impl Component for Page {
+        type Message = u8;
+
+        fn update(&mut self, depth: u8, _: &mut Context<Self>) {
+            self.0 = depth;
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let list = cx
+                .list(1, 40.0, |this: &Self, _, cx| {
+                    let menu = scroll_view(
+                        column()
+                            .child(button("First").height(Length::Fixed(100.0)))
+                            .child(
+                                row()
+                                    .name("Selected")
+                                    .selected(true)
+                                    .focusable(true)
+                                    .height(Length::Fixed(40.0)),
+                            ),
+                    )
+                    .width(Length::Fixed(160.0))
+                    .height(Length::Fixed(60.0));
+                    popup(anchor(), menu)
+                        .open(this.0 >= 1, cx.callback(|_| 0))
+                        .into()
+                })
+                .width(Length::Fixed(200.0))
+                .height(Length::Fixed(60.0));
+            let content = cx
+                .responsive(|_, _, _| button("Top").into())
+                .width(Length::Fixed(160.0))
+                .height(Length::Fixed(40.0));
+            column()
+                .child(popup(list, content).open(self.0 >= 2, cx.callback(|_| 1)))
+                .into()
+        }
+    }
+
+    let mut ui = Harness::new(Page(0)).size(300.0, 300.0);
+    ui.focus(open_button());
+    ui.send(2);
+    assert_eq!(focused(&ui), "Top");
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "Selected");
+    assert!(ui.find(Query::name("Selected")).is_visible());
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "Open");
+}
+
+#[test]
 fn tab_only_asks_the_topmost_popup_to_close() {
     let mut ui = app(|cx| {
         column()

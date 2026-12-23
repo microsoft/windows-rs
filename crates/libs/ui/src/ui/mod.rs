@@ -73,10 +73,9 @@ pub(crate) struct WindowState {
     pub caption: Caption,
     pub input: Input,
     painted: Vec<Target>,
-    /// Popups opened since the last view, which take focus once their content exists.
-    opened: Vec<NodeId>,
-    /// The modal overlays shown, in tree order, each with the focus to restore when it is removed.
-    modals: Vec<(NodeId, Option<(NodeId, usize)>)>,
+    /// Focus in the page and in each open layer, in paint order.
+    page_focus: Option<(NodeId, usize)>,
+    popup_focus: Vec<(NodeId, Option<(NodeId, usize)>)>,
     scale: f32,
     blink: Blink,
     blink_due: bool,
@@ -93,7 +92,7 @@ pub(crate) struct WindowState {
     check_visible_text: bool,
     /// A text field whose caret is scrolled into view after the next layout.
     caret_reveal: Option<NodeId>,
-    /// An element given focus by a popup opening, scrolled into view after the next layout.
+    /// Focus to reveal once layout has placed the element.
     focus_reveal: Option<NodeId>,
     tip: Tip,
     /// The laid out tips of the access keys the last frame showed.
@@ -145,8 +144,8 @@ impl WindowState {
             caption: Caption::default(),
             input: Input::default(),
             painted: Vec::new(),
-            opened: Vec::new(),
-            modals: Vec::new(),
+            page_focus: None,
+            popup_focus: Vec::new(),
             scale: 1.0,
             blink: Blink::default(),
             blink_due: false,
@@ -790,7 +789,9 @@ impl<C: Component> Ui<C> {
         }
         let root = reconcile(old, content, &mut self.ids, scope);
         window.root = Some(Tree::new(root, style.title_bar));
-        window.sync_declarations();
+        if !window.has_area() {
+            window.suppress_popups();
+        }
         window.stale_layout = true;
     }
 
@@ -855,23 +856,11 @@ impl<C: Component> Ui<C> {
             let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
             layout::arrange(root, bounds, &mut realize);
             let area = window.popup_area();
-            // Content built during layout declares popups and modal overlays too. Opening one can
-            // build more, such as the rows of a list in it, so popups are arranged again until
-            // no popup opens that was not arranged. Sizes are fixed here, so arranging popups
-            // already arranged again would place them as before; building there only changes
-            // what they declare, which the sync before stopping follows.
-            let mut arranged: Option<Vec<NodeId>> = None;
-            loop {
-                if std::mem::take(&mut realize.built) {
-                    window.sync_declarations();
-                }
-                let open = window.root.as_ref().unwrap().open_popups();
-                if (arranged.as_ref()).is_some_and(|done| open.iter().all(|id| done.contains(id))) {
-                    break;
-                }
-                layout::arrange_popups(window.root.as_mut().unwrap(), area, &mut realize);
-                arranged.get_or_insert_default().extend(open);
-            }
+            // Arrangement descends into newly built popup content, including rows and panels.
+            // Only then are all dialogs known and their focus targets placed.
+            layout::arrange_popups(window.root.as_mut().unwrap(), area, &mut realize);
+            window.suppress_popups();
+            window.sync_popup_focus(&window.root.as_ref().unwrap().open_popups());
             let root = window.root.as_mut().unwrap();
             let text = (window.tip.id)
                 .filter(|_| window.tip.shown)
@@ -901,7 +890,9 @@ impl<C: Component> Ui<C> {
             window.stale_frame = true;
         }
 
-        if let Some(id) = self.windows[w].focus_reveal.take() {
+        if let Some(id) = window.focus_reveal.take()
+            && window.input.focused() == Some(id)
+        {
             self.reveal(w, id);
             self.layout_pass(w, reveal_on_rewrap);
         }

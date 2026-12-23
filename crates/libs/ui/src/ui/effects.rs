@@ -300,6 +300,11 @@ impl<C: Component> Ui<C> {
         });
         let (w, target) = found?;
         let window = &mut self.windows[w];
+        // A minimized window skipped layout. Enter its declared popups before applying
+        // explicit focus so restoring the window cannot replace it with the first stop.
+        if !window.has_area() {
+            window.sync_popup_focus(&window.root.as_ref().unwrap().open_popups());
+        }
         let root = window.root.as_ref().unwrap();
         let focused = window.input.focused();
         if window.input.focus() != Some((target, 0)) {
@@ -311,7 +316,11 @@ impl<C: Component> Ui<C> {
                 self.edit(w, id, None, effects);
             }
         }
-        self.reveal(w, target);
+        if self.windows[w].has_area() {
+            self.reveal(w, target);
+        } else {
+            self.windows[w].focus_reveal = Some(target);
+        }
         Some(w)
     }
 
