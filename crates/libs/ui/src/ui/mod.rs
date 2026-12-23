@@ -50,6 +50,18 @@ pub(crate) struct Ui<C: Component> {
     reports: Vec<Box<dyn FnOnce()>>,
 }
 
+/// Where the system draws in a title bar with content, in device-independent pixels from the top
+/// right of the client area.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) struct Caption {
+    /// What the top of a maximized window has above the monitor.
+    pub top: f32,
+    /// The bottom of the system buttons.
+    pub bottom: f32,
+    /// The width of the system buttons.
+    pub width: f32,
+}
+
 /// A declared window: its retained tree, layout, and input.
 pub(crate) struct WindowState {
     id: WindowId,
@@ -58,6 +70,7 @@ pub(crate) struct WindowState {
     pub created: (Option<Vector2>, Option<Placement>),
     root: Option<Tree>,
     size: Vector2,
+    pub caption: Caption,
     pub input: Input,
     painted: Vec<Target>,
     /// Popups opened since the last view, which take focus once their content exists.
@@ -101,6 +114,18 @@ pub(crate) struct WindowState {
 }
 
 impl WindowState {
+    fn popup_area(&self) -> layout::PopupArea {
+        layout::PopupArea {
+            visible: Rect::new(0.0, self.caption.top, self.size.x, self.size.y),
+            buttons: Rect::new(
+                self.size.x - self.caption.width,
+                0.0,
+                self.size.x,
+                self.caption.bottom,
+            ),
+        }
+    }
+
     /// Whether the window has area to lay out and draw; a minimized window has none.
     fn has_area(&self) -> bool {
         self.size.x > 0.0 && self.size.y > 0.0
@@ -117,6 +142,7 @@ impl WindowState {
             created: (None, None),
             root: None,
             size: Vector2::zero(),
+            caption: Caption::default(),
             input: Input::default(),
             painted: Vec::new(),
             opened: Vec::new(),
@@ -519,6 +545,32 @@ impl<C: Component> Ui<C> {
         }
     }
 
+    /// Sets where the system draws in a title bar with content, which the content leaves clear.
+    /// Other windows have the default.
+    pub fn set_caption(&mut self, id: WindowId, caption: Caption) {
+        let Some(w) = self.find(id) else {
+            return;
+        };
+        if self.windows[w].caption != caption {
+            self.windows[w].caption = caption;
+            self.windows[w].stale_layout = true;
+        }
+    }
+
+    /// Whether a press at `point` in the last submitted frame moves the window: in the title bar,
+    /// where neither a control nor a popup is.
+    pub fn drags_window(&self, id: WindowId, point: Vector2) -> bool {
+        self.find(id)
+            .is_some_and(|w| self.windows[w].input.drags_window(point))
+    }
+
+    /// The color behind the system buttons of a title bar with content: the background the content
+    /// is drawn over. High contrast keeps the system's.
+    pub fn caption_color(&self, id: WindowId) -> Option<Rgba> {
+        let style = self.window_style(id)?;
+        (style.title_bar && !self.palette.high_contrast).then_some(self.palette.background)
+    }
+
     /// Requests a frame without changing the view or layout, for example after `WM_PAINT`.
     pub fn invalidate(&mut self, id: WindowId) {
         let Some(w) = self.find(id) else {
@@ -661,6 +713,7 @@ impl<C: Component> Ui<C> {
             Kind::Window(window) => vec![*window],
             _ => vec![WindowData {
                 content: element,
+                title_bar: None,
                 key: None,
                 title: None,
                 on_close: None,
@@ -700,25 +753,38 @@ impl<C: Component> Ui<C> {
     fn reconcile_window(&mut self, w: usize, data: WindowData) {
         let window = &mut self.windows[w];
         let WindowData {
-            content: element,
+            mut content,
+            title_bar,
             title,
             on_close,
-            style,
+            mut style,
             ..
         } = data;
+        let framed = window.style.title_bar;
+        style.title_bar = title_bar.is_some();
         (window.title, window.on_close, window.style) = (title, on_close, style);
         let scope = Scope {
             enabled: true,
             metrics: &self.theme.metrics,
         };
-        let root = reconcile(
-            window.root.take().map(Tree::into_root),
-            element,
-            &mut self.ids,
-            scope,
-        );
-        let window = &mut self.windows[w];
-        window.root = Some(Tree::new(root));
+        // Only a change of frame moves the content between levels. Otherwise the title bar
+        // and body reconcile as ordinary children.
+        let mut old = window.root.take().map(Tree::into_root);
+        if let Some(mut title_bar) = title_bar {
+            if !framed && let Some(body) = old.take() {
+                let mut frame = reconcile(None, column().child(row()).into(), &mut self.ids, scope);
+                frame.children.push(body);
+                old = Some(frame);
+            }
+            let fill = Length::Fill(1.0);
+            title_bar.width = fill;
+            (content.width, content.height) = (fill, fill);
+            content = column().child(row().child(title_bar)).child(content).into();
+        } else if framed {
+            old = old.and_then(|mut frame| frame.children.pop());
+        }
+        let root = reconcile(old, content, &mut self.ids, scope);
+        window.root = Some(Tree::new(root, style.title_bar));
         window.sync_declarations();
         window.stale_layout = true;
     }
@@ -751,6 +817,15 @@ impl<C: Component> Ui<C> {
         if window.stale_layout {
             window.stale_layout = false;
             let root = window.root.as_mut().unwrap();
+            if window.style.title_bar {
+                let strip = &mut root.children[0];
+                strip.min_height = window.caption.bottom;
+                let NodeKind::Stack(props, _) = &mut strip.kind else {
+                    unreachable!()
+                };
+                props.padding.top = window.caption.top;
+                props.padding.right = window.caption.width;
+            }
             let fit = layout::Fit {
                 text_system: &self.text_system,
                 window: window.size.x,
@@ -774,6 +849,7 @@ impl<C: Component> Ui<C> {
             };
             let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
             layout::arrange(root, bounds, &mut realize);
+            let area = window.popup_area();
             // Content built during layout declares popups and modal overlays too. Opening one can
             // build more, such as the rows of a list in it, so popups are arranged again until
             // no popup opens that was not arranged. Sizes are fixed here, so arranging popups
@@ -788,7 +864,7 @@ impl<C: Component> Ui<C> {
                 if (arranged.as_ref()).is_some_and(|done| open.iter().all(|id| done.contains(id))) {
                     break;
                 }
-                layout::arrange_popups(window.root.as_mut().unwrap(), bounds, &mut realize);
+                layout::arrange_popups(window.root.as_mut().unwrap(), area, &mut realize);
                 arranged.get_or_insert_default().extend(open);
             }
             let root = window.root.as_mut().unwrap();
@@ -804,7 +880,8 @@ impl<C: Component> Ui<C> {
                 let mut node = reconcile(window.tip.node.take(), tooltip(text), realize.ids, scope);
                 let width = theme::TOOLTIP_MAX_WIDTH.min(window.size.x);
                 layout::measure(&mut node, width, &fit);
-                let place = layout::place(anchor, &node, bounds, theme::POPUP_GAP);
+                let place =
+                    area.place(|window| layout::place(anchor, &node, window, theme::POPUP_GAP));
                 layout::arrange(&mut node, place, &mut realize);
                 node
             });
@@ -871,10 +948,11 @@ impl<C: Component> Ui<C> {
             frames: Vec::new(),
             visible: bounds,
         };
+        let area = window.popup_area();
         let root = window.root.as_mut().unwrap();
         for (id, visible) in std::mem::take(&mut window.animated) {
             realize.visible = visible;
-            layout::rearrange(root, id, bounds, &mut realize);
+            layout::rearrange(root, id, area, &mut realize);
         }
         window.check_visible_text = window.measuring;
         window.reveal_after_rewrap(&realize);
@@ -951,6 +1029,7 @@ impl<C: Component> Ui<C> {
         collect_popups(root, clip, &mut window.painted, window.scale);
         // Key tips show the access keys input takes: those of the topmost layer. An ended UI
         // keeps the tips it last laid out, as it keeps the rest of its last tree.
+        let area = window.popup_area();
         let old = std::mem::take(&mut window.key_tips);
         window.key_tips = match &self.component {
             _ if !window.input.access_mode => Vec::new(),
@@ -975,7 +1054,7 @@ impl<C: Component> Ui<C> {
                     frames: Vec::new(),
                     visible: clip,
                 };
-                key_tips(top_layer(&window.painted), old, clip, &mut realize)
+                key_tips(top_layer(&window.painted), old, area, &mut realize)
             }
         };
         self.paint_tree(w, surface, None);
@@ -1010,6 +1089,12 @@ impl<C: Component> Ui<C> {
         };
         let overlays = window.tip.node.iter().chain(&window.key_tips);
         window.repaint = painter.paint(root, overlays);
+        // The system buttons show through even over popups. Keep the cutout inside the same
+        // damage clip as the rest of the frame, including on a rotating back buffer.
+        let buttons = intersect(window.popup_area().buttons, damage.unwrap_or(clip));
+        if buttons.width() > 0.0 && buttons.height() > 0.0 {
+            surface.clip(buttons, &mut || surface.clear(Rgba::TRANSPARENT));
+        }
         if damage.is_none() {
             window.caret_bounds = painter.caret_bounds.get();
         }
@@ -1046,7 +1131,11 @@ impl<C: Component> Ui<C> {
         }
         let root = window.root.as_ref().unwrap();
         let targets = std::mem::take(&mut window.painted);
-        if window.input.submitted(targets, root, &mut self.reports) {
+        let title_bar = window.style.title_bar.then(|| root.children[0].bounds);
+        if window
+            .input
+            .submitted(targets, title_bar, root, &mut self.reports)
+        {
             window.stale_frame = true;
         }
         let tree = self.windows[w].painted_access.take()?;
@@ -1131,11 +1220,11 @@ struct Tip {
 }
 
 /// Lays out the tip of each access key among `targets`, the topmost layer of the frame, reusing
-/// the nodes of `old`. Each is placed beside its element and kept within `window`.
+/// the nodes of `old`. Each is placed beside its element and kept within `area`.
 fn key_tips(
     targets: &[Target],
     old: Vec<Node>,
-    window: Rect,
+    area: layout::PopupArea,
     realize: &mut layout::Realize,
 ) -> Vec<Node> {
     let mut old = old.into_iter();
@@ -1149,7 +1238,7 @@ fn key_tips(
             continue;
         };
         let mut node = reconcile(old.next(), key_tip(key), realize.ids, scope);
-        layout::measure(&mut node, window.width(), &realize.fit);
+        layout::measure(&mut node, area.visible.width(), &realize.fit);
         let Vector2 {
             x: width,
             y: height,
@@ -1164,13 +1253,12 @@ fn key_tips(
             KeyTipPlacement::Right => (bounds.right, center_y - height / 2.0),
             KeyTipPlacement::Center => (center_x - width / 2.0, center_y - height / 2.0),
         };
-        let left = left.min(window.right - width).max(window.left);
-        let top = top.min(window.bottom - height).max(window.top);
-        layout::arrange(
-            &mut node,
-            Rect::from_xywh(left, top, width, height),
-            realize,
-        );
+        let bounds = area.place(|area| {
+            let left = left.min(area.right - width).max(area.left);
+            let top = top.min(area.bottom - height).max(area.top);
+            Rect::from_xywh(left, top, width, height)
+        });
+        layout::arrange(&mut node, bounds, realize);
         tips.push(node);
     }
     tips

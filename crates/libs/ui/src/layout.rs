@@ -428,7 +428,12 @@ fn glide(node: &mut Node, realize: &mut Realize) {
 /// Arranges the node `id` again within the bounds and clip it has, with the popups it holds, and
 /// updates the ink of the nodes holding it. Its size depends only on what it measured, so the
 /// rest of the window keeps its layout. Returns whether `id` is in the tree.
-pub(crate) fn rearrange(node: &mut Node, id: NodeId, window: Rect, realize: &mut Realize) -> bool {
+pub(crate) fn rearrange(
+    node: &mut Node,
+    id: NodeId,
+    window: PopupArea,
+    realize: &mut Realize,
+) -> bool {
     if node.id == id {
         let clip = node.clip;
         arrange(node, node.bounds, realize);
@@ -729,20 +734,43 @@ pub(crate) fn place_in_cell(
     (offset, size.max(least))
 }
 
+/// Popups can use the title bar, but never put a control under the system buttons.
+#[derive(Clone, Copy)]
+pub(crate) struct PopupArea {
+    pub visible: Rect,
+    pub buttons: Rect,
+}
+
+impl PopupArea {
+    pub fn place(self, place: impl Fn(Rect) -> Rect) -> Rect {
+        let bounds = place(self.visible);
+        if bounds.right > self.buttons.left && bounds.top < self.buttons.bottom {
+            place(Rect {
+                top: self.buttons.bottom.min(self.visible.bottom),
+                ..self.visible
+            })
+        } else {
+            bounds
+        }
+    }
+}
+
 /// Places the content of open popups, in tree order, after the rest of the layout so anchors are
 /// in their final positions.
-pub(crate) fn arrange_popups(node: &mut Node, window: Rect, realize: &mut Realize) {
+pub(crate) fn arrange_popups(node: &mut Node, window: PopupArea, realize: &mut Realize) {
     if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &mut node.children[..]) {
         arrange_popups(anchor, window, realize);
-        let bounds = if state.modal {
-            center(content, window, realize.fit)
-        } else if let Some(at) = state.at {
-            place(at, content, window, 0.0)
-        } else if state.side {
-            beside(anchor.bounds, content, window, theme::POPUP_GAP)
-        } else {
-            place(anchor.bounds, content, window, theme::POPUP_GAP)
-        };
+        let bounds = window.place(|window| {
+            if state.modal {
+                center(content, window, realize.fit)
+            } else if let Some(at) = state.at {
+                place(at, content, window, 0.0)
+            } else if state.side {
+                beside(anchor.bounds, content, window, theme::POPUP_GAP)
+            } else {
+                place(anchor.bounds, content, window, theme::POPUP_GAP)
+            }
+        });
         arrange(content, bounds, realize);
         arrange_popups(content, window, realize);
         return;
@@ -761,10 +789,11 @@ pub(crate) fn place(anchor: Rect, content: &Node, window: Rect, gap: f32) -> Rec
         _ => desired.x,
     }
     .min(window.width());
-    let below = (window.bottom - anchor.bottom - gap).max(0.0);
+    let start = (anchor.bottom + gap).max(window.top);
+    let below = (window.bottom - start).max(0.0);
     let above = (anchor.top - window.top - gap).max(0.0);
     let (top, height) = if desired.y <= below || below >= above {
-        (anchor.bottom + gap, desired.y.min(below))
+        (start, desired.y.min(below))
     } else {
         let height = desired.y.min(above);
         (anchor.top - gap - height, height)

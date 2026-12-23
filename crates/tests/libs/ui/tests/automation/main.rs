@@ -23,6 +23,7 @@ mod access;
 mod lifecycle;
 mod posted;
 mod system;
+mod title_bar;
 
 /// One fixture process at a time, so each finds only its own window.
 static SERIAL: Mutex<()> = Mutex::new(());

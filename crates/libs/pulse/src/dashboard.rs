@@ -819,20 +819,9 @@ fn a_sweep_reports_each_second_once() {
     );
 }
 
-pub fn view(cx: &ViewContext<Monitor>) -> Element {
-    window(
-        cx.responsive(page)
-            .width(Length::Fill(1.0))
-            .height(Length::Fill(1.0)),
-    )
-    .min_width(800.0)
-    .min_height(420.0)
-    .into()
-}
-
-fn page(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Element {
-    // Share extra height between the table and the surrounding whitespace up to 540 DIPs.
-    let inset = (8.0 + (size.y - 420.0) / 10.0).clamp(8.0, 20.0);
+pub fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Element {
+    let find = Shortcut::new(VirtualKey::Letter(b'F')).ctrl();
+    let search = cx.callback(|()| Message::Find);
     let model = &app.model;
     let tool: Element = if app.performance {
         toggle_switch(app.smooth, "Smooth graphs")
@@ -848,15 +837,17 @@ fn page(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Element {
                 VirtualKey::Escape,
                 cx.callback(|()| Message::Search(String::new())),
             )
-            .width(Length::Fixed(240.0))
+            .width(Length::Fixed(184.0))
             .on_change(cx.callback(Message::Search))
             .into()
     };
     let toolbar = row()
+        .on_key(find, search.clone())
+        .padding_xy(12.0, 2.0)
         .align(Align::Center)
         .spacing(12.0)
         .child(icon('\u{E9D9}').color(Color::AccentText).size(22.0))
-        .child(label("Pulse").size(24.0))
+        .child(label("Pulse").size(18.0))
         .child(
             caption(if app.stopped.is_some() {
                 "Stopped"
@@ -881,14 +872,17 @@ fn page(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Element {
                 .enabled(app.stopped.is_none())
                 .on_click(cx.callback(|()| Message::Pause)),
         );
-    let mut page = column()
-        .padding(inset)
-        .spacing(inset.min(16.0))
-        .child(toolbar)
-        .on_key(
-            Shortcut::new(VirtualKey::Letter(b'F')).ctrl(),
-            cx.callback(|()| Message::Find),
-        );
+    window(cx.responsive(page).on_key(find, search))
+        .title_bar(toolbar)
+        .min_width(800.0)
+        .min_height(420.0)
+        .into()
+}
+
+fn page(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Element {
+    // Share extra height between the table and the surrounding whitespace up to 540 DIPs.
+    let inset = (8.0 + (size.y - 420.0) / 10.0).clamp(8.0, 20.0);
+    let mut page = column().padding(inset).spacing(inset.min(16.0));
     if app.performance {
         page = page.child(performance(app, cx));
     } else {

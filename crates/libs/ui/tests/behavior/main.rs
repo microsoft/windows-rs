@@ -41,6 +41,7 @@ mod table;
 mod text;
 mod themes;
 mod time;
+mod title_bar;
 mod window;
 mod windows;
 mod wrap;

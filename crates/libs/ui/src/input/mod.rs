@@ -51,7 +51,8 @@ pub(crate) enum Event {
     },
     /// The Alt key was pressed (`true`) or released, apart from repeats.
     Alt(bool),
-    /// A press outside the client area, such as on the title bar.
+    /// A press outside the client area, such as on the title bar, which closes popups as any
+    /// press outside them does.
     FramePress,
     /// A character typed on the keyboard.
     Char(char),
@@ -196,6 +197,8 @@ pub(crate) struct Input {
     row_press: Option<(NodeId, ElementKey)>,
     /// Hit-test geometry from the last frame that was submitted to the swap chain.
     submitted: Vec<Target>,
+    /// The title bar in the same submitted frame as the targets.
+    title_bar: Option<Rect>,
     /// The access keys of the topmost layer of the current layout, set by `Ui::event` for the
     /// events that show or invoke them and cleared after. Keys typed before a frame is drawn act
     /// on the layout the earlier keys produced, such as the menu an access key opened.
@@ -279,7 +282,7 @@ impl Input {
         let layer = self
             .submitted
             .iter()
-            .rfind(|target| matches!(target.kind, TargetKind::Layer))
+            .rfind(|target| matches!(target.kind, TargetKind::Layer { .. }))
             .map(|target| target.id);
         (
             layer,
@@ -311,16 +314,31 @@ impl Input {
 
     /// Closes the popups a press is outside of, innermost first. The press itself reaches only
     /// the topmost popup's targets, so it does nothing else outside them. A modal overlay's layer
-    /// covers the window, so nothing beneath it closes.
-    fn dismiss_outside(&self, point: Vector2, effects: &mut Effects) {
+    /// covers the window, so nothing beneath it closes, even for a press on the frame, which has
+    /// no point.
+    fn dismiss_outside(&self, point: Option<Vector2>, effects: &mut Effects) {
         for target in self.submitted.iter().rev() {
-            if let TargetKind::Layer = target.kind {
-                if contains(&target.bounds, point) {
+            if let TargetKind::Layer { modal } = target.kind {
+                if modal.is_some() || point.is_some_and(|point| contains(&target.bounds, point)) {
                     break;
                 }
                 effects.popups.push((target.id, false));
             }
         }
+    }
+
+    /// Whether a press at `point` in the title bar moves the window. A control beneath a popup or
+    /// modal overlay does not, though the press does not reach it, and neither does a disabled
+    /// one: a double click on a button that the first click disables must not maximize the window.
+    pub fn drags_window(&self, point: Vector2) -> bool {
+        self.title_bar.is_some_and(|bar| contains(&bar, point))
+            && !self.submitted.iter().any(|target| match target.kind {
+                TargetKind::Layer {
+                    modal: Some(content),
+                } => contains(&content, point),
+                TargetKind::Layer { .. } | TargetKind::Disabled => contains(&target.bounds, point),
+                _ => target.kind.takes_pointer() && contains(&target.bounds, point),
+            })
     }
 
     fn submitted_frame(&self, id: NodeId) -> Option<Rect> {
@@ -460,11 +478,13 @@ impl Input {
     pub fn submitted(
         &mut self,
         targets: Vec<Target>,
+        title_bar: Option<Rect>,
         root: &Tree,
         calls: &mut Vec<Box<dyn FnOnce()>>,
     ) -> bool {
         let before = self.visual_state();
         self.submitted = targets;
+        self.title_bar = title_bar;
         self.update_hover(root);
         self.report_hovers(root, calls);
         self.report_focus(root, calls);
@@ -605,6 +625,7 @@ impl Input {
             }
             Event::Commit(text) => self.edit(root, effects, Edit::Commit(text)),
             Event::FramePress => {
+                self.dismiss_outside(None, effects);
                 self.access_mode = false;
                 self.alt_alone = false;
             }
@@ -678,7 +699,7 @@ impl Input {
     fn context_menu(&mut self, point: Option<Vector2>, root: &Tree, effects: &mut Effects) {
         let target = match point {
             Some(point) => {
-                self.dismiss_outside(point, effects);
+                self.dismiss_outside(Some(point), effects);
                 pointer_target(self.layer().iter(), point, root)
             }
             None => self.focused(),
@@ -1012,17 +1033,17 @@ fn pointer_target<'a>(
 ) -> Option<NodeId> {
     targets.rev().find_map(|target| match target.kind {
         _ if !contains(&target.bounds, point) => None,
-        TargetKind::Layer => {
+        TargetKind::Layer { modal } => {
             let popup = root.find(target.id)?;
             let content = popup.popup_content()?;
-            Some(if contains(&content.bounds, point) {
+            Some(if modal.is_none_or(|bounds| contains(&bounds, point)) {
                 content.id
             } else {
                 popup.id
             })
         }
         TargetKind::Context => Some(root.find(target.id)?.children.first()?.id),
-        TargetKind::AccessKey { .. } => None,
+        TargetKind::AccessKey { .. } | TargetKind::Disabled => None,
         _ => Some(target.id),
     })
 }
@@ -1031,7 +1052,7 @@ fn pointer_target<'a>(
 pub(crate) fn top_layer(targets: &[Target]) -> &[Target] {
     let start = targets
         .iter()
-        .rposition(|target| matches!(target.kind, TargetKind::Layer))
+        .rposition(|target| matches!(target.kind, TargetKind::Layer { .. }))
         .unwrap_or(0);
     &targets[start..]
 }

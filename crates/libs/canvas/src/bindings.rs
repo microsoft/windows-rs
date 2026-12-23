@@ -1,5 +1,7 @@
 windows_core::link!("d2d1.dll" "system" fn D2D1CreateFactory(factorytype : D2D1_FACTORY_TYPE, riid : *const IID, pfactoryoptions : *const D2D1_FACTORY_OPTIONS, ppifactory : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("d3d11.dll" "system" fn D3D11CreateDevice(padapter : *mut core::ffi::c_void, drivertype : D3D_DRIVER_TYPE, software : HMODULE, flags : UINT, pfeaturelevels : *const D3D_FEATURE_LEVEL, featurelevels : UINT, sdkversion : UINT, ppdevice : *mut *mut core::ffi::c_void, pfeaturelevel : *mut D3D_FEATURE_LEVEL, ppimmediatecontext : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
+windows_core::link!("dcomp.dll" "system" fn DCompositionCreateDevice(dxgidevice : *mut core::ffi::c_void, iid : *const IID, dcompositiondevice : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
+windows_core::link!("user32.dll" "system" fn SystemParametersInfoW(uiaction : UINT, uiparam : UINT, pvparam : PVOID, fwinini : UINT) -> windows_core::BOOL);
 pub type BYTE = u8;
 pub const CLSID_D2D1Shadow: windows_core::GUID =
     windows_core::GUID::from_u128(0xc67ea361_1863_4e69_89db_695d3e9a5b6b);
@@ -153,6 +155,9 @@ pub struct D2D1_STROKE_STYLE_PROPERTIES1 {
 }
 pub type D2D1_STROKE_TRANSFORM_TYPE = i32;
 pub type D2D1_TAG = u64;
+pub type D2D1_TEXT_ANTIALIAS_MODE = i32;
+pub const D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE: D2D1_TEXT_ANTIALIAS_MODE = 1;
+pub const D2D1_TEXT_ANTIALIAS_MODE_DEFAULT: D2D1_TEXT_ANTIALIAS_MODE = 0;
 pub const D2DERR_RECREATE_TARGET: windows_core::HRESULT =
     windows_core::HRESULT(0x8899000C_u32 as _);
 #[repr(C)]
@@ -208,6 +213,7 @@ pub const D3D_FEATURE_LEVEL_11_0: D3D_FEATURE_LEVEL = 45056;
 pub type DWORD = u32;
 pub type DWRITE_MEASURING_MODE = i32;
 pub type DXGI_ALPHA_MODE = i32;
+pub const DXGI_ALPHA_MODE_IGNORE: DXGI_ALPHA_MODE = 3;
 pub const DXGI_ALPHA_MODE_PREMULTIPLIED: DXGI_ALPHA_MODE = 1;
 pub const DXGI_ERROR_DEVICE_HUNG: windows_core::HRESULT =
     windows_core::HRESULT(0x887A0006_u32 as _);
@@ -289,6 +295,7 @@ pub const DXGI_USAGE_RENDER_TARGET_OUTPUT: u32 = 32;
 pub const E_FAIL: windows_core::HRESULT = windows_core::HRESULT(0x80004005_u32 as _);
 pub const E_INVALIDARG: windows_core::HRESULT = windows_core::HRESULT(0x80070057_u32 as _);
 pub const E_OUTOFMEMORY: windows_core::HRESULT = windows_core::HRESULT(0x8007000E_u32 as _);
+pub const FE_FONTSMOOTHINGCLEARTYPE: i32 = 2;
 pub type FLOAT = f32;
 pub const GENERIC_READ: u32 = 2147483648;
 pub const GUID_WICPixelFormat32bppPBGRA: windows_core::GUID =
@@ -1591,6 +1598,14 @@ impl ID2D1RenderTarget {
             );
         }
     }
+    pub(crate) unsafe fn SetTextAntialiasMode(&self, textantialiasmode: D2D1_TEXT_ANTIALIAS_MODE) {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetTextAntialiasMode)(
+                windows_core::Interface::as_raw(self),
+                textantialiasmode,
+            );
+        }
+    }
     pub(crate) unsafe fn PushAxisAlignedClip(
         &self,
         cliprect: *const D2D1_RECT_F,
@@ -1797,7 +1812,8 @@ pub struct ID2D1RenderTarget_Vtbl {
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut windows_numerics::Matrix3x2),
     SetAntialiasMode: usize,
     GetAntialiasMode: usize,
-    SetTextAntialiasMode: usize,
+    pub SetTextAntialiasMode:
+        unsafe extern "system" fn(*mut core::ffi::c_void, D2D1_TEXT_ANTIALIAS_MODE),
     GetTextAntialiasMode: usize,
     SetTextRenderingParams: usize,
     GetTextRenderingParams: usize,
@@ -2157,6 +2173,151 @@ pub struct ID3D11DeviceContext_Vtbl {
     GetType: usize,
     GetContextFlags: usize,
     FinishCommandList: usize,
+}
+windows_core::imp::define_interface!(
+    IDCompositionDevice,
+    IDCompositionDevice_Vtbl,
+    0xc37ea93a_e7aa_450d_b16f_9746cb0407f3
+);
+windows_core::imp::interface_hierarchy!(IDCompositionDevice, windows_core::IUnknown);
+impl IDCompositionDevice {
+    pub(crate) unsafe fn Commit(&self) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).Commit)(windows_core::Interface::as_raw(self))
+        }
+    }
+    pub(crate) unsafe fn CreateTargetForHwnd(
+        &self,
+        hwnd: HWND,
+        topmost: bool,
+    ) -> windows_core::Result<IDCompositionTarget> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CreateTargetForHwnd)(
+                windows_core::Interface::as_raw(self),
+                hwnd,
+                topmost.into(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub(crate) unsafe fn CreateVisual(&self) -> windows_core::Result<IDCompositionVisual> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CreateVisual)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+}
+#[repr(C)]
+pub struct IDCompositionDevice_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Commit: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
+    WaitForCommitCompletion: usize,
+    GetFrameStatistics: usize,
+    pub CreateTargetForHwnd: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        HWND,
+        windows_core::BOOL,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub CreateVisual: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    CreateSurface: usize,
+    CreateVirtualSurface: usize,
+    CreateSurfaceFromHandle: usize,
+    CreateSurfaceFromHwnd: usize,
+    CreateTranslateTransform: usize,
+    CreateScaleTransform: usize,
+    CreateRotateTransform: usize,
+    CreateSkewTransform: usize,
+    CreateMatrixTransform: usize,
+    CreateTransformGroup: usize,
+    CreateTranslateTransform3D: usize,
+    CreateScaleTransform3D: usize,
+    CreateRotateTransform3D: usize,
+    CreateMatrixTransform3D: usize,
+    CreateTransform3DGroup: usize,
+    CreateEffectGroup: usize,
+    CreateRectangleClip: usize,
+    CreateAnimation: usize,
+    CheckDeviceState: usize,
+}
+windows_core::imp::define_interface!(
+    IDCompositionTarget,
+    IDCompositionTarget_Vtbl,
+    0xeacdd04c_117e_4e17_88f4_d1b12b0e3d89
+);
+windows_core::imp::interface_hierarchy!(IDCompositionTarget, windows_core::IUnknown);
+impl IDCompositionTarget {
+    pub(crate) unsafe fn SetRoot<P0>(&self, visual: P0) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<IDCompositionVisual>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetRoot)(
+                windows_core::Interface::as_raw(self),
+                visual.param().abi(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct IDCompositionTarget_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub SetRoot: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    IDCompositionVisual,
+    IDCompositionVisual_Vtbl,
+    0x4d93059d_097b_4651_9a60_f0f25116e2f3
+);
+windows_core::imp::interface_hierarchy!(IDCompositionVisual, windows_core::IUnknown);
+impl IDCompositionVisual {
+    pub(crate) unsafe fn SetContent<P0>(&self, content: P0) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<windows_core::IUnknown>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetContent)(
+                windows_core::Interface::as_raw(self),
+                content.param().abi(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct IDCompositionVisual_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    SetOffsetX: usize,
+    SetOffsetX2: usize,
+    SetOffsetY: usize,
+    SetOffsetY2: usize,
+    SetTransform: usize,
+    SetTransform2: usize,
+    SetTransformParent: usize,
+    SetEffect: usize,
+    SetBitmapInterpolationMode: usize,
+    SetBorderMode: usize,
+    SetClip: usize,
+    SetClip2: usize,
+    pub SetContent: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    AddVisual: usize,
+    RemoveVisual: usize,
+    RemoveAllVisuals: usize,
+    SetCompositeMode: usize,
 }
 windows_core::imp::define_interface!(
     IDWriteTextFormat,
@@ -3177,6 +3338,7 @@ pub struct POINT {
     pub x: LONG,
     pub y: LONG,
 }
+pub type PVOID = *mut core::ffi::c_void;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct RECT {
@@ -3185,6 +3347,8 @@ pub struct RECT {
     pub right: LONG,
     pub bottom: LONG,
 }
+pub const SPI_GETFONTSMOOTHING: i32 = 74;
+pub const SPI_GETFONTSMOOTHINGTYPE: i32 = 8202;
 pub type UINT = u32;
 pub type UINT32 = u32;
 pub type WCHAR = u16;

@@ -197,6 +197,7 @@ pub(crate) enum Kind {
 
 pub(crate) struct WindowData {
     pub content: Element,
+    pub title_bar: Option<Element>,
     pub key: Option<Key>,
     pub title: Option<String>,
     pub on_close: Option<Callback<Placement>>,
@@ -214,6 +215,8 @@ pub(crate) struct WindowStyle {
     pub max: Vector2,
     pub minimizable: bool,
     pub always_on_top: bool,
+    /// Whether the window has content in its title bar.
+    pub title_bar: bool,
 }
 
 impl Default for WindowStyle {
@@ -223,6 +226,7 @@ impl Default for WindowStyle {
             max: Vector2::new(f32::INFINITY, f32::INFINITY),
             minimizable: true,
             always_on_top: false,
+            title_bar: false,
         }
     }
 }
@@ -1604,6 +1608,7 @@ pub fn window(content: impl Into<Element>) -> Window {
     Window {
         data: WindowData {
             content: content.into(),
+            title_bar: None,
             key: None,
             title: None,
             on_close: None,
@@ -1694,6 +1699,24 @@ impl Window {
     /// [`Application`] title.
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.data.title = Some(title.into());
+        self
+    }
+
+    /// Puts `content` in the title bar, in place of the title and icon, such as a search box, tabs
+    /// or a back button. The [title](Self::title) still names the window in the taskbar and to
+    /// assistive technology.
+    ///
+    /// The title bar spans the top of the window and is as tall as its content, but no shorter
+    /// than the system's. `content` fills it up to the minimize, maximize, and close buttons,
+    /// which the system draws over the theme's background. The window's own content fills the rest
+    /// of the window, and the window's [size](Self::size) and limits include the title bar.
+    ///
+    /// Pressing the title bar where no control is, such as on a label or an empty part, moves the
+    /// window, a double click maximizes it, and a secondary click opens the system menu. A
+    /// disabled control does none of these. The system takes the pointer there, so a tooltip or
+    /// [`on_hover`](Stack::on_hover) works only on a control.
+    pub fn title_bar(mut self, content: impl Into<Element>) -> Self {
+        self.data.title_bar = Some(content.into());
         self
     }
 

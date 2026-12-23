@@ -409,6 +409,14 @@ fn blink_repairs_only_caret_pixels_and_matches_a_full_frame() {
         let mut ui = blinking();
         let mut reference = blinking();
         for instance in [&mut ui, &mut reference] {
+            instance.set_caption(
+                MAIN,
+                Caption {
+                    top: 0.0,
+                    bottom: 32.0,
+                    width: 100.0,
+                },
+            );
             instance.set_scale(MAIN, scale);
             type_text(instance, "Wide text");
             instance.tick(base());
@@ -424,6 +432,9 @@ fn blink_repairs_only_caret_pixels_and_matches_a_full_frame() {
         assert!(paint(&mut ui).is_none());
         let access = ui.access(MAIN).unwrap();
         let shown = target.read_pixels().unwrap();
+        // The system buttons show through on a full paint. A blink must not clear them again
+        // outside the damage rectangle on the poisoned buffer below.
+        assert_eq!(shown[side as usize * 4 - 1], 0);
         let mut previous = shown.clone();
         for ms in [500, 1000, 1500] {
             ui.tick(at(ms));

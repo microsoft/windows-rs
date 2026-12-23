@@ -39,6 +39,8 @@ struct Fake {
     ime: Vec<(WindowId, String)>,
     cursors: Vec<(WindowId, Option<Cursor>)>,
     deadline: Option<Instant>,
+    /// The windows that have the native frame for title bar content.
+    framed: Vec<WindowId>,
 }
 
 impl Fake {
@@ -61,6 +63,7 @@ impl Fake {
             ime: Vec::new(),
             cursors: Vec::new(),
             deadline: None,
+            framed: Vec::new(),
         }
     }
 
@@ -113,7 +116,8 @@ impl Platform for Fake {
         (self.blink, None, self.animate)
     }
 
-    fn create(&mut self, id: WindowId, _: WindowSpec) {
+    fn create(&mut self, id: WindowId, spec: WindowSpec) {
+        self.set_style(id, spec.style);
         self.queue(format!("create {}", id.0));
     }
 
@@ -133,6 +137,16 @@ impl Platform for Fake {
         self.queue(format!("forget {}", id.0));
     }
 
+    fn caption(&self, id: WindowId) -> Caption {
+        assert!(self.framed.contains(&id));
+        let shown = self.log.borrow().contains(&format!("show {}", id.0));
+        Caption {
+            top: 8.0,
+            bottom: 30.0,
+            width: if shown { 100.0 } else { 80.0 },
+        }
+    }
+
     fn set_title(&mut self, id: WindowId, title: &str) {
         if self.titles.iter().any(|(w, t)| *w == id && t == title) {
             return;
@@ -142,9 +156,16 @@ impl Platform for Fake {
         self.queue(format!("title {} {title}", id.0));
     }
 
-    fn set_style(&mut self, _: WindowId, _: WindowStyle) {}
+    fn set_style(&mut self, id: WindowId, style: WindowStyle) -> bool {
+        let changed = self.framed.contains(&id) != style.title_bar;
+        self.framed.retain(|window| *window != id);
+        if style.title_bar {
+            self.framed.push(id);
+        }
+        changed
+    }
 
-    fn set_dark(&mut self, _: WindowId, _: bool) {}
+    fn set_theme(&mut self, _: WindowId, _: bool, _: Option<Rgba>) {}
 
     fn activate(&mut self, id: WindowId) {
         self.queue(format!("activate {}", id.0));
@@ -225,11 +246,15 @@ impl Platform for Fake {
         if !self.surfaces.contains(&id) {
             self.surfaces.push(id);
         }
-        self.offscreen
+        let frame = self
+            .offscreen
             .draw(size, scale, |surface| {
                 paint(surface, false);
             })
             .unwrap();
+        // Only a window with native title-bar content leaves the upper right transparent.
+        let alpha = frame.read_pixels().unwrap()[frame.width() as usize * 4 - 1];
+        assert_eq!(alpha == 0, self.framed.contains(&id));
         if self.lose > 0 {
             self.lose -= 1;
             self.surfaces.retain(|surface| *surface != id);
@@ -261,6 +286,7 @@ struct Probe {
     /// Whether a close request starts a task that yields once.
     spawns: bool,
     titles: bool,
+    title_bar: bool,
     log: Log,
     hooks: Hooks,
     tasks: Vec<Task>,
@@ -274,6 +300,7 @@ enum ProbeMessage {
     Hook,
     Exit,
     Title,
+    TitleBar(bool),
     Choose(Option<u64>),
     Chosen,
 }
@@ -310,6 +337,7 @@ impl Component for Probe {
             }
             ProbeMessage::Exit => cx.exit(),
             ProbeMessage::Title => self.titles = true,
+            ProbeMessage::TitleBar(shown) => self.title_bar = shown,
             ProbeMessage::Choose(owner) => {
                 let mut dialog = FileDialog::open();
                 if let Some(owner) = owner {
@@ -333,6 +361,11 @@ impl Component for Probe {
                 .key(key)
                 .title(title)
                 .size(200.0, 100.0);
+            let window = if self.title_bar {
+                window.title_bar(label("bar"))
+            } else {
+                window
+            };
             if self.handles {
                 window.on_close(cx.callback(move |_| ProbeMessage::Close(key)))
             } else {
@@ -352,6 +385,7 @@ fn probe(count: u64) -> (Probes, Log, Hooks) {
         removes: false,
         spawns: false,
         titles: false,
+        title_bar: false,
         log: Rc::clone(&log),
         hooks: Rc::clone(&hooks),
         tasks: Vec::new(),
@@ -486,6 +520,23 @@ fn the_first_frame_is_drawn_before_show_and_a_removed_window_is_not_shown() {
     assert!(at("close 1").unwrap() < at("destroy 1").unwrap());
     assert_eq!(at("draw 1"), None);
     assert_eq!(at("show 1"), None);
+}
+
+#[test]
+fn the_first_visible_frame_uses_the_buttons_reported_after_show() {
+    let (shell, ..) = probe(1);
+    post(&shell, ProbeMessage::TitleBar(true));
+    run(&shell);
+    assert_eq!(shell.driver.borrow().ui.window(MAIN).caption.width, 100.0);
+}
+
+/// Popups in a maximized window without title-bar content would otherwise be placed below its top.
+#[test]
+fn a_window_without_a_title_bar_reserves_nothing_for_the_system() {
+    let (shell, ..) = probe(1);
+    run(&shell);
+    let mut driver = shell.driver.borrow_mut();
+    assert!(driver.ui.window_mut(MAIN).caption == Caption::default());
 }
 
 #[test]
@@ -627,6 +678,23 @@ fn a_resize_uses_the_size_it_carries_and_draws() {
     shell.deliver(MAIN, Input::Resize { size, scale: 2.0 });
     assert_eq!(shell.driver.borrow().ui.metrics(MAIN), Some((size, 2.0)));
     assert_eq!(take(&log), ["draw 0", "raise 0"]);
+}
+
+#[test]
+fn a_resize_after_the_title_bar_changes_draws_with_the_new_frame() {
+    let (shell, _, _) = probe(1);
+    run(&shell);
+    for (shown, width) in [(true, 300.0), (false, 250.0)] {
+        post(&shell, ProbeMessage::TitleBar(shown));
+        let size = Vector2::new(width, 150.0);
+        // The frame change resizes the client area synchronously. The host ignores the nested
+        // WM_SIZE while handling the outer one.
+        let client = Vector2::new(width, if shown { 180.0 } else { 120.0 });
+        shell.driver.borrow_mut().platform.pixels = client;
+        shell.deliver(MAIN, Input::Resize { size, scale: 1.0 });
+        run(&shell);
+        assert_eq!(shell.driver.borrow().ui.metrics(MAIN).unwrap().0, client);
+    }
 }
 
 #[test]

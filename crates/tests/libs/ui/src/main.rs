@@ -3,6 +3,7 @@
 use windows_ui::*;
 
 mod resize;
+mod title_bar;
 
 #[derive(Default)]
 struct Controls {
@@ -475,6 +476,13 @@ fn main() -> Result<()> {
     };
     if std::env::args().any(|arg| arg == "--resize") {
         return application.run(resize::Resize::default());
+    }
+    if std::env::args().any(|arg| arg == "--title-bar") {
+        return application.run(title_bar::TitleBar {
+            shown: true,
+            menu: false,
+            sheet: false,
+        });
     }
     application.run(Controls {
         notes: (1..=20)

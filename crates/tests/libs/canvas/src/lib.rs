@@ -1263,11 +1263,56 @@ mod tests {
         let device = GpuDevice::new_warp().unwrap();
         let mut chain =
             unsafe { device.create_swap_chain_for_hwnd(window.cast(), 200, 40) }.unwrap();
+        let fringes = color_fringes(&mut chain, true);
+        drop(chain);
+        unsafe { DestroyWindow(window).unwrap() };
+        assert!(fringes > 0);
+    }
+
+    #[test]
+    fn premultiplied_window_text_follows_the_system_setting() {
+        // An opaque buffer uses the system font smoothing setting by default, so it is the
+        // reference, whatever the setting is.
+        let window = hidden_window();
+        let device = GpuDevice::new_warp().unwrap();
+        let [opaque, premultiplied] = [AlphaMode::Ignore, AlphaMode::Premultiplied].map(|alpha| {
+            let mut chain = unsafe {
+                device.create_composition_swap_chain_for_hwnd(window.cast(), 200, 40, alpha)
+            }
+            .unwrap();
+            let fringes = color_fringes(&mut chain, false);
+            assert!(chain.present().unwrap());
+            fringes
+        });
+        unsafe { DestroyWindow(window).unwrap() };
+        assert_eq!(opaque, premultiplied);
+    }
+
+    #[test]
+    fn a_window_has_one_composition_target_at_a_time() {
+        let window = hidden_window();
+        let device = GpuDevice::new_warp().unwrap();
+        let create = |device: &GpuDevice| unsafe {
+            device.create_composition_swap_chain_for_hwnd(window.cast(), 64, 64, AlphaMode::Ignore)
+        };
+        let chain = create(&device).unwrap();
+        assert!(create(&device).is_err());
+        drop(chain);
+        // Recovery from device loss creates another device.
+        drop(create(&GpuDevice::new_warp().unwrap()).unwrap());
+        unsafe { DestroyWindow(window).unwrap() };
+    }
+
+    /// Draws text into a 200 by 40 buffer and counts the pixels with ClearType color fringes.
+    /// Text uses the chain's own antialiasing unless ClearType is requested.
+    fn color_fringes(chain: &mut SwapChain, request: bool) -> usize {
         let format = TextFormat::new("Segoe UI", 16.0);
 
         let session = chain.begin_draw().unwrap();
         let context: ID2D1DeviceContext = session.as_interface::<ID2D1DeviceContext>().clone();
-        unsafe { context.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE) };
+        if request {
+            unsafe { context.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE) };
+        }
         session.clear(ColorF::WHITE);
         let black = session.create_solid_brush(ColorF::BLACK).unwrap();
         session.draw_text(
@@ -1278,7 +1323,7 @@ mod tests {
         );
         drop(session);
 
-        let fringes = unsafe {
+        unsafe {
             let mut image = None;
             context.GetTarget(&mut image);
             let target: ID2D1Bitmap1 = image.unwrap().cast().unwrap();
@@ -1313,10 +1358,7 @@ mod tests {
                 .count();
             staging.Unmap().unwrap();
             fringes
-        };
-        drop(chain);
-        unsafe { DestroyWindow(window).unwrap() };
-        assert!(fringes > 0);
+        }
     }
 
     #[test]

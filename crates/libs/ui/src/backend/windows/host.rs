@@ -29,7 +29,7 @@ use std::cell::Cell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::task::Wake;
-use windows_canvas::{GpuDevice, SwapChain, is_device_lost};
+use windows_canvas::{AlphaMode, GpuDevice, SwapChain, is_device_lost};
 use windows_core::{PCWSTR, w};
 
 /// Posted by task wakers so the frame loop runs the tasks.
@@ -122,6 +122,8 @@ struct Native {
     cursor: Option<Cursor>,
     /// The title last given to the window.
     title: String,
+    /// Whether the title bar is dark, and its color, once set.
+    theme: Option<(bool, Option<Rgba>)>,
     /// The connection to assistive technology.
     access: uia::Access,
     /// The file dialog the window owns while one is open.
@@ -160,7 +162,7 @@ enum Call {
     Release(Native),
     Title(HWND, Vec<u16>),
     Style(HWND, WindowStyle, WindowStyle),
-    Dark(HWND, bool),
+    Theme(HWND, bool, Option<Rgba>),
     Activate(HWND),
     Capture(HWND, Option<bool>, bool),
     Ime {
@@ -229,7 +231,7 @@ impl Platform for Win32 {
                 SetWindowTextW(hwnd, PCWSTR(title.as_ptr())).ok().unwrap();
             },
             Call::Style(hwnd, old, new) => apply_style(hwnd, old, new),
-            Call::Dark(hwnd, dark) => set_dark(hwnd, dark),
+            Call::Theme(hwnd, dark, caption) => set_theme(hwnd, dark, caption),
             Call::Activate(hwnd) => unsafe {
                 // A minimized window is restored.
                 if IsIconic(hwnd).as_bool() {
@@ -311,19 +313,47 @@ impl Platform for Win32 {
         self.calls.push(Call::Title(hwnd, title));
     }
 
-    fn set_style(&mut self, id: WindowId, style: WindowStyle) {
-        let Some(native) = self.native(id) else {
-            return;
+    fn set_style(&mut self, id: WindowId, style: WindowStyle) -> bool {
+        let Some(native) = self.native_mut(id) else {
+            return false;
         };
         let old = native.shared.style.replace(style);
         if old != style {
+            if old.title_bar != style.title_bar {
+                // The next frame's surface has the transparency the title bar needs.
+                native.graphics = None;
+            }
             let hwnd = native.hwnd;
             self.calls.push(Call::Style(hwnd, old, style));
         }
+        old != style
     }
 
-    fn set_dark(&mut self, id: WindowId, dark: bool) {
-        self.call(id, |hwnd| Call::Dark(hwnd, dark));
+    fn set_theme(&mut self, id: WindowId, dark: bool, caption: Option<Rgba>) {
+        let Some(native) = self.native_mut(id) else {
+            return;
+        };
+        if native.theme.replace((dark, caption)) != Some((dark, caption)) {
+            let hwnd = native.hwnd;
+            self.calls.push(Call::Theme(hwnd, dark, caption));
+        }
+    }
+
+    fn caption(&self, id: WindowId) -> Caption {
+        self.native(id).map_or_else(Caption::default, |native| {
+            let buttons = caption_buttons(native.hwnd);
+            let scale = native.shared.dpi.get() as f32 / 96.0;
+            let hidden = if unsafe { IsZoomed(native.hwnd) }.as_bool() {
+                unsafe { frame_border(native.hwnd) }
+            } else {
+                0
+            };
+            Caption {
+                top: hidden as f32 / scale,
+                bottom: buttons.bottom as f32 / scale,
+                width: (buttons.right - buttons.left) as f32 / scale,
+            }
+        })
     }
 
     fn activate(&mut self, id: WindowId) {
@@ -432,10 +462,22 @@ impl Platform for Win32 {
             if !create {
                 return Drawn::Skipped;
             }
+            // A transparent surface costs more to compose, so only a title bar with content, whose
+            // system buttons show through, has one.
+            let alpha = if native.shared.style.get().title_bar {
+                AlphaMode::Premultiplied
+            } else {
+                AlphaMode::Ignore
+            };
             let graphics = GpuDevice::new().and_then(|device| {
                 // SAFETY: the graphics are dropped before the window is destroyed.
                 let chain = unsafe {
-                    device.create_swap_chain_for_hwnd(native.hwnd.cast(), width, height)?
+                    device.create_composition_swap_chain_for_hwnd(
+                        native.hwnd.cast(),
+                        width,
+                        height,
+                        alpha,
+                    )?
                 };
                 Ok(Graphics {
                     device,
@@ -573,12 +615,16 @@ fn create<C: Component>(shell: &Rc<Shell<C, Win32>>, id: WindowId, spec: WindowS
         text_input: None,
         cursor: None,
         title,
+        theme: None,
         access: uia::Access::default(),
         dialog: None,
     });
     unsafe {
         // The IME is enabled only while a text field has focus.
         _ = ImmAssociateContextEx(hwnd, core::ptr::null_mut(), 0);
+        if style.title_bar {
+            extend_frame(hwnd, true);
+        }
         let mut outer = RECT::default();
         let mut inner = RECT::default();
         GetWindowRect(hwnd, &mut outer).ok()?;
@@ -656,6 +702,11 @@ impl<C: Component> window::Handler for Port<C> {
             limit_tracking(hwnd, self.shared.style.get(), info);
             return Some(0);
         }
+        if self.shared.style.get().title_bar
+            && let Some(result) = self.frame_message(hwnd, message, wparam, lparam)
+        {
+            return Some(result);
+        }
         // The system's move and size loop (a title bar drag) and menu loop (the system menu)
         // dispatch messages until they end without returning to the frame loop, so a timer runs
         // its turns meanwhile, as WinUI's dispatcher keeps running in them. The turns run outside
@@ -695,6 +746,61 @@ impl<C: Component> window::Handler for Port<C> {
 }
 
 impl<C: Component> Port<C> {
+    /// Handles the messages that make the client area cover the title bar. They have an answer
+    /// even while the driver is busy or handling the message that caused them.
+    fn frame_message(
+        &self,
+        hwnd: HWND,
+        message: u32,
+        wparam: usize,
+        lparam: isize,
+    ) -> Option<isize> {
+        // The system's buttons, including Snap Layouts.
+        let mut result = 0;
+        if unsafe { DwmDefWindowProc(hwnd, message, wparam, lparam, &mut result) }.as_bool() {
+            return Some(result);
+        }
+        match message as i32 {
+            WM_NCCALCSIZE => unsafe {
+                // With or without a `NCCALCSIZE_PARAMS`, the window's rectangle is first. Default
+                // processing keeps the borders at the sides, which resize the window. The system
+                // handles its buttons only while the client area starts at the window's top, so a
+                // maximized window's extends above the monitor by the border.
+                let rect = lparam as *mut RECT;
+                let top = (*rect).top;
+                let result = DefWindowProcW(hwnd, message, wparam, lparam);
+                (*rect).top = top;
+                Some(result)
+            },
+            WM_NCHITTEST => {
+                let result = unsafe { DefWindowProcW(hwnd, message, wparam, lparam) };
+                if result != HTCLIENT as isize {
+                    return Some(result);
+                }
+                let mut point = lparam_point(lparam);
+                unsafe { ScreenToClient(hwnd, &mut point).ok().unwrap() };
+                let hit = if point.y < unsafe { frame_border(hwnd) }
+                    && !unsafe { IsZoomed(hwnd) }.as_bool()
+                {
+                    HTTOP
+                } else if (self.shell.driver.try_borrow())
+                    .is_ok_and(|driver| driver.ui.drags_window(self.id, self.dips(point)))
+                {
+                    HTCAPTION
+                } else {
+                    HTCLIENT
+                };
+                Some(hit as isize)
+            }
+            // Default processing opens the system menu only over a title bar of its own.
+            WM_NCRBUTTONUP if wparam == HTCAPTION as usize => {
+                system_menu(hwnd, lparam_point(lparam));
+                Some(0)
+            }
+            _ => None,
+        }
+    }
+
     /// The scale of the window's DPI.
     fn scale(&self) -> f32 {
         self.shared.dpi.get() as f32 / 96.0
@@ -734,6 +840,9 @@ impl<C: Component> Port<C> {
                 self.shared.dpi.set(dpi);
                 let suggested = unsafe { *(lparam as *const RECT) };
                 unsafe {
+                    if self.shared.style.get().title_bar {
+                        extend_frame(hwnd, true);
+                    }
                     SetWindowPos(
                         hwnd,
                         core::ptr::null_mut(),
@@ -852,15 +961,12 @@ impl<C: Component> Port<C> {
                 let point = if (point.x, point.y) == (-1, -1) {
                     None
                 } else {
-                    unsafe { ScreenToClient(hwnd, &mut point).ok().unwrap() };
-                    let (width, height) = client_size(hwnd);
-                    if point.x < 0
-                        || point.y < 0
-                        || point.x >= width as i32
-                        || point.y >= height as i32
+                    if unsafe { SendMessageW(hwnd, WM_NCHITTEST as u32, 0, lparam) }
+                        != HTCLIENT as isize
                     {
                         return None;
                     }
+                    unsafe { ScreenToClient(hwnd, &mut point).ok().unwrap() };
                     Some(self.dips(point))
                 };
                 (Some(0), Input::Event(Event::ContextMenu(point)))
@@ -1036,11 +1142,14 @@ fn set_capture(hwnd: HWND, capture: Option<bool>, track_leave: bool) {
     }
 }
 
-/// Applies a change to a window's declared style: its title bar buttons, whether it is always
+/// Applies a change to a window's declared style: its title bar and its buttons, whether it is always
 /// on top, and its size limits. A window in its normal state is sized again to fit new limits;
 /// a maximized or minimized one fits them when it is restored.
 fn apply_style(hwnd: HWND, old: WindowStyle, new: WindowStyle) {
     unsafe {
+        if old.title_bar != new.title_bar {
+            extend_frame(hwnd, new.title_bar);
+        }
         if old.minimizable != new.minimizable {
             let (styles, _) = window_styles(new);
             let kept = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & !(WS_OVERLAPPEDWINDOW as u32);
@@ -1061,7 +1170,8 @@ fn apply_style(hwnd: HWND, old: WindowStyle, new: WindowStyle) {
                 .ok()
                 .unwrap();
         }
-        if (old.min, old.max) != (new.min, new.max) {
+        // The limits are of the client area, which gains or loses the title bar.
+        if (old.min, old.max, old.title_bar) != (new.min, new.max, new.title_bar) {
             let mut placement = WINDOWPLACEMENT {
                 length: size_of::<WINDOWPLACEMENT>() as u32,
                 ..Default::default()
@@ -1368,11 +1478,11 @@ fn window_styles(style: WindowStyle) -> (u32, u32) {
     if !style.minimizable {
         styles &= !(WS_MINIMIZEBOX as u32);
     }
-    let ex_styles = if style.always_on_top {
-        WS_EX_TOPMOST as u32
-    } else {
-        0
-    };
+    // Composition shows the content, so the window needs no surface of its own.
+    let mut ex_styles = WS_EX_NOREDIRECTIONBITMAP as u32;
+    if style.always_on_top {
+        ex_styles |= WS_EX_TOPMOST as u32;
+    }
     (styles, ex_styles)
 }
 
@@ -1392,6 +1502,10 @@ fn limit_tracking(hwnd: HWND, style: WindowStyle, info: &mut MINMAXINFO) {
         )
         .ok()
         .unwrap();
+        if style.title_bar {
+            // The client area covers the title bar.
+            frame.top = 0;
+        }
         let scale = dpi as f32 / 96.0;
         // Client pixels plus the frame, saturating for large limits.
         let outer =
@@ -1409,6 +1523,86 @@ fn limit_tracking(hwnd: HWND, style: WindowStyle, info: &mut MINMAXINFO) {
         }
         max.x = max.x.max(info.ptMinTrackSize.x);
         max.y = max.y.max(info.ptMinTrackSize.y);
+    }
+}
+
+/// The thickness of the window's resize border in pixels.
+unsafe fn frame_border(hwnd: HWND) -> i32 {
+    unsafe {
+        let dpi = GetDpiForWindow(hwnd);
+        GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi)
+    }
+}
+
+/// Extends the system's frame, with its buttons, beneath the client area's title bar, or restores
+/// it, and has the window calculate its client area again.
+unsafe fn extend_frame(hwnd: HWND, extend: bool) {
+    unsafe {
+        let top = if extend {
+            frame_border(hwnd) + GetSystemMetricsForDpi(SM_CYCAPTION, GetDpiForWindow(hwnd))
+        } else {
+            0
+        };
+        let margins = MARGINS {
+            cyTopHeight: top,
+            ..Default::default()
+        };
+        DwmExtendFrameIntoClientArea(hwnd, &margins).ok().unwrap();
+        let flags = SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE;
+        SetWindowPos(hwnd, core::ptr::null_mut(), 0, 0, 0, 0, flags as u32)
+            .ok()
+            .unwrap();
+    }
+}
+
+/// Opens the system menu at a point on the screen, with the commands the window's state allows, and
+/// posts the chosen command.
+fn system_menu(hwnd: HWND, point: POINT) {
+    unsafe {
+        let menu = GetSystemMenu(hwnd, false.into());
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as i32;
+        let maximized = IsZoomed(hwnd).as_bool();
+        for (command, enabled) in [
+            (SC_RESTORE, maximized),
+            (SC_MOVE, !maximized),
+            (SC_SIZE, !maximized),
+            (SC_MINIMIZE, style & WS_MINIMIZEBOX != 0),
+            (SC_MAXIMIZE, !maximized),
+        ] {
+            let state = if enabled { MF_ENABLED } else { MF_GRAYED };
+            _ = EnableMenuItem(menu, command as u32, (MF_BYCOMMAND | state) as u32);
+        }
+        let flags = (TPM_RETURNCMD | TPM_RIGHTBUTTON) as u32;
+        let command = TrackPopupMenu(menu, flags, point.x, point.y, 0, hwnd, core::ptr::null());
+        if command.0 != 0 {
+            _ = PostMessageW(hwnd, WM_SYSCOMMAND as u32, command.0 as usize, 0);
+        }
+    }
+}
+
+/// The rectangle of the system buttons in client pixels, from the top to the right edge.
+fn caption_buttons(hwnd: HWND) -> RECT {
+    let mut bounds = RECT::default();
+    let mut window = RECT::default();
+    let mut origin = POINT::default();
+    unsafe {
+        DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_CAPTION_BUTTON_BOUNDS as u32,
+            (&raw mut bounds).cast(),
+            size_of::<RECT>() as u32,
+        )
+        .ok()
+        .unwrap();
+        GetWindowRect(hwnd, &mut window).ok().unwrap();
+        ClientToScreen(hwnd, &mut origin).ok().unwrap();
+    }
+    let (width, _) = client_size(hwnd);
+    RECT {
+        left: bounds.left + window.left - origin.x,
+        top: 0,
+        right: width as i32,
+        bottom: bounds.bottom + window.top - origin.y,
     }
 }
 
@@ -1641,18 +1835,27 @@ fn high_contrast() -> Option<theme::SystemColors> {
     })
 }
 
-/// Sets the title bar's mode. Called without the host borrowed, since it can send messages.
-fn set_dark(hwnd: HWND, dark: bool) {
-    let value = i32::from(dark);
-    // Older builds without the attribute keep a light title bar.
-    _ = unsafe {
-        DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
-            (&raw const value).cast(),
-            size_of::<i32>() as u32,
-        )
-    };
+/// Sets the title bar's mode and color. Called without the host borrowed, since it can send
+/// messages.
+fn set_theme(hwnd: HWND, dark: bool, caption: Option<Rgba>) {
+    let caption = caption.map_or(DWMWA_COLOR_DEFAULT, |color| {
+        let [r, g, b] = [color.r, color.g, color.b].map(|c| (c * 255.0).round() as u32);
+        r | g << 8 | b << 16
+    });
+    for (attribute, value) in [
+        (DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(dark)),
+        (DWMWA_CAPTION_COLOR, caption),
+    ] {
+        // Older builds without an attribute keep the system's title bar.
+        _ = unsafe {
+            DwmSetWindowAttribute(
+                hwnd,
+                attribute as u32,
+                (&raw const value).cast(),
+                size_of::<u32>() as u32,
+            )
+        };
+    }
 }
 
 #[cfg(test)]

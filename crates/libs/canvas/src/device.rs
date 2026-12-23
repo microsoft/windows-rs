@@ -127,6 +127,30 @@ impl GpuDevice {
         SwapChain::new_for_hwnd(self, hwnd, width, height)
     }
 
+    /// Creates a swap chain that DirectComposition shows over the window's client area, with
+    /// pixel dimensions `width` by `height`.
+    ///
+    /// With [`AlphaMode::Premultiplied`], transparent pixels show what the system draws behind
+    /// the content, such as a frame extended into the client area. Text follows the system
+    /// ClearType setting, so draw it over opaque pixels.
+    ///
+    /// Create the window with `WS_EX_NOREDIRECTIONBITMAP` so that no other surface is behind the
+    /// content. The content covers child windows. A window has one composition target, so drop
+    /// the swap chain before creating another for the window.
+    ///
+    /// # Safety
+    ///
+    /// `hwnd` must be a valid window handle for the lifetime of the returned `SwapChain`.
+    pub unsafe fn create_composition_swap_chain_for_hwnd(
+        &self,
+        hwnd: *mut core::ffi::c_void,
+        width: u32,
+        height: u32,
+        alpha: AlphaMode,
+    ) -> Result<SwapChain> {
+        SwapChain::new_composition_for_hwnd(self, hwnd, width, height, alpha)
+    }
+
     /// Returns the underlying Direct3D device for interop.
     pub fn d3d_device(&self) -> &ID3D11Device {
         &self.d3d_device

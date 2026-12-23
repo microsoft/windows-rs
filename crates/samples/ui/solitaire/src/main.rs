@@ -11,11 +11,15 @@ use std::collections::HashMap;
 use std::time::Instant;
 use windows_ui::*;
 
-const FELT: Color = Color::rgb(20, 100, 60);
+const HEADER_PADDING: f32 = 4.0;
 const SLOT_TEXT: Color = Color::rgb(220, 230, 220);
 
 const THEME: Theme = Theme {
     appearance: Appearance::Dark,
+    dark: Palette {
+        background: Rgba::from_rgb8(20, 100, 60),
+        ..Palette::DARK
+    },
     ..Theme::FLUENT
 };
 
@@ -364,19 +368,12 @@ impl Component for Solitaire {
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let header = row()
             .spacing(12.0)
-            .padding_xy(12.0, 8.0)
+            .padding_xy(12.0, HEADER_PADDING)
             .align(Align::Center)
             .child(button("New Game").on_click(cx.message(Message::NewGame)))
             .child(label(status_line(&self.game)).live(Politeness::Polite));
-        column()
-            .height(Length::Fill(1.0))
-            .style(Style::new().fill(FELT))
-            .child(header)
-            .child(
-                cx.responsive(|this: &Self, size, cx| this.board(size, cx))
-                    .width(Length::Fill(1.0))
-                    .height(Length::Fill(1.0)),
-            )
+        window(cx.responsive(|this: &Self, size, cx| this.board(size, cx)))
+            .title_bar(header)
             .into()
     }
 }
@@ -433,16 +430,16 @@ mod tests {
     #[test]
     fn the_board_scales_to_fit_the_window() {
         let harness = Harness::new(Solitaire::new(42));
-        let header = harness.find(Query::name("New Game")).bounds().bottom;
+        let header = harness.find(Query::name("New Game")).bounds().bottom + HEADER_PADDING;
         let stock = harness.find(Query::name("Stock")).bounds();
-        let scale = fit(Vector2::new(800.0, 600.0 - header - 8.0));
+        let scale = fit(Vector2::new(800.0, 600.0 - header));
         assert!((stock.width() - CARD_W * scale).abs() < 1.0);
 
         // A window twice as tall and wide fits a board twice the size of the room below the
         // header, and a press still reaches the scaled card.
         let mut harness = harness.size(1600.0, 1200.0);
         let larger = harness.find(Query::name("Stock")).bounds();
-        let scale = fit(Vector2::new(1600.0, 1200.0 - header - 8.0));
+        let scale = fit(Vector2::new(1600.0, 1200.0 - header));
         assert!((larger.width() - CARD_W * scale).abs() < 1.0);
         assert!(larger.width() > stock.width() * 1.9);
         harness.click(Query::name("Stock"));
@@ -468,7 +465,7 @@ mod tests {
     /// The board's scale in a window of `width` by `height`, below the header.
     fn scale(harness: &Harness<Solitaire>, width: f32, height: f32) -> f32 {
         let header = harness.find(Query::name("New Game")).bounds().bottom;
-        fit(Vector2::new(width, height - header - 8.0))
+        fit(Vector2::new(width, height - header - HEADER_PADDING))
     }
 
     fn top_left(harness: &Harness<Solitaire>, name: &str) -> (f32, f32) {

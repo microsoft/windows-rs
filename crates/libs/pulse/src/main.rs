@@ -258,7 +258,7 @@ impl Component for Monitor {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        dashboard::view(cx)
+        dashboard::view(self, cx)
     }
 }
 
@@ -310,6 +310,20 @@ mod tests {
                 .values()
                 .any(|p| p.cpu_tenths.is_some())
         );
+    }
+
+    #[test]
+    fn the_title_bar_keeps_the_commands_and_a_drag_area_at_minimum_width() {
+        let mut ui = demo().size(800.0, 420.0).scale(1.5);
+        ui.click(Query::name("Pause"));
+        let status = ui.find(Query::name("Paused")).bounds();
+        let search = ui.find(Query::name("Search processes")).bounds();
+        assert!(status.width() >= 48.0 && status.right <= search.left);
+        assert!(search.top < 16.0);
+        ui.click(Query::name("Performance"));
+        ui.click(Query::name("Resume"));
+        ui.key(Shortcut::new(VirtualKey::Letter(b'F')).ctrl());
+        assert!(ui.find(Query::name("Search processes")).is_focused());
     }
 
     #[test]

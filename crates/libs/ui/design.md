@@ -52,19 +52,18 @@ User close and session end deliver a placement. Removal by the model and `Contex
 so an app with its own Exit command cannot save one there. Find an app that needs it before
 adding API.
 
-### 3. Put a Fluent toolbar in the title bar
+### 3. Finish the title bar
 
-First prove a native frame with system caption buttons and ordinary app content. Compare with
-[WinUI TitleBar](https://learn.microsoft.com/windows/apps/develop/ui/controls/title-bar).
-Try `DwmDefWindowProc` for non-client input. Empty space and static content should drag the
-window; interactive content should work normally. Derive those regions from submitted geometry,
-not rectangles maintained by the application. Keep the standard frame as the default.
+`Window::title_bar` puts app content in the title bar beside the system's buttons, as the
+[title-bar](../../samples/ui/title-bar) sample does. `tests/automation/title_bar.rs` in `test-ui`
+checks the native frame. Still to do:
 
-Check resizing, double-click, system menu, Snap Layouts, keyboard and UIA, light, dark and high
-contrast, mixed DPI and changing content. Test caption gaps (#5207), late controls (#5261),
-handle growth (#5287) and closing with a dialog (#5440). Only then settle the `Window` API.
-Build overflow as a control (#5535), not window policy. Try search and settings in Pulse.
-Treat Mica, Acrylic and transparency separately.
+- Decide whether taller strips need taller buttons. The system's are about 30 DIPs high and stay at
+  the top, so they sit above the center of a strip that holds a 32 DIP control and padding.
+- Check high contrast, mixed DPI, Windows 10 and an auto-hide taskbar, which a maximized custom
+  frame can cover.
+- Build overflow as a control (#5535), not window policy.
+- Treat Mica, Acrylic and transparency separately.
 
 ### 4. Extend Pulse coverage
 
@@ -248,6 +247,26 @@ core can avoid. In each case, show how the change simplifies the app and library
   against the fixed caption buttons at interval one (420 of 428 composed frames). At interval
   zero it stayed aligned in 430 of 430. Recheck both landmarks if changing presentation pacing;
   counting draws or tracking the window rectangle alone misses the movement.
+- **Title bar:** present every window through DirectComposition, and one with title-bar content
+  through a premultiplied swap chain that leaves a transparent hole over the system's buttons. The
+  system draws and handles them (`DwmDefWindowProc`), so hover, Snap Layouts and accessibility are
+  its own. Popups that would cover the buttons lay out below them so their controls stay visible.
+  Switching between HWND and composition swap chains left stale client pixels when restoring
+  the title bar. On an NVIDIA T1000 at 3840x2160, a prototype kept the hole in place in 723 of 723
+  composed frames of a resize. Clipping two opaque visuals around the buttons instead misplaced
+  them in some frames of 2 of 3 runs. In interleaved runs, click to composed frame had a median of
+  19-22 ms with an HWND swap chain, 18-21 ms composed and 19-21 ms with title-bar content; resizes
+  left 1 of 1442, 1 of 1438 and 2 of 1445 frames misaligned. The premultiplied chain costs about
+  0.85 ms of GPU time per presented frame and nothing when idle, so windows without title-bar
+  content stay opaque. The system handles its buttons only while the client area starts at the
+  window's top, so a maximized window's client area extends above the monitor by the resize border
+  and the title bar is inset by it. Moving the client area down instead leaves all three buttons
+  dead; maximizing to a smaller rectangle through `WM_GETMINMAXINFO` is ignored. Default
+  processing does not open the system menu over such a title bar, so the host does. Above 100%
+  scale the system reports the buttons' final size only once the window is shown, but in 20
+  launches the frame that corrects it came before the first composed one, so the window is not
+  cloaked. Drag regions come from the submitted frame. Reopen for Mica, which needs transparency
+  behind all content.
 - **Resize paint:** the full draw after resizing the buffers covers pending client damage.
   Validate it before calling application code so new invalidations still request a paint.
   In 144-step editor drags this cut extra draws from 136-137 to zero. Do not suppress the next

@@ -438,7 +438,7 @@ fn declared_windows_open_close_and_share_the_model() {
 }
 
 /// The window's style bits, client size in physical pixels, and scale.
-fn frame(hwnd: HWND) -> (u32, u32, (i32, i32), f32) {
+pub(super) fn frame(hwnd: HWND) -> (u32, u32, (i32, i32), f32) {
     unsafe {
         let mut client = RECT::default();
         GetClientRect(hwnd, &mut client).ok().unwrap();
