@@ -38,6 +38,7 @@ mod text;
 mod text_access;
 mod themes;
 mod time;
+mod title_bar;
 mod tree;
 mod values;
 mod window;

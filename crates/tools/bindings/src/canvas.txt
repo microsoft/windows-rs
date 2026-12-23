@@ -52,6 +52,8 @@
     D2D1_MAPPED_RECT
     D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES
     D2D1_ROUNDED_RECT
+    D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE
+    D2D1_TEXT_ANTIALIAS_MODE_DEFAULT
     D2D1CreateFactory
     ID2D1Bitmap::{GetSize, CopyFromBitmap}
     ID2D1Bitmap1::{Map, Unmap}
@@ -98,6 +100,7 @@
         GetDpi,
         GetPixelSize,
         GetMaximumBitmapSize,
+        SetTextAntialiasMode,
     }
     ID2D1SolidColorBrush::SetColor
     D3D_DRIVER_TYPE_HARDWARE
@@ -106,6 +109,8 @@
     D3D11_CREATE_DEVICE_BGRA_SUPPORT
     D3D11_SDK_VERSION
     D3D11CreateDevice
+    DCompositionCreateDevice
+    DXGI_ALPHA_MODE_IGNORE
     DXGI_ALPHA_MODE_PREMULTIPLIED
     DXGI_FORMAT_B8G8R8A8_UNORM
     DXGI_FORMAT_UNKNOWN
@@ -117,12 +122,19 @@
     DXGI_SWAP_CHAIN_DESC1
     DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
     DXGI_USAGE_RENDER_TARGET_OUTPUT
+    FE_FONTSMOOTHINGCLEARTYPE
+    IDCompositionDevice::{Commit, CreateTargetForHwnd, CreateVisual}
+    IDCompositionTarget::SetRoot
+    IDCompositionVisual::SetContent
     IDXGIDevice::GetAdapter
     IDXGIFactory2::{CreateSwapChainForComposition, CreateSwapChainForHwnd}
     IDXGIObject::GetParent
     IDXGISwapChain::{Present, GetBuffer, ResizeBuffers}
     IDXGISwapChain1::Present1
     IDXGISwapChain2::SetMatrixTransform
+    SPI_GETFONTSMOOTHING
+    SPI_GETFONTSMOOTHINGTYPE
+    SystemParametersInfoW
     CLSID_WICImagingFactory
     GUID_WICPixelFormat32bppPBGRA
     IWICBitmapDecoder::GetFrame

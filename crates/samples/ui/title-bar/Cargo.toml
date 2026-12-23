@@ -1,0 +1,11 @@
+[package]
+name = "sample_ui_title_bar"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+windows-ui = { workspace = true, features = ["accessibility"] }
+
+[lints]
+workspace = true

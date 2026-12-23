@@ -8,6 +8,7 @@
     CFS_EXCLUDE
     CFS_POINT
     CancelWaitableTimer
+    ClientToScreen
     CloseClipboard
     CloseHandle
     COLOR_GRAYTEXT
@@ -29,7 +30,13 @@
     DestroyWindow
     DispatchMessageW
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+    DwmDefWindowProc
+    DwmExtendFrameIntoClientArea
+    DwmGetWindowAttribute
     DwmSetWindowAttribute
+    DWMWA_CAPTION_BUTTON_BOUNDS
+    DWMWA_CAPTION_COLOR
+    DWMWA_COLOR_DEFAULT
     DWMWA_USE_IMMERSIVE_DARK_MODE
     EmptyClipboard
     GCS_COMPSTR
@@ -38,6 +45,21 @@
     GetActiveWindow
     GlobalSize
     IsIconic
+    IsZoomed
+    GetSystemMenu
+    EnableMenuItem
+    TrackPopupMenu
+    MF_BYCOMMAND
+    MF_ENABLED
+    MF_GRAYED
+    SC_MAXIMIZE
+    SC_MINIMIZE
+    SC_MOVE
+    SC_RESTORE
+    SC_SIZE
+    TPM_RETURNCMD
+    TPM_RIGHTBUTTON
+    WM_SYSCOMMAND
     GetCaretBlinkTime
     GetClientRect
     GetClipboardData
@@ -62,7 +84,9 @@
     HCF_HIGHCONTRASTON
     HIGHCONTRASTW
     HKEY_CURRENT_USER
+    HTCAPTION
     HTCLIENT
+    HTTOP
     HWND_MESSAGE
     HWND_NOTOPMOST
     HWND_TOPMOST
@@ -82,6 +106,7 @@
     IsClipboardFormatAvailable
     KillTimer
     LoadCursorW
+    MARGINS
     MINMAXINFO
     MK_CONTROL
     MK_SHIFT
@@ -107,13 +132,17 @@
     SetTimer
     SetWaitableTimer
     SetWindowLongPtrW
+    SendMessageW
     SetWindowPlacement
     SetWindowPos
     SetWindowTextW
     SM_CXDOUBLECLK
     SM_CXDRAG
+    SM_CXPADDEDBORDER
+    SM_CYCAPTION
     SM_CYDOUBLECLK
     SM_CYDRAG
+    SM_CYSIZEFRAME
     ShowWindow
     SetForegroundWindow
     SPI_GETCLIENTAREAANIMATION
@@ -191,11 +220,14 @@
     WM_MOUSEMOVE
     WM_MOUSEHWHEEL
     WM_MOUSEWHEEL
+    WM_NCCALCSIZE
     WM_NCCREATE
     WM_NCDESTROY
+    WM_NCHITTEST
     WM_NCLBUTTONDOWN
     WM_NCMBUTTONDOWN
     WM_NCRBUTTONDOWN
+    WM_NCRBUTTONUP
     WM_PAINT
     WM_QUIT
     WM_SETCURSOR
@@ -209,6 +241,7 @@
     WM_TIMER
     WPF_RESTORETOMAXIMIZED
     WNDCLASSW
+    WS_EX_NOREDIRECTIONBITMAP
     WS_EX_TOPMOST
     WS_MINIMIZEBOX
     WS_OVERLAPPEDWINDOW

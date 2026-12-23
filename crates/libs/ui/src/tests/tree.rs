@@ -41,7 +41,7 @@ fn rows(count: usize, cells: usize) -> Element {
 fn lookups_find_every_node_and_its_path_and_follow_changes() {
     let mut ids_source = Ids::default();
     let node = reconcile(None, rows(3, 4), &mut ids_source, Scope::DEFAULT);
-    let mut tree = Tree::new(node);
+    let mut tree = Tree::new(node, false);
 
     let all = every_id(&tree);
     assert_eq!(all.len(), 1 + 3 * (1 + 4 * 2));
@@ -79,7 +79,7 @@ fn lookups_find_every_node_and_its_path_and_follow_changes() {
         &mut ids_source,
         Scope::DEFAULT,
     );
-    let tree = Tree::new(node);
+    let tree = Tree::new(node, false);
     for id in every_id(&tree) {
         assert_eq!(ids(tree.path(id)), ids(tree.root().path(id)));
     }

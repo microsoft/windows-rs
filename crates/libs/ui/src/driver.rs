@@ -85,9 +85,14 @@ pub(crate) trait Platform: Sized {
     fn destroy(&mut self, id: WindowId);
     /// Releases what is left of a window destroyed by other code.
     fn forget(&mut self, id: WindowId);
+    /// Where the system draws in a title bar with content.
+    fn caption(&self, id: WindowId) -> Caption;
     fn set_title(&mut self, id: WindowId, title: &str);
-    fn set_style(&mut self, id: WindowId, style: WindowStyle);
-    fn set_dark(&mut self, id: WindowId, dark: bool);
+    /// Whether applying the style can change the client size.
+    fn set_style(&mut self, id: WindowId, style: WindowStyle) -> bool;
+    /// Matches the title bar to the theme: whether it is dark, and its color unless the system
+    /// chooses it.
+    fn set_theme(&mut self, id: WindowId, dark: bool, caption: Option<Rgba>);
     /// Brings a window to the foreground.
     fn activate(&mut self, id: WindowId);
     /// The window that is active, if it is one of the host's.
@@ -146,8 +151,6 @@ pub(crate) struct Driver<C: Component, P: Platform> {
     waiting: Vec<(WindowId, FileRequest)>,
     /// Whether a window was created, which takes the application's placement.
     started: bool,
-    /// Whether the title bars of the existing windows are dark.
-    dark: bool,
 }
 
 impl<C: Component, P: Platform> Shell<C, P> {
@@ -161,7 +164,6 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 hidden: Vec::new(),
                 waiting: Vec::new(),
                 started: false,
-                dark: false,
             }),
             inbox: RefCell::default(),
         }
@@ -215,7 +217,6 @@ impl<C: Component, P: Platform> Shell<C, P> {
         self.step(Driver::tick);
         self.settle();
         self.sync_windows();
-        self.step(Driver::sync_dark);
         self.step(Driver::activate);
         self.step(Driver::show_dialogs);
         self.step(Driver::sync_blink);
@@ -228,7 +229,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
             self.step(|driver| driver.sync_style(id));
             let (drawn, again) = self.step(|driver| driver.present(id, true));
             more |= again;
-            self.reveal(id, drawn);
+            more |= self.reveal(id, drawn);
             // Calls can remove windows; the next window is the one after this one.
             let driver = self.driver.borrow();
             index =
@@ -285,7 +286,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// frame, so the system never shows an unpainted window.
     fn open(self: &Rc<Self>, id: WindowId) {
         self.step(|driver| driver.create(id));
-        self.step(|driver| driver.created(id));
+        self.step(|driver| driver.refresh(id));
         self.settle();
         let (drawn, _) = self.step(|driver| driver.present(id, true));
         self.reveal(id, drawn);
@@ -293,12 +294,12 @@ impl<C: Component, P: Platform> Shell<C, P> {
 
     /// Shows a window created hidden once a frame is drawn without losing the device, after the
     /// calls that drawing made, unless they removed the window. A window whose frame was lost stays
-    /// hidden until a later frame presents.
-    fn reveal(self: &Rc<Self>, id: WindowId, drawn: Drawn) {
+    /// hidden until a later frame presents. Returns whether showing it needs another frame.
+    fn reveal(self: &Rc<Self>, id: WindowId, drawn: Drawn) -> bool {
         if matches!(drawn, Drawn::Lost) || self.driver.borrow().hidden.is_empty() {
-            return;
+            return false;
         }
-        self.step(|driver| {
+        let framed = self.step(|driver| {
             let Driver {
                 ui,
                 platform,
@@ -312,8 +313,16 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 && let Some(index) = hidden.iter().position(|(window, _)| *window == id)
             {
                 platform.show(id, hidden.remove(index).1);
+                return ui.window_style(id).unwrap().title_bar;
             }
+            false
         });
+        // Above 100% scale Windows can report the final button size only after ShowWindow.
+        framed
+            && self.step(|driver| {
+                driver.sync_caption(id);
+                driver.ui.needs_frame(id)
+            })
     }
 
     /// Applies input, unless its window is gone.
@@ -339,7 +348,13 @@ impl<C: Component, P: Platform> Shell<C, P> {
                     driver.tick();
                 });
                 self.settle();
+                let changed = self.step(|driver| driver.sync_style(id));
                 self.step(|driver| {
+                    // A frame change can send a nested WM_SIZE, ignored by the host while it
+                    // handles this one. The outer size then belongs to the old frame.
+                    if changed && driver.windows.contains(&id) {
+                        driver.refresh(id);
+                    }
                     driver.sync_blink();
                     driver.render(id, false);
                     driver.platform.raise(id);
@@ -405,7 +420,6 @@ impl<C: Component, P: Platform> Driver<C, P> {
     pub fn appearance(&mut self) {
         let (dark, high_contrast) = self.platform.appearance();
         self.ui.set_appearance(dark, high_contrast);
-        self.sync_dark();
     }
 
     /// Follows the system caret blink rate and animation setting.
@@ -489,26 +503,11 @@ impl<C: Component, P: Platform> Driver<C, P> {
         self.hidden.push((id, maximized));
     }
 
-    /// Takes the size and scale of a new window, which its placement can move to a monitor with
-    /// another DPI.
-    fn created(&mut self, id: WindowId) {
+    /// Takes the client size and scale after placement or a change of frame.
+    fn refresh(&mut self, id: WindowId) {
         let (pixels, scale) = self.platform.refresh(id);
         self.ui.set_scale(id, scale);
         self.ui.resize(id, pixels / scale);
-        let dark = self.ui.dark();
-        self.platform.set_dark(id, dark);
-    }
-
-    /// Matches the title bars to the theme's appearance after it or the system app mode changes.
-    fn sync_dark(&mut self) {
-        let dark = self.ui.dark();
-        if self.dark == dark {
-            return;
-        }
-        self.dark = dark;
-        for &id in &self.windows {
-            self.platform.set_dark(id, dark);
-        }
     }
 
     /// Brings the window a `Context::activate` request asks for to the foreground.
@@ -551,17 +550,32 @@ impl<C: Component, P: Platform> Driver<C, P> {
     }
 
     /// Applies a change to a window's declared style.
-    fn sync_style(&mut self, id: WindowId) {
-        if let Some(style) = self.ui.window_style(id) {
-            self.platform.set_style(id, style);
-        }
+    fn sync_style(&mut self, id: WindowId) -> bool {
+        self.ui
+            .window_style(id)
+            .is_some_and(|style| self.platform.set_style(id, style))
     }
 
-    /// Draws a window's frame, then shows its title and reports its accessibility changes, so
-    /// clients that see the changes see the title. Returns what drawing did and whether another
-    /// frame is needed.
+    fn sync_caption(&mut self, id: WindowId) {
+        let caption = if self
+            .ui
+            .window_style(id)
+            .is_some_and(|style| style.title_bar)
+        {
+            self.platform.caption(id)
+        } else {
+            Caption::default()
+        };
+        self.ui.set_caption(id, caption);
+    }
+
+    /// Draws a window's frame, then matches its title bar to the theme, shows its title and
+    /// reports its accessibility changes, so clients that see the changes see the title. Returns
+    /// what drawing did and whether another frame is needed.
     fn present(&mut self, id: WindowId, create: bool) -> (Drawn, bool) {
         let drawn = self.render(id, create);
+        self.platform
+            .set_theme(id, self.ui.dark(), self.ui.caption_color(id));
         let title = self.ui.title(id).unwrap_or(&self.app.title);
         self.platform.set_title(id, title);
         self.platform.raise(id);
@@ -582,11 +596,11 @@ impl<C: Component, P: Platform> Driver<C, P> {
         if size.x <= 0.0 || size.y <= 0.0 {
             return (Drawn::Skipped, false);
         }
-        self.ui.prepare();
         // The view can stop declaring the window, which is destroyed before the next frame.
         if !self.ui.declares(id) || !self.ui.needs_frame(id) && self.platform.has_surface(id) {
             return (Drawn::Skipped, false);
         }
+        self.sync_caption(id);
         let Self { ui, platform, .. } = self;
         let drawn = platform.draw(id, size, scale, create, &mut |surface, retained| {
             if retained {

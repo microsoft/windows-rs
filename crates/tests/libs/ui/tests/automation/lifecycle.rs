@@ -236,7 +236,7 @@ fn background_work_delivers_its_result_to_the_ui_thread() {
 }
 
 /// The fixture thread's modal loop flags, such as `GUI_INMENUMODE`.
-fn modal_flags(hwnd: HWND) -> u32 {
+pub(super) fn modal_flags(hwnd: HWND) -> u32 {
     unsafe {
         let thread = GetWindowThreadProcessId(hwnd, core::ptr::null_mut());
         let mut info = GUITHREADINFO {
@@ -438,7 +438,7 @@ fn declared_windows_open_close_and_share_the_model() {
 }
 
 /// The window's style bits, client size in physical pixels, and scale.
-fn frame(hwnd: HWND) -> (u32, u32, (i32, i32), f32) {
+pub(super) fn frame(hwnd: HWND) -> (u32, u32, (i32, i32), f32) {
     unsafe {
         let mut client = RECT::default();
         GetClientRect(hwnd, &mut client).ok().unwrap();

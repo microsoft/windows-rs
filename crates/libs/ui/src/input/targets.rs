@@ -122,8 +122,13 @@ pub(crate) enum TargetKind {
     /// A scroll view's scrollbar track, drawn over its content.
     Scrollbar(ScrollTarget),
     /// The content of an open popup. It starts a layer: the targets after it, up to the next
-    /// layer, are within the content.
-    Layer,
+    /// layer, are within the content. A modal layer covers the window, so keep the bounds of
+    /// its content separately from the scrim.
+    Layer {
+        modal: Option<Rect>,
+    },
+    /// Takes no input but keeps a second click on a newly disabled control from maximizing.
+    Disabled,
     /// The submitted text layout and the window position of its origin.
     TextField {
         layout: Rc<Document>,
@@ -153,14 +158,14 @@ pub(crate) enum TargetKind {
 }
 
 impl TargetKind {
-    /// Whether the target takes presses and decides hover state and the cursor. Every target
-    /// except an access key hides what is beneath; these are searched outward from the element
-    /// under the pointer.
+    /// Whether the target takes presses and decides hover state and the cursor. These are
+    /// searched outward from the element under the pointer.
     pub(super) fn takes_pointer(&self) -> bool {
         !matches!(
             self,
             Self::Viewport(_)
-                | Self::Layer
+                | Self::Layer { .. }
+                | Self::Disabled
                 | Self::Tooltip
                 | Self::Context
                 | Self::AccessKey { .. }
@@ -240,8 +245,9 @@ pub(crate) fn collect_targets(
     match &node.kind {
         _ if node.is_pressable() => push(bounds, TargetKind::Pressable(node.bounds)),
         NodeKind::Stack(..) if node.is_focusable() => push(bounds, TargetKind::Focus),
-        // A disabled field or link takes no pointer input, so the pointer reaches what is beneath.
-        _ if !node.enabled && !matches!(node.kind, NodeKind::List(_) | NodeKind::Scroll(_)) => {}
+        NodeKind::Stack(..) | NodeKind::TextField(_) if !node.enabled && node.is_control() => {
+            push(bounds, TargetKind::Disabled);
+        }
         NodeKind::TextField(field) => {
             let layout = Rc::clone(field.document().unwrap());
             let origin = field.origin(node.bounds, &layout);
@@ -261,7 +267,14 @@ pub(crate) fn collect_targets(
             for (index, link) in links.iter().enumerate() {
                 for rect in line.range_bounds(link.range.clone()) {
                     let rect = intersect(rect.offset(origin.x, origin.y), bounds);
-                    push(rect, TargetKind::Link(index));
+                    push(
+                        rect,
+                        if node.enabled {
+                            TargetKind::Link(index)
+                        } else {
+                            TargetKind::Disabled
+                        },
+                    );
                 }
             }
         }
@@ -291,11 +304,11 @@ pub(crate) fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target
         collect_popups(anchor, window, targets, scale);
         let bounds = intersect(content.bounds, window);
         // A modal overlay's layer covers the window, so presses outside its content stay in it.
-        let layer = if node.is_modal() { window } else { bounds };
+        let modal = node.is_modal().then_some(bounds);
         targets.push(Target {
             id: node.id,
-            bounds: layer,
-            kind: TargetKind::Layer,
+            bounds: if modal.is_some() { window } else { bounds },
+            kind: TargetKind::Layer { modal },
             row: None,
         });
         collect_targets(content, bounds, targets, scale, None);
@@ -344,6 +357,7 @@ fn collect_list(
     if node.enabled {
         push(bounds, TargetKind::List(target.clone()));
     } else {
+        push(bounds, TargetKind::Disabled);
         push(bounds, TargetKind::Viewport(target.scroll(Axis::Vertical)));
     }
     if let Some(header) = header {

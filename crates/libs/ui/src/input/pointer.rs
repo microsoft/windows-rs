@@ -507,7 +507,7 @@ impl Input {
         self.update_hover(root);
         self.access_mode = false;
         self.alt_alone = false;
-        self.dismiss_outside(point, effects);
+        self.dismiss_outside(Some(point), effects);
         let target = self.hit(point, root).cloned();
         if let Some(Target {
             id,
@@ -578,7 +578,8 @@ impl Input {
                 }
                 TargetKind::Viewport(_)
                 | TargetKind::Scrollbar(_)
-                | TargetKind::Layer
+                | TargetKind::Layer { .. }
+                | TargetKind::Disabled
                 | TargetKind::Tooltip
                 | TargetKind::Context
                 | TargetKind::AccessKey { .. }

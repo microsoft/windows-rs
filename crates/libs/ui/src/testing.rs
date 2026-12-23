@@ -75,6 +75,8 @@ pub struct Harness<C: Component> {
     wake: Arc<Signal>,
     /// Where the pointer was last moved, so a move is sent only when it changes.
     pointer: Option<Vector2>,
+    /// The press went to the client rather than the system.
+    client_press: bool,
     /// Whether [`Keyboard::Alt`] holds Alt down.
     alt: bool,
 }
@@ -90,6 +92,7 @@ impl<C: Component> Harness<C> {
             now,
             offscreen: Offscreen::new().unwrap(),
             driven: None,
+            captured: false,
             tree: Arc::default(),
             frame: None,
             cursor: None,
@@ -108,6 +111,7 @@ impl<C: Component> Harness<C> {
             scale: 1.0,
             wake,
             pointer: None,
+            client_press: false,
             alt: false,
         };
         harness.settle();
@@ -322,9 +326,9 @@ impl<C: Component> Harness<C> {
         let from = self.press_point(query.into());
         let to = self.point(to.into());
         self.move_to(from);
-        self.dispatch(Self::down(from, 1));
+        self.down(from, 1);
         self.move_to(to);
-        self.dispatch(Event::PointerUp(to));
+        self.up(to);
     }
 
     /// The element that would take a click aimed at the center of the element the query matches,
@@ -347,7 +351,12 @@ impl<C: Component> Harness<C> {
     pub fn right_click(&mut self, query: impl Into<Query>) {
         let point = self.point(query.into());
         self.move_to(point);
-        self.dispatch(Event::ContextMenu(Some(point)));
+        self.dispatch(if self.drags(point) {
+            // The system menu opens instead.
+            Event::FramePress
+        } else {
+            Event::ContextMenu(Some(point))
+        });
     }
 
     /// Turns the wheel over the element by `notches`, three lines each. Positive notches scroll
@@ -375,13 +384,17 @@ impl<C: Component> Harness<C> {
             Pointer::Move(point) => self.move_to(point),
             Pointer::Down(point, clicks) => {
                 self.move_to(point);
-                self.dispatch(Self::down(point, clicks));
+                self.down(point, clicks);
             }
             Pointer::Up(point) => {
                 self.move_to(point);
-                self.dispatch(Event::PointerUp(point));
+                self.up(point);
             }
-            Pointer::Cancel => self.dispatch(Event::PointerCancel),
+            Pointer::Cancel => {
+                self.client_press = false;
+                self.shell.driver.borrow_mut().platform.captured = false;
+                self.dispatch(Event::PointerCancel);
+            }
             Pointer::Leave => {
                 self.pointer = None;
                 self.dispatch(Event::PointerLeave);
@@ -711,25 +724,53 @@ impl<C: Component> Harness<C> {
     fn move_to(&mut self, point: Vector2) {
         if self.pointer != Some(point) {
             self.pointer = Some(point);
-            self.dispatch(Event::PointerMove(point));
+            self.dispatch(if self.drags(point) {
+                Event::PointerLeave
+            } else {
+                Event::PointerMove(point)
+            });
         }
+    }
+
+    /// Whether the system takes the pointer at `point`, in the title bar.
+    fn drags(&self, point: Vector2) -> bool {
+        let driver = self.shell.driver.borrow();
+        !driver.platform.captured
+            && driver
+                .platform
+                .driven
+                .is_some_and(|id| driver.ui.drags_window(id, point))
     }
 
     #[track_caller]
     fn press(&mut self, point: Vector2, clicks: u32) {
         self.move_to(point);
-        self.dispatch(Self::down(point, clicks));
-        self.dispatch(Event::PointerUp(point));
+        self.down(point, clicks);
+        self.up(point);
     }
 
-    fn down(point: Vector2, clicks: u32) -> Event {
-        Event::PointerDown {
-            point,
-            clicks,
-            shift: false,
-            // The system's default.
-            drag_distance: Vector2::new(4.0, 4.0),
+    /// Releases a press, unless the system took it in the title bar.
+    #[track_caller]
+    fn up(&mut self, point: Vector2) {
+        if std::mem::take(&mut self.client_press) && !self.drags(point) {
+            self.dispatch(Event::PointerUp(point));
         }
+    }
+
+    #[track_caller]
+    fn down(&mut self, point: Vector2, clicks: u32) {
+        self.client_press = !self.drags(point);
+        self.dispatch(if self.client_press {
+            Event::PointerDown {
+                point,
+                clicks,
+                shift: false,
+                // The system's default.
+                drag_distance: Vector2::new(4.0, 4.0),
+            }
+        } else {
+            Event::FramePress
+        });
     }
 
     /// Applies an event as the host does: runs its callbacks, delivers their messages, then
@@ -792,6 +833,7 @@ impl<C: Component> Harness<C> {
                 ui.update();
             }
             platform.driven = next;
+            platform.captured = false;
             platform.tree = Arc::default();
             platform.frame = None;
             platform.cursor = None;
@@ -809,6 +851,7 @@ impl<C: Component> Harness<C> {
         self.target = target;
         if changed {
             self.pointer = None;
+            self.client_press = false;
         }
     }
 
@@ -836,6 +879,7 @@ struct Headless {
     offscreen: Offscreen,
     /// The window being driven, once the view declares one.
     driven: Option<WindowId>,
+    captured: bool,
     /// The accessibility snapshot of the driven window's last frame.
     tree: Arc<AccessTree>,
     /// The driven window's last frame, painted.
@@ -884,11 +928,22 @@ impl Platform for Headless {
 
     fn forget(&mut self, _: WindowId) {}
 
+    /// The Windows 11 size.
+    fn caption(&self, _: WindowId) -> Caption {
+        Caption {
+            top: 0.0,
+            bottom: 32.0,
+            width: 138.0,
+        }
+    }
+
     fn set_title(&mut self, _: WindowId, _: &str) {}
 
-    fn set_style(&mut self, _: WindowId, _: WindowStyle) {}
+    fn set_style(&mut self, _: WindowId, _: WindowStyle) -> bool {
+        false
+    }
 
-    fn set_dark(&mut self, _: WindowId, _: bool) {}
+    fn set_theme(&mut self, _: WindowId, _: bool, _: Option<Rgba>) {}
 
     fn activate(&mut self, id: WindowId) {
         self.activated = Some(id);
@@ -898,7 +953,13 @@ impl Platform for Headless {
         None
     }
 
-    fn capture(&mut self, _: WindowId, _: Option<bool>, _: bool) {}
+    fn capture(&mut self, id: WindowId, capture: Option<bool>, _: bool) {
+        if self.driven == Some(id)
+            && let Some(capture) = capture
+        {
+            self.captured = capture;
+        }
+    }
 
     fn text_input(&mut self, _: WindowId, _: Option<((NodeId, u64), Rect, f32)>, _: bool) {}
 

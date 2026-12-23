@@ -107,9 +107,9 @@ fn children_placed_past_the_panel_are_clipped_to_it() {
 
 /// Slides its child one DIP to the right per millisecond since `start` until it reaches `to`, as
 /// an application's animated layout would, placing it there at once without animation.
-struct Slide {
-    start: Instant,
-    to: f32,
+pub(super) struct Slide {
+    pub start: Instant,
+    pub to: f32,
 }
 
 impl Layout for Slide {

@@ -539,14 +539,25 @@ impl Text {
 /// records them, and any mutable access to the tree discards them.
 pub(crate) struct Tree {
     root: Node,
+    framed: bool,
     parents: OnceCell<HashMap<NodeId, (NodeId, usize)>>,
 }
 
 impl Tree {
-    pub fn new(root: Node) -> Self {
+    pub fn new(root: Node, framed: bool) -> Self {
         Self {
             root,
+            framed,
             parents: OnceCell::new(),
+        }
+    }
+
+    /// The application's outermost element, excluding the frame around it and the title bar.
+    pub fn content(&self) -> &Node {
+        if self.framed {
+            &self.root.children[1]
+        } else {
+            &self.root
         }
     }
 
@@ -1042,21 +1053,30 @@ impl Node {
     /// Whether the node can be hovered or pressed: focusable and pressable nodes, and scroll
     /// views, whose scrollbars take the pointer without taking focus.
     pub fn accepts_pointer(&self) -> bool {
-        self.is_focusable() || self.is_pressable() || matches!(self.kind, NodeKind::Scroll(_))
+        self.enabled && self.is_control() || matches!(self.kind, NodeKind::Scroll(_))
     }
 
     pub fn is_focusable(&self) -> bool {
-        self.enabled
-            && match &self.kind {
-                NodeKind::Stack(..) => self.takes_focus(),
-                NodeKind::List(_) | NodeKind::TextField(_) => true,
-                NodeKind::Label { links, .. } => !links.is_empty(),
-                NodeKind::Panel(_)
-                | NodeKind::Scroll(_)
-                | NodeKind::Popup(_)
-                | NodeKind::Image { .. }
-                | NodeKind::Drawing(_) => false,
-            }
+        self.enabled && self.is_focus_stop()
+    }
+
+    /// Whether the node is focusable while it is enabled.
+    fn is_focus_stop(&self) -> bool {
+        match &self.kind {
+            NodeKind::Stack(..) => self.takes_focus(),
+            NodeKind::List(_) | NodeKind::TextField(_) => true,
+            NodeKind::Label { links, .. } => !links.is_empty(),
+            NodeKind::Panel(_)
+            | NodeKind::Scroll(_)
+            | NodeKind::Popup(_)
+            | NodeKind::Image { .. }
+            | NodeKind::Drawing(_) => false,
+        }
+    }
+
+    /// Whether the node takes presses while it is enabled.
+    pub fn is_control(&self) -> bool {
+        self.is_interactive() || self.is_focus_stop()
     }
 
     pub fn visit(&self, f: &mut impl FnMut(&Self)) {

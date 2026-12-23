@@ -281,7 +281,7 @@ impl Input {
             self.focused()
                 .or_else(|| root.top_popup().map(|(id, _)| id))
                 .and_then(|id| root.path(id))
-                .unwrap_or_else(|| vec![root]),
+                .unwrap_or_else(|| vec![root.content()]),
         )
     }
 

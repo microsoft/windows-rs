@@ -11,7 +11,7 @@ use super::*;
 
 /// Cascaded windows can put controls behind the taskbar. Move once before querying targets,
 /// except in the first-show test, which must exercise the window as it appears.
-fn start(args: &[&str]) -> Fixture {
+pub(super) fn start(args: &[&str]) -> Fixture {
     let fixture = Fixture::start_args(args);
     unsafe {
         let mut work = RECT::default();
@@ -73,8 +73,8 @@ fn clicking_a_song_selects_it_at_the_top_when_loading_finishes() {
     fixture.close();
 }
 
-#[test]
-fn a_focused_field_blinks_across_window_buffer_flips() {
+/// The blink interval and idle timeout if the test can observe the caret disappear.
+pub(super) fn caret_blink() -> Option<(Duration, Duration)> {
     let interval = unsafe { GetCaretBlinkTime() };
     let mut timeout = u32::MAX;
     let timed = unsafe {
@@ -86,9 +86,19 @@ fn a_focused_field_blinks_across_window_buffer_flips() {
         )
         .as_bool()
     };
-    if matches!(interval, 0 | u32::MAX) || timed && timeout <= interval {
-        return;
+    if !timed {
+        timeout = u32::MAX;
     }
+    let interval = Duration::from_millis(interval.into());
+    let idle = Duration::from_millis(timeout.into());
+    (!interval.is_zero() && interval < TIMEOUT && interval < idle).then_some((interval, idle))
+}
+
+#[test]
+fn a_focused_field_blinks_across_window_buffer_flips() {
+    let Some((interval, idle)) = caret_blink() else {
+        return;
+    };
     let fixture = start(&[]);
     ready(&fixture);
     let field = fixture.find("name");
@@ -96,28 +106,13 @@ fn a_focused_field_blinks_across_window_buffer_flips() {
     wait_until("name focused", &|| unsafe {
         field.CurrentHasKeyboardFocus().unwrap().as_bool()
     });
-    let hwnd = fixture.hwnd();
-    let bounds = unsafe { field.CurrentBoundingRectangle().unwrap() };
-    let scale = unsafe { GetDpiForWindow(hwnd) } as f32 / 96.0;
-    let x = bounds.left + (windows_ui::Metrics::STANDARD.field_padding_x * scale).floor() as i32;
-    let y = (bounds.top + bounds.bottom) / 2;
-    // Only the caret differs from the empty field's fill along this short horizontal line.
-    let shown = || unsafe {
-        assert_eq!(WindowFromPoint(POINT { x, y }), hwnd, "name covered");
-        let dc = GetDC(core::ptr::null_mut());
-        assert!(!dc.is_null());
-        let pixels = [-1, 0, 1, 2, 12].map(|dx| GetPixel(dc, x + dx, y));
-        ReleaseDC(core::ptr::null_mut(), dc);
-        assert!(!pixels.contains(&u32::MAX));
-        pixels[..4].iter().any(|pixel| *pixel != pixels[4])
-    };
+    let shown = || caret_shown(fixture.hwnd(), &field);
     wait_until("caret shown", &shown);
     wait_until("caret erased", &|| !shown());
     wait_until("caret shown again", &shown);
     // A timeout can fall in either half-cycle. After it, observe a whole cycle with no erasure.
-    let cycle = Duration::from_millis(u64::from(interval) * 2);
-    let idle = Duration::from_millis(u64::from(timeout));
-    if timed && idle + cycle <= TIMEOUT {
+    let cycle = interval * 2;
+    if idle + cycle <= TIMEOUT {
         let start = Instant::now() + idle;
         wait_until("caret steady after timeout", &|| {
             let visible = shown();
@@ -131,9 +126,28 @@ fn a_focused_field_blinks_across_window_buffer_flips() {
     fixture.close();
 }
 
+/// Whether the caret shows in an empty text field.
+pub(super) fn caret_shown(hwnd: HWND, field: &IUIAutomationElement) -> bool {
+    unsafe {
+        let bounds = field.CurrentBoundingRectangle().unwrap();
+        let scale = GetDpiForWindow(hwnd) as f32 / 96.0;
+        let padding = windows_ui::Metrics::STANDARD.field_padding_x * scale;
+        let x = bounds.left + padding.floor() as i32;
+        let y = (bounds.top + bounds.bottom) / 2;
+        assert_eq!(WindowFromPoint(POINT { x, y }), hwnd, "field covered");
+        let dc = GetDC(core::ptr::null_mut());
+        assert!(!dc.is_null());
+        // Only the caret differs from the empty field's fill along this short horizontal line.
+        let pixels = [-1, 0, 1, 2, 12].map(|dx| GetPixel(dc, x + dx, y));
+        ReleaseDC(core::ptr::null_mut(), dc);
+        assert!(!pixels.contains(&u32::MAX));
+        pixels[..4].iter().any(|pixel| *pixel != pixels[4])
+    }
+}
+
 /// Fails unless the fixture has the foreground and no button or modifier is held, so that the
 /// input reaches only the fixture.
-fn ready(fixture: &Fixture) {
+pub(super) fn ready(fixture: &Fixture) {
     focus(fixture.hwnd(), fixture.child.id());
 }
 
@@ -211,7 +225,7 @@ fn wait_for_foreground(window: HWND) {
     }
 }
 
-fn send(inputs: &[INPUT]) {
+pub(super) fn send(inputs: &[INPUT]) {
     let sent = unsafe {
         SendInput(
             inputs.len() as u32,
@@ -222,7 +236,7 @@ fn send(inputs: &[INPUT]) {
     assert_eq!(sent as usize, inputs.len(), "SendInput was blocked");
 }
 
-fn mouse(flags: i32, x: i32, y: i32) -> INPUT {
+pub(super) fn mouse(flags: i32, x: i32, y: i32) -> INPUT {
     INPUT {
         r#type: INPUT_MOUSE as u32,
         Anonymous: INPUT_0 {
@@ -256,7 +270,7 @@ fn move_to(fixture: &Fixture, element: &IUIAutomationElement) {
 }
 
 /// Moves the pointer to `point`, which must be over a window of process `id`.
-fn at(point: POINT, id: u32) {
+pub(super) fn at(point: POINT, id: u32) {
     unsafe {
         let mut owner = 0;
         let window = WindowFromPoint(point);
@@ -316,7 +330,7 @@ fn move_pointer(point: POINT) {
 }
 
 /// Moves the pointer to `element` and clicks there.
-fn click(fixture: &Fixture, element: &IUIAutomationElement) {
+pub(super) fn click(fixture: &Fixture, element: &IUIAutomationElement) {
     move_to(fixture, element);
     send(&[
         mouse(MOUSEEVENTF_LEFTDOWN, 0, 0),
@@ -638,7 +652,7 @@ fn shift_f10_opens_the_context_menu_of_the_focused_link() {
 /// Releases the left button if a failed step left it held, which would otherwise refuse the
 /// input of every later case. A failed test does not also fail here, since a second panic would
 /// abort the run.
-struct Release;
+pub(super) struct Release;
 
 impl Drop for Release {
     fn drop(&mut self) {

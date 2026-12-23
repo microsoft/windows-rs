@@ -14,11 +14,34 @@ pub struct SwapChain {
 
 enum Target {
     Composition,
-    Window { resized: Cell<bool> },
+    Window {
+        resized: Cell<bool>,
+        alpha: AlphaMode,
+        /// Shows a composition swap chain in the window while it is held.
+        _composition: Option<WindowComposition>,
+    },
+}
+
+/// The composition tree that places a swap chain in a window.
+struct WindowComposition {
+    _target: IDCompositionTarget,
+    _visual: IDCompositionVisual,
+    _device: IDCompositionDevice,
 }
 
 impl SwapChain {
     pub(crate) fn new(device: &GpuDevice, width: u32, height: u32) -> Result<Self> {
+        let swap_chain =
+            Self::create_for_composition(device, width, height, AlphaMode::Premultiplied)?;
+        Self::from_swap_chain(device, swap_chain, Target::Composition)
+    }
+
+    fn create_for_composition(
+        device: &GpuDevice,
+        width: u32,
+        height: u32,
+        alpha: AlphaMode,
+    ) -> Result<IDXGISwapChain1> {
         let desc = DXGI_SWAP_CHAIN_DESC1 {
             Width: width,
             Height: height,
@@ -30,17 +53,58 @@ impl SwapChain {
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
             BufferCount: 2,
             SwapEffect: DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
-            AlphaMode: DXGI_ALPHA_MODE_PREMULTIPLIED,
+            AlphaMode: match alpha {
+                AlphaMode::Premultiplied => DXGI_ALPHA_MODE_PREMULTIPLIED,
+                AlphaMode::Ignore => DXGI_ALPHA_MODE_IGNORE,
+            },
             ..Default::default()
         };
 
-        let swap_chain = unsafe {
+        unsafe {
             device
                 .dxgi_factory()
-                .CreateSwapChainForComposition(device.d3d_device(), &desc, None)?
-        };
+                .CreateSwapChainForComposition(device.d3d_device(), &desc, None)
+        }
+    }
 
-        Self::from_swap_chain(device, swap_chain, Target::Composition)
+    pub(crate) fn new_composition_for_hwnd(
+        device: &GpuDevice,
+        hwnd: *mut core::ffi::c_void,
+        width: u32,
+        height: u32,
+        alpha: AlphaMode,
+    ) -> Result<Self> {
+        let swap_chain = Self::create_for_composition(device, width, height, alpha)?;
+        let composition = unsafe {
+            let dxgi_device: IDXGIDevice = device.d3d_device().cast()?;
+            let mut composition: Option<IDCompositionDevice> = None;
+            DCompositionCreateDevice(
+                dxgi_device.as_raw(),
+                &IDCompositionDevice::IID,
+                &mut composition as *mut _ as *mut _,
+            )
+            .ok()?;
+            let composition = composition.unwrap();
+            let target = composition.CreateTargetForHwnd(hwnd.cast(), true)?;
+            let visual = composition.CreateVisual()?;
+            visual.SetContent(&swap_chain).ok()?;
+            target.SetRoot(&visual).ok()?;
+            composition.Commit().ok()?;
+            WindowComposition {
+                _target: target,
+                _visual: visual,
+                _device: composition,
+            }
+        };
+        Self::from_swap_chain(
+            device,
+            swap_chain,
+            Target::Window {
+                resized: Cell::new(false),
+                alpha,
+                _composition: Some(composition),
+            },
+        )
     }
 
     pub(crate) fn new_for_hwnd(
@@ -81,6 +145,8 @@ impl SwapChain {
             swap_chain,
             Target::Window {
                 resized: Cell::new(false),
+                alpha: AlphaMode::Ignore,
+                _composition: None,
             },
         )
     }
@@ -120,8 +186,8 @@ impl SwapChain {
     /// buffers and returns the resize error. If rebinding fails, it returns that error instead.
     ///
     /// On a window swap chain, the first frame submitted after resizing uses sync interval
-    /// zero to keep the content in step with the window frame. Subsequent frames and
-    /// composition swap chains use interval one.
+    /// zero to keep the content in step with the window frame. Subsequent frames and swap
+    /// chains without a window use interval one.
     pub fn resize(&mut self, width: u32, height: u32) -> Result<()> {
         if width == 0 || height == 0 {
             return Ok(());
@@ -140,7 +206,7 @@ impl SwapChain {
         }
         self.width = width;
         self.height = height;
-        if let Target::Window { resized } = &self.target {
+        if let Target::Window { resized, .. } = &self.target {
             resized.set(true);
         }
         self.set_target()
@@ -149,6 +215,18 @@ impl SwapChain {
     /// Begins drawing a frame, returning a [`DrawingSession`].
     pub fn begin_draw(&mut self) -> Result<DrawingSession<'_>> {
         self.end_draw_result.set(HRESULT(0));
+        if let Target::Window {
+            alpha: AlphaMode::Premultiplied,
+            ..
+        } = self.target
+        {
+            let mode = if system_cleartype() {
+                D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE
+            } else {
+                D2D1_TEXT_ANTIALIAS_MODE_DEFAULT
+            };
+            unsafe { self.d2d_context.SetTextAntialiasMode(mode) };
+        }
         DrawingSession::new(&self.d2d_context, &self.end_draw_result)
     }
 
@@ -208,7 +286,7 @@ impl SwapChain {
             return Ok(false);
         }
         result.ok()?;
-        if let Target::Window { resized } = &self.target {
+        if let Target::Window { resized, .. } = &self.target {
             resized.set(false);
         }
         Ok(true)
@@ -216,7 +294,7 @@ impl SwapChain {
 
     fn sync_interval(&self) -> u32 {
         match &self.target {
-            Target::Window { resized } if resized.get() => 0,
+            Target::Window { resized, .. } if resized.get() => 0,
             _ => 1,
         }
     }
@@ -293,9 +371,9 @@ impl SwapChain {
                 pixelFormat: D2D1_PIXEL_FORMAT {
                     format: DXGI_FORMAT_B8G8R8A8_UNORM,
                     // Opaque window buffers keep the system ClearType setting. Premultiplied
-                    // targets default to grayscale text.
+                    // targets default to grayscale text, which `begin_draw` overrides for windows.
                     alphaMode: match self.target {
-                        Target::Window { .. } => D2D1_ALPHA_MODE_IGNORE,
+                        Target::Window { alpha, .. } => alpha.to_abi(),
                         Target::Composition => D2D1_ALPHA_MODE_PREMULTIPLIED,
                     },
                 },
@@ -314,6 +392,17 @@ impl SwapChain {
     }
 }
 
+/// Whether the user's font smoothing setting is ClearType.
+fn system_cleartype() -> bool {
+    let read = |action: i32| {
+        let mut value = 0u32;
+        let read = unsafe { SystemParametersInfoW(action as u32, 0, (&raw mut value).cast(), 0) };
+        read.as_bool().then_some(value)
+    };
+    read(SPI_GETFONTSMOOTHING).is_some_and(|on| on != 0)
+        && read(SPI_GETFONTSMOOTHINGTYPE) == Some(FE_FONTSMOOTHINGCLEARTYPE as u32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -326,9 +415,24 @@ mod tests {
             .create()
             .unwrap();
         let device = GpuDevice::new_warp().unwrap();
-        let mut chain = device
-            .create_swap_chain_for_window(&window, 64, 64)
-            .unwrap();
+        skips_sync_once(
+            device
+                .create_swap_chain_for_window(&window, 64, 64)
+                .unwrap(),
+        );
+        for alpha in [AlphaMode::Ignore, AlphaMode::Premultiplied] {
+            // SAFETY: the chain is dropped before the window.
+            skips_sync_once(
+                unsafe {
+                    device.create_composition_swap_chain_for_hwnd(window.hwnd(), 64, 64, alpha)
+                }
+                .unwrap(),
+            );
+        }
+    }
+
+    #[cfg(feature = "system")]
+    fn skips_sync_once(mut chain: SwapChain) {
         chain.resize(0, 80).unwrap();
         assert_eq!(chain.sync_interval(), 1);
         for (size, rect) in [(80, false), (64, true)] {

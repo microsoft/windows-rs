@@ -1,5 +1,6 @@
 windows_core::link!("user32.dll" "system" fn AdjustWindowRectExForDpi(lprect : LPRECT, dwstyle : DWORD, bmenu : windows_core::BOOL, dwexstyle : DWORD, dpi : UINT) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn CancelWaitableTimer(htimer : HANDLE) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn ClientToScreen(hwnd : HWND, lppoint : LPPOINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn CloseClipboard() -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn CloseHandle(hobject : HANDLE) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn CreateWaitableTimerExW(lptimerattributes : LPSECURITY_ATTRIBUTES, lptimername : windows_core::PCWSTR, dwflags : DWORD, dwdesiredaccess : DWORD) -> HANDLE);
@@ -7,8 +8,12 @@ windows_core::link!("user32.dll" "system" fn CreateWindowExW(dwexstyle : DWORD, 
 windows_core::link!("user32.dll" "system" fn DefWindowProcW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
 windows_core::link!("user32.dll" "system" fn DestroyWindow(hwnd : HWND) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn DispatchMessageW(lpmsg : *const MSG) -> LRESULT);
+windows_core::link!("dwmapi.dll" "system" fn DwmDefWindowProc(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM, plresult : *mut LRESULT) -> windows_core::BOOL);
+windows_core::link!("dwmapi.dll" "system" fn DwmExtendFrameIntoClientArea(hwnd : HWND, pmarinset : *const MARGINS) -> windows_core::HRESULT);
+windows_core::link!("dwmapi.dll" "system" fn DwmGetWindowAttribute(hwnd : HWND, dwattribute : DWORD, pvattribute : PVOID, cbattribute : DWORD) -> windows_core::HRESULT);
 windows_core::link!("dwmapi.dll" "system" fn DwmSetWindowAttribute(hwnd : HWND, dwattribute : DWORD, pvattribute : LPCVOID, cbattribute : DWORD) -> windows_core::HRESULT);
 windows_core::link!("user32.dll" "system" fn EmptyClipboard() -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn EnableMenuItem(hmenu : HMENU, uidenableitem : UINT, uenable : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn GetActiveWindow() -> HWND);
 windows_core::link!("user32.dll" "system" fn GetCaretBlinkTime() -> UINT);
 windows_core::link!("user32.dll" "system" fn GetClientRect(hwnd : HWND, lprect : LPRECT) -> windows_core::BOOL);
@@ -18,6 +23,7 @@ windows_core::link!("user32.dll" "system" fn GetDpiForWindow(hwnd : HWND) -> UIN
 windows_core::link!("user32.dll" "system" fn GetKeyState(nvirtkey : i32) -> SHORT);
 windows_core::link!("user32.dll" "system" fn GetMessageTime() -> LONG);
 windows_core::link!("user32.dll" "system" fn GetSysColor(nindex : i32) -> DWORD);
+windows_core::link!("user32.dll" "system" fn GetSystemMenu(hwnd : HWND, brevert : windows_core::BOOL) -> HMENU);
 windows_core::link!("user32.dll" "system" fn GetSystemMetrics(nindex : i32) -> i32);
 windows_core::link!("user32.dll" "system" fn GetSystemMetricsForDpi(nindex : i32, dpi : UINT) -> i32);
 #[cfg(target_arch = "x86")]
@@ -44,6 +50,7 @@ windows_core::link!("imm32.dll" "system" fn ImmSetCandidateWindow(param0 : HIMC,
 windows_core::link!("imm32.dll" "system" fn ImmSetCompositionWindow(param0 : HIMC, lpcompform : LPCOMPOSITIONFORM) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn IsClipboardFormatAvailable(format : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn IsIconic(hwnd : HWND) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn IsZoomed(hwnd : HWND) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn KillTimer(hwnd : HWND, uidevent : UINT_PTR) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn LoadCursorW(hinstance : HINSTANCE, lpcursorname : windows_core::PCWSTR) -> HCURSOR);
 windows_core::link!("user32.dll" "system" fn MsgWaitForMultipleObjectsEx(ncount : DWORD, phandles : *const HANDLE, dwmilliseconds : DWORD, dwwakemask : DWORD, dwflags : DWORD) -> DWORD);
@@ -55,6 +62,7 @@ windows_core::link!("advapi32.dll" "system" fn RegGetValueW(hkey : HKEY, lpsubke
 windows_core::link!("user32.dll" "system" fn RegisterClassW(lpwndclass : *const WNDCLASSW) -> ATOM);
 windows_core::link!("user32.dll" "system" fn ReleaseCapture() -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn ScreenToClient(hwnd : HWND, lppoint : LPPOINT) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn SendMessageW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
 windows_core::link!("user32.dll" "system" fn SetCapture(hwnd : HWND) -> HWND);
 windows_core::link!("user32.dll" "system" fn SetClipboardData(uformat : UINT, hmem : HANDLE) -> HANDLE);
 windows_core::link!("user32.dll" "system" fn SetCursor(hcursor : HCURSOR) -> HCURSOR);
@@ -76,6 +84,7 @@ windows_core::link!("user32.dll" "system" fn SetWindowTextW(hwnd : HWND, lpstrin
 windows_core::link!("user32.dll" "system" fn ShowWindow(hwnd : HWND, ncmdshow : i32) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SystemParametersInfoW(uiaction : UINT, uiparam : UINT, pvparam : PVOID, fwinini : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TrackMouseEvent(lpeventtrack : LPTRACKMOUSEEVENT) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn TrackPopupMenu(hmenu : HMENU, uflags : UINT, x : i32, y : i32, nreserved : i32, hwnd : HWND, prcrect : *const RECT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TranslateMessage(lpmsg : *const MSG) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn ValidateRect(hwnd : HWND, lprect : *const RECT) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(hhandle : HANDLE, dwmilliseconds : DWORD) -> DWORD);
@@ -141,6 +150,9 @@ pub const DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2: DPI_AWARENESS_CONTEXT = -4
 pub struct DPI_AWARENESS_CONTEXT__ {
     pub unused: i32,
 }
+pub const DWMWA_CAPTION_BUTTON_BOUNDS: DWMWINDOWATTRIBUTE = 5;
+pub const DWMWA_CAPTION_COLOR: DWMWINDOWATTRIBUTE = 35;
+pub const DWMWA_COLOR_DEFAULT: u32 = 4294967295;
 pub const DWMWA_USE_IMMERSIVE_DARK_MODE: DWMWINDOWATTRIBUTE = 20;
 pub type DWMWINDOWATTRIBUTE = i32;
 pub type DWORD = u32;
@@ -199,7 +211,9 @@ pub type HMENU = *mut HMENU__;
 pub struct HMENU__ {
     pub unused: i32,
 }
+pub const HTCAPTION: i32 = 2;
 pub const HTCLIENT: i32 = 1;
+pub const HTTOP: i32 = 12;
 pub type HWND = *mut HWND__;
 pub const HWND_MESSAGE: HWND = -3 as _;
 pub const HWND_NOTOPMOST: HWND = -2 as _;
@@ -258,6 +272,17 @@ pub type LRESULT = isize;
 pub type LSTATUS = i32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct MARGINS {
+    pub cxLeftWidth: i32,
+    pub cxRightWidth: i32,
+    pub cyTopHeight: i32,
+    pub cyBottomHeight: i32,
+}
+pub const MF_BYCOMMAND: i32 = 0;
+pub const MF_ENABLED: i32 = 0;
+pub const MF_GRAYED: i32 = 1;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct MINMAXINFO {
     pub ptReserved: POINT,
     pub ptMaxSize: POINT,
@@ -309,6 +334,11 @@ pub struct RECT {
     pub bottom: LONG,
 }
 pub const RRF_RT_REG_DWORD: i32 = 16;
+pub const SC_MAXIMIZE: i32 = 61488;
+pub const SC_MINIMIZE: i32 = 61472;
+pub const SC_MOVE: i32 = 61456;
+pub const SC_RESTORE: i32 = 61728;
+pub const SC_SIZE: i32 = 61440;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SECURITY_ATTRIBUTES {
@@ -325,8 +355,11 @@ pub type SHORT = i16;
 pub type SIZE_T = usize;
 pub const SM_CXDOUBLECLK: i32 = 36;
 pub const SM_CXDRAG: i32 = 68;
+pub const SM_CXPADDEDBORDER: i32 = 92;
+pub const SM_CYCAPTION: i32 = 4;
 pub const SM_CYDOUBLECLK: i32 = 37;
 pub const SM_CYDRAG: i32 = 69;
+pub const SM_CYSIZEFRAME: i32 = 33;
 pub const SPI_GETCARETTIMEOUT: i32 = 8226;
 pub const SPI_GETCLIENTAREAANIMATION: i32 = 4162;
 pub const SPI_GETHIGHCONTRAST: i32 = 66;
@@ -347,6 +380,8 @@ pub type TIMERPROC =
     Option<unsafe extern "system" fn(param0: HWND, param1: UINT, param2: UINT_PTR, param3: DWORD)>;
 pub const TIMER_MODIFY_STATE: i32 = 2;
 pub const TME_LEAVE: i32 = 2;
+pub const TPM_RETURNCMD: i32 = 256;
+pub const TPM_RIGHTBUTTON: i32 = 2;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TRACKMOUSEEVENT {
@@ -432,11 +467,14 @@ pub const WM_MOUSEHWHEEL: i32 = 526;
 pub const WM_MOUSELEAVE: i32 = 675;
 pub const WM_MOUSEMOVE: i32 = 512;
 pub const WM_MOUSEWHEEL: i32 = 522;
+pub const WM_NCCALCSIZE: i32 = 131;
 pub const WM_NCCREATE: i32 = 129;
 pub const WM_NCDESTROY: i32 = 130;
+pub const WM_NCHITTEST: i32 = 132;
 pub const WM_NCLBUTTONDOWN: i32 = 161;
 pub const WM_NCMBUTTONDOWN: i32 = 167;
 pub const WM_NCRBUTTONDOWN: i32 = 164;
+pub const WM_NCRBUTTONUP: i32 = 165;
 pub const WM_PAINT: i32 = 15;
 pub const WM_QUIT: i32 = 18;
 pub const WM_SETCURSOR: i32 = 32;
@@ -445,6 +483,7 @@ pub const WM_SETTINGCHANGE: i32 = 26;
 pub const WM_SIZE: i32 = 5;
 pub const WM_SYSCHAR: i32 = 262;
 pub const WM_SYSCOLORCHANGE: i32 = 21;
+pub const WM_SYSCOMMAND: i32 = 274;
 pub const WM_SYSKEYDOWN: i32 = 260;
 pub const WM_SYSKEYUP: i32 = 261;
 pub const WM_TIMER: i32 = 275;
@@ -477,6 +516,7 @@ pub type WNDPROC = Option<
 >;
 pub type WPARAM = usize;
 pub const WPF_RESTORETOMAXIMIZED: i32 = 2;
+pub const WS_EX_NOREDIRECTIONBITMAP: i32 = 2097152;
 pub const WS_EX_TOPMOST: i32 = 8;
 pub const WS_MINIMIZEBOX: i32 = 131072;
 pub const WS_OVERLAPPEDWINDOW: i32 = 13565952;
