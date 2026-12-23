@@ -582,20 +582,32 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
             .client
             .CreatePropertyCondition(UIA_NamePropertyId, &string("Fixture file"))
             .unwrap();
-        let wait_for_dialog = |owner: &IUIAutomationElement, shown: bool| {
+        let wait_for_dialog = |owner: &IUIAutomationElement, shown: bool, phase: &str| {
             let deadline = Instant::now() + TIMEOUT;
             loop {
-                match owner.FindFirst(TreeScope_Children, &named) {
+                let result = owner.FindFirst(TreeScope_Children, &named);
+                match result {
                     Ok(dialog) if shown => return Some(dialog),
-                    Err(_) if !shown => return None,
+                    // FindFirst returns S_OK with a null element for no match.
+                    Err(ref error) if !shown && error.code().is_ok() => return None,
                     _ => {}
                 }
-                assert!(Instant::now() < deadline, "the dialog is shown: {}", !shown);
+                if Instant::now() >= deadline {
+                    let hwnd = FindWindowW(PCWSTR::null(), w!("Fixture file"));
+                    let native_owner = GetWindow(hwnd, GW_OWNER as u32);
+                    let inspector = owner.CurrentNativeWindowHandle();
+                    let lookup = result.err().map(|error| error.code());
+                    let events = fixture.log.events.lock().unwrap().clone();
+                    panic!(
+                        "{phase}: expected shown={shown}, UIA lookup {lookup:?}, inspector \
+                         {inspector:?}, dialog {hwnd:?}, owner {native_owner:?}, events {events:?}"
+                    );
+                }
                 std::thread::sleep(Duration::from_millis(20));
             }
         };
         // Opens the inspector and a dialog it owns.
-        let choose = || {
+        let choose = |phase: &str| {
             invoke(&fixture.find("inspect"));
             let inspector = wait_for_windows(&fixture, 2)
                 .into_iter()
@@ -610,7 +622,7 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
                     .FindFirst(TreeScope_Descendants, &condition)
                     .unwrap(),
             );
-            let dialog = wait_for_dialog(&inspector, true).unwrap();
+            let dialog = wait_for_dialog(&inspector, true, phase).unwrap();
             let hwnd = dialog.CurrentNativeWindowHandle().unwrap();
             let owner = inspector.CurrentNativeWindowHandle().unwrap();
             assert_eq!(GetWindow(hwnd.cast(), GW_OWNER as u32), owner.cast());
@@ -627,7 +639,7 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
 
         // The main window keeps updating while the dialog is open, and dropping the task closes
         // the dialog.
-        let (inspector, _) = choose();
+        let (inspector, _) = choose("drop task");
         let value: IUIAutomationValuePattern = fixture
             .find("name")
             .GetCurrentPatternAs(UIA_ValuePatternId)
@@ -639,7 +651,7 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
             "Hello Ada".into(),
         ));
         invoke(&fixture.find("forget"));
-        wait_for_dialog(&inspector, false);
+        wait_for_dialog(&inspector, false, "drop task");
         fixture.log.wait(&Observed::Property(
             "file".into(),
             UIA_NamePropertyId,
@@ -649,7 +661,7 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
         // Removing the owner closes its dialog, which completes as cancelled. Forgetting raised
         // the same "Idle", so only events after the close count.
         fixture.log.clear();
-        let (inspector, dialog) = choose();
+        let (inspector, dialog) = choose("close owner");
         let owner = inspector.CurrentNativeWindowHandle().unwrap();
         fixture.log.wait(&Observed::Property(
             "file".into(),
@@ -680,7 +692,7 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
         assert_eq!(remaining, [main], "inspector {owner:?}, dialog {dialog:?}");
 
         // The app ends cleanly with a dialog open.
-        choose();
+        choose("exit app");
     }
     fixture.close();
 }

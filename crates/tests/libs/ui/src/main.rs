@@ -131,7 +131,7 @@ impl Component for Controls {
             Message::Choose => {
                 let choice = cx.choose_file(FileDialog::open().title("Fixture file").owner(1u32));
                 self.file = Some(cx.spawn(async move {
-                    _ = choice.await;
+                    assert!(choice.await.unwrap().is_none());
                     Message::Chosen
                 }));
             }
