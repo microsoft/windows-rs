@@ -146,6 +146,36 @@ fn tab_leaves_a_popup_without_tab_stops_but_not_its_dialog() {
 }
 
 #[test]
+fn escape_and_tab_ask_the_layer_that_receives_the_click_to_close() {
+    let mut ui = app(|cx| {
+        let layer = |name, message| {
+            row()
+                .name(name)
+                .width(Length::Fixed(120.0))
+                .height(Length::Fixed(40.0))
+                .on_click(cx.message(message))
+                .focusable(false)
+        };
+        let menu = popup(anchor(), layer("Menu", 1)).open(true, cx.callback(|_| 2));
+        column()
+            .align(Align::Start)
+            .child(popup(menu, layer("Top", 3)).open(true, cx.callback(|_| 4)))
+            .into()
+    });
+    assert_eq!(
+        ui.find(Query::name("Menu")).bounds(),
+        ui.find(Query::name("Top")).bounds()
+    );
+    ui.click(Query::name("Top"));
+    assert_eq!(ui.component().clicks, [3]);
+    ui.key(VirtualKey::Escape);
+    assert_eq!(ui.component().clicks, [3, 4]);
+    // The app leaves both layers open. Neither has Tab stops.
+    ui.key(VirtualKey::Tab);
+    assert_eq!(ui.component().clicks, [3, 4, 4]);
+}
+
+#[test]
 fn tab_only_asks_the_topmost_popup_to_close() {
     let mut ui = app(|cx| {
         column()

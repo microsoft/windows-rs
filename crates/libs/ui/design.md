@@ -109,8 +109,23 @@ history; selecting another contact changes the owner even when both names match.
 inputs (`view` takes none) and repeated automation ids.
 
 Use the number box and date picker in `controls`, `photos`, `feed` and `code` as examples of
-extensions outside the crate. Try search suggestions and a responsive command bar there first.
+extensions outside the crate. Try a responsive command bar there first.
 Before stabilizing the API, have someone outside the project build a real tool with it.
+
+Settle popup focus before revisiting search suggestions. An overlapping grid lets clicks on
+padding reach the field underneath. A non-blocking popup stopped those clicks but exposed
+disagreements about which layer owns focus. Keep the public API unchanged while testing these
+cases with ordinary popups and dialogs:
+
+- A popup covers the menus in its anchor. Its own content can open a menu above it. Painting,
+  pointer targets and keyboard dismissal must agree on that order.
+- Open both layers in one update, including a menu built by a list row and a button built by
+  a responsive panel. Check where focus lands and where it returns after each Escape. Check
+  that a restored selection below the viewport actually scrolls into view.
+- Keep one dialog open and add a sibling dialog with its own open popup. It must appear in
+  the same update. A dialog in suppressed popup content must not take focus.
+- Check explicit focus while minimized, then restore. Check the focused button and wrapped
+  caret against the viewport, and preserve the reader's scroll position on refocus.
 
 ### 4. Use the controls with assistive technology
 
