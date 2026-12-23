@@ -188,11 +188,7 @@ impl Typesetter for TextSystem {
                 };
                 *results[index].lock().unwrap() = chunk
                     .iter()
-                    .map(|(text, runs)| {
-                        let line = layout(text, format, shape, runs);
-                        line.0.metrics();
-                        map(line)
-                    })
+                    .map(|(text, runs)| map(layout(text, format, shape, runs)))
                     .collect();
             }
         });
@@ -319,6 +315,29 @@ impl Line for TextLine {
             }
         }
         segments
+    }
+
+    fn bands(&self) -> Option<Vec<Band>> {
+        let mut runs = self.0.glyph_runs();
+        runs.sort_unstable_by_key(|run| run.text_range.start);
+        let mut bands = Vec::new();
+        let mut start = 0;
+        for run in runs {
+            if run.text_range.start != start {
+                return None;
+            }
+            start = run.text_range.end;
+            let end = u32::try_from(run.text_range.end).unwrap();
+            let metrics = run.font_face.metrics();
+            // Multiply before dividing to round as DirectWrite does, since heights must be equal.
+            let em = f32::from(metrics.design_units_per_em);
+            let scale = |units: f32| units * run.font_size / em;
+            // DirectWrite's default horizontal spacing puts the line gap above the baseline.
+            let above = scale(f32::from(metrics.ascent) + f32::from(metrics.line_gap));
+            let below = scale(f32::from(metrics.descent));
+            Band { end, above, below }.append_to(&mut bands);
+        }
+        (start == self.text().len() && start != 0).then_some(bands)
     }
 
     fn ink(&self) -> Option<Rect> {

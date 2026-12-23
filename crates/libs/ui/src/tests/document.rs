@@ -618,24 +618,58 @@ fn first_resize_keeps_multiline_paragraphs_between_breaks() {
 }
 
 #[test]
-fn unchanged_breaks_keep_native_line_heights_with_fallback_fonts() {
-    let text = "one two three four 中文标点，检查换行。 five six seven eight nine ten";
-    let mut before = document(None, text, 180.0);
-    let mut shared = false;
-    for width in [180.25, 100.0, 100.25, 240.0, 240.25, 180.0] {
-        let after = document(Some(&before), text, width);
-        let expected = whole(text, width).lines();
-        let lines = after.lines();
-        assert_eq!(lines.len(), expected.len());
-        for (line, native) in lines.iter().zip(&expected) {
-            assert_eq!(line.range, native.range);
-            assert_eq!(line.height, native.height);
-            assert_eq!(line.top, native.top);
+fn a_shorter_fallback_run_changes_the_next_paragraphs_position() {
+    // The wide line has the standard height. At 35 DIPs the Mongolian run stands alone.
+    let text = "ᠮᠣᠩᠭᠣᠯ日本語 abc\nnext";
+    let before = document(None, text, 500.0);
+    let after = document(Some(&before), text, 35.0);
+    assert!(after.rewrapped(0));
+    let native = whole(text, 35.0);
+    let next = text.find("next").unwrap();
+    let caret = native.caret(next, false);
+    assert_rects_near(&[after.caret(Shown::new(next), false)], &[caret]);
+    let point = Vector2::new(4.0, caret.top + 1.0);
+    let (offset, trailing) = after.hit(point);
+    assert_eq!((offset.get(), trailing), native.hit(point));
+    assert_matches_whole(&after, text, 35.0);
+}
+
+#[test]
+fn rewrapping_keeps_native_line_heights_with_fallback_fonts() {
+    let text = "one two three four 中文标点，检查换行。 five six seven eight nine ten\n\
+                The quick brown fox jumps over the lazy dog.";
+    // Sitka's 2250 design units per em make scaling its metrics round, unlike 2048 in most fonts.
+    for (family, size) in [
+        (Font::STANDARD.family, 14.0),
+        (Font::STANDARD.family, 17.5),
+        ("Sitka Text", 18.0),
+    ] {
+        let font = Font { family, size };
+        let make = |old: Option<&Document>, width| {
+            Document::new(old, Rope::from(text), None, true, width, font, &TextSystem)
+        };
+        let mut before = make(None, 180.0);
+        let mut shared = false;
+        for width in [180.25, 100.0, 100.25, 240.0, 240.25, 180.0] {
+            let after = make(Some(&before), width);
+            if width == 100.0 {
+                assert!(after.rewrapped(0) && after.rewrapped(1));
+            }
+            let expected = TextSystem
+                .shape(text, &font.shape(true, width), &[])
+                .lines();
+            let lines = after.lines();
+            assert_eq!(lines.len(), expected.len());
+            for (line, native) in lines.iter().zip(&expected) {
+                assert_eq!(line.range, native.range);
+                assert_eq!(line.height, native.height);
+                assert_eq!(line.top, native.top);
+            }
+            shared |= after.shares_chunk(&before, 0);
+            before = after;
         }
-        shared |= after.shares_chunk(&before, 0);
-        before = after;
+        assert!(shared);
     }
-    assert!(shared);
 }
 
 #[test]
@@ -1422,6 +1456,7 @@ fn assert_matches_whole(document: &Document, text: &str, width: f32) {
     for (line, expected) in lines.iter().zip(&expected) {
         assert_eq!(line.range, expected.range, "{width}");
         assert_eq!(line.newline, expected.newline);
+        assert_eq!(line.height, expected.height);
         summed(line.top, expected.top);
     }
     assert_near(document.size().x, whole.size().x);
@@ -1534,12 +1569,16 @@ fn edits_in_long_paragraphs_keep_the_pieces_they_do_not_reach() {
 
 #[test]
 fn long_paragraphs_rewrap_like_one_layout() {
-    let text = long_prose();
-    let mut before = document(None, &text, 300.0);
-    for width in [250.0, 410.5, 120.0, 300.0] {
-        let after = document(Some(&before), &text, width);
-        assert_matches_whole(&after, &text, width);
-        before = after;
+    let mixed = "The quick brown fox jumps over the lazy dog. 中文标点，检查换行。 \
+                 five six seven eight nine ten 日本語のテキスト 😀👩‍💻 end. ";
+    for text in [long_prose(), mixed.repeat(240)] {
+        let mut before = document(None, &text, 300.0);
+        for width in [250.0, 410.5, 120.0, 300.0] {
+            let after = document(Some(&before), &text, width);
+            assert!(after.paragraphs().len() > 1);
+            assert_matches_whole(&after, &text, width);
+            before = after;
+        }
     }
 }
 
