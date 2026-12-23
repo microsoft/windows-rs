@@ -123,6 +123,44 @@ fn a_saved_placement_is_restored_and_reported_when_closing() {
 }
 
 #[test]
+fn initial_focus_and_selection_use_the_maximized_layout() {
+    let fixture = Fixture::start_args(&["--initial-focus", "--placement", "100,110,320,300,1"]);
+    fixture.find("editor");
+    fixture.type_text("x");
+    fixture.log.wait(&Observed::Property(
+        "editor".into(),
+        UIA_ValueValuePropertyId,
+        "Axce".into(),
+    ));
+    unsafe {
+        let window: IUIAutomationWindowPattern = fixture
+            .window
+            .GetCurrentPatternAs(UIA_WindowPatternId)
+            .unwrap();
+        window
+            .SetWindowVisualState(WindowVisualState_Normal)
+            .ok()
+            .unwrap();
+    }
+    wait_until("restored layout", &|| fixture.try_find("narrow"));
+    fixture.close();
+}
+
+#[test]
+fn maximizing_uses_the_same_monitor_as_restoring() {
+    let x =
+        unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN) } - 800;
+    let monitor = |maximized| {
+        let placement = format!("{x},120,800,600,{maximized}");
+        let fixture = Fixture::start_args(&["--placement", &placement]);
+        let monitor = unsafe { MonitorFromWindow(fixture.hwnd(), MONITOR_DEFAULTTONEAREST as u32) };
+        fixture.close();
+        monitor
+    };
+    assert_eq!(monitor(0), monitor(1));
+}
+
+#[test]
 fn a_maximized_placement_shows_maximized_and_restores_to_its_frame() {
     let fixture = Fixture::start_args(&["--placement", "100,110,800,600,1"]);
     unsafe {

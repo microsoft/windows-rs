@@ -18,6 +18,7 @@ struct Fake {
     calls: Vec<String>,
     /// Input delivered while making the first call with the given log line.
     reentry: VecDeque<(String, WindowId, Input)>,
+    destroyed: Option<WindowId>,
     offscreen: Offscreen,
     surfaces: Vec<WindowId>,
     titles: Vec<(WindowId, String)>,
@@ -49,6 +50,7 @@ impl Fake {
             log: Rc::clone(log),
             calls: Vec::new(),
             reentry: VecDeque::new(),
+            destroyed: None,
             offscreen: Offscreen::new().unwrap(),
             surfaces: Vec::new(),
             titles: Vec::new(),
@@ -76,7 +78,7 @@ impl Platform for Fake {
     type Call = String;
 
     fn perform<C: Component>(shell: &Rc<Shell<C, Self>>, call: String) {
-        // Calls are made with the driver free, so the input they cause is applied at once.
+        // Calls are made with the driver free, even during an update.
         assert!(!shell.busy());
         let reentry = {
             let mut driver = shell.driver.borrow_mut();
@@ -86,7 +88,12 @@ impl Platform for Fake {
             position.map(|position| fake.reentry.remove(position).unwrap())
         };
         if let Some((_, id, input)) = reentry {
-            shell.deliver(id, input);
+            if matches!(input, Input::Destroyed) {
+                shell.driver.borrow_mut().platform.destroyed = Some(id);
+                shell.destroyed(id);
+            } else {
+                shell.deliver(id, input);
+            }
         }
     }
 
@@ -121,7 +128,8 @@ impl Platform for Fake {
         self.queue(format!("create {}", id.0));
     }
 
-    fn refresh(&mut self, _: WindowId) -> (Vector2, f32) {
+    fn refresh(&mut self, id: WindowId) -> (Vector2, f32) {
+        assert_ne!(self.destroyed, Some(id));
         (self.pixels, self.scale)
     }
 
@@ -607,24 +615,45 @@ fn opening_another_window_does_not_delay_focus_past_the_next_key() {
         }
     }
 
-    let shell = Rc::new(Shell::new(
-        new_ui(Page(None)),
-        Fake::new(&Log::default()),
-        Application::new("app"),
-    ));
-    shell.frame();
-    shell.deliver(MAIN, Input::Event(Event::FocusIn));
-    shell.deliver(
-        MAIN,
-        Input::Event(Event::KeyDown {
-            key: VirtualKey::Enter,
-            ctrl: false,
-            alt: false,
-            shift: false,
-        }),
-    );
-    shell.deliver(MAIN, Input::Event(Event::Char('x')));
-    assert_eq!(shell.driver.borrow().ui.component().0.as_deref(), Some("x"));
+    for queued in [false, true] {
+        let mut fake = Fake::new(&Log::default());
+        if queued {
+            fake.reentry.push_back((
+                "create 1".into(),
+                WindowId(1),
+                Input::Resize {
+                    size: Vector2::new(150.0, 100.0),
+                    scale: 1.0,
+                },
+            ));
+        }
+        let shell = Rc::new(Shell::new(
+            new_ui(Page(None)),
+            fake,
+            Application::new("app"),
+        ));
+        shell.frame();
+        shell.deliver(MAIN, Input::Event(Event::FocusIn));
+        let type_name = || {
+            shell.deliver(
+                MAIN,
+                Input::Event(Event::KeyDown {
+                    key: VirtualKey::Enter,
+                    ctrl: false,
+                    alt: false,
+                    shift: false,
+                }),
+            );
+            shell.deliver(MAIN, Input::Event(Event::Char('x')));
+        };
+        if queued {
+            shell.step(|_| type_name());
+            shell.frame();
+        } else {
+            type_name();
+        }
+        assert_eq!(shell.driver.borrow().ui.component().0.as_deref(), Some("x"));
+    }
 }
 
 #[test]
@@ -741,6 +770,27 @@ fn exit_ends_the_loop_without_another_frame() {
     post(&shell, ProbeMessage::Exit);
     assert_eq!(shell.frame(), Next::Exit);
     assert!(log.borrow().iter().all(|line| !line.starts_with("draw")));
+}
+
+#[test]
+fn destruction_during_a_native_call_prevents_reading_the_client_size() {
+    for call in ["create 0", "style 0"] {
+        let (shell, log, _) = probe(1);
+        reenter(&shell, call, 0, Input::Destroyed);
+        if call == "style 0" {
+            run(&shell);
+            post(&shell, ProbeMessage::TitleBar(true));
+            shell.deliver(
+                MAIN,
+                Input::Resize {
+                    size: Vector2::new(240.0, 120.0),
+                    scale: 1.0,
+                },
+            );
+        }
+        assert_eq!(shell.frame(), Next::Exit);
+        assert_eq!(lines(&log, "forget"), ["forget 0"]);
+    }
 }
 
 #[test]

@@ -595,13 +595,29 @@ fn create<C: Component>(shell: &Rc<Shell<C, Win32>>, id: WindowId, spec: WindowS
         clicks: Cell::default(),
         high_surrogate: Cell::new(None),
     });
+    let restore = placement.map(|p| WINDOWPLACEMENT {
+        length: size_of::<WINDOWPLACEMENT>() as u32,
+        showCmd: SW_HIDE as u32,
+        rcNormalPosition: RECT {
+            left: p.x,
+            top: p.y,
+            right: p.x.saturating_add(p.width),
+            bottom: p.y.saturating_add(p.height),
+        },
+        ..Default::default()
+    });
+    let (mut styles, ex_styles) = window_styles(style);
+    let maximized = placement.is_some_and(|p| p.maximized);
+    if maximized {
+        styles |= WS_MAXIMIZE as u32;
+    }
     let port = Rc::new(Port {
         shell: Rc::clone(shell),
         id,
+        initial_placement: Cell::new(restore.filter(|_| maximized)),
         handling: Cell::new(false),
         shared: Rc::clone(&shared),
     });
-    let (styles, ex_styles) = window_styles(style);
     // Sizing the window below sends `WM_GETMINMAXINFO`, so it keeps to the declared limits.
     let hwnd = window::create(&title, styles, ex_styles, port)?;
     let dpi = unsafe { GetDpiForWindow(hwnd) };
@@ -625,27 +641,18 @@ fn create<C: Component>(shell: &Rc<Shell<C, Win32>>, id: WindowId, spec: WindowS
         if style.title_bar {
             extend_frame(hwnd, true);
         }
-        let mut outer = RECT::default();
-        let mut inner = RECT::default();
-        GetWindowRect(hwnd, &mut outer).ok()?;
-        GetClientRect(hwnd, &mut inner).ok()?;
-        if let Some(placement) = placement {
-            let restore = WINDOWPLACEMENT {
-                length: size_of::<WINDOWPLACEMENT>() as u32,
-                showCmd: SW_HIDE as u32,
-                rcNormalPosition: RECT {
-                    left: placement.x,
-                    top: placement.y,
-                    right: placement.x.saturating_add(placement.width),
-                    bottom: placement.y.saturating_add(placement.height),
-                },
-                ..Default::default()
-            };
-            // A move to a monitor with another DPI rescales the window in `WM_DPICHANGED`, but
-            // the saved size is already in that monitor's pixels, so it is applied again there.
-            SetWindowPlacement(hwnd, &restore).ok()?;
+        if let Some(restore) = restore {
+            // Maximizing during creation replaces the restore bounds. A normal window can
+            // move to another DPI on placement, so apply its saved pixel size again there.
+            if !maximized {
+                SetWindowPlacement(hwnd, &restore).ok()?;
+            }
             SetWindowPlacement(hwnd, &restore).ok()?;
         } else {
+            let mut outer = RECT::default();
+            let mut inner = RECT::default();
+            GetWindowRect(hwnd, &mut outer).ok()?;
+            GetClientRect(hwnd, &mut inner).ok()?;
             let scale = dpi as f32 / 96.0;
             let width = (size.x * scale).round() as i32 + (outer.right - outer.left)
                 - (inner.right - inner.left);
@@ -688,6 +695,7 @@ fn close(native: Native) {
 struct Port<C: Component> {
     shell: Rc<Shell<C, Win32>>,
     id: WindowId,
+    initial_placement: Cell<Option<WINDOWPLACEMENT>>,
     /// The window is handling a message while the driver is not busy.
     handling: Cell<bool>,
     shared: Rc<WindowShared>,
@@ -695,6 +703,14 @@ struct Port<C: Component> {
 
 impl<C: Component> window::Handler for Port<C> {
     fn message(&self, hwnd: HWND, message: u32, wparam: usize, lparam: isize) -> Option<isize> {
+        // Place the window in WM_CREATE so WS_MAXIMIZE uses the saved monitor. After
+        // creation, SetWindowPlacement changes the restore bounds but not the maximized frame.
+        if message == WM_CREATE as u32
+            && let Some(placement) = self.initial_placement.take()
+            && !unsafe { SetWindowPlacement(hwnd, &placement) }.as_bool()
+        {
+            return Some(-1);
+        }
         if message == WM_GETMINMAXINFO as u32 {
             // Answered from the style alone, since sizing the window while the driver is busy or
             // handling another message, such as `WM_DPICHANGED`, must keep to the limits too.
@@ -722,7 +738,7 @@ impl<C: Component> window::Handler for Port<C> {
                 return None;
             }
             WM_TIMER if wparam == MODAL_TIMER => {
-                if !self.shell.busy() && !self.handling.get() {
+                if self.shell.can_process() && !self.handling.get() {
                     modal_turn(&self.shell);
                 }
                 return Some(0);
