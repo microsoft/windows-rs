@@ -1,30 +1,35 @@
 use super::*;
 
+/// Each ancestor and the child containing the target, innermost first. A popup's
+/// content is independent of the views around its anchor.
+fn layer_ancestors<'a>(path: &[&'a Node]) -> impl Iterator<Item = (&'a Node, &'a Node)> {
+    path.windows(2)
+        .rev()
+        .map(|pair| (pair[0], pair[1]))
+        .take_while(|(node, child)| {
+            node.popup_content()
+                .is_none_or(|content| content.id != child.id)
+        })
+}
+
 impl WindowState {
     /// Scrolls every scroll view containing a node, innermost first, until `rect`, a region of
     /// the node, is in view or as much of it as fits, starting from its top.
     pub(super) fn reveal_rect(&mut self, id: NodeId, mut rect: Rect) {
         // Without area the window is not laid out, so its geometry is from before the view.
-        if self.size.x <= 0.0 || self.size.y <= 0.0 {
+        if !self.has_area() {
             return;
         }
         let root = self.root.as_mut().unwrap();
         let Some(path) = root.path(id) else {
             return;
         };
-        let ancestors: Vec<NodeId> = path.iter().map(|node| node.id).collect();
-        let mut child = id;
-        for ancestor in ancestors.into_iter().rev().skip(1) {
+        let ancestors: Vec<_> = layer_ancestors(&path)
+            .filter(|(node, _)| matches!(node.kind, NodeKind::List(_) | NodeKind::Scroll(_)))
+            .map(|(node, child)| (node.id, child.id))
+            .collect();
+        for (ancestor, within) in ancestors {
             let node = root.find_mut(ancestor).unwrap();
-            let within = std::mem::replace(&mut child, ancestor);
-            // Popup content is placed over the window, so scroll views around the popup do not
-            // move it.
-            if node
-                .popup_content()
-                .is_some_and(|content| content.id == within)
-            {
-                break;
-            }
             if let NodeKind::List(list) = &mut node.kind {
                 let position = node.children.iter().position(|child| child.id == within);
                 let position = position.unwrap();
@@ -45,21 +50,20 @@ impl WindowState {
                 let Some(row) = position.checked_sub(list.header as usize) else {
                     // The list does not scroll its header down, so only the part in the band
                     // above the rows, where it is painted, can be shown; the band if none is.
-                    let (band_top, band_bottom) = (node.bounds.top, viewport.top);
-                    let top = rect.top.clamp(band_top, band_bottom);
-                    let bottom = rect.bottom.clamp(band_top, band_bottom);
+                    let band = list.header_band(node.bounds);
+                    let top = rect.top.clamp(band.top, band.bottom);
+                    let bottom = rect.bottom.clamp(band.top, band.bottom);
                     rect = if top < bottom {
                         Rect::new(rect.left, top, rect.right, bottom)
                     } else {
-                        Rect::new(rect.left, band_top, rect.right, band_bottom)
+                        Rect::new(rect.left, band.top, rect.right, band.bottom)
                     };
                     continue;
                 };
                 // Rows are placed from their index, so the target is found in content
                 // coordinates rather than from rounded bounds.
                 let index = list.realized.clone().unwrap().start + row;
-                let row_top = node.children[position].bounds.top;
-                let top = index as f64 * list.row_height as f64 + (rect.top - row_top) as f64;
+                let top = index as f64 * list.row_height as f64 + (rect.top - content.top) as f64;
                 let offset = reveal_offset(list.offset, viewport.height(), top, rect.height());
                 let offset = offset.clamp(0.0, list.max_offset());
                 if offset != list.offset {
@@ -211,23 +215,12 @@ impl<C: Component> Ui<C> {
     }
 }
 
-/// The innermost scroll view that moves a node. Scroll views around a popup do not move its
-/// content.
-pub(super) fn scroll_ancestor(root: &Node, id: NodeId) -> Option<NodeId> {
-    let path = root.path(id)?;
-    for pair in path.windows(2).rev() {
-        let (node, within) = (pair[0], pair[1].id);
-        if node
-            .popup_content()
-            .is_some_and(|content| content.id == within)
-        {
-            return None;
-        }
-        if let NodeKind::Scroll(_) = node.kind {
-            return Some(node.id);
-        }
-    }
-    None
+/// The innermost scroll view and the height available above its horizontal scrollbar.
+pub(super) fn paging_view(root: &Node, id: NodeId) -> Option<(NodeId, f32)> {
+    layer_ancestors(&root.path(id)?).find_map(|(node, _)| match &node.kind {
+        NodeKind::Scroll(scroll) => Some((node.id, scroll.viewport.height())),
+        _ => None,
+    })
 }
 
 /// For `rect`, the bounds of node `id`, taller than a list or scroll view around it, whether
@@ -235,49 +228,20 @@ pub(super) fn scroll_ancestor(root: &Node, id: NodeId) -> Option<NodeId> {
 /// first, as [`WindowState::reveal_rect`] scrolls them: a pinned list header is clipped to the
 /// band above the rows, as it is painted, though the list does not scroll it down, and views
 /// around a popup do not clip its content.
-pub(super) fn shown_tall(root: &Node, id: NodeId, rect: Rect) -> Option<bool> {
+fn shown_tall(root: &Tree, id: NodeId, rect: Rect) -> Option<bool> {
     let mut tall = false;
     let mut shown = rect;
-    for pair in root.path(id)?.windows(2).rev() {
-        let (node, within) = (pair[0], pair[1].id);
-        if node
-            .popup_content()
-            .is_some_and(|content| content.id == within)
-        {
-            break;
-        }
-        let view = match &node.kind {
-            NodeKind::List(list) => {
-                let Some(position) = node.children.iter().position(|child| child.id == within)
-                else {
-                    continue;
-                };
-                let viewport = list.viewport;
-                if position < list.header as usize {
-                    (
-                        Rect::new(
-                            node.bounds.left,
-                            node.bounds.top,
-                            node.bounds.right,
-                            viewport.top,
-                        ),
-                        false,
-                    )
-                } else {
-                    (viewport, true)
-                }
+    for (node, child) in layer_ancestors(&root.path(id)?) {
+        let (view, scrolls) = match &node.kind {
+            NodeKind::List(list) if list.header && node.children[0].id == child.id => {
+                (list.header_band(node.bounds), false)
             }
+            NodeKind::List(list) => (list.viewport, true),
             NodeKind::Scroll(scroll) => (scroll.viewport, true),
             _ => continue,
         };
-        let (view, scrolls) = view;
         tall |= scrolls && rect.height() > view.height();
-        shown = Rect::new(
-            shown.left.max(view.left),
-            shown.top.max(view.top),
-            shown.right.min(view.right),
-            shown.bottom.min(view.bottom),
-        );
+        shown = intersect(shown, view);
     }
     tall.then_some(shown.left < shown.right && shown.top < shown.bottom)
 }

@@ -538,12 +538,7 @@ impl AccessTree {
                 let (header, rows) = list.split(&node.children);
                 let first = self.nodes.len();
                 if let Some(header) = header {
-                    let band = Rect::new(
-                        visible.left,
-                        visible.top,
-                        visible.right,
-                        list.viewport.top.clamp(visible.top, visible.bottom),
-                    );
+                    let band = list.header_band(visible);
                     self.walk(header, parent, band, window, layer, inherited);
                 }
                 if self.nodes[parent].role == Some(Role::Table) {

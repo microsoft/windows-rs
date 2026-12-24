@@ -281,6 +281,27 @@ fn scroll_band(harness: &mut Harness<Areas>) {
 }
 
 #[test]
+fn a_list_header_only_takes_clicks_inside_the_outer_view() {
+    let mut harness = areas(|cx| {
+        let list = cx
+            .list(0, 30.0, |_: &Areas, _, _| column().into())
+            .header(text_area("line\n".repeat(30)).id("area"))
+            .height(Length::Fixed(120.0));
+        column()
+            .child(button("before"))
+            .child(scroll_view(list).height(Length::Fixed(60.0)))
+            .into()
+    });
+    let edge = harness.find(Query::role(Role::ScrollView)).bounds().bottom;
+    for (y, focused) in [(edge + 5.0, false), (edge - 5.0, true)] {
+        let point = Vector2::new(30.0, y);
+        harness.pointer(Pointer::Down(point, 1));
+        harness.pointer(Pointer::Up(point));
+        assert_eq!(harness.find(Query::id("area")).is_focused(), focused);
+    }
+}
+
+#[test]
 fn focusing_a_tall_text_area_clipped_by_its_list_header_shows_its_caret() {
     let mut harness = areas(band);
     let area = harness.find(Query::id("area")).bounds();

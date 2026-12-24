@@ -171,12 +171,8 @@ impl<C: Component> Ui<C> {
             }
             return;
         }
-        // A page is the visible height of the innermost scroll view containing the field, above
-        // any horizontal scrollbar.
-        let view = scroll_ancestor(root, id);
-        let page = view
-            .and_then(|view| root.find(view))
-            .map_or(window.size.y, |view| view.viewport_length(Axis::Vertical));
+        let view = paging_view(root, id);
+        let page = view.map_or(window.size.y, |(_, height)| height);
         let Some(Node {
             kind: NodeKind::TextField(field),
             ..
@@ -196,7 +192,7 @@ impl<C: Component> Ui<C> {
         };
         // Paging scrolls the view with the caret, so the caret stays where it was on screen.
         if outcome.paged != 0.0
-            && let Some(view) = view
+            && let Some((view, _)) = view
         {
             self.windows[w].scroll(
                 view,
@@ -329,11 +325,7 @@ fn measure_visible(node: &Node, clip: Rect, window: Rect, pending: &mut usize) -
     for (index, child) in node.children.iter().enumerate() {
         let clip = match &node.kind {
             NodeKind::List(list) if list.header && index == 0 => {
-                let band = Rect {
-                    bottom: list.viewport.top,
-                    ..node.bounds
-                };
-                intersect(clip, band)
+                intersect(clip, list.header_band(node.bounds))
             }
             NodeKind::List(list) => intersect(clip, list.viewport),
             NodeKind::Scroll(scroll) => intersect(clip, scroll.viewport),

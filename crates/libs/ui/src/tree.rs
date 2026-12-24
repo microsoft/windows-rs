@@ -319,6 +319,14 @@ impl ListState {
         scrollbar(track, Axis::Horizontal, self.extent_x as f64, self.offset_x)
     }
 
+    /// The part of the list's bounds above the rows, clipped to `bounds`.
+    pub fn header_band(&self, bounds: Rect) -> Rect {
+        Rect {
+            bottom: self.viewport.top.clamp(bounds.top, bounds.bottom),
+            ..bounds
+        }
+    }
+
     /// The header and the rows among a list's children.
     pub fn split<'a>(&self, children: &'a [Node]) -> (Option<&'a Node>, &'a [Node]) {
         match children.split_first() {
