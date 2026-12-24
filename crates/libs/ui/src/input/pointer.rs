@@ -250,7 +250,7 @@ fn invoke_popups(root: &Tree, id: NodeId, effects: &mut Effects) {
             }
             return;
         }
-        if state.declared.is_some() {
+        if state.on_open.is_some() {
             return;
         }
         effects.popups.push((node.id, false));

@@ -70,6 +70,115 @@ pub(super) fn focused_label(ui: &Ui<Popper>) -> String {
 }
 
 #[test]
+fn restoring_a_window_enters_layout_built_content_unless_focus_was_requested() {
+    struct Page(bool, bool);
+
+    impl Component for Page {
+        type Message = ();
+
+        fn update(&mut self, _: (), cx: &mut Context<Self>) {
+            self.0 = true;
+            if self.1 {
+                cx.focus("day");
+            }
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let content = scroll_view(
+                column()
+                    .child(
+                        cx.responsive(|_, _, _| button("Next").id("next").into())
+                            .width(Length::Fixed(100.0))
+                            .height(Length::Fixed(40.0)),
+                    )
+                    .child(label("Gap").height(Length::Fixed(80.0)))
+                    .child(button("Day").id("day").height(Length::Fixed(40.0))),
+            )
+            .width(Length::Fixed(180.0))
+            .height(Length::Fixed(60.0))
+            .id("view");
+            column()
+                .align(Align::Start)
+                .child(popup(anchor(), content).open(self.0, cx.callback(|_| ())))
+                .into()
+        }
+    }
+
+    for explicit in [true, false] {
+        let mut ui = new_ui(Page(false, explicit));
+        let size = Vector2::new(300.0, 300.0);
+        ui.resize(MAIN, size);
+        present(&mut ui);
+        ui.resize(MAIN, Vector2::zero());
+        ui.queue(());
+        ui.update();
+        ui.prepare();
+        if explicit {
+            ui.resolve_requests().unwrap();
+            let day = ui.root(MAIN).find_marked(&Mark::Id("day")).unwrap();
+            assert_eq!(ui.window(MAIN).input.focused(), Some(day));
+        }
+        ui.resize(MAIN, size);
+        present(&mut ui);
+        let expected = if explicit { "day" } else { "next" };
+        let target = ui.root(MAIN).find_marked(&Mark::Id(expected)).unwrap();
+        assert_eq!(ui.window(MAIN).input.focused(), Some(target));
+        let root = ui.root(MAIN);
+        let bounds = root.find(target).unwrap().bounds;
+        let view = root
+            .find(root.find_marked(&Mark::Id("view")).unwrap())
+            .unwrap()
+            .bounds;
+        assert!(
+            bounds.top >= view.top && bounds.bottom <= view.bottom,
+            "{explicit} {bounds:?} {view:?}"
+        );
+    }
+}
+
+#[test]
+fn a_minimized_dialog_keeps_its_focus_scope_until_layout_rebuilds_it() {
+    struct Page(bool);
+    impl Component for Page {
+        type Message = ();
+        fn update(&mut self, _: (), cx: &mut Context<Self>) {
+            self.0 = true;
+            cx.focus("last");
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            column()
+                .child(
+                    cx.responsive(|_, _, _| {
+                        modal(
+                            column()
+                                .child(button("First"))
+                                .child(button("Last").id("last")),
+                        )
+                        .into()
+                    })
+                    .width(Length::Fixed(180.0))
+                    .height(Length::Fixed(60.0)),
+                )
+                .child(popup(anchor(), button("Outside")).open(self.0, cx.callback(|_| ())))
+                .into()
+        }
+    }
+    let mut ui = new_ui(Page(false));
+    let size = Vector2::new(300.0, 300.0);
+    ui.resize(MAIN, size);
+    present(&mut ui);
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(());
+    ui.update();
+    ui.prepare();
+    ui.resolve_requests().unwrap();
+    ui.resize(MAIN, size);
+    present(&mut ui);
+    let last = ui.root(MAIN).find_marked(&Mark::Id("last")).unwrap();
+    assert_eq!(ui.window(MAIN).input.focused(), Some(last));
+}
+
+#[test]
 fn a_popup_opened_from_the_keyboard_keeps_the_focus_ring() {
     let mut ui = popper(|cx| popup(anchor(), item("A", 10, cx)).into());
     key(&mut ui, VirtualKey::Tab, false);
