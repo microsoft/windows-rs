@@ -168,7 +168,7 @@ fn switching_sessions_keeps_each_documents_history_selection_and_scroll() {
     // The other document starts at its own state, in the same field, which keeps focus.
     message(&mut ui, DocsMessage::Show(Some(1)));
     assert_eq!(ui.window(MAIN).input.focused(), editor);
-    assert_eq!(field(&ui, "editor").selection(), 0..0);
+    assert_eq!(field(&ui, "editor").editing.selection(), 0..0);
     assert_eq!(offset(&ui), 0.0);
     ctrl(&mut ui, VirtualKey::End);
     type_text(&mut ui, "y");
@@ -177,7 +177,7 @@ fn switching_sessions_keeps_each_documents_history_selection_and_scroll() {
     // Back again: selection, scroll, undo, and the laid-out text are the first document's.
     message(&mut ui, DocsMessage::Show(Some(0)));
     let end = long.len() + 1;
-    assert_eq!(field(&ui, "editor").selection(), end..end);
+    assert_eq!(field(&ui, "editor").editing.selection(), end..end);
     assert_eq!(offset(&ui), scrolled);
     assert!(Rc::ptr_eq(
         field(&ui, "editor").document().unwrap(),
@@ -211,7 +211,7 @@ fn a_session_outlives_its_field_and_follows_it_to_another_node() {
     message(&mut ui, DocsMessage::Show(None));
     message(&mut ui, DocsMessage::Show(Some(0)));
     message(&mut ui, DocsMessage::Move);
-    assert_eq!(field(&ui, "editor").selection(), 1..1);
+    assert_eq!(field(&ui, "editor").editing.selection(), 1..1);
     assert!(Rc::ptr_eq(
         field(&ui, "editor").document().unwrap(),
         &painted
@@ -226,7 +226,7 @@ fn a_session_outlives_its_field_and_follows_it_to_another_node() {
     message(&mut ui, DocsMessage::Show(None));
     message(&mut ui, DocsMessage::Set(0, "n"));
     message(&mut ui, DocsMessage::Show(Some(0)));
-    assert_eq!(field(&ui, "editor").selection(), 1..1);
+    assert_eq!(field(&ui, "editor").editing.selection(), 1..1);
     focus(&mut ui, "editor");
     ctrl(&mut ui, VirtualKey::Letter(b'Z'));
     assert_eq!(text(&ui, 0), "n");
@@ -257,14 +257,14 @@ fn a_session_declared_twice_is_held_by_the_first_field() {
     );
     let (before, _) = ui.text_input(MAIN).unwrap();
     message(&mut ui, DocsMessage::Twin(true));
-    assert_eq!(field(&ui, "twin").selection(), 4..4);
-    assert_eq!(field(&ui, "editor").selection(), 0..0);
+    assert_eq!(field(&ui, "twin").editing.selection(), 4..4);
+    assert_eq!(field(&ui, "editor").editing.selection(), 0..0);
     assert!(field(&ui, "editor").composition.is_none());
     assert_ne!(ui.text_input(MAIN).unwrap().0, before);
     ctrl(&mut ui, VirtualKey::Letter(b'Z'));
     assert_eq!(text(&ui, 0), "onea");
     message(&mut ui, DocsMessage::Twin(true));
-    assert_eq!(field(&ui, "editor").selection(), 0..0);
+    assert_eq!(field(&ui, "editor").editing.selection(), 0..0);
 
     // Once the twin is gone, the editor is the first field and takes the session's state,
     // discarding the composition it had in its own.
@@ -279,7 +279,7 @@ fn a_session_declared_twice_is_held_by_the_first_field() {
     message(&mut ui, DocsMessage::Twin(false));
     assert!(field(&ui, "editor").composition.is_none());
     assert_ne!(ui.text_input(MAIN).unwrap().0, before);
-    assert_eq!(field(&ui, "editor").selection(), 4..4);
+    assert_eq!(field(&ui, "editor").editing.selection(), 4..4);
     ctrl(&mut ui, VirtualKey::Letter(b'Z'));
     assert_eq!(text(&ui, 0), "one");
 }
@@ -291,6 +291,27 @@ fn a_single_line_field_does_not_show_the_wrapped_layout_of_a_session() {
     assert!(field(&ui, "editor").document().unwrap().lines().len() > 1);
     message(&mut ui, DocsMessage::Twin(true));
     assert_eq!(field(&ui, "twin").document().unwrap().lines().len(), 1);
+}
+
+#[test]
+fn a_session_rebuilds_the_display_when_the_next_field_changes_masking() {
+    let session = TextSession::new();
+    let mut ids = Ids::default();
+    for password in [false, true, false] {
+        let field = text_field("abc").session(&session);
+        let field = if password { field.password() } else { field };
+        let mut node = reconcile(None, field.into(), &mut ids, Scope::DEFAULT);
+        let NodeKind::TextField(field) = &mut node.kind else {
+            panic!()
+        };
+        let shown = field.display(&TextSystem);
+        let expected = if password {
+            "\u{25cf}\u{25cf}\u{25cf}"
+        } else {
+            "abc"
+        };
+        assert_eq!(shown.text(), expected);
+    }
 }
 
 #[test]
@@ -438,7 +459,7 @@ fn a_session_in_a_removed_list_row_goes_to_the_header() {
     let NodeKind::TextField(field) = &header.kind else {
         panic!()
     };
-    assert_eq!(field.selection(), 1..1);
+    assert_eq!(field.editing.selection(), 1..1);
 }
 
 #[test]
@@ -508,7 +529,7 @@ fn a_list_row_keeps_its_session_in_a_window_without_area() {
     let mut selection = None;
     ui.root(MAIN).visit(&mut |node| {
         if let NodeKind::TextField(field) = &node.kind {
-            selection = Some(field.selection());
+            selection = Some(field.editing.selection());
         }
     });
     assert_eq!(selection, Some(1..1));
@@ -519,7 +540,7 @@ fn a_list_row_keeps_its_session_in_a_window_without_area() {
     let mut selection = None;
     ui.root(MAIN).visit(&mut |node| {
         if let NodeKind::TextField(field) = &node.kind {
-            selection = Some(field.selection());
+            selection = Some(field.editing.selection());
         }
     });
     assert_eq!(selection, Some(0..1));
@@ -571,7 +592,7 @@ fn list_rows_take_sessions_in_their_order_once_a_window_has_area_again() {
             let mut selection = None;
             row.visit(&mut |node| {
                 if let NodeKind::TextField(field) = &node.kind {
-                    selection = Some(field.selection());
+                    selection = Some(field.editing.selection());
                 }
             });
             selection.unwrap()
@@ -654,7 +675,7 @@ fn a_session_in_a_list_header_goes_to_an_earlier_field() {
     click_at(&mut ui, Vector2::new(bounds.right - 2.0, bounds.top + 2.0));
     present(&mut ui);
     let selection = |ui: &Ui<Rows>, tag: &str| match &tagged(ui, tag).kind {
-        NodeKind::TextField(field) => field.selection(),
+        NodeKind::TextField(field) => field.editing.selection(),
         _ => panic!(),
     };
     assert_eq!(selection(&ui, "header"), 6..6);

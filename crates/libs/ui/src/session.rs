@@ -28,20 +28,32 @@ use super::*;
 /// IME composition is not kept: switching sessions cancels it. Dropping the last clone of a session
 /// discards its state.
 #[derive(Clone, Default)]
-pub struct TextSession(pub(crate) Rc<RefCell<SessionSlot>>);
+pub struct TextSession(Rc<RefCell<SessionSlot>>);
 
 #[derive(Default)]
-pub(crate) struct SessionSlot {
-    /// Whether a field holds the state.
-    pub held: bool,
-    /// The state while no field holds it, or `None` if no field has shown the session.
-    pub saved: Option<Box<Editing>>,
+enum SessionSlot {
+    #[default]
+    New,
+    Held,
+    Saved(Box<SavedEditing>),
 }
 
 impl TextSession {
     /// Creates a session for a document no field has shown.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub(crate) fn take(&self) -> Option<SavedEditing> {
+        match self.0.replace(SessionSlot::Held) {
+            SessionSlot::New => Some(SavedEditing::default()),
+            SessionSlot::Held => None,
+            SessionSlot::Saved(saved) => Some(*saved),
+        }
+    }
+
+    pub(crate) fn save(&self, saved: SavedEditing) {
+        *self.0.borrow_mut() = SessionSlot::Saved(Box::new(saved));
     }
 
     pub(crate) fn same(a: Option<&Self>, b: Option<&Self>) -> bool {
@@ -164,7 +176,7 @@ impl From<&TextSession> for TextTarget {
 impl std::fmt::Debug for TextSession {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("TextSession")
-            .field("held", &self.0.borrow().held)
+            .field("held", &matches!(*self.0.borrow(), SessionSlot::Held))
             .finish()
     }
 }

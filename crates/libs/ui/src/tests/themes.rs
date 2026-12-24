@@ -293,7 +293,7 @@ fn fields_follow_the_theme_and_keep_their_editing_state() {
     assert_eq!(large_area_line, large_line);
     assert!(large_area > area * 1.5);
     let (_, state) = field_of(&ui, "field");
-    assert_eq!(state.selection(), 6..11);
+    assert_eq!(state.editing.selection(), 6..11);
     assert_eq!(ui.window(MAIN).input.focused(), focused);
 
     // The edit made in the old theme can still be undone.

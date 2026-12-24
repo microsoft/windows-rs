@@ -124,7 +124,7 @@ fn a_request_to_a_composing_field_discards_and_cancels_the_composition() {
     }
     ui.update();
     assert_eq!(ui.component().value, "one");
-    assert_eq!(editor(&mut ui).selection(), 0..1);
+    assert_eq!(editor(&mut ui).editing.selection(), 0..1);
     assert!(editor(&mut ui).composition.is_none());
 
     compose(&mut ui, "x");

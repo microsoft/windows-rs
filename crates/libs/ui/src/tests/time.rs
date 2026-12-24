@@ -535,14 +535,14 @@ fn an_idle_caret_restarts_across_a_wrap_at_the_same_offset() {
     let bounds = field_node(&ui).bounds;
     let y = bounds.top + Metrics::STANDARD.field_padding_y + 2.0;
     click_at(&mut ui, Vector2::new(bounds.right - 2.0, y + lines[0].top));
-    assert!(field(&mut ui).upstream);
-    let offset = field(&mut ui).caret;
+    assert!(field(&mut ui).editing.upstream);
+    let offset = field(&mut ui).editing.caret;
     ui.tick(base());
     ui.tick(at(5000));
     assert_eq!(ui.deadline(), None);
     click_at(&mut ui, Vector2::new(bounds.left + 2.0, y + lines[1].top));
-    assert_eq!(field(&mut ui).caret, offset);
-    assert!(!field(&mut ui).upstream);
+    assert_eq!(field(&mut ui).editing.caret, offset);
+    assert!(!field(&mut ui).editing.upstream);
     ui.tick(at(5000));
     assert_eq!(ui.deadline(), Some(at(5500)));
 }
@@ -581,7 +581,7 @@ fn typing_or_moving_the_caret_restarts_the_blink_shown() {
     ui.tick(at(1200));
     // A shorter value set from outside moves the caret without any input event.
     set_value(&mut ui, "a");
-    assert_eq!(field(&mut ui).caret, 1);
+    assert_eq!(field(&mut ui).editing.caret, 1);
     ui.tick(at(1300));
     assert_eq!(ui.deadline(), Some(at(1800)));
 }

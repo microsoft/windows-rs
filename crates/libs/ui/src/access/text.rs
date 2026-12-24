@@ -145,7 +145,7 @@ impl AccessText {
             let caret = field.display_caret().get();
             caret..caret
         } else {
-            let selection = projection.show_range(field.selection());
+            let selection = projection.show_range(field.editing.selection());
             selection.start.get()..selection.end.get()
         };
         let read_only = !enabled || field.on_change.is_none();
