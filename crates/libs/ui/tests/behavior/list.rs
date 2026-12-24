@@ -510,10 +510,23 @@ fn scrollbar_track_pages_and_thumb_drags() {
 }
 
 #[test]
+fn the_last_row_is_clickable_up_to_its_rounded_bottom() {
+    let mut harness = rows(1).scale(1.25);
+    let bottom = row_elements(&harness)[0].bounds().bottom;
+    // The row ends at device pixel 38, not 37.5.
+    assert_eq!(bottom, 38.0 / 1.25);
+    click_at(&mut harness, Vector2::new(100.0, bottom));
+    assert_eq!(harness.component().selected, None);
+    click_at(&mut harness, Vector2::new(100.0, 30.0));
+    assert_eq!(harness.component().selected, Some(0));
+}
+
+#[test]
 fn row_clicks_follow_rows_rounded_to_device_pixels() {
     for (scale, lines) in [1.0, 1.25, 1.5]
         .into_iter()
         .flat_map(|s| [(s, 0.153), (s, 0.27)])
+        .chain([(1.25, 0.36)])
     {
         let mut harness = rows(100).scale(scale);
         // Fractional offsets put row edges between device pixels, so the drawn rows are rounded
@@ -527,15 +540,18 @@ fn row_clicks_follow_rows_rounded_to_device_pixels() {
                 (index, row.bounds())
             })
             .collect();
+        // At 125% after scrolling 0.36 lines, the second row ends at pixel 61.5.
+        // Its bottom and the next row's top must round the same way.
+        for pair in drawn.windows(2) {
+            assert_eq!(pair[0].1.bottom, pair[1].1.top, "{scale} {lines}");
+        }
         // Tenths of device pixels land between true and rounded edges.
         for tenth in 0..(3000.0 * scale) as u32 {
             let y = tenth as f32 / 10.0 / scale;
-            let Some((index, _)) = drawn
+            let (index, _) = drawn
                 .iter()
                 .find(|(_, bounds)| bounds.top <= y && y < bounds.bottom)
-            else {
-                continue;
-            };
+                .unwrap();
             click_at(&mut harness, Vector2::new(100.0, y));
             assert_eq!(harness.component().selected, Some(*index), "{scale} {y}");
         }
