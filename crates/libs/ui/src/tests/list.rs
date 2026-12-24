@@ -86,6 +86,7 @@ fn hovered_row_follows_submitted_offset_under_a_stationary_pointer() {
 struct Items {
     items: Vec<u64>,
     picked: Vec<u64>,
+    built: Cell<usize>,
 }
 
 enum ItemMessage {
@@ -105,6 +106,7 @@ impl Component for Items {
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         cx.list(self.items.len(), 30.0, |this: &Self, index, _| {
+            this.built.set(this.built.get() + 1);
             let item = this.items[index];
             let row = label(format!("Item {item}"));
             if item == 0 { row } else { row.key(item) }.into()
@@ -120,6 +122,7 @@ fn a_drawn_key_does_not_match_a_replacement_at_that_index() {
     let mut ui = new_ui(Items {
         items: vec![9, 1],
         picked: Vec::new(),
+        built: Cell::default(),
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
@@ -130,10 +133,31 @@ fn a_drawn_key_does_not_match_a_replacement_at_that_index() {
 }
 
 #[test]
+fn pressing_a_realized_row_does_not_build_it_again() {
+    for items in [vec![1, 2], vec![2, 1]] {
+        let mut ui = new_ui(Items {
+            items: vec![1, 2],
+            picked: Vec::new(),
+            built: Cell::default(),
+        });
+        ui.resize(MAIN, Vector2::new(300.0, 300.0));
+        present(&mut ui);
+        ui.queue(ItemMessage::Set(items));
+        ui.update();
+        ui.prepare();
+        ui.component().built.set(0);
+        send(&mut ui, down(Vector2::new(10.0, 15.0)));
+        assert_eq!(ui.component().picked, [1]);
+        assert_eq!(ui.component().built.get(), 0);
+    }
+}
+
+#[test]
 fn a_press_selects_the_row_drawn_even_after_the_rows_change() {
     let mut ui = new_ui(Items {
         items: vec![1, 2, 3],
         picked: Vec::new(),
+        built: Cell::default(),
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
