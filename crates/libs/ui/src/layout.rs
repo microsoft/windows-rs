@@ -349,7 +349,7 @@ pub(crate) struct Realize<'a> {
     /// Whether content was built, whose declarations the window then follows.
     pub built: bool,
     pub focused: Option<NodeId>,
-    /// Widths before the first and after the last placement of the focused wrapping text area.
+    /// Inner widths before the first and after the last placement of the focused text area.
     pub wrap_widths: Option<(f32, f32)>,
     /// The window's clock, for layouts that animate.
     pub now: Instant,
@@ -375,16 +375,6 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
         bounds.right = bounds.left + widest;
     }
     let bounds = realize.fit.snap(bounds);
-    if realize.focused == Some(node.id)
-        && let NodeKind::TextField(field) = &node.kind
-        && field.multiline
-        && field.wraps
-    {
-        let widths = realize
-            .wrap_widths
-            .get_or_insert((node.bounds.width(), bounds.width()));
-        widths.1 = bounds.width();
-    }
     node.bounds = bounds;
     node.clip = None;
     let outer = std::mem::replace(&mut realize.requested, false);
@@ -546,7 +536,10 @@ fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Realize) {
         NodeKind::TextField(field) => {
             let inner = bounds.width() - 2.0 * field.padding().x;
             if field.multiline {
-                field.set_wrap(inner);
+                let (before, after) = field.arrange_wrap(inner);
+                if field.wraps && realize.focused == Some(node.id) {
+                    realize.wrap_widths.get_or_insert((before, after)).1 = after;
+                }
             } else {
                 field.reveal(inner, realize.fit.text_system);
             }

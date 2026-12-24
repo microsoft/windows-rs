@@ -1442,6 +1442,80 @@ fn restoring_a_minimized_window_reveals_the_requested_caret_on_a_wrap_width_chan
 }
 
 #[test]
+fn caret_reveal_uses_the_width_inside_the_text_area_padding() {
+    struct Page(f32);
+
+    impl Component for Page {
+        type Message = bool;
+
+        fn update(&mut self, request_focus: bool, cx: &mut Context<Self>) {
+            self.0 = 60.0;
+            if request_focus {
+                cx.focus("area");
+            }
+        }
+
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            let area = text_area("words that wrap ".repeat(100))
+                .padding_xy(self.0, 4.0)
+                .id("area");
+            column()
+                .child(scroll_view(area).height(Length::Fixed(100.0)))
+                .child(button("Next"))
+                .into()
+        }
+    }
+
+    for (restore, width) in [(true, 200.0), (false, 200.0), (true, 300.0)] {
+        let mut ui = new_ui(Page(10.0));
+        ui.resize(MAIN, Vector2::new(200.0, 300.0));
+        present(&mut ui);
+        send(&mut ui, Event::FocusIn);
+        ctrl(&mut ui, VirtualKey::End);
+        present(&mut ui);
+        let ((id, _), _) = ui.text_input(MAIN).unwrap();
+        if restore {
+            key(&mut ui, VirtualKey::Tab, false);
+        }
+        send(
+            &mut ui,
+            Event::Action {
+                id,
+                action: Action::RevealText(0..1),
+            },
+        );
+        present(&mut ui);
+        let before = ui.root(MAIN).find(id).unwrap().bounds;
+        if restore {
+            send(&mut ui, Event::FocusOut);
+            ui.resize(MAIN, Vector2::zero());
+        }
+        ui.queue(restore);
+        ui.update();
+        if restore {
+            ui.resolve_requests().unwrap();
+            ui.resize(MAIN, Vector2::new(width, 300.0));
+        }
+        present(&mut ui);
+        let after = ui.root(MAIN).find(id).unwrap().bounds;
+        let view = ui.root(MAIN).children[0].bounds;
+        let caret = ui.text_input(MAIN).unwrap().1;
+        if width == 200.0 {
+            assert_eq!(before.width(), after.width());
+            assert!(after.height() > before.height());
+            assert!(
+                caret.top >= view.top && caret.bottom <= view.bottom,
+                "{restore} {caret:?} {view:?}"
+            );
+        } else {
+            assert_near(before.height(), after.height());
+            assert_eq!(before.top, after.top);
+            assert!(caret.top > view.bottom);
+        }
+    }
+}
+
+#[test]
 fn rewrapping_reveals_the_focused_caret_like_winui_text_box() {
     let mut ui = notes(150.0);
     let prefix =

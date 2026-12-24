@@ -246,6 +246,8 @@ pub(crate) struct FieldState {
     pub access: RefCell<TextCache>,
     /// The width a multi-line field wraps at.
     wrap: f32,
+    /// The last placement's inner width. Measurement can try other widths before placement.
+    arranged_wrap: f32,
     /// The horizontal position kept by consecutive vertical moves.
     column: Option<f32>,
     /// The word or line a press selected, which dragging extends from.
@@ -414,6 +416,7 @@ impl FieldState {
             scroll: 0.0,
             access: RefCell::default(),
             wrap: f32::INFINITY,
+            arranged_wrap: 0.0,
             column: None,
             unit_origin: None,
             edited: None,
@@ -452,6 +455,7 @@ impl FieldState {
             scroll,
             access: _,
             wrap,
+            arranged_wrap: _,
             column,
             unit_origin,
             edited,
@@ -910,8 +914,14 @@ impl FieldState {
         Vector2::new(self.style.padding_x, self.style.padding_y)
     }
 
-    /// Sets the width a multi-line field wraps at, if it wraps.
-    pub fn set_wrap(&mut self, width: f32) {
+    /// Returns the previous and current widths at which layout placed the text.
+    pub fn arrange_wrap(&mut self, width: f32) -> (f32, f32) {
+        self.set_wrap(width);
+        let before = std::mem::replace(&mut self.arranged_wrap, self.wrap);
+        (before, self.wrap)
+    }
+
+    fn set_wrap(&mut self, width: f32) {
         let width = width.max(0.0);
         if self.wrap != width {
             self.wrap = width;
