@@ -131,6 +131,76 @@ fn theme_changes_redraw_with_resolved_roles() {
 }
 
 #[test]
+fn canvases_keep_independent_deadlines_across_earlier_paints() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    let mut ui = fixed(|_| {
+        let plot = |due| {
+            native_canvas(move |ctx| {
+                if ctx.now() == base() {
+                    ctx.request_frame_at(at(80));
+                    ctx.request_frame_at(at(due));
+                    ctx.request_frame_at(at(90));
+                    ctx.clear(ColorF::RED);
+                } else {
+                    assert_eq!(ctx.now(), at(due));
+                    ctx.clear(ColorF::BLUE);
+                }
+                Ok(())
+            })
+            .height(Length::Fixed(100.0))
+            .width(Length::Fixed(100.0))
+        };
+        column().child(plot(40)).child(plot(70)).into()
+    });
+    let red = [0, 0, 255, 255];
+    let blue = [255, 0, 0, 255];
+    for (time, next, colors) in [
+        (0, Some(at(40)), [red, red]),
+        (20, Some(at(40)), [red, red]),
+        (40, Some(at(70)), [blue, red]),
+        (70, None, [blue, blue]),
+    ] {
+        ui.tick(at(time));
+        if time == 20 {
+            assert!(!ui.needs_frame(MAIN));
+            ui.invalidate(MAIN);
+        }
+        assert!(ui.needs_frame(MAIN));
+        render(&mut ui, &device, &target).unwrap();
+        assert_eq!(ui.deadline(), next);
+        assert!(!ui.animating());
+        let pixels = target.read_pixels().unwrap();
+        for (y, color) in [50, 150].into_iter().zip(colors) {
+            let offset = (y * 300 + 50) * 4;
+            assert_eq!(&pixels[offset..offset + 4], &color);
+        }
+    }
+}
+
+#[test]
+fn changing_motion_preference_replaces_the_canvas_deadline() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    let mut ui = scene(|ctx| {
+        if ctx.animate() {
+            ctx.request_frame_at(ctx.now() + Duration::from_millis(40));
+        }
+        Ok(())
+    });
+    for (time, animate, next) in [
+        (0, true, Some(at(40))),
+        (10, false, None),
+        (20, true, Some(at(60))),
+    ] {
+        ui.tick(at(time));
+        ui.set_animate(animate);
+        render(&mut ui, &device, &target).unwrap();
+        assert_eq!(ui.deadline(), next);
+    }
+}
+
+#[test]
 fn animation_reuses_the_surface_and_stops_without_another_request() {
     let device = GpuDevice::new_warp().unwrap();
     let target = device.create_render_target(300, 300).unwrap();

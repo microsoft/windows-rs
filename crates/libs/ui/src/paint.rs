@@ -66,7 +66,13 @@ pub struct Draw<'a> {
     now: Instant,
     shown: Instant,
     animate: bool,
-    repaint: &'a Cell<Option<Instant>>,
+    pub(crate) repaint: Cell<Option<Instant>>,
+}
+
+fn request_paint(repaint: &Cell<Option<Instant>>, when: Instant) {
+    if repaint.get().is_none_or(|old| when < old) {
+        repaint.set(Some(when));
+    }
 }
 
 impl Draw<'_> {
@@ -105,10 +111,7 @@ impl Draw<'_> {
     /// The earliest request in the window wins. Input and other animations can paint sooner.
     /// Renew the request whenever the drawing is called, even before the deadline.
     pub fn request_frame_at(&self, when: Instant) {
-        let when = when.max(self.now);
-        if self.repaint.get().is_none_or(|old| when < old) {
-            self.repaint.set(Some(when));
-        }
+        request_paint(&self.repaint, when.max(self.now));
     }
 
     /// The width of the drawing.
@@ -439,7 +442,7 @@ fn paint_drawing(painter: &Painter, state: &DrawingState, bounds: Rect) {
     let shown = *state.retained.shown.get().get_or_insert(painter.now);
     state.retained.shown.set(Some(shown));
     painter.clipped(bounds, &mut || {
-        (state.draw)(&Draw {
+        let draw = Draw {
             surface,
             palette,
             bounds,
@@ -449,8 +452,12 @@ fn paint_drawing(painter: &Painter, state: &DrawingState, bounds: Rect) {
             now: painter.now,
             shown,
             animate: painter.animate,
-            repaint: &painter.repaint,
-        });
+            repaint: Cell::new(None),
+        };
+        (state.draw)(&draw);
+        if let Some(when) = draw.repaint.get() {
+            request_paint(&painter.repaint, when);
+        }
     });
 }
 

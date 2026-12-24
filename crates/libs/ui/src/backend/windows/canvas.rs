@@ -3,7 +3,8 @@
 //! A canvas shares its window's GPU device but draws into its own offscreen target. The target
 //! is retained while the element is declared and its size, scale, and device stay the same.
 //! Unrelated window paints composite the last image without calling the drawing callback.
-//! A new declaration redraws it; [`CanvasContext::request_frame`] animates it.
+//! A new declaration redraws it. Request the next frame with [`CanvasContext::request_frame`]
+//! or schedule a later draw with [`CanvasContext::request_frame_at`].
 //!
 //! Batch related plots into one canvas, as in a logical-processor chart. Each canvas owns one
 //! target and Direct2D context, not a device or swap chain. Storage scales with pixel area;
@@ -38,7 +39,6 @@ pub struct CanvasContext<'a> {
     device: &'a GpuDevice,
     draw: &'a Draw<'a>,
     changed: bool,
-    requested: Cell<bool>,
 }
 
 impl CanvasContext<'_> {
@@ -70,10 +70,24 @@ impl CanvasContext<'_> {
         self.draw.now()
     }
 
+    /// Whether the system allows animation. See [`Draw::animate`].
+    pub fn animate(&self) -> bool {
+        self.draw.animate()
+    }
+
     /// Requests another draw, with the same scheduling and limitations as [`Draw::request_frame`].
     pub fn request_frame(&self) {
-        self.requested.set(true);
         self.draw.request_frame();
+    }
+
+    /// Like [`Self::request_frame`], but wakes an idle window at `when` on the clock of
+    /// [`Self::now`]. A time at or before `now` requests the next frame.
+    ///
+    /// The earliest request in this draw wins. Earlier window paints reuse the image and
+    /// preserve the request. A new declaration or a change of surface, theme or animation
+    /// preference redraws the canvas. Each draw replaces the previous requests.
+    pub fn request_frame_at(&self, when: Instant) {
+        self.draw.request_frame_at(when);
     }
 
     /// Resolves a theme color role. A change of theme, such as to dark mode or high contrast,
@@ -97,7 +111,8 @@ struct Target {
     device: GpuDevice,
     surface: RenderTarget,
     scale: f32,
-    requested: bool,
+    requested: Option<Instant>,
+    animate: bool,
     /// The palette at the last draw, which [`CanvasContext::color`] resolved roles from.
     palette: ActivePalette,
 }
@@ -138,28 +153,33 @@ fn draw_canvas(
             device: surface.device.clone(),
             surface: image,
             scale,
-            requested: false,
+            requested: None,
+            animate: draw.animate(),
             palette: draw.palette.clone(),
         };
         (target, true)
     };
-    if changed || declared || target.requested || target.palette != *draw.palette {
-        target.requested = false;
+    if changed
+        || declared
+        || target.requested.is_some_and(|when| when <= draw.now())
+        || target.animate != draw.animate()
+        || target.palette != *draw.palette
+    {
+        target.animate = draw.animate();
         target.palette = draw.palette.clone();
         target.surface.draw(|session| {
             session.set_transform(&Matrix3x2::identity());
             session.clear(ColorF::TRANSPARENT);
-            let context = CanvasContext {
+            paint(&CanvasContext {
                 session,
                 device: surface.device,
                 draw,
                 changed,
-                requested: Cell::new(false),
-            };
-            paint(&context)?;
-            target.requested = context.requested.get();
-            Ok(())
+            })
         })?;
+        target.requested = draw.repaint.get();
+    } else if let Some(when) = target.requested {
+        draw.request_frame_at(when);
     }
     surface
         .session
