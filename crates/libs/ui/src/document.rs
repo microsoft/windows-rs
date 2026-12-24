@@ -650,12 +650,11 @@ impl Document {
                 .map(|placed| placed.start + placed.chunk.len)
                 .unwrap();
             let mut wrapped = Vec::with_capacity(run[0].chunk.paragraphs.len());
-            // Leave one slot for each paragraph that needs shaping. Shape them in one batch
-            // and fill the slots in order, since each can expand into several soft paragraphs.
+            // Shape the paragraphs that need it in one batch, then merge them by start.
             let mut ranges = Vec::new();
             while let Some((start, shaped)) = paragraphs.next() {
                 if shaped.keeps.contains(width) {
-                    wrapped.push(Some((start, shaped.clone())));
+                    wrapped.push((start, shaped.clone()));
                     continue;
                 }
                 if shaped.continues {
@@ -667,10 +666,9 @@ impl Document {
                     let range = start..paragraphs.peek().map_or(end, |p| p.0);
                     let joined = joined(group.iter().map(|(at, p)| (at - start, &**p)));
                     if let Some(soft) = shaper.soft(range.clone(), &joined, &group) {
-                        wrapped.extend(soft.into_iter().map(Some));
+                        wrapped.extend(soft);
                     } else {
                         ranges.push(range);
-                        wrapped.push(None);
                     }
                     continue;
                 }
@@ -682,27 +680,30 @@ impl Document {
                     .and_then(|rewrap| shaper.soft(range.clone(), rewrap, &[]))
                     .filter(|soft| soft.len() > 1);
                 if let Some(soft) = split {
-                    wrapped.extend(soft.into_iter().map(Some));
+                    wrapped.extend(soft);
                 } else if let Some(kept) = shaped.rewrap(width) {
-                    wrapped.push(Some((start, Rc::new(kept))));
+                    wrapped.push((start, Rc::new(kept)));
                 } else {
                     ranges.push(range);
-                    wrapped.push(None);
                 }
             }
-            let mut shaped = shaper.paragraphs(&ranges, &[]).into_iter();
-            let mut paragraphs = Vec::with_capacity(wrapped.len());
-            for paragraph in wrapped {
-                match paragraph {
-                    Some(p) => paragraphs.push(p),
-                    None => paragraphs.extend(shaped.next().unwrap()),
+            if !ranges.is_empty() {
+                let mut merged = Vec::with_capacity(wrapped.len() + ranges.len());
+                let mut ready = wrapped.into_iter().peekable();
+                for paragraph in shaper.paragraphs(&ranges, &[]).into_iter().flatten() {
+                    while let Some(p) = ready.next_if(|p| p.0 < paragraph.0) {
+                        merged.push(p);
+                    }
+                    merged.push(paragraph);
                 }
+                merged.extend(ready);
+                wrapped = merged;
             }
             if let [placed] = run {
-                let held = paragraphs.into_iter().map(|(at, p)| (at - placed.start, p));
+                let held = wrapped.into_iter().map(|(at, p)| (at - placed.start, p));
                 all.push(Chunk::new(held, placed.chunk.len));
             } else {
-                all.extend(chunks(paragraphs, end));
+                all.extend(chunks(wrapped, end));
             }
         }
         let wrapped = Measured::new(all);
@@ -1834,6 +1835,9 @@ impl Shaper<'_> {
 
     /// Shapes the whole paragraphs or temporary pieces in `ranges`.
     fn shape(&self, ranges: &[Range<usize>], whole: bool) -> Vec<Shaped> {
+        if ranges.is_empty() {
+            return Vec::new();
+        }
         let slices: Vec<_> = (ranges.iter())
             .map(|range| {
                 let runs = runs(self.underline, range.start, range.end);

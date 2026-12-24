@@ -141,9 +141,16 @@ frame, input targets and accessibility state, not just a successful draw. Track 
 retention through repeated resize and window creation and destruction. Distinguish growth
 while a device lives from resources retained after its release.
 
-In bottom-right drags with 22 MB of prose, the composed text sometimes matched a width one
-step (3 pixels) away from the caption, with or without resize validation. Check both landmarks
-before attributing that difference to layout or presentation.
+Keep resize cost separate from alignment. Drag the editor's bottom right with 22 MB of varied
+prose at 144 DPI (1600x1080, 72 steps of 3x2 pixels in and back at 60 steps/s). Match caption
+and status text separately against all 73 sizes. The same prose can match several widths.
+Skipping empty shaping batches and the second paragraph buffer cut median time to drawing
+from 8.1 to 7.2 ms in paced resizes. In real drags the status still lagged the caption in
+8 of 423 captures against 9 of 428, with the prose matching the status width throughout.
+
+Before changing pacing, establish when DWM takes the client frame. In a separate trace,
+`Present` had returned before Desktop Duplication's `LastPresentTime` in 16 of 21 mismatches
+excluding combined captures. That timestamp is not DWM's deadline for including a frame.
 
 Check activation, touchpad scrolling and Windows 10 icons live. Compare fades on an unpainted
 stack when they can be observed. Check picker cancellation races, Canvas default alpha and
