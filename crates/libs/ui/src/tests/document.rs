@@ -1378,6 +1378,59 @@ fn ticks_measure_one_batch_across_text_areas() {
 }
 
 #[test]
+fn restoring_a_minimized_window_reveals_the_requested_caret_only_on_rewrap() {
+    for (width, request) in [(300.0, true), (120.0, false), (120.0, true)] {
+        let mut ui = notes(100.0);
+        let text = "words that wrap ".repeat(100);
+        set_value(&mut ui, &text);
+        send(&mut ui, Event::FocusIn);
+        ctrl(&mut ui, VirtualKey::End);
+        present(&mut ui);
+        let id = field_node(&ui).id;
+        if request {
+            key(&mut ui, VirtualKey::Tab, false);
+            assert_ne!(ui.window(MAIN).input.focused(), Some(id));
+        }
+        let read = if width == 300.0 { 400..401 } else { 0..1 };
+        send(
+            &mut ui,
+            Event::Action {
+                id,
+                action: Action::RevealText(read),
+            },
+        );
+        present(&mut ui);
+        let offset = scroll_offset(&ui);
+        assert_eq!(offset > 0.0, width == 300.0);
+
+        send(&mut ui, Event::FocusOut);
+        ui.resize(MAIN, Vector2::zero());
+        if request {
+            ui.queue(FormMessage::Focus);
+            ui.update();
+            ui.resolve_requests().unwrap();
+        }
+        assert_eq!(ui.window(MAIN).input.focused(), Some(id));
+        ui.resize(MAIN, Vector2::new(width, 300.0));
+        present(&mut ui);
+        send(&mut ui, Event::FocusIn);
+        present(&mut ui);
+        assert_eq!(field(&mut ui).caret, text.len());
+        let view = viewport(&ui);
+        let caret = ui.text_input(MAIN).unwrap().1;
+        if !request || width == 300.0 {
+            assert_eq!(scroll_offset(&ui), offset);
+            assert!(caret.top > view.bottom);
+        } else {
+            assert!(
+                caret.top >= view.top && caret.bottom <= view.bottom,
+                "{caret:?} {view:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn rewrapping_reveals_the_focused_caret_like_winui_text_box() {
     let mut ui = notes(150.0);
     let prefix =

@@ -27,12 +27,13 @@ pub(super) enum FormMessage {
     Changed(Rope),
     Set(String),
     Disable,
+    Focus,
 }
 
 impl Component for Form {
     type Message = FormMessage;
 
-    fn update(&mut self, message: FormMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: FormMessage, cx: &mut Context<Self>) {
         match message {
             FormMessage::Changed(value) => {
                 self.changes += 1;
@@ -43,15 +44,20 @@ impl Component for Form {
             }
             FormMessage::Set(value) => self.value = value.into(),
             FormMessage::Disable => self.enabled = false,
+            FormMessage::Focus => cx.focus("area"),
         }
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let on_change = cx.callback(FormMessage::Changed);
         let editor: Element = match self.area {
-            Some(height) => scroll_view(text_area(self.value.clone()).on_change(on_change))
-                .height(Length::Fixed(height))
-                .into(),
+            Some(height) => scroll_view(
+                text_area(self.value.clone())
+                    .id("area")
+                    .on_change(on_change),
+            )
+            .height(Length::Fixed(height))
+            .into(),
             None if self.password => text_field(self.value.clone())
                 .id("field")
                 .password()

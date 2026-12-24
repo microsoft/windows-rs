@@ -112,13 +112,9 @@ Use the number box and date picker in `controls`, `photos`, `feed` and `code` as
 extensions outside the crate. Try a responsive command bar there first.
 Before stabilizing the API, have someone outside the project build a real tool with it.
 
-Settle popup focus before revisiting search suggestions. An overlapping grid lets clicks on
-padding reach the field underneath. A non-blocking popup stopped those clicks but exposed
-disagreements about which layer owns focus. Keep the public API unchanged while testing these
-cases with ordinary popups and dialogs:
-
-- Check a wrapped caret after an explicit focus request while minimized, then restore.
-  Preserve the reader's scroll position on refocus.
+Try search suggestions outside the crate with the existing popup and input APIs. Keep focus
+in the field while typing and check that clicks on suggestion padding do not reach the field
+underneath, as they do with an overlapping grid.
 
 ### 4. Use the controls with assistive technology
 
