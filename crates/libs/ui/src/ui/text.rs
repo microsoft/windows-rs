@@ -4,7 +4,7 @@ impl WindowState {
     pub(super) fn reveal_after_rewrap(&mut self, realize: &layout::Realize) {
         if let Some((before, after)) = realize.wrap_widths
             && realize.fit.exceeds((before - after).abs(), 0.0)
-            && self.input.window_focused
+            && (self.input.window_focused || self.focus_reveal == realize.focused)
             && self.input.focused() == realize.focused
         {
             self.caret_reveal = realize.focused;

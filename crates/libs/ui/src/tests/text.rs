@@ -24,6 +24,7 @@ pub(super) struct Form {
 
 #[derive(Clone)]
 pub(super) enum FormMessage {
+    Focus,
     Changed(Rope),
     Set(String),
     Disable,
@@ -32,8 +33,9 @@ pub(super) enum FormMessage {
 impl Component for Form {
     type Message = FormMessage;
 
-    fn update(&mut self, message: FormMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: FormMessage, cx: &mut Context<Self>) {
         match message {
+            FormMessage::Focus => cx.focus("area"),
             FormMessage::Changed(value) => {
                 self.changes += 1;
                 match self.policy {
@@ -49,9 +51,13 @@ impl Component for Form {
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let on_change = cx.callback(FormMessage::Changed);
         let editor: Element = match self.area {
-            Some(height) => scroll_view(text_area(self.value.clone()).on_change(on_change))
-                .height(Length::Fixed(height))
-                .into(),
+            Some(height) => scroll_view(
+                text_area(self.value.clone())
+                    .id("area")
+                    .on_change(on_change),
+            )
+            .height(Length::Fixed(height))
+            .into(),
             None if self.password => text_field(self.value.clone())
                 .id("field")
                 .password()
