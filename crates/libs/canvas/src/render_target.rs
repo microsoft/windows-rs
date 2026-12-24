@@ -46,7 +46,7 @@ impl RenderTarget {
         self.height
     }
 
-    fn create_target(
+    pub(crate) fn create_target(
         context: &ID2D1DeviceContext,
         width: u32,
         height: u32,

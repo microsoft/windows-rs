@@ -132,6 +132,34 @@ mod tests {
     }
 
     #[test]
+    fn a_wider_bitmap_target_scrolls_into_view_at_session_dpi() {
+        let device = GpuDevice::new_warp().unwrap();
+        let target = device
+            .create_render_target_with_dpi(16, 12, 192.0, 144.0)
+            .unwrap();
+        target
+            .draw(|session| {
+                let strip = session.create_bitmap_target_with_size(24, 9)?;
+                assert_eq!((strip.width(), strip.height()), (12.0, 6.0));
+                let brush = session.create_solid_brush(ColorF::RED)?;
+                session.with_target(&strip, || {
+                    session.clear(ColorF::BLACK);
+                    session.fill_rect(&Rect::from_xywh(8.0, 0.0, 4.0, 6.0), &brush);
+                });
+                session.clear(ColorF::BLUE);
+                session.draw_bitmap(&strip, &Rect::from_xywh(-4.0, 0.0, 12.0, 6.0), 1.0);
+                Ok(())
+            })
+            .unwrap();
+        let pixels = target.read_pixels().unwrap();
+        let at = |x: usize, y: usize| &pixels[(y * 16 + x) * 4..][..4];
+        assert_eq!(at(7, 8), [0, 0, 0, 255]);
+        assert_eq!(at(8, 8), [0, 0, 255, 255]);
+        assert_eq!(at(15, 8), [0, 0, 255, 255]);
+        assert_eq!(at(15, 9), [255, 0, 0, 255]);
+    }
+
+    #[test]
     fn render_target_created_with_dpi_draws_in_dips() {
         let device = GpuDevice::new_warp().unwrap();
         let target = device
@@ -193,6 +221,11 @@ mod tests {
                         .is_ok()
                 );
                 assert!(session.create_bitmap(&row, maximum + 1, 1).is_err());
+                assert!(
+                    session
+                        .create_bitmap_target_with_size(maximum + 1, 1)
+                        .is_err()
+                );
                 Ok(())
             })
             .unwrap();
@@ -1094,6 +1127,8 @@ mod tests {
         let session = chain.begin_draw().unwrap();
         assert!(session.create_bitmap(&[], 0, 4).is_err());
         assert!(session.create_bitmap(&[], 4, 0).is_err());
+        assert!(session.create_bitmap_target_with_size(0, 4).is_err());
+        assert!(session.create_bitmap_target_with_size(4, 0).is_err());
 
         drop(session);
         chain.present().unwrap();
