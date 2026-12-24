@@ -835,8 +835,8 @@ impl Model {
     /// Filters, sorts, and arranges the processes into rows, and drops the expansion of groups
     /// that are gone. The selection stays on a shown row while what it selected exists: a
     /// process hidden under a collapsed row, including a group that just formed, selects that
-    /// row, and a group that is not shown selects its first shown process. A selection the
-    /// filter hides is kept for when it is shown again.
+    /// row, and a group that is not shown selects its first shown process. A filter hides the
+    /// selection without clearing it. A group's last member takes its selection even when hidden.
     fn order(&mut self) {
         let mut next_key = self.next_key;
         let mut counts: HashMap<&str, usize> = HashMap::new();
@@ -881,8 +881,6 @@ impl Model {
         items.sort_by(|a, b| self.compare(a, b));
 
         let mut rows = Vec::with_capacity(items.len());
-        // The collapsed row that holds each hidden process.
-        let mut holders = HashMap::new();
         match self.arrangement {
             Arrangement::Flat => rows.extend(items.into_iter().map(|item| Row {
                 item,
@@ -925,16 +923,12 @@ impl Model {
                         depth: 0,
                         expanded: (!filtering).then_some(open),
                     });
-                    for member in &group.members {
-                        if open {
-                            rows.push(Row {
-                                item: Item::Process(Rc::clone(member)),
-                                depth: 1,
-                                expanded: None,
-                            });
-                        } else {
-                            holders.insert(member.id, Selection::Group(group.name.clone()));
-                        }
+                    if open {
+                        rows.extend(group.members.iter().map(|member| Row {
+                            item: Item::Process(Rc::clone(member)),
+                            depth: 1,
+                            expanded: None,
+                        }));
                     }
                 }
             }
@@ -959,13 +953,6 @@ impl Model {
                         expanded = (!filtering).then_some(open);
                         if open {
                             pending.extend(under.into_iter().rev().map(|item| (item, depth + 1)));
-                        } else {
-                            let mut hidden = under;
-                            while let Some(item) = hidden.pop() {
-                                let child = item.id();
-                                holders.insert(child, Selection::Process(id));
-                                hidden.extend(children.remove(&Some(child)).into_iter().flatten());
-                            }
                         }
                     }
                     rows.push(Row {
@@ -979,36 +966,53 @@ impl Model {
 
         self.next_key = next_key;
         self.expanded.retain(|name| groups.contains_key(name));
-        self.selected = match self.selected.take() {
-            None => None,
-            Some(selection) if rows.iter().any(|row| row.item.is(&selection)) => Some(selection),
-            Some(Selection::Process(id)) => holders.remove(&id).or_else(|| {
-                self.processes
-                    .contains_key(&id)
-                    .then_some(Selection::Process(id))
-            }),
-            Some(Selection::Group(name)) => rows
-                .iter()
-                .find_map(|row| match &row.item {
-                    Item::Process(process) if process.name == name => {
-                        Some(Selection::Process(process.id))
-                    }
-                    _ => None,
-                })
-                .or_else(|| {
-                    let named = || self.processes.values().filter(|p| p.name == name);
-                    named()
-                        .find_map(|process| holders.get(&process.id).cloned())
-                        .or_else(|| {
-                            named()
-                                .next()
-                                .is_some()
-                                .then(|| Selection::Group(name.clone()))
-                        })
-                }),
-        };
         self.groups = groups;
         self.rows = Rc::new(rows);
+        self.selected = self.reconcile_selection(&parents, filtering);
+    }
+
+    fn reconcile_selection(
+        &self,
+        parents: &HashMap<ProcessId, ProcessId>,
+        filtering: bool,
+    ) -> Option<Selection> {
+        let process = match self.selected.as_ref()? {
+            Selection::Process(id) => self.processes.get(id)?,
+            Selection::Group(name) => {
+                // The group precedes its members. In other arrangements take the first shown
+                // member, or follow a hidden member to its collapsed parent.
+                if let Some(row) = self.rows.iter().find(|row| match &row.item {
+                    Item::Group(group) => group.name == *name,
+                    Item::Process(process) => process.name == *name,
+                }) {
+                    return Some(row.item.selection());
+                }
+                if filtering && self.groups.contains_key(name) {
+                    return self.selected.clone();
+                }
+                self.processes.values().find(|p| p.name == *name)?
+            }
+        };
+        if filtering {
+            return Some(Selection::Process(process.id));
+        }
+        if self.arrangement == Arrangement::Groups
+            && self.groups.contains_key(&process.name)
+            && !self.expanded.contains(&process.name)
+        {
+            return Some(Selection::Group(process.name.clone()));
+        }
+
+        // Only the tree has parents. Of the collapsed ancestors, only the outermost is shown.
+        let mut selected = process.id;
+        let mut id = process.id;
+        while let Some(&parent) = parents.get(&id) {
+            if self.collapsed.contains(&parent) {
+                selected = parent;
+            }
+            id = parent;
+        }
+        Some(Selection::Process(selected))
     }
 
     /// The row of the selection, if it is shown.
@@ -1560,6 +1564,51 @@ mod tests {
         assert_eq!(group(&model, "msedge.exe").1, Some(false));
         assert_eq!(model.selected, Some(Selection::Process(hidden)));
         assert!(model.selected_row().is_some());
+    }
+
+    #[test]
+    fn a_filtered_group_follows_its_last_member_but_not_a_reused_pid() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        let survivor = id(&model, 100);
+        let group = Selection::Group("msedge.exe".into());
+        model.selected = Some(group.clone());
+        model.set_filter_with("worker-021".into(), std::iter::empty());
+        assert_eq!(model.selected, Some(group));
+
+        let mut next = demo(2, 8);
+        next.processes
+            .retain(|p| p.name != "msedge.exe" || p.pid == 100);
+        model.apply(next).unwrap();
+        assert_eq!(model.selected, Some(Selection::Process(survivor)));
+        assert_eq!(model.selected_row(), None);
+
+        let mut next = demo(3, 8);
+        for process in &mut next.processes {
+            if process.name == "msedge.exe" {
+                process.created = Some(9000 + u64::from(process.pid));
+            }
+        }
+        model.apply(next).unwrap();
+        model.set_filter_with(String::new(), std::iter::empty());
+        assert_eq!(model.selected, None);
+    }
+
+    #[test]
+    fn the_outermost_collapsed_parent_takes_the_selection() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        model.arrange(Arrangement::Tree);
+        let root = Selection::Process(id(&model, 100));
+        model.expand(&Selection::Process(id(&model, 104)), false);
+        model.expand(&root, false);
+        model.set_filter_with("worker-021".into(), std::iter::empty());
+        let child = Selection::Process(id(&model, 184));
+        model.selected = Some(child.clone());
+        model.sort_by(Column::Pid);
+        assert_eq!(model.selected, Some(child));
+        model.set_filter_with(String::new(), std::iter::empty());
+        assert_eq!(model.selected, Some(root));
     }
 
     #[test]
