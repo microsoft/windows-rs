@@ -284,19 +284,22 @@ impl Component for Explorer {
                 }
             }
             Message::Filter(filter) => self.filter = filter,
-            Message::Select(index) => self.selected = Some(self.rows[index].id),
-            Message::Expand(id, open) => self.expand(id, open, cx),
-            Message::Invoke(index) => {
-                let id = self.rows[index].id;
-                self.expand(id, !self.entries[id].expanded, cx);
+            Message::Select(id) => {
+                self.selected = Some(id);
+                return;
             }
+            Message::Expand(id, open) => self.expand(id, open, cx),
+            Message::Invoke(id) => self.expand(id, !self.entries[id].expanded, cx),
             Message::Loaded(folder, listing) => self.loaded(folder, listing),
             Message::Sort(index) => {
                 let column = COLUMNS[index];
                 self.ascending = column != self.sort || !self.ascending;
                 self.sort = column;
             }
-            Message::Resize(index, width) => self.widths[index] = width,
+            Message::Resize(index, width) => {
+                self.widths[index] = width;
+                return;
+            }
         }
         self.refresh();
     }
@@ -311,6 +314,10 @@ impl Component for Explorer {
             }
         }));
         let row_columns = columns.clone();
+        let message = |make: fn(usize) -> Message| {
+            let rows = Rc::clone(&self.rows);
+            cx.callback(move |index: usize| make(rows[index].id))
+        };
         let tree = Rc::clone(&self.rows);
         let expand = Rc::clone(&self.rows);
         let list = cx
@@ -325,7 +332,7 @@ impl Component for Explorer {
                         label(kind(info)).ellipsis(),
                         label(info.size.map_or_default(size)),
                     ];
-                    row_columns.tree_row(cx, cells).key(row.id as u64).into()
+                    row_columns.tree_row(cx, cells).key(row.id).into()
                 },
             )
             .tree(move |index| TreeItem {
@@ -336,11 +343,11 @@ impl Component for Explorer {
                 self.selected
                     .and_then(|id| self.rows.iter().position(|row| row.id == id)),
             )
-            .on_select(cx.callback(Message::Select))
+            .on_select(message(Message::Select))
             .on_expand(cx.callback(move |(index, open): (usize, bool)| {
                 Message::Expand(expand[index].id, open)
             }))
-            .on_invoke(cx.callback(Message::Invoke))
+            .on_invoke(message(Message::Invoke))
             .name("Files");
         let table = table(&columns, list)
             .sorted(
@@ -434,6 +441,25 @@ mod tests {
         harness.click(Query::name(name));
         harness.key(VirtualKey::Right);
         harness.wait_until(TIMEOUT, |explorer| explorer.loads.is_empty());
+    }
+
+    #[test]
+    fn selecting_a_sorted_row_keeps_the_listing_and_opens_the_same_folder() {
+        let root = folder("invoke");
+        let mut harness = Harness::new(Explorer::new(root.clone()));
+        harness.wait_until(TIMEOUT, |explorer| explorer.roots.is_some());
+        harness.send(Message::Sort(0));
+        let rows = Rc::clone(&harness.component().rows);
+        harness.click(Query::name("alpha"));
+        assert!(Rc::ptr_eq(&rows, &harness.component().rows));
+        assert_eq!(harness.component().selected, Some(rows[1].id));
+        harness.key(VirtualKey::Enter);
+        harness.wait_until(TIMEOUT, |explorer| explorer.loads.is_empty());
+        assert_eq!(
+            names(&harness.component()),
+            ["zeta", "alpha", "deep", "inner.txt", "beta.txt"]
+        );
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

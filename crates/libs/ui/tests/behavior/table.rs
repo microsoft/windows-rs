@@ -3,8 +3,9 @@ use std::rc::Rc;
 
 /// A table of items in the order given, with the selection held by item.
 struct Items {
-    items: Vec<u64>,
+    items: Rc<[u64]>,
     selected: Option<u64>,
+    move_on_reselect: bool,
     sort: Option<(usize, SortOrder)>,
     widths: [ColumnWidth; 3],
     /// Every width the table reported, in order.
@@ -17,8 +18,9 @@ struct Items {
 }
 
 enum ItemsMessage {
-    Select(usize),
-    Open(usize),
+    MoveOnReselect,
+    Select(u64),
+    Open(u64),
     Set(Vec<u64>),
     Sort(usize),
     Resize(usize, ColumnWidth),
@@ -43,9 +45,16 @@ impl Component for Items {
 
     fn update(&mut self, message: ItemsMessage, _: &mut Context<Self>) {
         match message {
-            ItemsMessage::Select(index) => self.selected = Some(self.items[index]),
-            ItemsMessage::Open(index) => self.opened.push(self.items[index]),
-            ItemsMessage::Set(items) => self.items = items,
+            ItemsMessage::MoveOnReselect => self.move_on_reselect = true,
+            ItemsMessage::Select(item) => {
+                if self.move_on_reselect && self.selected == Some(item) {
+                    let index = self.items.iter().position(|&id| id == item).unwrap();
+                    Rc::make_mut(&mut self.items).swap(0, index);
+                }
+                self.selected = Some(item);
+            }
+            ItemsMessage::Open(item) => self.opened.push(item),
+            ItemsMessage::Set(items) => self.items = items.into(),
             ItemsMessage::Resize(column, width) => {
                 self.widths[column] = width;
                 self.resized.push((column, width));
@@ -64,6 +73,10 @@ impl Component for Items {
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let columns = table_columns(self.widths);
         let row_columns = columns.clone();
+        let message = |make: fn(u64) -> ItemsMessage| {
+            let items = Rc::clone(&self.items);
+            cx.callback(move |index: usize| make(items[index]))
+        };
         let list = cx
             .list(self.items.len(), 30.0, move |this: &Self, index, _| {
                 let item = this.items[index];
@@ -80,8 +93,8 @@ impl Component for Items {
                 self.selected
                     .and_then(|selected| self.items.iter().position(|item| *item == selected)),
             )
-            .on_select(cx.callback(ItemsMessage::Select))
-            .on_invoke(cx.callback(ItemsMessage::Open));
+            .on_select(message(ItemsMessage::Select))
+            .on_invoke(message(ItemsMessage::Open));
         let mut table = table(&columns, list).height(Length::Fill(1.0));
         if self.sortable {
             table = table.on_sort(cx.callback(ItemsMessage::Sort));
@@ -99,8 +112,9 @@ impl Component for Items {
 
 fn items_with(items: Vec<u64>, sortable: bool, resizable: bool) -> Harness<Items> {
     Harness::new(Items {
-        items,
+        items: items.into(),
         selected: None,
+        move_on_reselect: false,
         sort: None,
         widths: WIDTHS,
         resized: Vec::new(),
@@ -1023,6 +1037,15 @@ fn the_horizontal_scrollbar_drags_and_pages() {
     press(&mut harness, Vector2::new(1.0, y), 1);
     assert_eq!(self::offset_x(&harness, start), 0.0);
     assert_eq!(harness.component().selected, None);
+}
+
+#[test]
+fn reselecting_a_row_moves_it_without_opening_its_replacement() {
+    let mut harness = items(vec![101, 202]);
+    harness.send(ItemsMessage::MoveOnReselect);
+    harness.double_click(table_rows(&harness).remove(1));
+    assert_eq!(&*harness.component().items, &[202, 101]);
+    assert_eq!(harness.component().opened, [202]);
 }
 
 #[test]

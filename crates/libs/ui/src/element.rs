@@ -1804,8 +1804,11 @@ impl List {
     /// Sets the handler invoked when the user selects a row with the pointer or keyboard.
     ///
     /// A press selects the row it hit in the frame on screen. If the rows changed after that
-    /// frame was drawn, the handler gets the current index of the row with the same key, and a
-    /// press on a row no longer built selects nothing. Key rows that can move or be removed.
+    /// frame was drawn, the handler gets the current index of the row with the same key. The
+    /// list checks the rows in view and the original index. Key rows that can move or be removed.
+    ///
+    /// The index belongs to this view. If an earlier message can reorder or remove items, map
+    /// the index to an item id in the callback, not in [`Component::update`].
     pub fn on_select(mut self, callback: Callback<usize>) -> Self {
         self.data.on_select = Some(callback);
         self
@@ -1814,6 +1817,9 @@ impl List {
     /// Sets the handler invoked when the user opens a row: a double press on it, Enter on the
     /// selected row, or assistive technology invoking it. A double press selects the row first;
     /// it opens only if both presses hit the same row, by key.
+    ///
+    /// Both callbacks receive indices from the same view, before either message is handled.
+    /// If selection can reorder the list, send the item id as in [`on_select`](Self::on_select).
     pub fn on_invoke(mut self, callback: Callback<usize>) -> Self {
         self.data.on_invoke = Some(callback);
         self

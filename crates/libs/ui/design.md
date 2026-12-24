@@ -287,7 +287,11 @@ core can avoid. In each case, show how the change simplifies the app and library
   removed children and do not reuse ids while messages can still arrive. Key a separate editor
   when its owner changes, even if the text is identical. The core rejects duplicate keys among
   siblings, windows and realized rows. Implicit row indices cannot alias explicit keys. Do not
-  build offscreen rows to check keys.
+  build offscreen rows to check keys. On a double press, selection can reorder the list before
+  the invocation message runs. Map both indices to ids in the callbacks using the declared rows.
+  Pulse and Explorer can share those rows. In Contacts, sharing the mutable filter results
+  would copy them when an edit removes a match. Revisit state-aware callbacks only if they can
+  avoid a second message pass and prevent stale child lookups without tracking view generations.
 - **Components:** keep composite state in the declaring component. Reconsider if several apps
   duplicate state or a control needs private retained state. Prefer `FocusHandle` for repeated
   instances; string ids are window-wide. Revisit if large lists make handles burdensome.
