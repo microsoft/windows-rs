@@ -1795,9 +1795,9 @@ framed!(List);
 
 impl List {
     /// Sets the selected row, which is highlighted and is the starting point for keyboard
-    /// navigation.
+    /// navigation. An index outside the list means no selection.
     pub fn selected(mut self, index: Option<usize>) -> Self {
-        self.data.selected = index;
+        self.data.selected = index.filter(|&index| index < self.data.count);
         self
     }
 

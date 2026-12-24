@@ -374,7 +374,7 @@ impl Input {
                 invoke_link(root, node.id, self.focused_link(), effects);
             }
             (VirtualKey::Enter, NodeKind::List(list)) => {
-                let Some(index) = list.selected.filter(|&index| index < list.count) else {
+                let Some(index) = list.selected else {
                     return false;
                 };
                 invoke_row(root, node.id, index, effects);
