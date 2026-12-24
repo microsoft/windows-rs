@@ -319,7 +319,7 @@ fn field_caret(ui: &mut Ui<Wide>) -> usize {
     ui.prepare();
     let id = view_node(ui).children[0].id;
     match &ui.root(MAIN).find(id).unwrap().kind {
-        NodeKind::TextField(field) => field.caret,
+        NodeKind::TextField(field) => field.editing.caret,
         _ => panic!(),
     }
 }

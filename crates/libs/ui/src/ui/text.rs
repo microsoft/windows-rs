@@ -99,10 +99,10 @@ impl<C: Component> Ui<C> {
             .composition
             .as_ref()
             .map(|composition| composition.cursor);
-        (field.selection().is_empty() || composing.is_some()).then_some((
+        (field.editing.selection().is_empty() || composing.is_some()).then_some((
             id,
-            field.caret,
-            field.upstream,
+            field.editing.caret,
+            field.editing.upstream,
             composing,
         ))
     }
@@ -217,7 +217,7 @@ impl<C: Component> Ui<C> {
         };
         if outcome.changed {
             if let Some(callback) = field.on_change.clone() {
-                let text = field.text.clone();
+                let text = field.editing.text.clone();
                 effects.calls.push(Box::new(move || callback.call(text)));
             }
             // The next declaration decides the text, whether or not the application handles it.
