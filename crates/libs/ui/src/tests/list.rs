@@ -38,11 +38,8 @@ pub(super) fn rows(count: usize) -> Ui<Rows> {
     ui
 }
 
-pub(super) fn list(ui: &Ui<Rows>) -> &ListState {
-    match &ui.root(MAIN).kind {
-        NodeKind::List(list) => list,
-        _ => panic!(),
-    }
+pub(super) fn list(ui: &Ui<Rows>) -> &ScrollState {
+    ui.root(MAIN).scroll().unwrap().0
 }
 
 pub(super) fn wheel(ui: &mut Ui<Rows>, amount: WheelAmount) {

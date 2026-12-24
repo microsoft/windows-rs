@@ -49,7 +49,7 @@ pub(crate) enum NodeKind {
     },
     List(ListState),
     TextField(Box<FieldState>),
-    Scroll(ScrollState),
+    Scroll(ScrollViewState),
     /// An anchor child, followed by a content child while open.
     Popup(PopupState),
     /// An image and where it is drawn, in whole pixels, as last arranged.
@@ -98,28 +98,30 @@ pub(crate) struct PopupState {
     pub on_open: Option<Callback<bool>>,
 }
 
-/// A scrolling viewport over a single child, vertically and optionally horizontally.
+#[derive(Default)]
+pub(crate) struct ScrollViewState {
+    pub scroll: ScrollState,
+    pub horizontal: bool,
+    /// The height of the child as last arranged.
+    pub extent: f32,
+}
+
+/// A scrolling viewport over a scroll view's child or a list's rows.
 #[derive(Default)]
 pub(crate) struct ScrollState {
     pub offset: f64,
     pub glide: Option<Glide>,
-    /// The height of the child as last arranged.
-    pub extent: f32,
-    /// Whether the child can be wider than the view and scroll horizontally.
-    pub horizontal: bool,
-    /// Distance from the left edge of the child to the left edge of the view.
     pub offset_x: f64,
     pub glide_x: Option<Glide>,
-    /// The width of the child as last arranged.
     pub extent_x: f32,
-    /// Where the child is shown: the view's bounds above the horizontal scrollbar, as last
-    /// arranged.
+    /// The area below any pinned header and above any horizontal scrollbar.
     pub viewport: Rect,
+    pub scale: f32,
 }
 
 impl ScrollState {
-    pub fn max_offset(&self) -> f64 {
-        (self.extent as f64 - self.viewport.height() as f64).max(0.0)
+    pub fn max_offset(&self, extent: f64) -> f64 {
+        (extent - self.viewport.height() as f64).max(0.0)
     }
 
     pub fn max_offset_x(&self) -> f64 {
@@ -127,11 +129,11 @@ impl ScrollState {
     }
 
     /// The vertical scrollbar, over the right edge of the viewport.
-    pub fn scrollbar(&self) -> Option<Scrollbar> {
+    pub fn scrollbar(&self, extent: f64) -> Option<Scrollbar> {
         scrollbar(
             vertical_track(self.viewport),
             Axis::Vertical,
-            self.extent as f64,
+            extent,
             self.offset,
         )
     }
@@ -230,20 +232,7 @@ pub(crate) struct ListState {
     pub tree: Option<TreeBuilder>,
     pub on_expand: Option<Callback<(usize, bool)>>,
     pub row_styles: Box<RowStyles>,
-    /// Distance from the top of the first row to the top of the viewport. `f64` keeps row
-    /// positions exact for row counts where `f32` would lose whole pixels.
-    pub offset: f64,
-    pub glide: Option<Glide>,
-    /// Distance from the left edge of the header and rows to the left edge of the list.
-    pub offset_x: f64,
-    pub glide_x: Option<Glide>,
-    /// The width the header and rows are arranged at, at least the list's width.
-    pub extent_x: f32,
-    /// Where rows are shown: the list's bounds below the header and above the horizontal
-    /// scrollbar, as last arranged.
-    pub viewport: Rect,
-    /// Device pixels per layout unit, as last arranged.
-    pub scale: f32,
+    pub scroll: ScrollState,
     /// Whether the first child is the header rather than a row.
     pub header: bool,
     /// The rows currently built as children, or `None` when they must be rebuilt.
@@ -271,56 +260,22 @@ impl ListState {
         Some(TreeRow { item, expand })
     }
 
-    pub fn content_height(&self) -> f64 {
-        self.count as f64 * self.row_height as f64
-    }
-
-    /// The height the rows scroll over: theirs, or the viewport's when they are within half a
-    /// device pixel of it, as a scroll view's extent is.
+    /// Rows can change without layout while minimized. Keep their height in f64 so large
+    /// lists don't lose whole pixels.
     pub fn extent(&self) -> f64 {
-        let content = self.content_height();
-        let viewport = self.viewport.height() as f64;
-        if (content - viewport) * self.scale as f64 >= 0.5 {
-            content
+        let height = self.count as f64 * self.row_height as f64;
+        let room = self.scroll.viewport.height() as f64;
+        if (height - room) * self.scroll.scale as f64 >= 0.5 {
+            height
         } else {
-            viewport
+            room
         }
-    }
-
-    pub fn max_offset(&self) -> f64 {
-        (self.extent() - self.viewport.height() as f64).max(0.0)
-    }
-
-    pub fn max_offset_x(&self) -> f64 {
-        (self.extent_x as f64 - self.viewport.width() as f64).max(0.0)
-    }
-
-    /// The vertical scrollbar, over the right edge of the rows.
-    pub fn scrollbar(&self) -> Option<Scrollbar> {
-        scrollbar(
-            vertical_track(self.viewport),
-            Axis::Vertical,
-            self.extent(),
-            self.offset,
-        )
-    }
-
-    /// The horizontal scrollbar, under the rows.
-    pub fn scrollbar_x(&self) -> Option<Scrollbar> {
-        let viewport = self.viewport;
-        let track = Rect::new(
-            viewport.left,
-            viewport.bottom,
-            viewport.right,
-            viewport.bottom + theme::SCROLLBAR_WIDTH,
-        );
-        scrollbar(track, Axis::Horizontal, self.extent_x as f64, self.offset_x)
     }
 
     /// The part of the list's bounds above the rows, clipped to `bounds`.
     pub fn header_band(&self, bounds: Rect) -> Rect {
         Rect {
-            bottom: self.viewport.top.clamp(bounds.top, bounds.bottom),
+            bottom: self.scroll.viewport.top.clamp(bounds.top, bounds.bottom),
             ..bounds
         }
     }
@@ -350,14 +305,15 @@ impl ListState {
             return 0..0;
         }
         let height = self.row_height as f64;
-        let first = (self.offset / height).floor() as usize;
-        let last = ((self.offset + self.viewport.height() as f64) / height).ceil() as usize;
+        let first = (self.scroll.offset / height).floor() as usize;
+        let last =
+            ((self.scroll.offset + self.scroll.viewport.height() as f64) / height).ceil() as usize;
         first.min(self.count)..last.min(self.count)
     }
 
     /// Top of a row relative to the top of the viewport.
     pub fn row_top(&self, index: usize) -> f32 {
-        (index as f64 * self.row_height as f64 - self.offset) as f32
+        (index as f64 * self.row_height as f64 - self.scroll.offset) as f32
     }
 }
 
@@ -815,11 +771,12 @@ impl Node {
                     self.children.insert(0, header);
                 }
             }
-            (Kind::Scroll(child, horizontal), NodeKind::Scroll(scroll)) => {
-                scroll.horizontal = horizontal;
+            (Kind::Scroll(child, horizontal), NodeKind::Scroll(view)) => {
+                view.horizontal = horizontal;
                 let old = std::mem::take(&mut self.children);
                 self.children = reconcile_children(old, &[], vec![*child], ids, scope);
                 if let Some(offset) = restored_offset(&mut self.children) {
+                    let scroll = &mut view.scroll;
                     scroll.offset = offset.y;
                     scroll.glide = None;
                     scroll.offset_x = offset.x;
@@ -898,18 +855,15 @@ impl NodeKind {
                 tree: None,
                 on_expand: None,
                 row_styles: Box::default(),
-                offset: 0.0,
-                glide: None,
-                offset_x: 0.0,
-                glide_x: None,
-                extent_x: 0.0,
-                viewport: Rect::default(),
-                scale: 1.0,
+                scroll: ScrollState {
+                    scale: 1.0,
+                    ..Default::default()
+                },
                 header: false,
                 realized: None,
             }),
             Kind::TextField(_) => Self::TextField(Box::new(FieldState::new())),
-            Kind::Scroll(..) => Self::Scroll(ScrollState::default()),
+            Kind::Scroll(..) => Self::Scroll(ScrollViewState::default()),
             Kind::Popup(_) => Self::Popup(PopupState::default()),
             Kind::Image(source, stretch) => Self::Image {
                 source: source.clone(),
@@ -1103,54 +1057,48 @@ impl Node {
             .find_map(|child| child.find_mut(id))
     }
 
+    pub fn scroll(&self) -> Option<(&ScrollState, f64)> {
+        match &self.kind {
+            NodeKind::List(list) => Some((&list.scroll, list.extent())),
+            NodeKind::Scroll(view) => Some((&view.scroll, view.extent as f64)),
+            _ => None,
+        }
+    }
+
     /// The offset a viewport is at or gliding to along `axis`, and its maximum.
     pub fn scroll_range(&self, axis: Axis) -> Option<(f64, f64)> {
-        let (offset, glide, max) = match (&self.kind, axis) {
-            (NodeKind::List(list), Axis::Vertical) => (list.offset, list.glide, list.max_offset()),
-            (NodeKind::List(list), Axis::Horizontal) => {
-                (list.offset_x, list.glide_x, list.max_offset_x())
-            }
-            (NodeKind::Scroll(scroll), Axis::Vertical) => {
-                (scroll.offset, scroll.glide, scroll.max_offset())
-            }
-            (NodeKind::Scroll(scroll), Axis::Horizontal) => {
-                (scroll.offset_x, scroll.glide_x, scroll.max_offset_x())
-            }
-            _ => return None,
+        let (scroll, extent) = self.scroll()?;
+        let (offset, glide, max) = match axis {
+            Axis::Vertical => (scroll.offset, scroll.glide, scroll.max_offset(extent)),
+            Axis::Horizontal => (scroll.offset_x, scroll.glide_x, scroll.max_offset_x()),
         };
         Some((glide.map_or(offset, |glide| glide.to), max))
     }
 
     /// A viewport's offset, glide, and maximum offset along `axis`.
     pub fn scroller_mut(&mut self, axis: Axis) -> Option<(&mut f64, &mut Option<Glide>, f64)> {
-        match (&mut self.kind, axis) {
-            (NodeKind::List(list), Axis::Vertical) => {
-                let max = list.max_offset();
-                Some((&mut list.offset, &mut list.glide, max))
-            }
-            (NodeKind::List(list), Axis::Horizontal) => {
-                let max = list.max_offset_x();
-                Some((&mut list.offset_x, &mut list.glide_x, max))
-            }
-            (NodeKind::Scroll(scroll), Axis::Vertical) => {
-                let max = scroll.max_offset();
+        let (extent, scroll) = match &mut self.kind {
+            NodeKind::List(list) => (list.extent(), &mut list.scroll),
+            NodeKind::Scroll(view) => (view.extent as f64, &mut view.scroll),
+            _ => return None,
+        };
+        match axis {
+            Axis::Vertical => {
+                let max = scroll.max_offset(extent);
                 Some((&mut scroll.offset, &mut scroll.glide, max))
             }
-            (NodeKind::Scroll(scroll), Axis::Horizontal) => {
+            Axis::Horizontal => {
                 let max = scroll.max_offset_x();
                 Some((&mut scroll.offset_x, &mut scroll.glide_x, max))
             }
-            _ => None,
         }
     }
 
     /// The length of a viewport along `axis`: the rows of a list, or a scroll view.
     pub fn viewport_length(&self, axis: Axis) -> f32 {
-        let viewport = match &self.kind {
-            NodeKind::List(list) => list.viewport,
-            NodeKind::Scroll(scroll) => scroll.viewport,
-            _ => self.bounds,
-        };
+        let viewport = self
+            .scroll()
+            .map_or(self.bounds, |(scroll, _)| scroll.viewport);
         match axis {
             Axis::Horizontal => viewport.width(),
             Axis::Vertical => viewport.height(),

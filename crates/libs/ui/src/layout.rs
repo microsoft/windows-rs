@@ -566,33 +566,57 @@ fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     }
 }
 
+impl ScrollState {
+    /// The viewport and horizontal extent. Reserve space for the bar only if it scrolls.
+    fn fit_width(mut bounds: Rect, width: f32, fit: &Fit) -> (Rect, f32) {
+        if fit.exceeds(width, bounds.width()) {
+            bounds.bottom = (bounds.bottom - theme::SCROLLBAR_WIDTH).max(bounds.top);
+            (bounds, width)
+        } else {
+            (bounds, bounds.width())
+        }
+    }
+
+    fn arrange(&mut self, viewport: Rect, width: f32, fit: &Fit) {
+        self.viewport = viewport;
+        self.extent_x = width;
+        self.scale = fit.scale;
+        self.offset_x = self.offset_x.clamp(0.0, self.max_offset_x());
+    }
+
+    fn clamp_y(&mut self, extent: f64) {
+        self.offset = self.offset.clamp(0.0, self.max_offset(extent));
+    }
+}
+
 /// Places a scroll view's content at its offsets, sized to the view or wider.
-fn arrange_scroll(scroll: &mut ScrollState, child: &mut Node, bounds: Rect, realize: &mut Realize) {
-    let mut viewport = bounds;
+fn arrange_scroll(
+    view: &mut ScrollViewState,
+    child: &mut Node,
+    bounds: Rect,
+    realize: &mut Realize,
+) {
+    let scroll = &mut view.scroll;
     let width = match child.width {
         Length::Fixed(_) => child.desired.x,
-        _ if scroll.horizontal => bounds.width().max(child.desired.x),
+        _ if view.horizontal => bounds.width().max(child.desired.x),
         _ => bounds.width().max(realize.fit.ceil(child.min_width)),
     };
-    // A horizontal scrollbar takes space under the content while it is wider than the view.
-    let wider = scroll.horizontal && realize.fit.exceeds(width, bounds.width());
-    if wider {
-        viewport.bottom = (bounds.bottom - theme::SCROLLBAR_WIDTH).max(bounds.top);
-    }
-    scroll.viewport = viewport;
-    // Content that fits gets the view's extent, so it has no scroll range. A view that does
-    // not scroll horizontally clips content wider than it.
-    scroll.extent_x = if wider { width } else { viewport.width() };
-    scroll.offset_x = scroll.offset_x.clamp(0.0, scroll.max_offset_x());
-    scroll.extent = if realize.fit.exceeds(child.desired.y, viewport.height()) {
+    let (viewport, extent_x) = if view.horizontal {
+        ScrollState::fit_width(bounds, width, &realize.fit)
+    } else {
+        (bounds, bounds.width())
+    };
+    scroll.arrange(viewport, extent_x, &realize.fit);
+    view.extent = if realize.fit.exceeds(child.desired.y, viewport.height()) {
         child.desired.y
     } else {
         viewport.height()
     };
-    scroll.offset = scroll.offset.clamp(0.0, scroll.max_offset());
+    scroll.clamp_y(view.extent as f64);
     let left = bounds.left - scroll.offset_x as f32;
     let top = bounds.top - scroll.offset as f32;
-    let content = Rect::from_xywh(left, top, width, scroll.extent);
+    let content = Rect::from_xywh(left, top, width, view.extent);
     let visible = realize.visible;
     realize.visible = intersect(visible, viewport);
     arrange(child, content, realize);
@@ -863,28 +887,15 @@ fn arrange_list(
         }
         None => (bounds.width(), 0.0),
     };
-    let width = if realize.fit.exceeds(width, bounds.width()) {
-        width
-    } else {
-        bounds.width()
+    let rows = Rect {
+        top: bounds.top + header_height,
+        ..bounds
     };
-    list.extent_x = width;
-    list.scale = realize.fit.scale;
-    let bar = if width > bounds.width() {
-        theme::SCROLLBAR_WIDTH
-    } else {
-        0.0
-    };
-    let top = bounds.top + header_height;
-    list.viewport = realize.fit.snap(Rect::new(
-        bounds.left,
-        top,
-        bounds.right,
-        (bounds.bottom - bar).max(top),
-    ));
-    list.offset_x = list.offset_x.clamp(0.0, list.max_offset_x());
-    list.offset = list.offset.clamp(0.0, list.max_offset());
-    let left = bounds.left - list.offset_x as f32;
+    let (viewport, width) = ScrollState::fit_width(rows, width, &realize.fit);
+    let viewport = realize.fit.snap(viewport);
+    list.scroll.arrange(viewport, width, &realize.fit);
+    list.scroll.clamp_y(list.extent());
+    let left = bounds.left - list.scroll.offset_x as f32;
     if let (Some(header), _) = list.split_mut(children) {
         let height = header.desired.y;
         let place = Rect::from_xywh(left, bounds.top, width, height);
@@ -931,10 +942,10 @@ fn arrange_list(
 
     let (_, rows) = list.split_mut(children);
     let seen = realize.visible;
-    realize.visible = intersect(seen, list.viewport);
+    realize.visible = intersect(seen, viewport);
     for (index, child) in visible.zip(rows.iter_mut()) {
         measure(child, width, &realize.fit);
-        let top = list.viewport.top + list.row_top(index);
+        let top = viewport.top + list.row_top(index);
         let slot = Rect::from_xywh(left, top, width, list.row_height);
         arrange(child, slot, realize);
         // As in a grid cell, a row whose content overflows its slot is clipped to it.

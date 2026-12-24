@@ -11,7 +11,7 @@ fn declarations_and_nodes_do_not_grow() {
         size_of::<StackProps>()
     );
     assert!(size_of::<Element>() <= 320, "{}", size_of::<Element>());
-    assert!(size_of::<NodeKind>() <= 264, "{}", size_of::<NodeKind>());
+    assert!(size_of::<NodeKind>() <= 248, "{}", size_of::<NodeKind>());
     assert!(size_of::<Node>() <= 496, "{}", size_of::<Node>());
 }
 

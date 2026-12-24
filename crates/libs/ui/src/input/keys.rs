@@ -386,7 +386,10 @@ impl Input {
             }
             (VirtualKey::Left | VirtualKey::Right, NodeKind::List(list)) => {
                 let left = key == VirtualKey::Left;
-                if left && list.offset_x <= 0.0 || !left && list.offset_x >= list.max_offset_x() {
+                let scroll = &list.scroll;
+                if left && scroll.offset_x <= 0.0
+                    || !left && scroll.offset_x >= scroll.max_offset_x()
+                {
                     return false;
                 }
                 let lines = if left { -1.0 } else { 1.0 };
@@ -620,7 +623,7 @@ fn access_char(key: VirtualKey) -> Option<char> {
 fn navigate(list: &ListState, key: VirtualKey) -> Option<usize> {
     let last = list.count.checked_sub(1)?;
     let page = if list.row_height > 0.0 {
-        ((list.viewport.height() / list.row_height).floor() as usize).max(1)
+        ((list.scroll.viewport.height() / list.row_height).floor() as usize).max(1)
     } else {
         1
     };

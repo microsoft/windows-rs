@@ -182,8 +182,8 @@ fn wheel_event(point: Vector2, notches: f32, axis: Axis, ctrl: bool) -> Event {
 fn scroll_offset(ui: &Ui<Wheels>) -> f64 {
     let mut offset = None;
     ui.root(MAIN).visit(&mut |node| {
-        if let NodeKind::Scroll(scroll) = &node.kind {
-            offset = Some(scroll.offset);
+        if let NodeKind::Scroll(view) = &node.kind {
+            offset = Some(view.scroll.offset);
         }
     });
     offset.unwrap()
@@ -296,10 +296,7 @@ fn a_lists_wheel_handler_comes_before_its_scrolling() {
     let mut ui = new_ui(ListWheels { wheels: Vec::new() });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
-    let offset = |ui: &Ui<ListWheels>| match &ui.root(MAIN).kind {
-        NodeKind::List(list) => list.offset,
-        _ => panic!(),
-    };
+    let offset = |ui: &Ui<ListWheels>| ui.root(MAIN).scroll().unwrap().0.offset;
     let point = Vector2::new(50.0, 50.0);
     send(&mut ui, wheel_event(point, -1.0, Axis::Vertical, true));
     assert_eq!(ui.component().wheels.len(), 1);

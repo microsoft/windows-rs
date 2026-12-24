@@ -333,7 +333,8 @@ fn offset(harness: &Harness<Rows>) -> f64 {
 
 #[test]
 fn list_builds_and_arranges_only_visible_rows() {
-    for count in [10_000, 1_000_000] {
+    // The larger list's height rounds down by two pixels in f32.
+    for count in [10_000, 2_000_003] {
         // Shrinking the window drops rows without rebuilding those still visible.
         let harness = rows_in(count);
         assert_eq!(row_elements(&harness).len(), 20);

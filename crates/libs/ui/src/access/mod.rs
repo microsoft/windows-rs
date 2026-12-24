@@ -552,7 +552,7 @@ impl AccessTree {
                         .count();
                     self.nodes[parent].grid = Some((list.count, columns));
                 }
-                let visible = intersect(list.viewport, visible);
+                let visible = intersect(list.scroll.viewport, visible);
                 for (index, child) in (start..).zip(rows) {
                     let selected = list.selected == Some(index);
                     if selected {
@@ -572,8 +572,8 @@ impl AccessTree {
                         old.and_then(|tree| tree.get(node.id)?.selected_key);
                 }
             }
-            NodeKind::Scroll(scroll) => {
-                let visible = intersect(scroll.viewport, visible);
+            NodeKind::Scroll(view) => {
+                let visible = intersect(view.scroll.viewport, visible);
                 for child in &node.children {
                     self.walk(child, parent, visible, old, layer, inherited);
                 }
@@ -1041,25 +1041,15 @@ fn name_and_help(node: &Node, role: Role) -> (String, String) {
 
 /// How far a list or scroll view is scrolled.
 fn scroll(node: &Node) -> Option<AccessScroll> {
-    match &node.kind {
-        NodeKind::List(list) => Some(AccessScroll {
-            horizontal: AccessAxis::new(list.offset_x, list.viewport.width(), list.extent_x as f64),
-            vertical: AccessAxis::new(list.offset, list.viewport.height(), list.extent()),
-        }),
-        NodeKind::Scroll(scroll) => Some(AccessScroll {
-            horizontal: AccessAxis::new(
-                scroll.offset_x,
-                scroll.viewport.width(),
-                scroll.extent_x as f64,
-            ),
-            vertical: AccessAxis::new(
-                scroll.offset,
-                scroll.viewport.height(),
-                scroll.extent as f64,
-            ),
-        }),
-        _ => None,
-    }
+    let (scroll, extent) = node.scroll()?;
+    Some(AccessScroll {
+        horizontal: AccessAxis::new(
+            scroll.offset_x,
+            scroll.viewport.width(),
+            scroll.extent_x as f64,
+        ),
+        vertical: AccessAxis::new(scroll.offset, scroll.viewport.height(), extent),
+    })
 }
 
 fn content_name(node: &Node) -> String {

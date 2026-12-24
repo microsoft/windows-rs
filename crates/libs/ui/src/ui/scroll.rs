@@ -25,7 +25,7 @@ impl WindowState {
             return;
         };
         let ancestors: Vec<_> = layer_ancestors(&path)
-            .filter(|(node, _)| matches!(node.kind, NodeKind::List(_) | NodeKind::Scroll(_)))
+            .filter(|(node, _)| node.scroll().is_some())
             .map(|(node, child)| (node.id, child.id))
             .collect();
         for (ancestor, within) in ancestors {
@@ -33,20 +33,10 @@ impl WindowState {
             if let NodeKind::List(list) = &mut node.kind {
                 let position = node.children.iter().position(|child| child.id == within);
                 let position = position.unwrap();
-                let viewport = list.viewport;
+                let viewport = list.scroll.viewport;
                 // The header and rows scroll horizontally together.
-                let max = list.max_offset_x();
                 let content = node.children[position].bounds;
-                if reveal_x(
-                    &mut list.offset_x,
-                    &mut list.glide_x,
-                    max,
-                    viewport,
-                    content,
-                    &mut rect,
-                ) {
-                    self.stale_layout = true;
-                }
+                self.stale_layout |= reveal_x(&mut list.scroll, content, &mut rect);
                 let Some(row) = position.checked_sub(list.header as usize) else {
                     // The list does not scroll its header down, so only the part in the band
                     // above the rows, where it is painted, can be shown; the band if none is.
@@ -64,34 +54,27 @@ impl WindowState {
                 // coordinates rather than from rounded bounds.
                 let index = list.realized.clone().unwrap().start + row;
                 let top = index as f64 * list.row_height as f64 + (rect.top - content.top) as f64;
-                let offset = reveal_offset(list.offset, viewport.height(), top, rect.height());
-                let offset = offset.clamp(0.0, list.max_offset());
-                if offset != list.offset {
-                    list.glide = None;
-                    list.offset = offset;
+                let extent = list.extent();
+                let scroll = &mut list.scroll;
+                let offset = reveal_offset(scroll.offset, viewport.height(), top, rect.height());
+                let offset = offset.clamp(0.0, scroll.max_offset(extent));
+                if offset != scroll.offset {
+                    scroll.glide = None;
+                    scroll.offset = offset;
                     self.stale_layout = true;
                 }
                 let top = viewport.top + (top - offset) as f32;
                 rect = Rect::new(rect.left, top, rect.right, top + rect.height());
                 continue;
             }
-            let NodeKind::Scroll(scroll) = &mut node.kind else {
+            let NodeKind::Scroll(view) = &mut node.kind else {
                 continue;
             };
+            let scroll = &mut view.scroll;
             let viewport = scroll.viewport;
             let content = node.children[0].bounds;
-            if scroll.horizontal {
-                let max = scroll.max_offset_x();
-                if reveal_x(
-                    &mut scroll.offset_x,
-                    &mut scroll.glide_x,
-                    max,
-                    viewport,
-                    content,
-                    &mut rect,
-                ) {
-                    self.stale_layout = true;
-                }
+            if view.horizontal {
+                self.stale_layout |= reveal_x(scroll, content, &mut rect);
             }
             // The content's arranged position, rounded to pixels, rather than the stored offset,
             // so `rect` and the offset agree.
@@ -103,7 +86,7 @@ impl WindowState {
             } else {
                 continue;
             };
-            let offset = offset.clamp(0.0, scroll.max_offset());
+            let offset = offset.clamp(0.0, scroll.max_offset(view.extent as f64));
             let delta = (offset - current) as f32;
             if offset != scroll.offset {
                 scroll.glide = None;
@@ -126,7 +109,7 @@ impl WindowState {
                 list.row_height as f64,
                 match scroll {
                     Scroll::Reveal(index) => Some(reveal_offset(
-                        list.offset,
+                        list.scroll.offset,
                         viewport,
                         index as f64 * list.row_height as f64,
                         list.row_height,
@@ -218,7 +201,7 @@ impl<C: Component> Ui<C> {
 /// The innermost scroll view and the height available above its horizontal scrollbar.
 pub(super) fn paging_view(root: &Node, id: NodeId) -> Option<(NodeId, f32)> {
     layer_ancestors(&root.path(id)?).find_map(|(node, _)| match &node.kind {
-        NodeKind::Scroll(scroll) => Some((node.id, scroll.viewport.height())),
+        NodeKind::Scroll(view) => Some((node.id, view.scroll.viewport.height())),
         _ => None,
     })
 }
@@ -232,16 +215,15 @@ fn shown_tall(root: &Tree, id: NodeId, rect: Rect) -> Option<bool> {
     let mut tall = false;
     let mut shown = rect;
     for (node, child) in layer_ancestors(&root.path(id)?) {
-        let (view, scrolls) = match &node.kind {
-            NodeKind::List(list) if list.header && node.children[0].id == child.id => {
-                (list.header_band(node.bounds), false)
-            }
-            NodeKind::List(list) => (list.viewport, true),
-            NodeKind::Scroll(scroll) => (scroll.viewport, true),
-            _ => continue,
-        };
-        tall |= scrolls && rect.height() > view.height();
-        shown = intersect(shown, view);
+        if let NodeKind::List(list) = &node.kind
+            && list.header
+            && node.children[0].id == child.id
+        {
+            shown = intersect(shown, list.header_band(node.bounds));
+        } else if let Some((scroll, _)) = node.scroll() {
+            tall |= rect.height() > scroll.viewport.height();
+            shown = intersect(shown, scroll.viewport);
+        }
     }
     tall.then_some(shown.left < shown.right && shown.top < shown.bottom)
 }
@@ -265,14 +247,8 @@ pub(super) fn reveal_offset(offset: f64, viewport: f32, top: f64, height: f32) -
 /// with the content. The current offset comes from `content`, the arranged bounds of the child
 /// holding `rect`, rounded to pixels, so `rect` and the offset agree. Returns whether the offset
 /// changed.
-fn reveal_x(
-    offset: &mut f64,
-    glide: &mut Option<Glide>,
-    max: f64,
-    viewport: Rect,
-    content: Rect,
-    rect: &mut Rect,
-) -> bool {
+fn reveal_x(scroll: &mut ScrollState, content: Rect, rect: &mut Rect) -> bool {
+    let viewport = scroll.viewport;
     let current = (viewport.left - content.left) as f64;
     let target = if rect.left <= viewport.left && rect.right >= viewport.right {
         current
@@ -283,12 +259,12 @@ fn reveal_x(
     } else {
         current
     };
-    let target = target.clamp(0.0, max);
+    let target = target.clamp(0.0, scroll.max_offset_x());
     if target == current {
         return false;
     }
-    *glide = None;
-    *offset = target;
+    scroll.glide_x = None;
+    scroll.offset_x = target;
     *rect = rect.offset(-(target - current) as f32, 0.0);
     true
 }

@@ -60,8 +60,8 @@ pub(super) fn scroller(nested: bool) -> Ui<Scroller> {
 pub(super) fn offsets(ui: &Ui<Scroller>) -> Vec<f64> {
     let mut offsets = Vec::new();
     ui.root(MAIN).visit(&mut |node| {
-        if let NodeKind::Scroll(scroll) = &node.kind {
-            offsets.push(scroll.offset);
+        if let NodeKind::Scroll(view) = &node.kind {
+            offsets.push(view.scroll.offset);
         }
     });
     offsets

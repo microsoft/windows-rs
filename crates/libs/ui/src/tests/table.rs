@@ -124,11 +124,8 @@ fn rows(ui: &Ui<Items>) -> &[Node] {
     &list_node(ui).children[1..]
 }
 
-fn table_list(ui: &Ui<Items>) -> &ListState {
-    match &list_node(ui).kind {
-        NodeKind::List(list) => list,
-        _ => panic!(),
-    }
+fn table_list(ui: &Ui<Items>) -> &ScrollState {
+    list_node(ui).scroll().unwrap().0
 }
 
 #[test]
