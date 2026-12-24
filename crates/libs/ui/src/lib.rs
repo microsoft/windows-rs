@@ -82,7 +82,7 @@ pub use input::{
     Shortcut, VirtualKey, Wheel, WheelAmount,
 };
 pub use layout::Rounding;
-pub use paint::Draw;
+pub use paint::{Draw, Viewport};
 pub use panel::{Arrange, Layout, Measure, Panel, panel};
 pub use rope::Rope;
 pub use session::{FocusHandle, FocusTarget, TextSelection, TextSession, TextTarget};

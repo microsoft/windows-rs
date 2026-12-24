@@ -58,6 +58,17 @@ impl Line for TextLine {
 }
 
 pub(crate) struct Surface<'a>(std::convert::Infallible, std::marker::PhantomData<&'a ()>);
+pub(crate) type DrawingTarget = std::convert::Infallible;
+
+impl Surface<'_> {
+    pub fn maximum_bitmap_size(&self) -> u32 {
+        match self.0 {}
+    }
+
+    pub fn retained(&self, _: &Draw, _: &Place, _: &dyn Fn(&Draw)) {
+        match self.0 {}
+    }
+}
 
 impl Render for Surface<'_> {
     fn clear(&self, _: Rgba) {

@@ -190,7 +190,7 @@ pub(crate) enum Kind {
     Scroll(Box<Element>, bool),
     Popup(Box<PopupData>),
     Image(ImageSource, Stretch),
-    Drawing(Box<dyn Fn(&Draw)>),
+    Drawing(DrawingContent),
     Window(Box<WindowData>),
     Windows(Vec<WindowData>),
 }
@@ -1351,22 +1351,59 @@ impl From<Image> for Element {
 /// image, and [`Framed::value`] can describe what it shows.
 pub struct Drawing {
     frame: Frame,
-    draw: Box<dyn Fn(&Draw)>,
+    content: DrawingContent,
+}
+
+pub(crate) type Place = dyn Fn(&mut Viewport);
+
+pub(crate) struct DrawingContent {
+    pub paint: Box<dyn Fn(&Draw, Option<&Place>)>,
+    pub place: Option<Box<Place>>,
 }
 
 framed!(Drawing);
 
 /// Creates a drawing painted by `draw`.
 pub fn drawing(draw: impl Fn(&Draw) + 'static) -> Drawing {
-    Drawing {
-        frame: Frame::default(),
-        draw: Box::new(draw),
+    Drawing::new(move |frame, place| {
+        if let Some(place) = place {
+            frame.surface.retained(frame, place, &draw);
+        } else {
+            draw(frame);
+        }
+    })
+}
+
+impl Drawing {
+    pub(crate) fn new(paint: impl Fn(&Draw, Option<&Place>) + 'static) -> Self {
+        Self {
+            frame: Frame::default(),
+            content: DrawingContent {
+                paint: Box::new(paint),
+                place: None,
+            },
+        }
+    }
+
+    /// Retains the drawing as an image and moves it without redrawing its contents.
+    ///
+    /// Each call to `place` starts with an image the size of the element at its top left.
+    /// Use [`Viewport::set_offset`] to move it and [`Viewport::set_size`] to draw a larger
+    /// or smaller image. Both callbacks see the element's size. The element clips the image.
+    ///
+    /// Request a frame from `place` to move the image or from the drawing to change its pixels.
+    /// Earlier window paints reuse both. Declaration, viewport size, motion preference, theme
+    /// and device changes run both callbacks. An empty or oversized image skips drawing but
+    /// keeps the next placement request. Each retained image costs storage for its pixel area.
+    pub fn viewport(mut self, place: impl Fn(&mut Viewport) + 'static) -> Self {
+        self.content.place = Some(Box::new(place));
+        self
     }
 }
 
 impl From<Drawing> for Element {
     fn from(value: Drawing) -> Self {
-        value.frame.build(Kind::Drawing(value.draw))
+        value.frame.build(Kind::Drawing(value.content))
     }
 }
 

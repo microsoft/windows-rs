@@ -340,6 +340,17 @@ core can avoid. In each case, show how the change simplifies the app and library
   only caret blinks, with full submission after creation or resize. Reopen for measured local
   animation beside expensive static content: damage saved
   18-21% there, 3-10% across Pulse charts and cost more on a lone plot.
+- **Moving images:** keep placement and drawing deadlines independent. Compare viewport sizes in
+  device pixels and derive both callbacks' DIP sizes from those pixels. Keep the offset separate
+  from the image size. At 150% scale, translating a 101-DIP rectangle by 27.01 DIPs changed its
+  rounded width from 152 to 151 pixels when computed from translated edges. Keep native
+  canvas targets separate from ordinary drawings so the first native draw initializes resources.
+  Pulse moves previews and sparklines but redraws plots with stationary grids. In two interleaved
+  release pairs against #5664 (Pulse `--demo`, Performance, Smooth graphs, 28 s warm-up, 12 samples
+  per run), median process GPU engine sums fell from 3.45-3.66% to 0.92-0.99%. Both paths painted
+  the whole window and submitted 30.0-30.1 frames/s. Private commit rose by 0.2-1.6 MiB. This
+  excludes compositor GPU work and does not measure display timing. Revisit broader caching only
+  for a measured cost that moving one image cannot avoid.
 - **Resize memory:** no workaround for device-lifetime retention on NVIDIA T1000. At 144 DPI,
   resize Pulse `--demo --frames 1` from 1280x800 to 1664x992 and back in 8x4 pixel steps with
   `SetWindowPos`. Over 200 cycles live heap grew 15.5 MiB on 595.79 and 14.4 MiB on 621.47,
