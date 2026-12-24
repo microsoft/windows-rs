@@ -324,10 +324,8 @@ pub(crate) struct AccessNode {
     pub invokable: bool,
     /// A table's row and column counts.
     pub grid: Option<(usize, usize)>,
-    /// The key of a list's or table's selected row as last built, kept while it is not built. A
-    /// row built already selected (End in a long list) raises ElementSelected only if its key
-    /// differs, so scrolling back to it or moving rows above it is silent.
-    pub selected_key: Option<ElementKey>,
+    /// The selected row's key, kept from the last published snapshot while the row is out of view.
+    selected_key: Option<ElementKey>,
     /// A table cell's row and column, from zero.
     pub cell: Option<(usize, usize)>,
     /// A tree row's level, from one for a top-level item.
@@ -447,10 +445,15 @@ impl AccessTree {
     /// The identity of the window element.
     pub const WINDOW: NodeId = NodeId(0);
 
-    pub fn build(root: &Node, window: Rect, focused: Option<(NodeId, usize)>) -> Self {
+    pub fn build(
+        root: &Node,
+        window: Rect,
+        focused: Option<(NodeId, usize)>,
+        old: Option<&Self>,
+    ) -> Self {
         let mut tree = Self::default();
         tree.push(AccessNode::new(Self::WINDOW, None, None, window, window, 0));
-        tree.walk(root, 0, window, window, 0, Hint::None);
+        tree.walk(root, 0, window, old, 0, Hint::None);
         // A focused element inside an atomic one is reported as the atomic one, and a focused
         // label as its focused link.
         tree.focus = focused.and_then(|(mut id, link)| {
@@ -495,10 +498,11 @@ impl AccessTree {
         node: &Node,
         parent: usize,
         clip: Rect,
-        window: Rect,
+        old: Option<&Self>,
         layer: u32,
         hint: Hint,
     ) {
+        let window = self.nodes[0].bounds;
         let clip = node.clip.map_or(clip, |slot| intersect(slot, clip));
         let visible = intersect(node.bounds, clip);
         let role = self.exposed_role(node, parent, hint);
@@ -518,7 +522,7 @@ impl AccessTree {
                         let expanded = &mut self.nodes[index].expanded;
                         *expanded = expanded.or(Some(state.open));
                         for content in &popup.children[1..] {
-                            self.walk(content, outer, window, window, layer + 1, Hint::None);
+                            self.walk(content, outer, window, old, layer + 1, Hint::None);
                         }
                     }
                     return;
@@ -539,7 +543,7 @@ impl AccessTree {
                 let first = self.nodes.len();
                 if let Some(header) = header {
                     let band = list.header_band(visible);
-                    self.walk(header, parent, band, window, layer, inherited);
+                    self.walk(header, parent, band, old, layer, inherited);
                 }
                 if self.nodes[parent].role == Some(Role::Table) {
                     let columns = self.nodes[first..]
@@ -548,23 +552,30 @@ impl AccessTree {
                         .count();
                     self.nodes[parent].grid = Some((list.count, columns));
                 }
-                self.nodes[parent].selected_key = list.selected_key;
                 let visible = intersect(list.viewport, visible);
                 for (index, child) in (start..).zip(rows) {
+                    let selected = list.selected == Some(index);
+                    if selected {
+                        self.nodes[parent].selected_key = child.key;
+                    }
                     let hint = Hint::Row {
-                        selected: list.selected == Some(index),
+                        selected,
                         index,
                         count: list.count,
                         invokable: list.on_invoke.is_some(),
                         tree: list.tree_item(index),
                     };
-                    self.walk(child, parent, visible, window, layer, hint);
+                    self.walk(child, parent, visible, old, layer, hint);
+                }
+                if list.selected.is_some() && self.nodes[parent].selected_key.is_none() {
+                    self.nodes[parent].selected_key =
+                        old.and_then(|tree| tree.get(node.id)?.selected_key);
                 }
             }
             NodeKind::Scroll(scroll) => {
                 let visible = intersect(scroll.viewport, visible);
                 for child in &node.children {
-                    self.walk(child, parent, visible, window, layer, inherited);
+                    self.walk(child, parent, visible, old, layer, inherited);
                 }
             }
             // Popup content is placed over the window, outside any scroll view around the popup.
@@ -578,15 +589,15 @@ impl AccessTree {
                     } else {
                         Hint::Anchor(state.open)
                     };
-                    self.walk(anchor, parent, clip, window, layer, hint);
+                    self.walk(anchor, parent, clip, old, layer, hint);
                 }
                 for content in content {
-                    self.walk(content, parent, window, window, layer + 1, Hint::None);
+                    self.walk(content, parent, window, old, layer + 1, Hint::None);
                 }
             }
             _ => {
                 for child in &node.children {
-                    self.walk(child, parent, clip, window, layer, inherited);
+                    self.walk(child, parent, clip, old, layer, inherited);
                 }
             }
         }

@@ -1164,10 +1164,11 @@ impl<C: Component> Ui<C> {
     }
 
     fn build_access(&self, w: usize) -> AccessTree {
-        let input = &self.windows[w].input;
-        let focused = input.focus().filter(|_| input.window_focused);
-        let window = Rect::from_xywh(0.0, 0.0, self.windows[w].size.x, self.windows[w].size.y);
-        AccessTree::build(self.windows[w].root.as_ref().unwrap(), window, focused)
+        let window = &self.windows[w];
+        let root = window.root.as_ref().unwrap();
+        let focused = window.input.focus().filter(|_| window.input.window_focused);
+        let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
+        AccessTree::build(root, bounds, focused, window.access.as_deref())
     }
 
     #[cfg(test)]

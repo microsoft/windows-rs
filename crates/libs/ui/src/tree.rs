@@ -248,8 +248,6 @@ pub(crate) struct ListState {
     pub header: bool,
     /// The rows currently built as children, or `None` when they must be rebuilt.
     pub realized: Option<Range<usize>>,
-    /// The key of the selected row as last built, kept while it is not built.
-    pub selected_key: Option<ElementKey>,
 }
 
 impl ListState {
@@ -909,7 +907,6 @@ impl NodeKind {
                 scale: 1.0,
                 header: false,
                 realized: None,
-                selected_key: None,
             }),
             Kind::TextField(_) => Self::TextField(Box::new(FieldState::new())),
             Kind::Scroll(..) => Self::Scroll(ScrollState::default()),
