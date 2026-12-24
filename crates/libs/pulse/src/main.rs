@@ -1361,6 +1361,47 @@ mod tests {
     }
 
     #[test]
+    fn smooth_processor_traces_move_left_and_stop_for_reduced_motion() {
+        let mut ui = demo().size(1080.0, 720.0);
+        ui.set_animate(true);
+        ui.click(Query::name("Performance"));
+        ui.click(Query::name("Smooth graphs"));
+        for sequence in 2..=4 {
+            let mut frame = source::demo(sequence, 24);
+            frame
+                .system
+                .as_mut()
+                .unwrap()
+                .logical_cpus
+                .as_mut()
+                .unwrap()[0]
+                .percent = Some(50.);
+            ui.send(Message::Sampled(Ok(Some(frame))));
+        }
+        let bounds = ui
+            .find(Query::name("Performance cores, CPU 0, core 0, 50.0%"))
+            .bounds();
+        let tip = |ui: &Harness<Monitor>| {
+            let frame = ui.screenshot();
+            let y = ((bounds.top + bounds.bottom) / 2.) as u32;
+            (bounds.left as u32 + 102..bounds.right as u32)
+                .rev()
+                .find(|&x| {
+                    let [_, g, b] = frame.pixel(x, y);
+                    b.saturating_sub(g) > 60
+                })
+                .unwrap()
+        };
+        let start = tip(&ui);
+        ui.advance(Duration::from_millis(500));
+        assert!(tip(&ui) < start);
+        ui.set_animate(false);
+        assert_eq!(tip(&ui), start);
+        ui.advance(Duration::from_millis(200));
+        assert_eq!(tip(&ui), start);
+    }
+
+    #[test]
     fn performance_motion_does_not_sample_and_stops_when_paused() {
         let mut ui = demo();
         ui.set_animate(true);

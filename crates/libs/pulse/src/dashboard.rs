@@ -110,6 +110,19 @@ fn dashed_line(draw: &Draw, points: &[(f32, f32)], color: Color) {
     }
 }
 
+// Anchor every plot to the sample. Skip missed frames and let the next sample paint
+// the one-second boundary instead of requesting two paints together.
+fn scroll(start: Instant, now: Instant, request: impl FnOnce(Instant)) -> f32 {
+    const FRAMES: u32 = 30;
+    let elapsed = now.saturating_duration_since(start);
+    let step = Duration::from_secs(1) / FRAMES;
+    let next = elapsed.as_nanos() / step.as_nanos() + 1;
+    if next < u128::from(FRAMES) {
+        request(start + step * next as u32);
+    }
+    elapsed.as_secs_f32().min(1.0)
+}
+
 fn chart(
     app: &Monitor,
     values: Samples,
@@ -125,25 +138,14 @@ fn chart(
             && app.stopped.is_none()
             && values.points.iter().any(|(_, value)| value.is_some())
     });
-    drawing(move |draw| {
-        // Move measured points, never extrapolate another reading. Stop at one sample interval.
-        let shift = if let Some(start) = start
-            && draw.animate()
-        {
-            let elapsed = draw.now().saturating_duration_since(start);
-            // Anchor every plot to the sample. Skip missed frames and let the next sample
-            // paint the one-second boundary instead of requesting two paints together.
-            const FRAMES: u32 = 30;
-            let step = Duration::from_secs(1) / FRAMES;
-            let next = elapsed.as_nanos() / step.as_nanos() + 1;
-            if next < u128::from(FRAMES) {
-                draw.request_frame_at(start + step * next as u32);
-            }
-            elapsed.as_secs_f32().min(1.0)
+    let grid = matches!(style, Chart::Plot | Chart::Throughput(_));
+    let graph = drawing(move |draw| {
+        let shift = if let Some(start) = start.filter(|_| grid && draw.animate()) {
+            scroll(start, draw.now(), |when| draw.request_frame_at(when))
         } else {
             0.0
         };
-        if matches!(style, Chart::Plot | Chart::Throughput(_)) {
+        if grid {
             for i in 0..=4 {
                 let y = 3.0 + (draw.height() - 6.0) * i as f32 / 4.0;
                 draw.fill(3.0, y, draw.width() - 6.0, 1.0, GUIDE);
@@ -218,7 +220,21 @@ fn chart(
             trace(second, true);
         }
     })
-    .width(Length::Fill(1.0))
+    .width(Length::Fill(1.0));
+    // A preview or sparkline moves as one image. The larger plots have a stationary grid.
+    if let Some(start) = start.filter(|_| !grid) {
+        graph.viewport(move |view| {
+            let shift = if view.animate() {
+                scroll(start, view.now(), |when| view.request_frame_at(when))
+            } else {
+                0.
+            };
+            let x = (view.width() - 6.) * shift / SPAN as f32;
+            view.set_offset(-x, 0.);
+        })
+    } else {
+        graph
+    }
 }
 
 #[derive(Clone, Copy)]

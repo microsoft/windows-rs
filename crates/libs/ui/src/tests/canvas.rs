@@ -107,6 +107,36 @@ fn plots_share_one_cached_surface_and_only_redraw_when_invalidated() {
 }
 
 #[test]
+fn a_canvas_cannot_inherit_a_retained_drawings_surface() {
+    let mut ui = fixed(|native| {
+        let image = if native {
+            native_canvas(|ctx| {
+                assert!(ctx.surface_changed());
+                Ok(())
+            })
+        } else {
+            drawing(|_| {}).viewport(|_| {})
+        };
+        image
+            .width(Length::Fixed(100.))
+            .height(Length::Fixed(100.))
+            .into()
+    });
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    render(&mut ui, &device, &target).unwrap();
+    ui.queue(false);
+    ui.update();
+    render(&mut ui, &device, &target).unwrap();
+    let other = GpuDevice::new_warp().unwrap();
+    let target = other.create_render_target(300, 300).unwrap();
+    render(&mut ui, &other, &target).unwrap();
+    ui.queue(true);
+    ui.update();
+    render(&mut ui, &other, &target).unwrap();
+}
+
+#[test]
 fn theme_changes_redraw_with_resolved_roles() {
     let device = GpuDevice::new_warp().unwrap();
     let target = device.create_render_target(300, 300).unwrap();
@@ -128,6 +158,148 @@ fn theme_changes_redraw_with_resolved_roles() {
         *log.borrow(),
         [rgba(Palette::LIGHT.text), rgba(Palette::DARK.text)]
     );
+}
+
+#[test]
+fn moving_a_drawing_reuses_local_pixels_and_tracks_reduced_motion() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .padding(20.)
+            .child(
+                drawing(|draw| {
+                    assert_ne!(draw.now(), at(40));
+                    draw.fill(10., 0., 20., 20., Color::rgb(255, 0, 0));
+                })
+                .viewport(|view| {
+                    let x = if view.animate() {
+                        view.request_frame_at(at(80));
+                        if view.now() < at(40) {
+                            view.request_frame_at(at(40));
+                            0.
+                        } else {
+                            -20.
+                        }
+                    } else {
+                        0.
+                    };
+                    view.set_offset(x, 0.);
+                })
+                .width(Length::Fixed(100.))
+                .height(Length::Fixed(30.)),
+            )
+            .into()
+    });
+    ui.set_animate(true);
+    ui.tick(base());
+    render(&mut ui, &device, &target).unwrap();
+    let before = target.read_pixels().unwrap();
+    assert_eq!(ui.deadline(), Some(at(40)));
+    ui.tick(at(40));
+    render(&mut ui, &device, &target).unwrap();
+    let moved = target.read_pixels().unwrap();
+    let pixel = |x: usize| (25 * 300 + x) * 4;
+    assert_eq!(&moved[pixel(22)..pixel(23)], &[0, 0, 255, 255]);
+    assert_eq!(&moved[pixel(15)..pixel(20)], &before[pixel(15)..pixel(20)]);
+    assert_eq!(ui.deadline(), Some(at(80)));
+    ui.tick(at(50));
+    ui.set_animate(false);
+    render(&mut ui, &device, &target).unwrap();
+    assert!(before == target.read_pixels().unwrap());
+    assert_eq!(ui.deadline(), None);
+}
+
+#[test]
+fn an_empty_viewport_image_can_grow_at_its_deadline() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    let mut ui = fixed(|_| {
+        native_canvas(|ctx| {
+            assert!(ctx.surface_changed());
+            ctx.clear(ColorF::RED);
+            Ok(())
+        })
+        .viewport(|view| {
+            if view.now() < at(42) {
+                view.request_frame_at(view.now() + Duration::from_millis(42));
+                view.set_size(0., 0.);
+            }
+        })
+        .into()
+    });
+    ui.tick(base());
+    render(&mut ui, &device, &target).unwrap();
+    ui.tick(at(20));
+    ui.invalidate(MAIN);
+    render(&mut ui, &device, &target).unwrap();
+    assert_eq!(ui.deadline(), Some(at(42)));
+    ui.tick(at(42));
+    render(&mut ui, &device, &target).unwrap();
+    assert_eq!(&target.read_pixels().unwrap()[..4], &[0, 0, 255, 255]);
+}
+
+#[test]
+fn a_viewport_moves_without_redrawing_or_delaying_the_image() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .child(
+                native_canvas(|ctx| {
+                    assert_ne!(ctx.now(), at(42));
+                    let color = if ctx.now() < at(65) {
+                        ctx.request_frame_at(at(65));
+                        ColorF::RED
+                    } else {
+                        ColorF::BLUE
+                    };
+                    let brush = ctx.create_solid_brush(color)?;
+                    ctx.fill_rect(&Rect::from_xywh(102., 0., 48., 30.), &brush);
+                    Ok(())
+                })
+                .viewport(|view| {
+                    if view.now() < at(42) {
+                        view.request_frame_at(at(42));
+                        view.request_frame_at(at(80));
+                    }
+                    let x = view.now().duration_since(base()).as_millis().min(42) as f32;
+                    view.set_size(view.width() + 50., view.height());
+                    view.set_offset(-x, 0.);
+                })
+                .width(Length::Fixed(100.))
+                .height(Length::Fixed(30.)),
+            )
+            .into()
+    });
+    ui.tick(base());
+    render(&mut ui, &device, &target).unwrap();
+    let before = target.read_pixels().unwrap();
+    assert_eq!(ui.deadline(), Some(at(42)));
+    ui.tick(at(20));
+    ui.invalidate(MAIN);
+    render(&mut ui, &device, &target).unwrap();
+    assert_eq!(ui.deadline(), Some(at(42)));
+    assert!(before == target.read_pixels().unwrap());
+    ui.tick(at(42));
+    render(&mut ui, &device, &target).unwrap();
+    let moved = target.read_pixels().unwrap();
+    assert_eq!(&moved[80 * 4..81 * 4], &[0, 0, 255, 255]);
+    let (before, _) = before.as_chunks::<1200>();
+    let (moved, _) = moved.as_chunks::<1200>();
+    for (a, b) in before.iter().zip(moved) {
+        assert_eq!(&a[100 * 4..], &b[100 * 4..]);
+    }
+    assert_eq!(ui.deadline(), Some(at(65)));
+    ui.tick(at(65));
+    render(&mut ui, &device, &target).unwrap();
+    assert_eq!(
+        &target.read_pixels().unwrap()[80 * 4..81 * 4],
+        &[255, 0, 0, 255]
+    );
+    assert_eq!(ui.deadline(), None);
 }
 
 #[test]
@@ -281,6 +453,147 @@ fn size_scale_device_and_drawing_replacement_rebuild_resources() {
             (120.0, 1.5),
         ]
     );
+}
+
+#[test]
+fn moving_the_viewport_at_fractional_scale_keeps_both_callbacks_idle() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device
+        .create_render_target_with_dpi(300, 300, 144., 144.)
+        .unwrap();
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::End)
+            .child(
+                drawing(|draw| {
+                    assert_ne!(draw.now(), at(10));
+                    if draw.height() > 100. {
+                        draw.request_frame_at(at(60));
+                    }
+                    draw.fill(0., 0., 10., 10., Color::rgb(255, 0, 0));
+                })
+                .viewport(|view| {
+                    assert_ne!(view.now(), at(10));
+                    view.set_size(100., 100.);
+                    if view.height() > 100. {
+                        view.set_offset(0., 10.);
+                    }
+                })
+                .width(Length::Fixed(100. / 1.5))
+                .height(Length::Fill(1.0)),
+            )
+            .into()
+    });
+    ui.set_scale(MAIN, 1.5);
+    for (ms, width, height, y) in [
+        (0, 110., 100., 0),
+        (10, 111., 100., 0),
+        (20, 111., 110., 15),
+    ] {
+        ui.tick(at(ms));
+        ui.resize(MAIN, Vector2::new(width / 1.5, height));
+        render(&mut ui, &device, &target).unwrap();
+        let offset = (y * 300 + width as usize - 100) * 4;
+        assert_eq!(
+            &target.read_pixels().unwrap()[offset..offset + 4],
+            &[0, 0, 255, 255]
+        );
+    }
+    assert_eq!(ui.deadline(), Some(at(60)));
+}
+
+#[test]
+fn a_viewport_sized_strip_keeps_its_paint_deadline_when_moved() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device
+        .create_render_target_with_dpi(300, 300, 144., 144.)
+        .unwrap();
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::End)
+            .justify(Align::End)
+            .child(
+                native_canvas(|ctx| {
+                    assert_eq!((ctx.width(), ctx.height()), (100., 100.));
+                    if ctx.now() == base() {
+                        ctx.request_frame_at(at(30));
+                        ctx.clear(ColorF::RED);
+                    } else {
+                        assert_eq!(ctx.now(), at(30));
+                        assert!(!ctx.surface_changed());
+                        ctx.clear(ColorF::BLUE);
+                    }
+                    Ok(())
+                })
+                .viewport(|view| {
+                    if view.now() == base() {
+                        view.request_frame_at(at(10));
+                    } else {
+                        assert_eq!(view.now(), at(10));
+                        view.set_offset(-1., -1.);
+                    }
+                    view.set_size(view.width() + 1., view.height() + 1.);
+                    assert_eq!((view.width(), view.height()), (100., 100.));
+                })
+                .width(Length::Fixed(100.))
+                .height(Length::Fixed(100.)),
+            )
+            .into()
+    });
+    ui.set_scale(MAIN, 1.5);
+    // Both axes move one pixel. The 101 DIP strip must still round to 152 pixels.
+    for (ms, edge, next, color) in [
+        (0, 193., Some(at(10)), [0, 0, 255, 255]),
+        (10, 194., Some(at(30)), [0, 0, 255, 255]),
+        (30, 194., None, [255, 0, 0, 255]),
+    ] {
+        ui.tick(at(ms));
+        if ms < 30 {
+            ui.resize(MAIN, Vector2::new(edge / 1.5, edge / 1.5));
+        }
+        assert!(ui.needs_frame(MAIN));
+        render(&mut ui, &device, &target).unwrap();
+        assert_eq!(ui.deadline(), next);
+        let offset = (50 * 300 + 50) * 4;
+        assert_eq!(&target.read_pixels().unwrap()[offset..offset + 4], &color);
+    }
+}
+
+#[test]
+fn translating_a_half_pixel_image_keeps_its_pixel_size() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device
+        .create_render_target_with_dpi(300, 300, 144., 144.)
+        .unwrap();
+    let mut ui = fixed(|_| {
+        native_canvas(|ctx| {
+            assert_eq!(ctx.now(), base());
+            ctx.clear(ColorF::RED);
+            Ok(())
+        })
+        .viewport(|view| {
+            let x = if view.now() == base() {
+                view.request_frame_at(at(10));
+                0.
+            } else {
+                27.01
+            };
+            view.set_offset(x, 0.);
+            view.set_size(101., 10.);
+        })
+        .into()
+    });
+    ui.set_scale(MAIN, 1.5);
+    ui.resize(MAIN, Vector2::new(200., 200.));
+    for (ms, x) in [(0, 10), (10, 170)] {
+        ui.tick(at(ms));
+        assert!(ui.needs_frame(MAIN));
+        render(&mut ui, &device, &target).unwrap();
+        assert_eq!(
+            &target.read_pixels().unwrap()[x * 4..x * 4 + 4],
+            &[0, 0, 255, 255]
+        );
+    }
 }
 
 #[test]

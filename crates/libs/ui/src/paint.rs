@@ -49,6 +49,70 @@ impl Painter<'_> {
     }
 }
 
+/// The visible area of a retained [`Drawing::viewport`], in local DIPs.
+pub struct Viewport<'a> {
+    pub(crate) draw: &'a Draw<'a>,
+    pub(crate) size: Vector2,
+    pub(crate) offset: Vector2,
+    pub(crate) pixels: Vector2,
+}
+
+impl Viewport<'_> {
+    /// Positions the image's top left relative to the element in DIPs. Non-finite offsets
+    /// are zero. Moving the image does not resize it.
+    pub fn set_offset(&mut self, x: f32, y: f32) {
+        let finite = |v: f32| if v.is_finite() { v } else { 0.0 };
+        self.offset = Vector2::new(finite(x), finite(y));
+    }
+
+    /// Sets the image size in DIPs, rounded to device pixels. Changing the pixel size
+    /// redraws the image. Negative or non-finite sizes are zero.
+    pub fn set_size(&mut self, width: f32, height: f32) {
+        let pixels = |v| (extent(v) * self.scale()).round();
+        self.pixels = Vector2::new(pixels(width), pixels(height));
+    }
+
+    /// The element's width in DIPs, independent of the image size.
+    pub fn width(&self) -> f32 {
+        self.size.x
+    }
+
+    /// The element's height in DIPs, independent of the image size.
+    pub fn height(&self) -> f32 {
+        self.size.y
+    }
+
+    /// The number of device pixels per DIP.
+    pub fn scale(&self) -> f32 {
+        self.draw.scale()
+    }
+
+    /// The largest image width or height in device pixels.
+    pub fn maximum_bitmap_size(&self) -> u32 {
+        self.draw.surface.maximum_bitmap_size()
+    }
+
+    /// The host's time for this frame.
+    pub fn now(&self) -> Instant {
+        self.draw.now()
+    }
+
+    /// Whether the system allows animation, as in [`Draw::animate`].
+    pub fn animate(&self) -> bool {
+        self.draw.animate()
+    }
+
+    /// Requests placement on the next frame.
+    pub fn request_frame(&self) {
+        self.draw.request_frame();
+    }
+
+    /// Requests placement at `when` on the clock of [`Self::now`]. The earliest request wins.
+    pub fn request_frame_at(&self, when: Instant) {
+        self.draw.request_frame_at(when);
+    }
+}
+
 /// Paints the content of a [`drawing`]. Coordinates are device-independent pixels from the
 /// drawing's top-left corner, and everything drawn is clipped to the drawing's bounds. Lines are
 /// centered on their points, so a one-pixel line on whole coordinates covers two half pixels;
@@ -60,7 +124,7 @@ pub struct Draw<'a> {
     scale: f32,
     /// The resources the backend kept at the drawing's last paint, dropped unless taken.
     #[cfg_attr(not(windows), expect(dead_code))]
-    pub(crate) kept: Cell<Option<Box<dyn Any>>>,
+    pub(crate) kept: Cell<Option<Box<DrawingTarget>>>,
     #[cfg_attr(not(windows), expect(dead_code))]
     pub(crate) retained: &'a Retained,
     now: Instant,
@@ -76,6 +140,19 @@ fn request_paint(repaint: &Cell<Option<Instant>>, when: Instant) {
 }
 
 impl Draw<'_> {
+    #[cfg(windows)]
+    pub(crate) fn paint_local(&self, surface: &Surface, size: Vector2, paint: &dyn Fn(&Draw)) {
+        let local = Draw {
+            surface,
+            bounds: Rect::from_xywh(0., 0., size.x, size.y),
+            kept: Cell::new(None),
+            repaint: Cell::new(None),
+            ..*self
+        };
+        paint(&local);
+        self.repaint.set(local.repaint.get());
+    }
+
     /// The host's time for this frame.
     pub fn now(&self) -> Instant {
         self.now
@@ -454,7 +531,7 @@ fn paint_drawing(painter: &Painter, state: &DrawingState, bounds: Rect) {
             animate: painter.animate,
             repaint: Cell::new(None),
         };
-        (state.draw)(&draw);
+        (state.draw.paint)(&draw, state.draw.place.as_deref());
         if let Some(when) = draw.repaint.get() {
             request_paint(&painter.repaint, when);
         }

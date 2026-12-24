@@ -63,7 +63,7 @@ pub(crate) enum NodeKind {
 }
 
 pub(crate) struct DrawingState {
-    pub draw: Box<dyn Fn(&Draw)>,
+    pub draw: DrawingContent,
     pub retained: Retained,
 }
 
@@ -72,7 +72,7 @@ pub(crate) struct DrawingState {
 /// and a paint that does not keep them again drops them.
 #[derive(Default)]
 pub(crate) struct Retained {
-    pub resources: Cell<Option<Box<dyn Any>>>,
+    pub resources: Cell<Option<Box<DrawingTarget>>>,
     /// Whether the drawing was declared again since it was last painted.
     pub declared: Cell<bool>,
     /// When the drawing was first painted.
@@ -921,7 +921,10 @@ impl NodeKind {
             },
             // The callback is set below.
             Kind::Drawing(_) => Self::Drawing(DrawingState {
-                draw: Box::new(|_| {}),
+                draw: DrawingContent {
+                    paint: Box::new(|_, _| {}),
+                    place: None,
+                },
                 retained: Retained::default(),
             }),
 
