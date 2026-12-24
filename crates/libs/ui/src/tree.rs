@@ -1309,18 +1309,13 @@ impl Node {
             .find_map(|child| child.find_marked(mark))
     }
 
-    /// The first text field, in tree order, that has `mark` or is inside such a node.
-    pub fn field_marked(&self, mark: &Mark) -> Option<NodeId> {
-        if self.marked(mark) {
-            let mut found = None;
-            self.visit(&mut |node| {
-                if found.is_none() && matches!(node.kind, NodeKind::TextField(_)) {
-                    found = Some(node.id);
-                }
-            });
-            return found;
+    /// The first current text field at or below a matching node.
+    pub fn field_marked(&self, mark: Option<&Mark>) -> Option<NodeId> {
+        let mark = mark.filter(|mark| !self.marked(mark));
+        if mark.is_none() && matches!(self.kind, NodeKind::TextField(_)) {
+            return Some(self.id);
         }
-        self.children
+        self.current_children()
             .iter()
             .find_map(|child| child.field_marked(mark))
     }

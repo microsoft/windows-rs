@@ -105,8 +105,11 @@ impl<C: Component> Ui<C> {
                 .windows
                 .get_mut(w)
                 .and_then(|window| window.root.as_mut());
-            if let Some((field, _)) = root.and_then(|root| field_at(root, id))
+            // Record the selection even if the field's old handler cannot receive it.
+            if let Some(root) = root
+                && let Some((field, _)) = field_at(root, id)
                 && let Some(call) = field.report_selection()
+                && root.action_target(id).is_some()
             {
                 effects.calls.push(Box::new(call));
             }
@@ -250,10 +253,18 @@ impl<C: Component> Ui<C> {
         self.windows.iter().enumerate().find_map(|(w, window)| {
             let root = window.root.as_ref()?;
             let id = match target {
-                FieldTarget::Mark(mark) => root.field_marked(mark),
-                FieldTarget::Session(session) => root.field_holding(session),
+                FieldTarget::Mark(mark) => root.field_marked(Some(mark))?,
+                FieldTarget::Session(session) => {
+                    let id = root.field_holding(session)?;
+                    // A retained session can keep a selection, but a replacement needs
+                    // a current declaration to receive the edit.
+                    if matches!(request, TextRequest::Replace(..)) {
+                        root.action_target(id)?;
+                    }
+                    id
+                }
             };
-            Some((w, id?))
+            Some((w, id))
         })
     }
 
