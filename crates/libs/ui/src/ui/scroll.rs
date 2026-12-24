@@ -205,7 +205,7 @@ impl<C: Component> Ui<C> {
         }
         let rect = node.bounds;
         let selected = match &node.kind {
-            NodeKind::List(list) => list.selected.filter(|index| *index < list.count),
+            NodeKind::List(list) => list.selected,
             _ => None,
         };
         self.windows[w].reveal_rect(id, rect);

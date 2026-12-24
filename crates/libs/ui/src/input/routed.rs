@@ -141,7 +141,7 @@ impl<E> Routed<'_, E> {
     /// The selected row, if the element is a [`List`] and a row is selected.
     pub fn selected_row(&self) -> Option<usize> {
         match &self.node.kind {
-            NodeKind::List(list) => list.selected.filter(|&index| index < list.count),
+            NodeKind::List(list) => list.selected,
             _ => None,
         }
     }

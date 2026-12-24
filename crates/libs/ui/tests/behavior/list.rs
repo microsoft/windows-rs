@@ -372,6 +372,21 @@ fn wheel_scrolls_by_lines_and_clamps() {
 }
 
 #[test]
+fn an_out_of_range_selection_navigates_from_the_first_visible_row() {
+    for index in [100, usize::MAX] {
+        let mut ui = rows(100);
+        ui.wheel(row_named("Row 3"), -4.0);
+        let first = row_elements(&ui)[0].position().unwrap().0 - 1;
+        assert!(first > 0);
+
+        ui.send(index);
+        assert_eq!(ui.component().selected, Some(index));
+        ui.key(VirtualKey::Down);
+        assert_eq!(ui.component().selected, Some(first));
+    }
+}
+
+#[test]
 fn keyboard_moves_selection_and_reveals_it() {
     let mut harness = rows(100);
 
