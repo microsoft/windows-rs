@@ -625,6 +625,33 @@ fn nested_popups_close_innermost_first() {
 }
 
 #[test]
+fn tab_scrolls_the_popup_content_but_not_the_anchor() {
+    let mut harness = app(|cx| {
+        let items = column()
+            .child(item("First", 1, cx))
+            .child(row().height(Length::Fixed(100.0)))
+            .child(item("Last", 2, cx));
+        let content = scroll_view(items)
+            .width(Length::Fixed(140.0))
+            .height(Length::Fixed(80.0));
+        let outer = column()
+            .child(popup(anchor(), content))
+            .child(row().height(Length::Fixed(100.0)));
+        column()
+            .child(scroll_view(outer).height(Length::Fixed(60.0)))
+            .into()
+    });
+    let anchor = harness.find(Query::name("Open")).bounds();
+    harness.click(Query::name("Open"));
+    assert_eq!(focused(&harness), "First");
+    assert!(!harness.find(Query::name("Last")).is_visible());
+    harness.key(VirtualKey::Tab);
+    assert_eq!(focused(&harness), "Last");
+    assert!(harness.find(Query::name("Last")).is_visible());
+    assert_eq!(harness.find(Query::name("Open")).bounds(), anchor);
+}
+
+#[test]
 fn popup_content_blocks_input_beneath_and_does_not_scroll_its_view() {
     // The scroll view ends at 60 and Beneath is at 60-100. The content at 44-164 ends with items
     // at 84-124 and 124-164.

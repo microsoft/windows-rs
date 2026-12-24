@@ -355,8 +355,7 @@ fn collect_list(
         push(bounds, TargetKind::Viewport(target.scroll(Axis::Vertical)));
     }
     if let Some(header) = header {
-        let band = Rect::new(bounds.left, bounds.top, bounds.right, list.viewport.top);
-        collect_targets(header, intersect(band, bounds), targets, scale, row);
+        collect_targets(header, list.header_band(bounds), targets, scale, row);
     }
     let shown = intersect(list.viewport, bounds);
     for (index, child) in (target.first..).zip(rows) {

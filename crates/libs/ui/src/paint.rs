@@ -590,7 +590,7 @@ fn paint_list(
     let (header, rows) = list.split(children);
 
     if let Some(header) = header {
-        let band = Rect::new(bounds.left, bounds.top, bounds.right, list.viewport.top);
+        let band = list.header_band(bounds);
         painter.clipped(band, &mut || paint_node(painter, header, inherited));
     }
     painter.clipped(list.viewport, &mut || {
