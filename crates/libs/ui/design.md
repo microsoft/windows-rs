@@ -114,11 +114,13 @@ Before stabilizing the API, have someone outside the project build a real tool w
 
 Settle popup focus before revisiting search suggestions. An overlapping grid lets clicks on
 padding reach the field underneath. A non-blocking popup stopped those clicks but exposed
-disagreements about which layer owns focus. Keep the public API unchanged while testing these
-cases with ordinary popups and dialogs:
+disagreements about which layer owns focus. Check ordinary popups and dialogs without changing
+the public API.
 
-- Check a wrapped caret after an explicit focus request while minimized, then restore.
-  Preserve the reader's scroll position on refocus.
+At unchanged width, WinUI `TextBox` scrolls back to the caret on restore even without a new
+focus request. Keep the reader's position in a visible text area so switching documents does
+not lose the passage being read. Revisit if restoring a window needs a different rule from
+switching documents.
 
 ### 4. Use the controls with assistive technology
 

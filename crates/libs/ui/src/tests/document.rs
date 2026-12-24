@@ -1378,6 +1378,39 @@ fn ticks_measure_one_batch_across_text_areas() {
 }
 
 #[test]
+fn focus_while_minimized_reveals_the_rewrapped_caret_like_winui_text_box() {
+    let mut ui = notes(150.0);
+    let text = "one two three four five six seven eight ".repeat(40);
+    set_value(&mut ui, &text);
+    send(&mut ui, Event::FocusIn);
+    present(&mut ui);
+    ctrl(&mut ui, VirtualKey::End);
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+    let id = field_node(&ui).id;
+    assert_ne!(ui.window(MAIN).input.focused(), Some(id));
+    send(&mut ui, Event::FocusOut);
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(FormMessage::Focus);
+    ui.update();
+    ui.resolve_requests().unwrap();
+
+    // The restored size can reach layout before the window receives keyboard focus.
+    ui.resize(MAIN, Vector2::new(120.0, 300.0));
+    ui.prepare();
+    send(&mut ui, Event::FocusIn);
+    present(&mut ui);
+    assert_eq!(ui.window(MAIN).input.focused(), Some(id));
+    assert_eq!(field(&mut ui).editing.caret, text.len());
+    let view = viewport(&ui);
+    let caret = ui.text_input(MAIN).unwrap().1;
+    assert!(
+        caret.top >= view.top && caret.bottom <= view.bottom,
+        "{caret:?} {view:?}"
+    );
+}
+
+#[test]
 fn rewrapping_reveals_the_focused_caret_like_winui_text_box() {
     let mut ui = notes(150.0);
     let prefix =
