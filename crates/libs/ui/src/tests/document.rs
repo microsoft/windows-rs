@@ -1378,11 +1378,18 @@ fn ticks_measure_one_batch_across_text_areas() {
 }
 
 #[test]
-fn restoring_a_minimized_window_reveals_the_requested_caret_only_on_rewrap() {
-    for (width, request) in [(300.0, true), (120.0, false), (120.0, true)] {
+fn restoring_a_minimized_window_reveals_the_requested_caret_on_a_wrap_width_change() {
+    let long = "words that wrap ".repeat(100);
+    let short = "abc\n".repeat(100) + "end";
+    for (text, width, request) in [
+        (&long, 300.0, true),
+        (&long, 120.0, false),
+        (&long, 120.0, true),
+        // WinUI 2.6.4 TextBox reveals the caret even when every line fits at both widths.
+        (&short, 120.0, true),
+    ] {
         let mut ui = notes(100.0);
-        let text = "words that wrap ".repeat(100);
-        set_value(&mut ui, &text);
+        set_value(&mut ui, text);
         send(&mut ui, Event::FocusIn);
         ctrl(&mut ui, VirtualKey::End);
         present(&mut ui);
@@ -1402,6 +1409,7 @@ fn restoring_a_minimized_window_reveals_the_requested_caret_only_on_rewrap() {
         present(&mut ui);
         let offset = scroll_offset(&ui);
         assert_eq!(offset > 0.0, width == 300.0);
+        let height = field_node(&ui).bounds.height();
 
         send(&mut ui, Event::FocusOut);
         ui.resize(MAIN, Vector2::zero());
@@ -1416,6 +1424,9 @@ fn restoring_a_minimized_window_reveals_the_requested_caret_only_on_rewrap() {
         send(&mut ui, Event::FocusIn);
         present(&mut ui);
         assert_eq!(field(&mut ui).caret, text.len());
+        if text == &short {
+            assert_near(field_node(&ui).bounds.height(), height);
+        }
         let view = viewport(&ui);
         let caret = ui.text_input(MAIN).unwrap().1;
         if !request || width == 300.0 {
