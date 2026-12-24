@@ -208,7 +208,8 @@ pub(crate) fn release_sessions(node: &mut Node, outer: Option<ScrollOffset>) {
             }
             return;
         }
-        NodeKind::Scroll(scroll) => {
+        NodeKind::Scroll(view) => {
+            let scroll = &view.scroll;
             let target = |offset: f64, glide: &Option<Glide>| glide.map_or(offset, |g| g.to);
             Some(ScrollOffset {
                 x: target(scroll.offset_x, &scroll.glide_x),

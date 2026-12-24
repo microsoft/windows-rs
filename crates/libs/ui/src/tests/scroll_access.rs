@@ -173,6 +173,20 @@ fn lists_and_scroll_views_report_and_take_scroll_requests() {
 }
 
 #[test]
+fn a_minimized_lists_first_snapshot_uses_the_current_row_count() {
+    let mut ui = new_ui(Scrolling { count: 100 });
+    ui.resize(MAIN, Vector2::new(300.0, 400.0));
+    present(&mut ui);
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(200);
+    ui.update();
+
+    // The last viewport is still 50 pixels high, but the rows now span 4000 pixels.
+    let tree = ui.access(MAIN).unwrap();
+    assert_eq!(find(&tree, "rows").scroll.unwrap().vertical.view, 1.25);
+}
+
+#[test]
 fn rows_report_their_position_in_the_whole_list() {
     let mut ui = scrolling();
     let id = find(&ui.access(MAIN).unwrap(), "rows").id;

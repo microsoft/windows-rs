@@ -415,7 +415,8 @@ fn paint_contents(painter: &Painter, node: &Node, mut inherited: Inherited) {
             paint_list(painter, node.id, list, bounds, &node.children, inherited);
             return;
         }
-        NodeKind::Scroll(scroll) => {
+        NodeKind::Scroll(view) => {
+            let scroll = &view.scroll;
             painter.clipped(bounds, &mut || {
                 // Content under a horizontal scrollbar is not drawn.
                 if scroll.viewport == bounds {
@@ -425,7 +426,7 @@ fn paint_contents(painter: &Painter, node: &Node, mut inherited: Inherited) {
                         paint_node(painter, &node.children[0], inherited);
                     });
                 }
-                for scrollbar in [scroll.scrollbar(), scroll.scrollbar_x()]
+                for scrollbar in [scroll.scrollbar(view.extent as f64), scroll.scrollbar_x()]
                     .into_iter()
                     .flatten()
                 {
@@ -677,7 +678,7 @@ fn paint_list(
         let band = list.header_band(bounds);
         painter.clipped(band, &mut || paint_node(painter, header, inherited));
     }
-    painter.clipped(list.viewport, &mut || {
+    painter.clipped(list.scroll.viewport, &mut || {
         let styles = &list.row_styles;
         for (index, row) in realized.clone().zip(rows) {
             let selected = list.selected == Some(index);
@@ -717,11 +718,11 @@ fn paint_list(
             paint_node(painter, row, inherited);
         }
 
-        if let Some(scrollbar) = list.scrollbar() {
+        if let Some(scrollbar) = list.scroll.scrollbar(list.extent()) {
             paint_scrollbar(painter, &scrollbar);
         }
     });
-    if let Some(scrollbar) = list.scrollbar_x() {
+    if let Some(scrollbar) = list.scroll.scrollbar_x() {
         painter.clipped(bounds, &mut || paint_scrollbar(painter, &scrollbar));
     }
 

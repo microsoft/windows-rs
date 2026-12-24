@@ -74,7 +74,7 @@ fn view_node(ui: &Ui<Wide>) -> &Node {
 
 fn scroll_state(ui: &Ui<Wide>) -> &ScrollState {
     match &view_node(ui).kind {
-        NodeKind::Scroll(scroll) => scroll,
+        NodeKind::Scroll(view) => &view.scroll,
         _ => panic!(),
     }
 }

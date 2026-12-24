@@ -327,10 +327,10 @@ fn measure_visible(node: &Node, clip: Rect, window: Rect, pending: &mut usize) -
             NodeKind::List(list) if list.header && index == 0 => {
                 intersect(clip, list.header_band(node.bounds))
             }
-            NodeKind::List(list) => intersect(clip, list.viewport),
-            NodeKind::Scroll(scroll) => intersect(clip, scroll.viewport),
             NodeKind::Popup(_) if index == 1 => intersect(window, child.bounds),
-            _ => clip,
+            _ => node
+                .scroll()
+                .map_or(clip, |(scroll, _)| intersect(clip, scroll.viewport)),
         };
         finished |= measure_visible(child, clip, window, pending);
     }

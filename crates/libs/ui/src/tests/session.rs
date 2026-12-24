@@ -117,8 +117,8 @@ fn field<'a>(ui: &'a Ui<Docs>, tag: &str) -> &'a FieldState {
 fn offset(ui: &Ui<Docs>) -> f64 {
     let mut offset = None;
     ui.root(MAIN).visit(&mut |node| {
-        if let NodeKind::Scroll(scroll) = &node.kind {
-            offset = Some(scroll.offset);
+        if let NodeKind::Scroll(view) = &node.kind {
+            offset = Some(view.scroll.offset);
         }
     });
     offset.unwrap()

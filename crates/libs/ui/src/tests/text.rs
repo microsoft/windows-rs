@@ -159,8 +159,8 @@ pub(super) fn caret_in_text(ui: &mut Ui<Form>) -> Rect {
 pub(super) fn scroll_offset(ui: &Ui<Form>) -> f64 {
     let mut offset = None;
     ui.root(MAIN).visit(&mut |node| {
-        if let NodeKind::Scroll(scroll) = &node.kind {
-            offset = Some(scroll.offset);
+        if let NodeKind::Scroll(view) = &node.kind {
+            offset = Some(view.scroll.offset);
         }
     });
     offset.unwrap()

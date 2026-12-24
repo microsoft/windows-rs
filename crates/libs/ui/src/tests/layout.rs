@@ -339,11 +339,12 @@ fn check_layout(node: &Node, scale: f32, case: &str) {
     if matches!(node.kind, NodeKind::Label { .. }) {
         assert!(b.width() >= node.desired.x - 1e-3, "{case}: label width");
     }
-    if let NodeKind::Scroll(scroll) = &node.kind {
+    if let NodeKind::Scroll(view) = &node.kind {
+        let scroll = &view.scroll;
         let content = node.children[0].desired;
-        assert!(scroll.extent >= content.y - 1e-3, "{case}: extent");
+        assert!(view.extent >= content.y - 1e-3, "{case}: extent");
         let fits = pixels(content.y) <= pixels(scroll.viewport.height());
-        let range = scroll.max_offset() as f32 * scale;
+        let range = scroll.max_offset(view.extent as f64) as f32 * scale;
         if fits {
             assert_eq!(range, 0.0, "{case}: content that fits scrolls");
         } else {
@@ -352,7 +353,7 @@ fn check_layout(node: &Node, scale: f32, case: &str) {
                 "{case}: content that does not fit scrolls {range}"
             );
         }
-        if scroll.horizontal {
+        if view.horizontal {
             assert!(scroll.extent_x >= content.x - 1e-3, "{case}: extent_x");
             let fits = pixels(content.x) <= pixels(scroll.viewport.width());
             assert_eq!(
@@ -375,9 +376,9 @@ fn check_layout(node: &Node, scale: f32, case: &str) {
         }
     }
     if let NodeKind::List(list) = &node.kind {
-        let fits =
-            (list.content_height() * scale as f64).round() <= pixels(list.viewport.height()) as f64;
-        let range = list.max_offset() as f32 * scale;
+        let fits = (list.count as f64 * list.row_height as f64 * scale as f64).round()
+            <= pixels(list.scroll.viewport.height()) as f64;
+        let range = list.scroll.max_offset(list.extent()) as f32 * scale;
         if fits {
             assert_eq!(range, 0.0, "{case}: rows that fit scroll");
         } else {
@@ -387,7 +388,11 @@ fn check_layout(node: &Node, scale: f32, case: &str) {
             );
         }
         // The header is exactly as wide as the list.
-        assert_eq!(list.max_offset_x(), 0.0, "{case}: header that fits scrolls");
+        assert_eq!(
+            list.scroll.max_offset_x(),
+            0.0,
+            "{case}: header that fits scrolls"
+        );
     }
     for child in &node.children {
         check_layout(child, scale, case);
@@ -431,8 +436,8 @@ fn layout_rules_hold_at_every_scale_and_origin() {
 fn scroll_ranges(node: &Node, scale: f32) -> Vec<f32> {
     let mut ranges = vec![];
     node.visit(&mut |node| {
-        if let NodeKind::Scroll(scroll) = &node.kind {
-            ranges.push((scroll.max_offset() as f32 * scale).round());
+        if let NodeKind::Scroll(view) = &node.kind {
+            ranges.push((view.scroll.max_offset(view.extent as f64) as f32 * scale).round());
         }
     });
     ranges

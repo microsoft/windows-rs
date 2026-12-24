@@ -334,16 +334,17 @@ fn collect_list(
         }
     };
     let (header, rows) = list.split(&node.children);
+    let scroll = &list.scroll;
     let target = ListTarget {
-        top: list.viewport.top,
-        offset: list.offset,
+        top: scroll.viewport.top,
+        offset: scroll.offset,
         row_height: list.row_height,
         scale,
         count: list.count,
-        viewport: list.viewport.height(),
-        width: list.viewport.width(),
-        scrollbar: list.scrollbar(),
-        scrollbar_x: list.scrollbar_x(),
+        viewport: scroll.viewport.height(),
+        width: scroll.viewport.width(),
+        scrollbar: scroll.scrollbar(list.extent()),
+        scrollbar_x: scroll.scrollbar_x(),
         first: list.realized.clone().unwrap_or_default().start,
         keys: rows.iter().map(|row| row.key.unwrap()).collect(),
     };
@@ -357,7 +358,7 @@ fn collect_list(
     if let Some(header) = header {
         collect_targets(header, list.header_band(bounds), targets, scale, row);
     }
-    let shown = intersect(list.viewport, bounds);
+    let shown = intersect(scroll.viewport, bounds);
     for (index, child) in (target.first..).zip(rows) {
         collect_targets(child, shown, targets, scale, Some((node.id, index)));
     }
@@ -381,7 +382,7 @@ fn collect_list(
 /// Records a scroll view's targets: the view, its content, then its scrollbars.
 fn collect_scroll(
     node: &Node,
-    scroll: &ScrollState,
+    view: &ScrollViewState,
     bounds: Rect,
     targets: &mut Vec<Target>,
     scale: f32,
@@ -397,10 +398,11 @@ fn collect_scroll(
             });
         }
     };
+    let scroll = &view.scroll;
     let target = ScrollTarget {
         viewport: scroll.viewport.height(),
         line: theme::SCROLL_LINE as f64,
-        scrollbar: scroll.scrollbar(),
+        scrollbar: scroll.scrollbar(view.extent as f64),
     };
     push(bounds, TargetKind::Viewport(target));
     // The horizontal scrollbar's target covers the content under the viewport.
