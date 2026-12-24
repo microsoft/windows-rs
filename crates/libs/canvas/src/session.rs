@@ -429,29 +429,29 @@ impl<'a> DrawingSession<'a> {
         self.context.cast()
     }
 
-    /// Creates a bitmap suitable for use as a render target.
+    /// Creates a bitmap target with the current target's pixel size and the session's DPI.
     pub fn create_bitmap_target(&self) -> Result<Bitmap> {
-        unsafe {
-            let mut dpi_x = 0.0f32;
-            let mut dpi_y = 0.0f32;
-            self.context.GetDpi(&mut dpi_x, &mut dpi_y);
-            let pixel_size = self.context.GetPixelSize();
+        let size = unsafe { self.context.GetPixelSize() };
+        self.bitmap_target(size.width, size.height)
+    }
 
-            let properties = D2D1_BITMAP_PROPERTIES1 {
-                pixelFormat: D2D1_PIXEL_FORMAT {
-                    format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                    alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                },
-                dpiX: dpi_x,
-                dpiY: dpi_y,
-                bitmapOptions: D2D1_BITMAP_OPTIONS_TARGET,
-                ..Default::default()
-            };
-
-            self.context
-                .CreateBitmap(pixel_size, None, 0, &properties)
-                .map(Bitmap)
+    /// Creates a bitmap target `width` by `height` pixels at the session's DPI.
+    /// Both dimensions must be nonzero.
+    ///
+    /// Use [`Self::with_target`] to draw into it. For example, draw a strip wider than the
+    /// viewport once, then scroll it with [`Self::draw_bitmap`].
+    pub fn create_bitmap_target_with_size(&self, width: u32, height: u32) -> Result<Bitmap> {
+        if width == 0 || height == 0 {
+            return Err(Error::from_hresult(E_INVALIDARG));
         }
+        self.bitmap_target(width, height)
+    }
+
+    fn bitmap_target(&self, width: u32, height: u32) -> Result<Bitmap> {
+        let mut dpi_x = 0.0;
+        let mut dpi_y = 0.0;
+        unsafe { self.context.GetDpi(&mut dpi_x, &mut dpi_y) };
+        RenderTarget::create_target(self.context, width, height, dpi_x, dpi_y).map(Bitmap)
     }
 
     /// Creates a shadow effect whose input is `source`.
