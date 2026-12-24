@@ -218,6 +218,18 @@ fn keys_typed_before_a_frame_act_on_the_menu_they_opened() {
     assert!(!mode(&mut ui));
 }
 
+#[test]
+fn an_access_key_alone_needs_no_pointer_target() {
+    let mut ui = popper(|_| label("Save").access_key('S').into());
+    alt_tap(&mut ui);
+    present(&mut ui);
+    assert_eq!(ui.window(MAIN).key_tips.len(), 1);
+    let mut targets = Vec::new();
+    let root = ui.root(MAIN);
+    collect_targets(root, root.bounds, &mut targets, true);
+    assert!(targets.is_empty());
+}
+
 /// The harness draws a frame before its first action.
 #[test]
 fn access_keys_work_before_the_first_frame() {

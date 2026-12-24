@@ -582,7 +582,6 @@ impl Input {
                 | TargetKind::Disabled
                 | TargetKind::Tooltip
                 | TargetKind::Context
-                | TargetKind::AccessKey { .. }
                 | TargetKind::Hover(_)
                 | TargetKind::Listener(_)
                 | TargetKind::Focus => {}

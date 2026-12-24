@@ -199,10 +199,6 @@ pub(crate) struct Input {
     submitted: Vec<Target>,
     /// The title bar in the same submitted frame as the targets.
     title_bar: Option<Rect>,
-    /// The access keys of the topmost layer of the current layout, set by `Ui::event` for the
-    /// events that show or invoke them and cleared after. Keys typed before a frame is drawn act
-    /// on the layout the earlier keys produced, such as the menu an access key opened.
-    pub(crate) access_keys: Vec<Target>,
     /// Whether the key held down ran a binding or an access key, so the text it produces, such
     /// as the space of Ctrl+Space, is not typed.
     bound_key: bool,
@@ -273,7 +269,12 @@ impl Input {
     /// The targets of the topmost popup, or of the whole window when no popup is open. Input
     /// outside these targets does not reach those beneath.
     fn layer(&self) -> &[Target] {
-        top_layer(&self.submitted)
+        let start = self
+            .submitted
+            .iter()
+            .rposition(|target| matches!(target.kind, TargetKind::Layer { .. }))
+            .unwrap_or(0);
+        &self.submitted[start..]
     }
 
     /// The popup whose layer is topmost, if one is open, and the element on top at `point`.
@@ -554,7 +555,13 @@ impl Input {
     }
 
     /// Applies an event. Returns `true` if visual state changed.
-    pub fn event(&mut self, event: Event, root: &Tree, effects: &mut Effects) -> bool {
+    pub fn event(
+        &mut self,
+        event: Event,
+        root: &Tree,
+        size: Vector2,
+        effects: &mut Effects,
+    ) -> bool {
         let before = self.visual_state();
         let moves = matches!(
             event,
@@ -610,12 +617,22 @@ impl Input {
                 alt,
             } => {
                 self.alt_alone = false;
-                self.key_down(key, shift, ctrl, alt, root, effects);
+                self.key_down(
+                    KeyPress {
+                        key,
+                        shift,
+                        ctrl,
+                        alt,
+                    },
+                    root,
+                    size,
+                    effects,
+                );
             }
             Event::Alt(true) => self.alt_alone = true,
             Event::Alt(false) => {
                 if std::mem::take(&mut self.alt_alone) {
-                    self.toggle_access();
+                    self.toggle_access(root, size);
                 }
             }
             Event::Char(_) if self.bound_key => {}
@@ -1036,18 +1053,9 @@ fn pointer_target<'a>(
             })
         }
         TargetKind::Context => Some(root.find(target.id)?.children.first()?.id),
-        TargetKind::AccessKey { .. } | TargetKind::Disabled => None,
+        TargetKind::Disabled => None,
         _ => Some(target.id),
     })
-}
-
-/// The targets of the topmost popup or modal overlay, or of the whole window when none is open.
-pub(crate) fn top_layer(targets: &[Target]) -> &[Target] {
-    let start = targets
-        .iter()
-        .rposition(|target| matches!(target.kind, TargetKind::Layer { .. }))
-        .unwrap_or(0);
-    &targets[start..]
 }
 
 /// The popup that invoking `id` opens or closes: the innermost popup holding it in its anchor,
