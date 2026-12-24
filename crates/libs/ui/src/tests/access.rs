@@ -612,6 +612,53 @@ fn rows_built_selected_report_their_selection_only_when_it_moved() {
     let next = row(&tree, "Row 30").unwrap();
     assert!(events.contains(&AccessEvent::Selected(next)), "{events:?}");
 }
+
+#[test]
+fn list_selection_events_ignore_unpublished_layouts() {
+    for restore in [false, true] {
+        let mut ui = new_ui(Long {
+            first: 0,
+            count: 100,
+            selected: None,
+        });
+        ui.resize(MAIN, Vector2::new(300.0, 300.0));
+        ui.access(MAIN).unwrap();
+        send(&mut ui, Event::FocusIn);
+        let (tree, _) = present(&mut ui).unwrap();
+        let point = center(&tree, "rows");
+        wheel_at(&mut ui, point, -10.0);
+        click_at(&mut ui, point);
+        let (tree, _) = present(&mut ui).unwrap();
+        assert_eq!(tree.get(tree.focus.unwrap()).unwrap().name, "Row 17");
+
+        // Down lays out row 18 as selected. Before submission the app keeps that selection
+        // or restores row 17, and removing rows above moves both out of view.
+        key(&mut ui, VirtualKey::Down, false);
+        assert_eq!(ui.component().selected, Some(18));
+        if restore {
+            ui.queue(Rows::Select(17));
+        }
+        ui.queue(Rows::Drop(10));
+        ui.update();
+        let (tree, events) = present(&mut ui).unwrap();
+        let list = find(&tree, "rows").id;
+        assert_eq!(tree.focus, Some(list));
+        assert!(!events.contains(&AccessEvent::Focus(list)), "{events:?}");
+
+        act(
+            &mut ui,
+            "rows",
+            Action::Scroll(Axis::Vertical, Scroll::Percent(0.0)),
+        );
+        let (tree, events) = present(&mut ui).unwrap();
+        let row = tree.focus.unwrap();
+        let name = if restore { "Row 17" } else { "Row 18" };
+        assert_eq!(tree.get(row).unwrap().name, name);
+        assert_eq!(events.contains(&AccessEvent::Focus(row)), !restore);
+        assert_eq!(events.contains(&AccessEvent::Selected(row)), !restore);
+    }
+}
+
 struct Links {
     clicks: Vec<usize>,
     enabled: bool,
