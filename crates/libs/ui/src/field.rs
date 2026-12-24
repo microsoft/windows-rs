@@ -232,7 +232,7 @@ pub(crate) struct FieldState {
     pub runs: Option<RunBuilder>,
     pub on_change: Option<Callback<Rope>>,
     pub on_select: Option<Callback<TextSelection>>,
-    /// The selection last reported to `on_select`.
+    /// The selection at the end of the last input or request batch.
     reported: TextSelection,
     /// Whether the field grows with its lines and accepts newlines.
     pub multiline: bool,
@@ -856,8 +856,7 @@ impl FieldState {
         rect.offset(origin.x, origin.y)
     }
 
-    /// The selection to report to `on_select` if it changed since it was last reported, which
-    /// it then is, as a call to make outside the tree.
+    /// Records the selection and returns a call to make outside the tree if it changed.
     pub fn report_selection(&mut self) -> Option<impl FnOnce() + 'static> {
         let selection = TextSelection {
             anchor: self.anchor,

@@ -86,7 +86,7 @@ fn message(ui: &mut Ui<Docs>, message: DocsMessage) {
 }
 
 /// Delivers queued messages and settles their requests as the host does.
-fn settle(ui: &mut Ui<Docs>) {
+fn settle(ui: &mut Ui<impl Component>) {
     ui.update();
     while let Some(effects) = ui.resolve_requests() {
         for call in effects.calls {
@@ -334,6 +334,7 @@ fn switching_sessions_discards_a_composition() {
 struct Rows {
     texts: Vec<Rope>,
     sessions: Vec<TextSession>,
+    selections: Vec<usize>,
     count: usize,
     /// A field in the list's header, which is reconciled with the view, and whether a field
     /// before the list also declares its session.
@@ -349,6 +350,8 @@ enum RowsMessage {
     Promote,
     /// Selects the first character of a row's text through its session.
     Select(usize),
+    Selected(usize),
+    Replace(TextTarget),
     /// Swaps the first two rows' texts and sessions.
     Swap,
 }
@@ -359,6 +362,8 @@ impl Component for Rows {
     fn update(&mut self, message: RowsMessage, cx: &mut Context<Self>) {
         match message {
             RowsMessage::Select(index) => cx.select_text(&self.sessions[index], 0..1),
+            RowsMessage::Selected(index) => self.selections.push(index),
+            RowsMessage::Replace(target) => cx.replace_text(target, vec![0..1, 2..3], "X"),
             RowsMessage::Swap => {
                 self.texts.swap(0, 1);
                 self.sessions.swap(0, 1);
@@ -386,8 +391,10 @@ impl Component for Rows {
                 text_field(this.texts[index].clone())
                     .session(&this.sessions[index])
                     .on_change(cx.callback(move |text| RowsMessage::Edit(index, text)))
+                    .on_select(cx.callback(move |_| RowsMessage::Selected(index)))
                     .into()
             })
+            .id("rows")
             .height(Length::Fill(1.0));
         let mut root = column();
         if let Some((session, before)) = &self.header {
@@ -411,6 +418,7 @@ fn a_session_in_a_removed_list_row_goes_to_the_header() {
     let mut ui = new_ui(Rows {
         texts: vec![Rope::from("row".to_string())],
         sessions: vec![TextSession::new()],
+        selections: Vec::new(),
         count: 1,
         header: None,
     });
@@ -434,10 +442,54 @@ fn a_session_in_a_removed_list_row_goes_to_the_header() {
 }
 
 #[test]
+fn text_requests_do_not_call_row_handlers_waiting_for_rebuild() {
+    let mut ui = new_ui(Rows {
+        texts: vec!["one".into(), "two".into()],
+        sessions: vec![TextSession::new(), TextSession::new()],
+        selections: Vec::new(),
+        count: 2,
+        header: None,
+    });
+    let size = Vector2::new(300.0, 300.0);
+    ui.resize(MAIN, size);
+    present(&mut ui);
+
+    // The old first row still holds "one", but its handler now writes to "two".
+    let one = TextTarget::from(&ui.component().sessions[0]);
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(RowsMessage::Swap);
+    ui.queue(RowsMessage::Select(0));
+    settle(&mut ui);
+    assert!(ui.component().selections.is_empty());
+    ui.queue(RowsMessage::Replace(one.clone()));
+    settle(&mut ui);
+    assert_eq!(ui.component().texts, ["two", "one"]);
+    ui.queue(RowsMessage::Replace("rows".into()));
+    settle(&mut ui);
+    assert_eq!(ui.component().texts, ["two", "one"]);
+
+    ui.resize(MAIN, size);
+    present(&mut ui);
+    // The session already holds this selection. Only the next change should notify the row.
+    ui.queue(RowsMessage::Select(0));
+    settle(&mut ui);
+    assert!(ui.component().selections.is_empty());
+    ui.queue(RowsMessage::Replace(one));
+    settle(&mut ui);
+    assert_eq!(ui.component().texts, ["two", "XnX"]);
+    assert_eq!(ui.component().selections, [1]);
+    ui.queue(RowsMessage::Replace("rows".into()));
+    settle(&mut ui);
+    assert_eq!(ui.component().texts, ["XwX", "XnX"]);
+    assert_eq!(ui.component().selections, [1, 0]);
+}
+
+#[test]
 fn a_list_row_keeps_its_session_in_a_window_without_area() {
     let mut ui = new_ui(Rows {
         texts: vec![Rope::from("row".to_string())],
         sessions: vec![TextSession::new()],
+        selections: Vec::new(),
         count: 1,
         header: None,
     });
@@ -463,13 +515,7 @@ fn a_list_row_keeps_its_session_in_a_window_without_area() {
 
     // A request finds the row's session, though the window has no geometry to reveal it in.
     ui.queue(RowsMessage::Select(0));
-    ui.update();
-    while let Some(requests) = ui.resolve_requests() {
-        for call in requests.calls {
-            call();
-        }
-        ui.update();
-    }
+    settle(&mut ui);
     let mut selection = None;
     ui.root(MAIN).visit(&mut |node| {
         if let NodeKind::TextField(field) = &node.kind {
@@ -498,6 +544,7 @@ fn list_rows_take_sessions_in_their_order_once_a_window_has_area_again() {
     let mut ui = new_ui(Rows {
         texts: vec![Rope::from("one".to_string()), Rope::from("two".to_string())],
         sessions: vec![TextSession::new(), TextSession::new()],
+        selections: Vec::new(),
         count: 2,
         header: None,
     });
@@ -547,6 +594,7 @@ fn scroll_session(visible: usize, recipient: usize) {
         texts: vec![Rope::from("one".to_string()); sessions.len()],
         count: sessions.len(),
         sessions,
+        selections: Vec::new(),
         header: None,
     });
     ui.resize(MAIN, Vector2::new(300.0, 40.0 * visible as f32));
@@ -587,6 +635,7 @@ fn a_session_in_a_list_header_goes_to_an_earlier_field() {
     let mut ui = new_ui(Rows {
         texts: Vec::new(),
         sessions: Vec::new(),
+        selections: Vec::new(),
         count: 0,
         header: Some((TextSession::new(), false)),
     });

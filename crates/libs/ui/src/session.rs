@@ -60,6 +60,10 @@ impl TextSession {
 /// A request for a session applies to the document it was made for. A request for an id or
 /// handle applies to whichever field has it when the request resolves, which can show another
 /// document if the same update batch switched documents.
+///
+/// While a minimized window waits for layout to rebuild a field, its session can still take a
+/// selection without calling the old handler. Replacements and requests by id or handle need a
+/// current declaration and are dropped if none matches.
 #[derive(Clone)]
 pub struct TextTarget(pub(crate) FieldTarget);
 
