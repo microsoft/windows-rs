@@ -299,8 +299,8 @@ pub enum SortOrder {
 /// in place as the rows scroll, and the header and rows scroll horizontally together when the
 /// columns are wider than the table.
 ///
-/// Rows are keyed list rows, so under churn the scroll offset holds and the selection follows
-/// its key; a selection the application declares does not scroll the table. Each column's cell
+/// Key rows by item and pass the selected item's current index to [`List::selected`]. Reordering
+/// rows or declaring a selection does not scroll the table. Each column's cell
 /// padding and gap are a fixed 12 DIPs, since a column's width includes its gap. Assistive
 /// technology sees a data grid: a header of column headers, and rows whose cells report their
 /// row and column. A cell holding only text is named by that text and its label is not exposed

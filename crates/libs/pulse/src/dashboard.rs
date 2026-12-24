@@ -1123,9 +1123,7 @@ fn process_table(app: &Monitor, cx: &ViewContext<Monitor>) -> Element {
         }
     }));
     let cells = columns.clone();
-    let rows = Rc::clone(&model.rows);
-    let selected = Rc::clone(&rows);
-    let entries = Arc::clone(&app.catalog.entries);
+    let selected = Rc::clone(&model.rows);
     let memory = model
         .history
         .latest
@@ -1133,9 +1131,10 @@ fn process_table(app: &Monitor, cx: &ViewContext<Monitor>) -> Element {
         .and_then(|s| s.memory.as_ref())
         .map(|m| m.total);
     let mut list = cx
-        .list(rows.len(), 30.0, move |_, index, cx| {
-            let item = &rows[index].item;
-            let values = COLUMNS.map(|(column, _)| cell(item, column, &entries, memory));
+        .list(model.rows.len(), 30.0, move |app, index, cx| {
+            let item = &app.model.rows[index].item;
+            let values =
+                COLUMNS.map(|(column, _)| cell(item, column, &app.catalog.entries, memory));
             let row = if cx.tree_item().is_some() {
                 cells.tree_row(cx, values)
             } else {
