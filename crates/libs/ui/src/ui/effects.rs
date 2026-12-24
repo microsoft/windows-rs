@@ -149,9 +149,7 @@ impl<C: Component> Ui<C> {
         effects.calls.push(Box::new(move || callback.call(drag)));
     }
 
-    /// The current index of the row drawn at `index` with `key`, since the model can change
-    /// after a frame is submitted: the same index if that row still has the key, otherwise
-    /// wherever a built row has it. `None` if neither does.
+    /// Resolves a submitted row against the current layout, which may have scrolled or reordered.
     pub(super) fn current_row(
         &self,
         root: &Node,
@@ -163,16 +161,25 @@ impl<C: Component> Ui<C> {
         let NodeKind::List(state) = &node.kind else {
             return None;
         };
-        if index < state.count {
-            let component: &dyn Any = self.component.as_ref()?;
-            let row = state.rows.build(component, (index, state.tree_row(index)));
-            if row.key.unwrap_or(ElementKey::Index(index)) == key {
+        if let Some(range) = &state.realized {
+            let (_, rows) = state.split(&node.children);
+            if range.contains(&index) && rows[index - range.start].key == Some(key) {
                 return Some(index);
             }
+            if let Some(position) = rows.iter().position(|row| row.key == Some(key)) {
+                return Some(range.start + position);
+            }
+            if range.contains(&index) {
+                return None;
+            }
         }
-        let (_, rows) = state.split(&node.children);
-        let position = rows.iter().position(|row| row.key == Some(key))?;
-        Some(state.realized.clone()?.start + position)
+        // The submitted index may have scrolled out of view. Check only that index.
+        if index >= state.count {
+            return None;
+        }
+        let component: &dyn Any = self.component.as_ref()?;
+        let row = state.rows.build(component, (index, state.tree_row(index)));
+        (row.key.unwrap_or(ElementKey::Index(index)) == key).then_some(index)
     }
 
     pub fn has_requests(&self) -> bool {
