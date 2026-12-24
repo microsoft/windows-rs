@@ -653,11 +653,27 @@ fn lists_and_tabs_expose_selection_scrolling_and_set_positions() {
             scroll.Scroll(ScrollAmount_SmallIncrement, ScrollAmount_NoAmount),
             E_INVALIDOPERATION
         );
+        // Listen on the list itself, independently of the window's subtree subscription.
+        let changes = Arc::new(Log::default());
+        let handler = ComObject::new(Handler(changes.clone()));
+        fixture
+            .client
+            .AddStructureChangedEventHandler(
+                &rows,
+                TreeScope_Element,
+                None,
+                handler.as_interface::<IUIAutomationStructureChangedEventHandler>(),
+            )
+            .ok()
+            .unwrap();
         scroll.SetScrollPercent(-1.0, 50.0).ok().unwrap();
         fixture.log.wait(&Observed::Property(
             "rows".into(),
             UIA_ScrollVerticalScrollPercentPropertyId,
             "50".into(),
+        ));
+        changes.wait(&Observed::Structure(
+            StructureChangeType_ChildrenInvalidated,
         ));
         assert_eq!(
             int_property(&row("Row 14"), UIA_PositionInSetPropertyId),

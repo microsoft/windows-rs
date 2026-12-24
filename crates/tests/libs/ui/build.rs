@@ -86,6 +86,7 @@ fn main() {
             "IUIAutomationStructureChangedEventHandler",
             "TreeScope_Children",
             "TreeScope_Descendants",
+            "TreeScope_Element",
             "TreeScope_Subtree",
             "StructureChangeType_ChildrenInvalidated",
             "ToggleState_On",

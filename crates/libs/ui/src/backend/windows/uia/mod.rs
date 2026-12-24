@@ -279,19 +279,12 @@ fn raise(changes: Changes) {
                     _ = UiaRaiseAutomationEvent(provider(id).as_raw(), event);
                 }
                 Notice::Children(id) => {
-                    // The window's runtime id belongs to its host, which UIA fills in when the
-                    // id is omitted; ours would not match what clients see.
-                    let mut runtime_id = runtime_id_parts(id);
-                    let (ptr, len) = if id == AccessTree::WINDOW {
-                        (core::ptr::null_mut(), 0)
-                    } else {
-                        (runtime_id.as_mut_ptr(), runtime_id.len() as i32)
-                    };
+                    // Only ChildRemoved takes a runtime id.
                     _ = UiaRaiseStructureChangedEvent(
                         provider(id).as_raw(),
                         StructureChangeType_ChildrenInvalidated,
-                        ptr,
-                        len,
+                        core::ptr::null_mut(),
+                        0,
                     );
                 }
                 Notice::Property(id, property, old, new) => {
@@ -474,9 +467,6 @@ impl Property {
             Self::Double(value) => double(*value),
         }
     }
-}
-fn runtime_id_parts(id: NodeId) -> [i32; 3] {
-    [UiaAppendRuntimeId, id.0 as i32, (id.0 >> 32) as i32]
 }
 
 fn variant(vt: VARENUM, set: impl FnOnce(&mut tagVARIANT_0_0_0)) -> VARIANT {
@@ -876,7 +866,11 @@ impl IRawElementProviderFragment_Impl for Element_Impl {
     }
 
     fn GetRuntimeId(&self) -> Result<*mut SAFEARRAY> {
-        let parts = runtime_id_parts(self.id);
+        let parts = [
+            UiaAppendRuntimeId,
+            self.id.0 as i32,
+            (self.id.0 >> 32) as i32,
+        ];
         unsafe {
             let array = SafeArrayCreateVector(VT_I4 as u16, 0, parts.len() as u32);
             if array.is_null() {
