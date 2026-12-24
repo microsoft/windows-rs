@@ -114,25 +114,18 @@ impl From<VirtualKey> for Shortcut {
     }
 }
 
-/// A key press as it is routed.
-#[derive(Clone, Copy)]
-struct Stroke {
-    key: VirtualKey,
-    shift: bool,
-    ctrl: bool,
-    alt: bool,
-    repeat: bool,
-}
-
-impl Stroke {
-    fn press(self) -> KeyPress {
-        KeyPress {
-            key: self.key,
-            shift: self.shift,
-            ctrl: self.ctrl,
-            alt: self.alt,
+/// Whether the active layer has any access keys and the first match, if any.
+fn access_key(root: &Tree, size: Vector2, key: Option<char>) -> (bool, Option<&Node>) {
+    let mut any = false;
+    let mut target = None;
+    let window = Rect::from_xywh(0.0, 0.0, size.x, size.y);
+    visit_access_keys(root, window, |node, found, _| {
+        any = true;
+        if Some(found) == key && target.is_none() {
+            target = Some(node);
         }
-    }
+    });
+    (any, target)
 }
 
 impl Input {
@@ -148,69 +141,62 @@ impl Input {
     /// around a list does not take its arrows.
     pub(super) fn key_down(
         &mut self,
-        key: VirtualKey,
-        shift: bool,
-        ctrl: bool,
-        alt: bool,
+        stroke: KeyPress,
         root: &Tree,
+        size: Vector2,
         effects: &mut Effects,
     ) {
-        let repeat = self.held.replace(key) == Some(key);
-        let stroke = Stroke {
-            key,
-            shift,
-            ctrl,
-            alt,
-            repeat,
-        };
+        let repeat = self.held.replace(stroke.key) == Some(stroke.key);
         self.bound_key = false;
         // As in WinUI, Ctrl+Alt presses do nothing. AltGr reports Ctrl+Alt, and its character
         // arrives on its own.
-        if ctrl && alt {
+        if stroke.ctrl && stroke.alt {
             return;
         }
-        if alt {
-            self.alt_key(stroke, root, effects);
+        if !stroke.alt && self.cancel_drag_key(stroke, root, effects) {
             return;
         }
-        let _ = self.cancel_drag_key(stroke, root, effects)
-            || self.access_mode_key(stroke, root, effects)
-            || self.dismiss(stroke, root, effects)
+        if (stroke.alt || self.access_mode)
+            && self.access_mode_key(stroke, repeat, root, size, effects)
+        {
+            return;
+        }
+        if stroke.alt {
+            // Alt+Down can open a combo box, but Alt+Enter must not press a button.
+            let _ = self.bound(stroke, root, effects) || self.defaults(stroke, root, effects);
+            return;
+        }
+        let _ = self.dismiss(stroke, root, effects)
             || self.field_key(stroke, root, effects)
             || self.bound(stroke, root, effects)
-            || self.access_toggle(stroke)
+            || self.access_toggle(stroke, repeat, root, size)
             || self.defaults(stroke, root, effects)
             || self.tab_key(stroke, root, effects);
     }
 
-    /// A letter or digit pressed with Alt is an access key. A held key invokes once: its repeats
-    /// would reach the popup it opened. Other keys go to bindings and handlers, such as a combo
-    /// box's Alt+Down, but not to the library's own keys, so Alt+Enter does not press a button.
-    fn alt_key(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) {
-        if let Some(key) = access_char(stroke.key) {
-            self.bound_key = true;
-            if !stroke.repeat {
-                self.invoke_access(key, root, effects);
-            }
-            return;
-        }
-        let _ = self.bound(stroke, root, effects) || self.defaults(stroke, root, effects);
-    }
-
-    /// While access keys are shown, a letter or digit invokes one, and other keys leave the
-    /// mode.
-    fn access_mode_key(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
-        if !self.access_mode {
+    /// Alt or visible key tips make a letter or digit an access key. A held key invokes once:
+    /// its repeats would reach the popup it opened.
+    fn access_mode_key(
+        &mut self,
+        stroke: KeyPress,
+        repeat: bool,
+        root: &Tree,
+        size: Vector2,
+        effects: &mut Effects,
+    ) -> bool {
+        let KeyPress { key, ctrl, alt, .. } = stroke;
+        let letter = access_char(key).filter(|_| !ctrl);
+        if alt && letter.is_none() {
             return false;
         }
-        let Stroke { key, ctrl, .. } = stroke;
-        if !self.has_access_keys() {
+        let (any, target) = access_key(root, size, letter);
+        if !alt && !any {
             self.access_mode = false;
-        } else if let Some(key) = access_char(key).filter(|_| !ctrl) {
+        } else if letter.is_some() {
             // A key that matches nothing is ignored rather than typed.
             self.bound_key = true;
-            if !stroke.repeat {
-                self.invoke_access(key, root, effects);
+            if !repeat && let Some(node) = target {
+                self.invoke_access(node, root, effects);
             }
             return true;
         } else if key == VirtualKey::Escape {
@@ -229,7 +215,7 @@ impl Input {
     }
 
     /// Escape cancels a drag, as in Windows drag and drop, and releases the pointer.
-    fn cancel_drag_key(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
+    fn cancel_drag_key(&mut self, stroke: KeyPress, root: &Tree, effects: &mut Effects) -> bool {
         if stroke.key == VirtualKey::Escape && self.cancel_drag(root, effects) {
             effects.capture = Some(false);
             return true;
@@ -239,7 +225,7 @@ impl Input {
 
     /// Escape closes the topmost popup, or asks a modal overlay's owner to dismiss it; the view
     /// decides.
-    fn dismiss(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
+    fn dismiss(&mut self, stroke: KeyPress, root: &Tree, effects: &mut Effects) -> bool {
         let Some((id, _)) = root
             .top_popup()
             .filter(|_| stroke.key == VirtualKey::Escape)
@@ -258,8 +244,8 @@ impl Input {
     }
 
     /// The focused field keeps the keys it edits with.
-    fn field_key(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
-        let Stroke {
+    fn field_key(&mut self, stroke: KeyPress, root: &Tree, effects: &mut Effects) -> bool {
+        let KeyPress {
             key, shift, ctrl, ..
         } = stroke;
         if let Some(Node {
@@ -296,17 +282,16 @@ impl Input {
 
     /// Bindings and handlers on the focused node come first, then on each node containing it.
     /// On one node, the binding declared last is tried first.
-    fn bound(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
+    fn bound(&mut self, stroke: KeyPress, root: &Tree, effects: &mut Effects) -> bool {
         let path = self.key_path(root);
         let select: fn(&Behavior) -> Option<&Listener<_>> = |behavior| match behavior {
             Behavior::Key(listener) => Some(listener),
             _ => None,
         };
-        let press = stroke.press();
         self.route(
             &path,
             select,
-            |_, _| Some(press),
+            |_, _| Some(stroke),
             root,
             effects,
             |_, _, _| false,
@@ -317,7 +302,7 @@ impl Input {
     /// node, last first, then the node's own: the focused element's keys, a stack's roving
     /// focus, or an open popup's arrow keys. A group roves the element focused inside it; popup
     /// content is a separate layer, so a group around its anchor does not include it.
-    fn defaults(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
+    fn defaults(&mut self, stroke: KeyPress, root: &Tree, effects: &mut Effects) -> bool {
         let focused = self.focused();
         let path = self.key_path(root);
         // Roving moves the focused node, so a stale focus or a key routed without focus does
@@ -334,7 +319,7 @@ impl Input {
         let used = self.route(
             &path,
             select,
-            |_, _| Some(stroke.press()),
+            |_, _| Some(stroke),
             root,
             effects,
             |input, node, effects| {
@@ -357,7 +342,13 @@ impl Input {
     /// Enter invokes a link or a list's selected row, and a list's navigation keys move its
     /// selection. Left and Right scroll a list only while it can scroll that way, then pass
     /// outward.
-    fn own_key(&mut self, stroke: Stroke, node: &Node, root: &Tree, effects: &mut Effects) -> bool {
+    fn own_key(
+        &mut self,
+        stroke: KeyPress,
+        node: &Node,
+        root: &Tree,
+        effects: &mut Effects,
+    ) -> bool {
         let key = stroke.key;
         match (key, &node.kind) {
             (VirtualKey::Left | VirtualKey::Right, _) if stroke.ctrl && resizable(node) => {
@@ -421,7 +412,7 @@ impl Input {
 
     /// Like a menu, Up and Down move focus through an open popup's content and wrap. In a modal
     /// overlay they do not, as in WinUI's `ContentDialog`.
-    fn popup_key(&mut self, stroke: Stroke, popup: &Node, root: &Tree) -> bool {
+    fn popup_key(&mut self, stroke: KeyPress, popup: &Node, root: &Tree) -> bool {
         if !matches!(stroke.key, VirtualKey::Up | VirtualKey::Down) || popup.is_modal() {
             return false;
         }
@@ -445,12 +436,18 @@ impl Input {
     }
 
     /// F10, like a released Alt, shows or hides access keys.
-    fn access_toggle(&mut self, stroke: Stroke) -> bool {
+    fn access_toggle(
+        &mut self,
+        stroke: KeyPress,
+        repeat: bool,
+        root: &Tree,
+        size: Vector2,
+    ) -> bool {
         if stroke.key != VirtualKey::Function(10) || stroke.shift || stroke.ctrl {
             return false;
         }
-        if !stroke.repeat {
-            self.toggle_access();
+        if !repeat {
+            self.toggle_access(root, size);
         }
         true
     }
@@ -458,7 +455,7 @@ impl Input {
     /// The arrow keys, Home, and End move through a group with roving focus.
     fn rove(
         &mut self,
-        stroke: Stroke,
+        stroke: KeyPress,
         focused: &Node,
         group: &Node,
         roving: Roving,
@@ -512,7 +509,7 @@ impl Input {
         self.stops(root, root.root())
     }
 
-    fn tab_key(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
+    fn tab_key(&mut self, stroke: KeyPress, root: &Tree, effects: &mut Effects) -> bool {
         if stroke.key != VirtualKey::Tab {
             return false;
         }
@@ -546,14 +543,9 @@ impl Input {
         }
     }
 
-    /// Whether the topmost layer of the current layout has elements with access keys.
-    fn has_access_keys(&self) -> bool {
-        !self.access_keys.is_empty()
-    }
-
     /// Shows access keys, if the topmost layer has any, or hides them.
-    pub(super) fn toggle_access(&mut self) {
-        self.access_mode = !self.access_mode && self.has_access_keys();
+    pub(super) fn toggle_access(&mut self, root: &Tree, size: Vector2) {
+        self.access_mode = !self.access_mode && access_key(root, size, None).0;
     }
 
     /// Invokes the first element in the topmost layer of the current layout with access key `key`,
@@ -561,17 +553,7 @@ impl Input {
     /// it is clicked if it is pressable. A popup's key clicks its anchor, so one on a combo box
     /// opens it; a key on another container only moves focus. Access keys stay shown when it opens
     /// a popup, for the popup's content.
-    fn invoke_access(&mut self, key: char, root: &Tree, effects: &mut Effects) {
-        let node = self
-            .access_keys
-            .iter()
-            .find_map(|target| match target.kind {
-                TargetKind::AccessKey { key: found, .. } if found == key => root.find(target.id),
-                _ => None,
-            });
-        let Some(node) = node else {
-            return;
-        };
+    fn invoke_access(&mut self, node: &Node, root: &Tree, effects: &mut Effects) {
         let stop = if node.is_focusable() {
             Some(node.id)
         } else {

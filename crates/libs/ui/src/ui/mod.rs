@@ -1021,8 +1021,7 @@ impl<C: Component> Ui<C> {
         }
         let root = window.root.as_ref().unwrap();
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
-        collect_targets(root, clip, &mut window.painted, None);
-        collect_popups(root, clip, &mut window.painted);
+        let keys = collect_targets(root, clip, &mut window.painted, window.input.access_mode);
         // Key tips show the access keys input takes: those of the topmost layer. An ended UI
         // keeps the tips it last laid out, as it keeps the rest of its last tree.
         let area = window.popup_area();
@@ -1050,7 +1049,7 @@ impl<C: Component> Ui<C> {
                     frames: Vec::new(),
                     visible: clip,
                 };
-                key_tips(top_layer(&window.painted), old, area, &mut realize)
+                key_tips(keys, old, area, &mut realize)
             }
         };
         self.paint_tree(w, surface, None);
@@ -1094,26 +1093,6 @@ impl<C: Component> Ui<C> {
         if damage.is_none() {
             window.caret_bounds = painter.caret_bounds.get();
         }
-    }
-
-    /// The access-key targets of the topmost layer of the current layout, which the next frame
-    /// shows. Pointer input uses the submitted frame, since the pointer aims at what was drawn;
-    /// keys typed ahead of a frame act on the state the earlier keys produced, as Tab does.
-    fn access_keys(&self, w: usize) -> Vec<Target> {
-        let window = &self.windows[w];
-        // A window without area is not laid out, so nothing in it has a target.
-        let Some(root) = window.root.as_ref().filter(|_| window.has_area()) else {
-            return Vec::new();
-        };
-        let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
-        let mut targets = Vec::new();
-        collect_targets(root, clip, &mut targets, None);
-        collect_popups(root, clip, &mut targets);
-        top_layer(&targets)
-            .iter()
-            .filter(|target| matches!(target.kind, TargetKind::AccessKey { .. }))
-            .cloned()
-            .collect()
     }
 
     /// Publishes the geometry of the last painted frame once it has been submitted. Once
@@ -1216,10 +1195,10 @@ struct Tip {
     node: Option<Node>,
 }
 
-/// Lays out the tip of each access key among `targets`, the topmost layer of the frame, reusing
+/// Lays out the tip of each access key in the topmost layer of the frame, reusing
 /// the nodes of `old`. Each is placed beside its element and kept within `area`.
 fn key_tips(
-    targets: &[Target],
+    keys: Vec<(char, KeyTipPlacement, Rect)>,
     old: Vec<Node>,
     area: layout::PopupArea,
     realize: &mut layout::Realize,
@@ -1230,17 +1209,13 @@ fn key_tips(
         metrics: realize.metrics,
     };
     let mut tips = Vec::new();
-    for target in targets {
-        let TargetKind::AccessKey { key, placement } = target.kind else {
-            continue;
-        };
+    for (key, placement, bounds) in keys {
         let mut node = reconcile(old.next(), key_tip(key), realize.ids, scope);
         layout::measure(&mut node, area.visible.width(), &realize.fit);
         let Vector2 {
             x: width,
             y: height,
         } = node.desired;
-        let bounds = target.bounds;
         let center_x = (bounds.left + bounds.right) / 2.0;
         let center_y = (bounds.top + bounds.bottom) / 2.0;
         let (left, top) = match placement {

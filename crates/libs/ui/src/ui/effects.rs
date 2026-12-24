@@ -25,23 +25,12 @@ impl<C: Component> Ui<C> {
             self.windows[w].blink.restart();
         }
         let mut effects = Effects::default();
-        let access = match event {
-            Event::KeyDown { key, alt, .. } => {
-                alt || key == VirtualKey::Function(10) || self.windows[w].input.access_mode
-            }
-            Event::Alt(false) => true,
-            _ => false,
-        };
-        if access {
-            self.windows[w].input.access_keys = self.access_keys(w);
-        }
         let window = &mut self.windows[w];
         let root = window.root.as_ref().unwrap();
         let focused = window.input.focused();
-        if window.input.event(event, root, &mut effects) {
+        if window.input.event(event, root, window.size, &mut effects) {
             window.stale_frame = true;
         }
-        window.input.access_keys.clear();
         if focused != self.windows[w].input.focused() {
             if let Some(id) = focused {
                 self.edit(w, id, None, &mut effects);

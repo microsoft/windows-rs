@@ -126,11 +126,6 @@ pub(crate) enum TargetKind {
     Hover(Rect),
     /// A focusable stack without a click or drag handler, which a press focuses.
     Focus,
-    /// An element with an access key and where its tip is shown. It takes only the key.
-    AccessKey {
-        key: char,
-        placement: KeyTipPlacement,
-    },
     /// An element with wheel or move handlers, with its bounds before clipping. Like a tooltip, it
     /// takes no presses.
     Listener(Rect),
@@ -147,7 +142,6 @@ impl TargetKind {
                 | Self::Disabled
                 | Self::Tooltip
                 | Self::Context
-                | Self::AccessKey { .. }
                 | Self::Hover(_)
                 | Self::Listener(_)
         )
@@ -180,16 +174,90 @@ pub(crate) fn contains(rect: &Rect, point: Vector2) -> bool {
     point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom
 }
 
-/// Records hit-test targets in paint order, clipped to their ancestors' visible regions. `row`
-/// is the list row holding `node`, if any.
-pub(crate) fn collect_targets(
-    node: &Node,
+/// Walk one input layer in paint order. Keyboard input needs only the visible access keys,
+/// not the pointer geometry recorded for a frame.
+fn visit_layer<'a>(
+    node: &'a Node,
     clip: Rect,
-    targets: &mut Vec<Target>,
+    mut pointer: Option<&mut Vec<Target>>,
     row: Option<(NodeId, usize)>,
+    keys: &mut impl FnMut(&'a Node, char, Rect),
 ) {
     let clip = node.clip.map_or(clip, |slot| intersect(slot, clip));
     let bounds = intersect(node.bounds, clip);
+    if node.enabled
+        && let Some(key) = node.access_key
+        && bounds.width() > 0.0
+        && bounds.height() > 0.0
+    {
+        keys(node, key, bounds);
+    }
+    if let Some(targets) = pointer.as_deref_mut() {
+        collect_pointer(node, bounds, targets, row);
+    }
+    let Some(scroll) = node.scroll() else {
+        for child in node.layer_children() {
+            visit_layer(child, clip, pointer.as_deref_mut(), row, keys);
+        }
+        return;
+    };
+    let mut children = |mut pointer: Option<&mut Vec<Target>>| {
+        let mut visit =
+            |child, clip, row| visit_layer(child, clip, pointer.as_deref_mut(), row, keys);
+        match &node.kind {
+            NodeKind::List(list) => {
+                let (header, rows) = list.split(&node.children);
+                if let Some(header) = header {
+                    visit(header, list.header_band(bounds), row);
+                }
+                let shown = intersect(list.scroll.viewport, bounds);
+                let first = list.realized.as_ref().map_or(0, |range| range.start);
+                for (index, child) in (first..).zip(rows) {
+                    visit(child, shown, Some((node.id, index)));
+                }
+            }
+            _ => visit(&node.children[0], bounds, row),
+        }
+    };
+    if let Some(targets) = pointer {
+        collect_scroll(node, scroll, bounds, targets, row, |targets| {
+            children(Some(targets));
+        });
+    } else {
+        children(None);
+    }
+}
+
+/// Keys typed ahead of a frame act on the layout the earlier keys produced.
+pub(crate) fn visit_access_keys<'a>(
+    root: &'a Node,
+    window: Rect,
+    mut visit: impl FnMut(&'a Node, char, Rect),
+) {
+    if window.width() <= 0.0 || window.height() <= 0.0 {
+        return;
+    }
+    if let Some((_, content)) = root.top_popup() {
+        visit_layer(
+            content,
+            intersect(content.bounds, window),
+            None,
+            None,
+            &mut visit,
+        );
+    } else {
+        visit_layer(root, window, None, None, &mut visit);
+    }
+}
+
+/// Record the node's own pointer targets.
+#[inline]
+fn collect_pointer(
+    node: &Node,
+    bounds: Rect,
+    targets: &mut Vec<Target>,
+    row: Option<(NodeId, usize)>,
+) {
     let mut push = |bounds: Rect, kind| {
         if bounds.width() > 0.0 && bounds.height() > 0.0 {
             targets.push(Target {
@@ -203,13 +271,7 @@ pub(crate) fn collect_targets(
     if node.enabled && node.tooltip.is_some() {
         push(bounds, TargetKind::Tooltip);
     }
-    if node.enabled
-        && let Some(key) = node.access_key
-    {
-        let placement = node.key_tip;
-        push(bounds, TargetKind::AccessKey { key, placement });
-    }
-    if node.enabled && node.on_hover().is_some() {
+    if node.enabled && matches!(node.kind, NodeKind::Stack(..)) && node.on_hover().is_some() {
         push(bounds, TargetKind::Hover(node.bounds));
     }
     if node.enabled
@@ -221,7 +283,9 @@ pub(crate) fn collect_targets(
         push(bounds, TargetKind::Listener(node.bounds));
     }
     match &node.kind {
-        _ if node.is_pressable() => push(bounds, TargetKind::Pressable(node.bounds)),
+        NodeKind::Stack(..) if node.is_pressable() => {
+            push(bounds, TargetKind::Pressable(node.bounds));
+        }
         NodeKind::Stack(..) if node.is_focusable() => push(bounds, TargetKind::Focus),
         NodeKind::Stack(..) | NodeKind::TextField(_) if !node.enabled && node.is_control() => {
             push(bounds, TargetKind::Disabled);
@@ -256,28 +320,96 @@ pub(crate) fn collect_targets(
                 }
             }
         }
-        NodeKind::List(list) => {
-            return collect_list(node, list, bounds, targets, row);
-        }
-        NodeKind::Scroll(scroll) => {
-            return collect_scroll(node, scroll, bounds, targets, row);
-        }
-        NodeKind::Popup(state) => {
-            if node.enabled && state.context {
-                push(bounds, TargetKind::Context);
-            }
-            collect_targets(&node.children[0], clip, targets, row);
-            return;
+        NodeKind::Popup(state) if node.enabled && state.context => {
+            push(bounds, TargetKind::Context);
         }
         _ => {}
     }
-    for child in &node.children {
-        collect_targets(child, clip, targets, row);
+}
+
+/// A scrolling viewport sits behind its children, and its scrollbars in front of them.
+fn collect_scroll(
+    node: &Node,
+    (scroll, extent): (&ScrollState, f64),
+    bounds: Rect,
+    targets: &mut Vec<Target>,
+    row: Option<(NodeId, usize)>,
+    children: impl FnOnce(&mut Vec<Target>),
+) {
+    let mut push = |kind| {
+        if bounds.width() > 0.0 && bounds.height() > 0.0 {
+            targets.push(Target {
+                id: node.id,
+                bounds,
+                kind,
+                row,
+            });
+        }
+    };
+    // A disabled list still scrolls, but its rows can't be hovered or selected.
+    let mut list = None;
+    let mut vertical = ScrollTarget {
+        viewport: scroll.viewport.height(),
+        line: theme::SCROLL_LINE as f64,
+        scrollbar: scroll.scrollbar(extent),
+    };
+    let horizontal = ScrollTarget {
+        viewport: scroll.viewport.width(),
+        line: theme::SCROLL_LINE as f64,
+        scrollbar: scroll.scrollbar_x(),
+    };
+    if let NodeKind::List(state) = &node.kind {
+        vertical.line = state.row_height as f64;
+        if node.enabled {
+            let target = ListTarget::new(state, &node.children, vertical, horizontal);
+            push(TargetKind::List(target.clone()));
+            list = Some(target);
+        } else {
+            push(TargetKind::Disabled);
+        }
+    }
+    if list.is_none() {
+        push(TargetKind::Viewport(vertical));
+    }
+    children(targets);
+    for target in [vertical, horizontal] {
+        if let Some(scrollbar) = target.scrollbar {
+            targets.push(Target {
+                id: node.id,
+                bounds: intersect(scrollbar.track, bounds),
+                kind: match &list {
+                    Some(list) => TargetKind::List(list.clone()),
+                    None => TargetKind::Scrollbar(target),
+                },
+                row,
+            });
+        }
     }
 }
 
-/// Records the targets of open popups after all others, each starting a layer.
-pub(crate) fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>) {
+/// Record pointer targets for all layers and key tips for just the topmost one.
+pub(crate) fn collect_targets(
+    node: &Node,
+    window: Rect,
+    targets: &mut Vec<Target>,
+    show_tips: bool,
+) -> Vec<(char, KeyTipPlacement, Rect)> {
+    let mut tips = Vec::new();
+    let mut layer = |root: &Node, bounds, targets: &mut Vec<Target>| {
+        tips.clear();
+        visit_layer(
+            root,
+            bounds,
+            Some(targets),
+            None,
+            &mut |node, key, bounds| {
+                if show_tips {
+                    tips.push((key, node.key_tip, bounds));
+                }
+            },
+        );
+    };
+    layer(node, window, targets);
     node.visit_popups(&mut |popup, content| {
         let bounds = intersect(content.bounds, window);
         // A modal overlay's layer covers the window, so presses outside its content stay in it.
@@ -288,116 +420,33 @@ pub(crate) fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target
             kind: TargetKind::Layer { modal },
             row: None,
         });
-        collect_targets(content, bounds, targets, None);
+        layer(content, bounds, targets);
     });
+    tips
 }
 
-/// Records a list's targets: the list, its pinned header and rows, then its scrollbars.
-fn collect_list(
-    node: &Node,
-    list: &ListState,
-    bounds: Rect,
-    targets: &mut Vec<Target>,
-    row: Option<(NodeId, usize)>,
-) {
-    let mut push = |bounds: Rect, kind| {
-        if bounds.width() > 0.0 && bounds.height() > 0.0 {
-            targets.push(Target {
-                id: node.id,
-                bounds,
-                kind,
-                row,
-            });
-        }
-    };
-    let (header, rows) = list.split(&node.children);
-    let scroll = &list.scroll;
-    let target = ListTarget {
-        viewport: scroll.viewport,
-        row_height: list.row_height,
-        scrollbar: scroll.scrollbar(list.extent()),
-        scrollbar_x: scroll.scrollbar_x(),
-        first: list.realized.clone().unwrap_or_default().start,
-        rows: rows
-            .iter()
-            .map(|row| RowTarget {
-                key: row.key.unwrap(),
-                top: row.bounds.top,
-                bottom: row.bounds.bottom,
-            })
-            .collect(),
-    };
-    // A disabled list still scrolls, but its rows can't be hovered or selected.
-    if node.enabled {
-        push(bounds, TargetKind::List(target.clone()));
-    } else {
-        push(bounds, TargetKind::Disabled);
-        push(bounds, TargetKind::Viewport(target.scroll(Axis::Vertical)));
-    }
-    if let Some(header) = header {
-        collect_targets(header, list.header_band(bounds), targets, row);
-    }
-    let shown = intersect(scroll.viewport, bounds);
-    for (index, child) in (target.first..).zip(rows) {
-        collect_targets(child, shown, targets, Some((node.id, index)));
-    }
-    // The scrollbars overlay the rows, so they are hit tested ahead of them.
-    for axis in [Axis::Vertical, Axis::Horizontal] {
-        if let Some(scrollbar) = target.scroll(axis).scrollbar {
-            targets.push(Target {
-                id: node.id,
-                bounds: intersect(scrollbar.track, bounds),
-                kind: if node.enabled {
-                    TargetKind::List(target.clone())
-                } else {
-                    TargetKind::Scrollbar(target.scroll(axis))
-                },
-                row,
-            });
-        }
-    }
-}
-
-/// Records a scroll view's targets: the view, its content, then its scrollbars.
-fn collect_scroll(
-    node: &Node,
-    view: &ScrollViewState,
-    bounds: Rect,
-    targets: &mut Vec<Target>,
-    row: Option<(NodeId, usize)>,
-) {
-    let mut push = |bounds: Rect, kind| {
-        if bounds.width() > 0.0 && bounds.height() > 0.0 {
-            targets.push(Target {
-                id: node.id,
-                bounds,
-                kind,
-                row,
-            });
-        }
-    };
-    let scroll = &view.scroll;
-    let target = ScrollTarget {
-        viewport: scroll.viewport.height(),
-        line: theme::SCROLL_LINE as f64,
-        scrollbar: scroll.scrollbar(view.extent as f64),
-    };
-    push(bounds, TargetKind::Viewport(target));
-    // The horizontal scrollbar's target covers the content under the viewport.
-    collect_targets(&node.children[0], bounds, targets, row);
-    let target_x = ScrollTarget {
-        viewport: scroll.viewport.width(),
-        line: theme::SCROLL_LINE as f64,
-        scrollbar: scroll.scrollbar_x(),
-    };
-    for target in [target, target_x] {
-        if let Some(scrollbar) = target.scrollbar {
-            targets.push(Target {
-                id: node.id,
-                bounds: intersect(scrollbar.track, bounds),
-                kind: TargetKind::Scrollbar(target),
-                row,
-            });
+impl ListTarget {
+    fn new(
+        list: &ListState,
+        children: &[Node],
+        vertical: ScrollTarget,
+        horizontal: ScrollTarget,
+    ) -> Self {
+        let (_, rows) = list.split(children);
+        Self {
+            viewport: list.scroll.viewport,
+            row_height: list.row_height,
+            scrollbar: vertical.scrollbar,
+            scrollbar_x: horizontal.scrollbar,
+            first: list.realized.clone().unwrap_or_default().start,
+            rows: rows
+                .iter()
+                .map(|row| RowTarget {
+                    key: row.key.unwrap(),
+                    top: row.bounds.top,
+                    bottom: row.bounds.bottom,
+                })
+                .collect(),
         }
     }
 }
