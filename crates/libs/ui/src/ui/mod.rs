@@ -1021,8 +1021,8 @@ impl<C: Component> Ui<C> {
         }
         let root = window.root.as_ref().unwrap();
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
-        collect_targets(root, clip, &mut window.painted, window.scale, None);
-        collect_popups(root, clip, &mut window.painted, window.scale);
+        collect_targets(root, clip, &mut window.painted, None);
+        collect_popups(root, clip, &mut window.painted);
         // Key tips show the access keys input takes: those of the topmost layer. An ended UI
         // keeps the tips it last laid out, as it keeps the rest of its last tree.
         let area = window.popup_area();
@@ -1107,8 +1107,8 @@ impl<C: Component> Ui<C> {
         };
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
         let mut targets = Vec::new();
-        collect_targets(root, clip, &mut targets, window.scale, None);
-        collect_popups(root, clip, &mut targets, window.scale);
+        collect_targets(root, clip, &mut targets, None);
+        collect_popups(root, clip, &mut targets);
         top_layer(&targets)
             .iter()
             .filter(|target| matches!(target.kind, TargetKind::AccessKey { .. }))

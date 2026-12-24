@@ -29,51 +29,30 @@ pub(super) fn along(axis: Axis, point: Vector2) -> f32 {
 /// List geometry as it was submitted.
 #[derive(Clone, Debug)]
 pub(crate) struct ListTarget {
-    pub top: f32,
-    pub offset: f64,
-    pub row_height: f32,
-    /// Device pixels per layout unit, to which row edges are rounded.
-    pub scale: f32,
-    pub count: usize,
-    /// The height of the region rows are shown in.
-    pub viewport: f32,
-    pub width: f32,
-    pub scrollbar: Option<Scrollbar>,
-    pub scrollbar_x: Option<Scrollbar>,
-    /// The index of the first row built, and the keys of the rows built from it.
-    pub first: usize,
-    pub keys: Rc<[ElementKey]>,
+    viewport: Rect,
+    row_height: f32,
+    scrollbar: Option<Scrollbar>,
+    scrollbar_x: Option<Scrollbar>,
+    first: usize,
+    rows: Rc<[RowTarget]>,
+}
+
+#[derive(Debug)]
+struct RowTarget {
+    key: ElementKey,
+    top: f32,
+    bottom: f32,
 }
 
 impl ListTarget {
-    /// The key of the row drawn at `index`.
-    pub(super) fn key(&self, index: usize) -> Option<ElementKey> {
-        self.keys.get(index.checked_sub(self.first)?).copied()
-    }
-
-    pub(super) fn row_at(&self, point: Vector2) -> Option<usize> {
-        // Rows scrolled under the header are not shown there.
-        if self.row_height <= 0.0 || point.y < self.top || point.y >= self.top + self.viewport {
+    /// Hit the submitted row edges, including any rounding to device pixels.
+    pub(super) fn row_at(&self, point: Vector2) -> Option<(usize, ElementKey)> {
+        if !contains(&self.viewport, point) {
             return None;
         }
-        let y = (point.y - self.top) as f64 + self.offset;
-        let index = (y / self.row_height as f64).floor();
-        if index < 0.0 || index as usize >= self.count {
-            return None;
-        }
-        // Rows are drawn between edges rounded to device pixels, so a point up to half a pixel
-        // from an edge can belong to the neighboring row.
-        let mut index = index as usize;
-        let edge = |index: usize| {
-            let top = self.top + (index as f64 * self.row_height as f64 - self.offset) as f32;
-            (top * self.scale).round() / self.scale
-        };
-        if point.y < edge(index) {
-            index = index.checked_sub(1)?;
-        } else if point.y >= edge(index + 1) {
-            index += 1;
-        }
-        (index < self.count).then_some(index)
+        let index = self.rows.partition_point(|row| row.bottom <= point.y);
+        let row = self.rows.get(index)?;
+        (row.top <= point.y).then_some((self.first + index, row.key))
     }
 
     /// The scrollbar under a point.
@@ -98,12 +77,12 @@ impl ListTarget {
     pub fn scroll(&self, axis: Axis) -> ScrollTarget {
         match axis {
             Axis::Horizontal => ScrollTarget {
-                viewport: self.width,
+                viewport: self.viewport.width(),
                 line: theme::SCROLL_LINE as f64,
                 scrollbar: self.scrollbar_x,
             },
             Axis::Vertical => ScrollTarget {
-                viewport: self.viewport,
+                viewport: self.viewport.height(),
                 line: self.row_height as f64,
                 scrollbar: self.scrollbar,
             },
@@ -207,7 +186,6 @@ pub(crate) fn collect_targets(
     node: &Node,
     clip: Rect,
     targets: &mut Vec<Target>,
-    scale: f32,
     row: Option<(NodeId, usize)>,
 ) {
     let clip = node.clip.map_or(clip, |slot| intersect(slot, clip));
@@ -279,27 +257,27 @@ pub(crate) fn collect_targets(
             }
         }
         NodeKind::List(list) => {
-            return collect_list(node, list, bounds, targets, scale, row);
+            return collect_list(node, list, bounds, targets, row);
         }
         NodeKind::Scroll(scroll) => {
-            return collect_scroll(node, scroll, bounds, targets, scale, row);
+            return collect_scroll(node, scroll, bounds, targets, row);
         }
         NodeKind::Popup(state) => {
             if node.enabled && state.context {
                 push(bounds, TargetKind::Context);
             }
-            collect_targets(&node.children[0], clip, targets, scale, row);
+            collect_targets(&node.children[0], clip, targets, row);
             return;
         }
         _ => {}
     }
     for child in &node.children {
-        collect_targets(child, clip, targets, scale, row);
+        collect_targets(child, clip, targets, row);
     }
 }
 
 /// Records the targets of open popups after all others, each starting a layer.
-pub(crate) fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>, scale: f32) {
+pub(crate) fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>) {
     node.visit_popups(&mut |popup, content| {
         let bounds = intersect(content.bounds, window);
         // A modal overlay's layer covers the window, so presses outside its content stay in it.
@@ -310,7 +288,7 @@ pub(crate) fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target
             kind: TargetKind::Layer { modal },
             row: None,
         });
-        collect_targets(content, bounds, targets, scale, None);
+        collect_targets(content, bounds, targets, None);
     });
 }
 
@@ -320,7 +298,6 @@ fn collect_list(
     list: &ListState,
     bounds: Rect,
     targets: &mut Vec<Target>,
-    scale: f32,
     row: Option<(NodeId, usize)>,
 ) {
     let mut push = |bounds: Rect, kind| {
@@ -336,17 +313,19 @@ fn collect_list(
     let (header, rows) = list.split(&node.children);
     let scroll = &list.scroll;
     let target = ListTarget {
-        top: scroll.viewport.top,
-        offset: scroll.offset,
+        viewport: scroll.viewport,
         row_height: list.row_height,
-        scale,
-        count: list.count,
-        viewport: scroll.viewport.height(),
-        width: scroll.viewport.width(),
         scrollbar: scroll.scrollbar(list.extent()),
         scrollbar_x: scroll.scrollbar_x(),
         first: list.realized.clone().unwrap_or_default().start,
-        keys: rows.iter().map(|row| row.key.unwrap()).collect(),
+        rows: rows
+            .iter()
+            .map(|row| RowTarget {
+                key: row.key.unwrap(),
+                top: row.bounds.top,
+                bottom: row.bounds.bottom,
+            })
+            .collect(),
     };
     // A disabled list still scrolls, but its rows can't be hovered or selected.
     if node.enabled {
@@ -356,11 +335,11 @@ fn collect_list(
         push(bounds, TargetKind::Viewport(target.scroll(Axis::Vertical)));
     }
     if let Some(header) = header {
-        collect_targets(header, list.header_band(bounds), targets, scale, row);
+        collect_targets(header, list.header_band(bounds), targets, row);
     }
     let shown = intersect(scroll.viewport, bounds);
     for (index, child) in (target.first..).zip(rows) {
-        collect_targets(child, shown, targets, scale, Some((node.id, index)));
+        collect_targets(child, shown, targets, Some((node.id, index)));
     }
     // The scrollbars overlay the rows, so they are hit tested ahead of them.
     for axis in [Axis::Vertical, Axis::Horizontal] {
@@ -385,7 +364,6 @@ fn collect_scroll(
     view: &ScrollViewState,
     bounds: Rect,
     targets: &mut Vec<Target>,
-    scale: f32,
     row: Option<(NodeId, usize)>,
 ) {
     let mut push = |bounds: Rect, kind| {
@@ -406,7 +384,7 @@ fn collect_scroll(
     };
     push(bounds, TargetKind::Viewport(target));
     // The horizontal scrollbar's target covers the content under the viewport.
-    collect_targets(&node.children[0], bounds, targets, scale, row);
+    collect_targets(&node.children[0], bounds, targets, row);
     let target_x = ScrollTarget {
         viewport: scroll.viewport.width(),
         line: theme::SCROLL_LINE as f64,

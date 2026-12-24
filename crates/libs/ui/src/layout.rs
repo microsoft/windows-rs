@@ -943,10 +943,13 @@ fn arrange_list(
     let (_, rows) = list.split_mut(children);
     let seen = realize.visible;
     realize.visible = intersect(seen, viewport);
+    // Share each edge so adjacent rows snap to the same device pixel.
+    let mut top = viewport.top + list.row_top(visible.start);
     for (index, child) in visible.zip(rows.iter_mut()) {
         measure(child, width, &realize.fit);
-        let top = viewport.top + list.row_top(index);
-        let slot = Rect::from_xywh(left, top, width, list.row_height);
+        let bottom = viewport.top + list.row_top(index + 1);
+        let slot = Rect::new(left, top, left + width, bottom);
+        top = bottom;
         arrange(child, slot, realize);
         // As in a grid cell, a row whose content overflows its slot is clipped to it.
         let fit = realize.fit;

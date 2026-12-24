@@ -455,7 +455,7 @@ impl Input {
         });
         self.hovered_row = target.and_then(|(point, target)| match &target.kind {
             TargetKind::List(list) if list.scrollbar_at(point).is_none() => {
-                Some((target.id, list.row_at(point)?))
+                Some((target.id, list.row_at(point)?.0))
             }
             TargetKind::List(_) => None,
             _ => target.row,
@@ -747,10 +747,7 @@ impl Input {
         if list.scrollbar_at(point).is_some() {
             return;
         }
-        let Some((index, key)) = list
-            .row_at(point)
-            .and_then(|index| Some((index, list.key(index)?)))
-        else {
+        let Some((index, key)) = list.row_at(point) else {
             return;
         };
         let Some(node) = root.find(id).filter(|node| node.accepts_pointer()) else {
@@ -912,9 +909,7 @@ impl Input {
             return;
         }
 
-        if let Some(index) = list.row_at(point)
-            && let Some(key) = list.key(index)
-        {
+        if let Some((index, key)) = list.row_at(point) {
             self.row_press = Some((id, key));
             let invoke = clicks == 2 && press == self.row_press;
             effects.rows.push((id, index, key, invoke));
