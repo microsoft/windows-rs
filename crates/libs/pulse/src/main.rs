@@ -26,6 +26,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows_ui::*;
 
+const SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
+
 fn parse(mut args: impl Iterator<Item = String>) -> std::result::Result<Options, String> {
     let mut options = Options::default();
     while let Some(arg) = args.next() {
@@ -177,7 +179,7 @@ impl Component for Monitor {
                                 if preview {
                                     Duration::ZERO
                                 } else {
-                                    Duration::from_secs(1)
+                                    SAMPLE_INTERVAL
                                 },
                                 cx,
                             );
@@ -200,7 +202,17 @@ impl Component for Monitor {
                 if self.paused && !self.reading.get() {
                     self.sampling = None;
                 } else if !self.paused && self.sampling.is_none() && self.stopped.is_none() {
-                    self.sample(Duration::ZERO, cx);
+                    // An early live read only updates processes and postpones the next
+                    // system reading by a full second, leaving a gap in every chart.
+                    let delay = if self.mode == Mode::Live
+                        && self.model.history.latest.is_some()
+                        && let Some(last) = self.received
+                    {
+                        (last + SAMPLE_INTERVAL).saturating_duration_since(cx.now())
+                    } else {
+                        Duration::ZERO
+                    };
+                    self.sample(delay, cx);
                 }
             }
             Message::Performance(show) => {
@@ -295,6 +307,29 @@ mod tests {
             !app.model.processes.is_empty()
         });
         ui
+    }
+
+    #[test]
+    fn a_short_live_pause_keeps_the_next_system_sample_due() {
+        let mut ui = Harness::new(Monitor::new(Options::default()).unwrap());
+        ui.wait_until(Duration::from_secs(10), |app| {
+            app.model.history.latest.is_some()
+        });
+        // Hold the worker at the source so the test observes the start of the read.
+        let source = Arc::clone(&ui.component().source);
+        let guard = source.lock().unwrap();
+        ui.advance(Duration::from_millis(600));
+        ui.send(Message::Pause);
+        ui.advance(Duration::from_millis(120));
+        ui.send(Message::Pause);
+        ui.advance(Duration::from_millis(279));
+        let early = ui.component().reading.get();
+        ui.advance(Duration::from_millis(1));
+        let due = ui.component().reading.get();
+        drop(guard);
+        ui.wait_until(Duration::from_secs(10), |app| !app.reading.get());
+        assert!(!early);
+        assert!(due);
     }
 
     #[test]
@@ -817,6 +852,63 @@ mod tests {
                 && bounds.left >= network.left
                 && bounds.right <= network.right
         }));
+    }
+
+    #[test]
+    fn a_late_sample_connects_but_an_unavailable_reading_breaks_the_trace() {
+        let mut ui = demo();
+        ui.click(Query::name("Performance"));
+        for sequence in [14, 16, 17, 18, 19, 30] {
+            let mut sample = source::demo(sequence, 8);
+            let system = sample.system.as_mut().unwrap();
+            system.cpu_percent = (sequence != 18).then_some(50.0);
+            ui.send(Message::Sampled(Ok(Some(sample))));
+        }
+        let bounds = ui.find(Query::name("Processor history")).bounds();
+        let frame = ui.screenshot();
+        let ink = |age: f32| {
+            let x = bounds.right - 3.0 - (bounds.width() - 6.0) * age / 30.0;
+            let y = (bounds.top + bounds.bottom) / 2.0;
+            let [red, green, _] = frame.pixel(x as u32, y as u32);
+            green > red.saturating_add(50)
+        };
+        assert!(ink(15.0));
+        assert!(!ink(12.0));
+        ui.hover(Query::name("Processor history"));
+        assert!(ui.find_all(&Query::name("--")).iter().any(|label| {
+            label.is_visible()
+                && label.bounds().left >= bounds.left
+                && label.bounds().bottom <= bounds.top
+        }));
+    }
+
+    #[test]
+    fn an_offscreen_sample_extends_the_line_but_does_not_set_the_peak() {
+        let mut ui = demo();
+        ui.click(Query::name("Performance"));
+        ui.click(Query::name("Disk"));
+        for sequence in [2, 4, 33, 90] {
+            let mut sample = source::demo(sequence, 8);
+            sample.system.as_mut().unwrap().disk = Some(model::Reading::Value(model::DiskRates {
+                read_bytes_per_second: if sequence == 2 { 900 } else { 400 },
+                write_bytes_per_second: 0,
+            }));
+            ui.send(Message::Sampled(Ok(Some(sample))));
+            if sequence == 33 {
+                assert!(ui.find(Query::name("30 s peak  400 B/s")).is_visible());
+                let bounds = ui.find(Query::name("Disk history")).bounds();
+                let [r, _, b] = ui
+                    .screenshot()
+                    .pixel((bounds.left + 6.) as u32, (bounds.top + 3.) as u32);
+                assert!(r > b.saturating_add(70));
+            }
+        }
+        let bounds = ui.find(Query::name("Disk history")).bounds();
+        let [r, _, b] = ui.screenshot().pixel(
+            ((bounds.left + bounds.right) / 2.) as u32,
+            (bounds.top + 3.) as u32,
+        );
+        assert!(r.abs_diff(b) < 70);
     }
 
     #[test]

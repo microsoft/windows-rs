@@ -196,9 +196,9 @@ adding CPU-specific fallbacks or distinguishing low-power efficiency cores.
 
 Other Pulse investigations, one at a time:
 
-- **Graph gaps:** distinguish missing observations from intervals over 1.5 seconds. Occasional
-  missing GPU readings do not explain gaps on other charts. Check GPU accuracy and collection
-  cost on other drivers and hardware.
+- **Graph gaps:** check unavailable readings separately from delays in collection. Missing GPU
+  readings do not explain gaps on other charts. Check GPU accuracy and collection cost on other
+  drivers and hardware.
 - **Latency:** separate input, submission, desktop updates and physical display. Keep workloads,
   recording semantics and measurements in the [Pulse reference](../pulse/plan.md).
 

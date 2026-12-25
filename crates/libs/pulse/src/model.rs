@@ -250,7 +250,7 @@ impl SystemObservation {
 }
 
 pub const SECOND: u64 = 10_000_000;
-pub const HISTORY_SECONDS: u64 = 60;
+const HISTORY_CAPACITY: usize = 60;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct HistoryPoint {
@@ -377,19 +377,7 @@ impl History {
                 .cloned()
                 .unwrap_or_default(),
         };
-        // Keep the latest observation in each second, including unavailable values.
-        if self
-            .points
-            .back()
-            .is_some_and(|p| p.sampled_at / SECOND == point.sampled_at / SECOND)
-        {
-            self.points.pop_back();
-        }
-        while self
-            .points
-            .front()
-            .is_some_and(|p| point.sampled_at - p.sampled_at > HISTORY_SECONDS * SECOND)
-        {
+        if self.points.len() == HISTORY_CAPACITY {
             self.points.pop_front();
         }
         self.points.push_back(point);
@@ -621,7 +609,7 @@ fn total(values: impl Iterator<Item = Option<u64>>) -> Option<u64> {
 /// The system history and processes built from validated snapshots.
 pub struct Model {
     sequence: u64,
-    pub history: Rc<History>,
+    pub history: History,
     pub processes: BTreeMap<ProcessId, Rc<Process>>,
     /// The rows of the process table, in the sort order within each level, filtered and
     /// arranged.
@@ -651,7 +639,7 @@ impl Default for Model {
     fn default() -> Self {
         Self {
             sequence: 0,
-            history: Rc::default(),
+            history: History::default(),
             processes: BTreeMap::new(),
             rows: Rc::default(),
             sort: Column::Cpu,
@@ -741,9 +729,9 @@ impl Model {
             processes.insert(id, process);
         }
         if let Some(system) = snapshot.system {
-            Rc::make_mut(&mut self.history).push(*system);
+            self.history.push(*system);
         } else if snapshot.version == 1 && self.history.latest.is_some() {
-            self.history = Rc::default();
+            self.history = History::default();
         }
         self.sequence = snapshot.sequence;
         self.next_key = next_key;
@@ -1043,25 +1031,23 @@ mod tests {
     use crate::source::demo;
 
     #[test]
-    fn history_retains_one_observation_per_second_for_sixty_seconds() {
+    fn history_keeps_the_last_sixty_observations_at_any_sample_rate() {
         let mut history = History::default();
         let mut sample = *demo(1, 8).system.unwrap();
-        for tick in 1..=1800 {
+        for tick in 1..=120 {
             sample.sampled_at = tick * SECOND / 10;
             sample.cpu_percent = Some(25.0);
             history.push(sample.clone());
-            assert!(history.points.len() <= HISTORY_SECONDS as usize + 1);
         }
-        assert!(history.points.front().unwrap().sampled_at >= 120 * SECOND);
-        sample.sampled_at += SECOND / 10;
+        assert_eq!(history.points.len(), 60);
+        assert_eq!(history.points.front().unwrap().sampled_at, 61 * SECOND / 10);
+        sample.sampled_at += 90 * SECOND;
         sample.cpu_percent = None;
         sample.cpu_error = Some("Counter unavailable".into());
         history.push(sample);
         assert_eq!(history.points.back().unwrap().cpu, None);
-        assert_eq!(
-            history.points.back().unwrap().sampled_at,
-            180 * SECOND + SECOND / 10
-        );
+        assert_eq!(history.points.len(), 60);
+        assert_eq!(history.points.front().unwrap().sampled_at, 62 * SECOND / 10);
     }
 
     #[test]
@@ -1185,7 +1171,7 @@ mod tests {
     fn invalid_samples_leave_history_unchanged() {
         let mut model = Model::default();
         model.apply(demo(1, 8)).unwrap();
-        let history = Rc::clone(&model.history);
+        let history = model.history.clone();
         for case in 0..7 {
             let mut frame = demo(2, 8);
             let system = frame.system.as_mut().unwrap();
@@ -1206,7 +1192,7 @@ mod tests {
                 _ => unreachable!(),
             }
             assert!(model.apply(frame).is_err());
-            assert!(Rc::ptr_eq(&history, &model.history));
+            assert_eq!(history, model.history);
         }
         assert!(model.apply(demo(1, 8)).is_err());
         model.apply(demo(2, 8)).unwrap();

@@ -64,9 +64,14 @@ Performance. `Draw::request_frame_at` schedules up to 29 intermediate paints. Sk
 the sample owns the one-second boundary. Other paints can happen sooner. Pause, inspection,
 end of replay and reduced motion stop scrolling.
 
-Plot elapsed timestamps, not integer second buckets: 15.99 s and 17.01 s are only 1.02 s apart.
-Missing values and intervals over 1.5 s split the line. In Desert, Task Manager uses window text
-for traces, highlight for the grid and no area shading. A live Pulse demo in Desert matched:
+Keep the last 60 system observations and plot 30 seconds by elapsed time. Connect delayed
+readings, but break the line at unavailable values or when an interval exceeds the entire plot.
+Inspection uses the nearest observation within 750 ms, not the line between observations.
+Only readings inside the plot count toward the peak. A short live pause preserves the next
+system reading's deadline.
+
+In Desert, Task Manager uses window text for traces, highlight for the grid and no area shading.
+A live Pulse demo in Desert matched:
 `#3D3D3D` traces, `#903909` grid and `#FFFAEF` background, with no CPU heat shading on Processes.
 The headless test checks the grid and a window matching the normal trace color, then checks
 at least 3:1 CPU trace contrast against both the panel and the fill in light and dark modes.
