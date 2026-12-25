@@ -3,6 +3,27 @@
 use super::*;
 
 #[test]
+fn startup_and_first_update_follow_client_animation() {
+    let fixture = Fixture::start_args(&["--startup"]);
+    let mut enabled = 0i32;
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION as u32,
+            0,
+            (&mut enabled as *mut i32).cast(),
+            0,
+        )
+        .ok()
+        .unwrap();
+        let animate = enabled != 0;
+        assert_eq!(
+            fixture.find("animation").CurrentName().unwrap(),
+            format!("{animate} {animate}").as_str()
+        );
+    }
+}
+
+#[test]
 fn a_resize_covers_pending_damage_but_not_an_invalidation_during_drawing() {
     use std::io::Write;
 
@@ -731,7 +752,21 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
     fixture.close();
 }
 
-/// Invokes `button` and returns the message box captioned `caption` it shows. UI Automation
+#[test]
+fn destroying_the_owner_cancels_a_choice_held_past_exit() {
+    use std::io::Write;
+
+    let mut fixture = Fixture::start_args(&["--destroy-picker"]);
+    let dialog = show_box(&fixture, "choose", "Fixture file");
+    let owner = fixture.hwnd();
+    assert_eq!(unsafe { GetWindow(dialog, GW_OWNER as u32) }, owner);
+    let mut input = fixture.child.stdin.take().unwrap();
+    writeln!(input, "{}", owner as usize).unwrap();
+    writeln!(input, "{}", dialog as usize).unwrap();
+    fixture.exited();
+}
+
+/// Invokes `button` and returns the dialog captioned `caption` it shows. UI Automation
 /// lists an owned box under its owner rather than on the desktop.
 fn show_box(fixture: &Fixture, button: &str, caption: &str) -> HWND {
     unsafe {

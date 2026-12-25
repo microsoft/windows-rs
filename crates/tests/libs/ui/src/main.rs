@@ -2,6 +2,7 @@
 
 use windows_ui::*;
 
+mod picker;
 mod resize;
 mod title_bar;
 
@@ -486,6 +487,29 @@ impl Component for Recent {
     }
 }
 
+#[derive(Default)]
+struct Startup {
+    task: Option<Task>,
+    settings: String,
+}
+
+impl Component for Startup {
+    type Message = bool;
+
+    fn start(&mut self, cx: &mut Context<Self>) {
+        let animate = cx.animate();
+        self.task = Some(cx.spawn(async move { animate }));
+    }
+
+    fn update(&mut self, start: bool, cx: &mut Context<Self>) {
+        self.settings = format!("{start} {}", cx.animate());
+    }
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        label(self.settings.clone()).id("animation").into()
+    }
+}
+
 struct InitialFocus(String);
 
 impl Component for InitialFocus {
@@ -534,6 +558,12 @@ fn main() -> Result<()> {
         Some(placement) => application.placement(placement),
         None => application,
     };
+    if std::env::args().any(|arg| arg == "--startup") {
+        return application.run(Startup::default());
+    }
+    if std::env::args().any(|arg| arg == "--destroy-picker") {
+        return picker::run(application);
+    }
     if std::env::args().any(|arg| arg == "--initial-focus") {
         return application.run(InitialFocus("Alice".into()));
     }

@@ -187,6 +187,7 @@ fn main() {
             "GetForegroundWindow",
             "GetCaretBlinkTime",
             "SPI_GETCARETTIMEOUT",
+            "SPI_GETCLIENTAREAANIMATION",
             "GetDC",
             "GetPixel",
             "ReleaseDC",
@@ -274,6 +275,11 @@ fn main() {
     windows_bindgen::builder()
         .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("modal.rs"))
         .filters(["GetActiveWindow", "MessageBoxW", "MB_OK"])
+        .write();
+
+    windows_bindgen::builder()
+        .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("picker.rs"))
+        .filters(["DestroyWindow", "GetWindowThreadProcessId", "IsWindow"])
         .write();
 
     windows_bindgen::builder()

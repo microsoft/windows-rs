@@ -85,7 +85,6 @@ impl<C: Component> Harness<C> {
     pub fn new(component: C) -> Self {
         let wake = Arc::new(Signal::default());
         let now = Instant::now();
-        let ui = Ui::new(TextSystem, component, now, Waker::from(Arc::clone(&wake)));
         let platform = Headless {
             now,
             offscreen: Offscreen::new().unwrap(),
@@ -98,6 +97,13 @@ impl<C: Component> Harness<C> {
             cursor: None,
             activated: None,
         };
+        let ui = Ui::new(
+            TextSystem,
+            component,
+            now,
+            Waker::from(Arc::clone(&wake)),
+            platform.motion(),
+        );
         let app = Application {
             title: String::new(),
             width: SIZE.x,
