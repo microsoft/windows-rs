@@ -232,9 +232,8 @@ impl Draw<'_> {
     /// nothing.
     pub fn polyline(&self, points: &[(f32, f32)], width: f32, color: Color) {
         if points.len() >= 2 {
-            let points = self.points(points);
             self.surface
-                .polyline(&points, width, self.palette.resolve(color));
+                .polyline(self.points(points), width, self.palette.resolve(color));
         }
     }
 
@@ -242,8 +241,8 @@ impl Draw<'_> {
     /// Fewer than three points draw nothing.
     pub fn polygon(&self, points: &[(f32, f32)], color: Color) {
         if points.len() >= 3 {
-            let points = self.points(points);
-            self.surface.polygon(&points, self.palette.resolve(color));
+            self.surface
+                .polygon(self.points(points), self.palette.resolve(color));
         }
     }
 
@@ -251,11 +250,10 @@ impl Draw<'_> {
         Rect::from_xywh(self.bounds.left + x, self.bounds.top + y, width, height)
     }
 
-    fn points(&self, points: &[(f32, f32)]) -> Vec<Vector2> {
+    fn points(&self, points: &[(f32, f32)]) -> impl ExactSizeIterator<Item = Vector2> {
         points
             .iter()
-            .map(|(x, y)| Vector2::new(self.bounds.left + x, self.bounds.top + y))
-            .collect()
+            .map(move |(x, y)| Vector2::new(self.bounds.left + x, self.bounds.top + y))
     }
 }
 
