@@ -9,6 +9,7 @@ struct Finder {
     value: Rope,
     /// Keeps the value when the text area reports a change.
     reject: bool,
+    replace_selection: Option<&'static str>,
     selections: Vec<Range<usize>>,
     /// The last selection reported, with its direction.
     last: Option<TextSelection>,
@@ -20,6 +21,7 @@ enum FinderMessage {
     Changed(Rope),
     Selected(TextSelection),
     Select(&'static str, Range<usize>),
+    SelectAndReplace(Range<usize>, &'static str),
     Replace(Vec<Range<usize>>, &'static str),
     Set(&'static str),
     Reject(bool),
@@ -37,10 +39,17 @@ impl Component for Finder {
                 }
             }
             FinderMessage::Selected(selection) => {
+                if let Some(text) = self.replace_selection.take() {
+                    cx.replace_text("editor", [selection.range()], text);
+                }
                 self.selections.push(selection.range());
                 self.last = Some(selection);
             }
             FinderMessage::Select(id, range) => cx.select_text(id, range),
+            FinderMessage::SelectAndReplace(range, text) => {
+                self.replace_selection = Some(text);
+                cx.select_text("editor", range);
+            }
             FinderMessage::Replace(ranges, text) => cx.replace_text("editor", ranges, text),
             FinderMessage::Set(value) => self.value = value.into(),
             FinderMessage::Reject(reject) => self.reject = reject,
@@ -63,6 +72,7 @@ fn finder(value: &str) -> Harness<Finder> {
     let harness = Harness::new(Finder {
         value: value.into(),
         reject: false,
+        replace_selection: None,
         selections: Vec::new(),
         last: None,
         changes: 0,
@@ -124,6 +134,16 @@ fn select_text_selects_and_reveals_the_range_without_moving_focus() {
     harness.send(FinderMessage::Select("missing", 0..1));
     harness.send(FinderMessage::Select("editor", 1..3));
     assert_eq!(harness.component().selections, [1..3]);
+}
+
+#[test]
+fn a_replacement_requested_by_a_selection_handler_keeps_its_undo_step() {
+    let mut harness = finder("abc");
+    focus_editor(&mut harness);
+    harness.send(FinderMessage::SelectAndReplace(1..2, "X"));
+    assert_eq!(harness.find(editor()).text(), Some("aXc"));
+    harness.key(ctrl(b'Z'));
+    assert_eq!(harness.find(editor()).text(), Some("abc"));
 }
 
 #[test]

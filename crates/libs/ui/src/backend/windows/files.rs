@@ -36,7 +36,8 @@ pub(super) fn show(
     owner: HWND,
     done: impl FnOnce() + Send + 'static,
 ) -> Shown {
-    let FileRequest { dialog, state } = request;
+    let FileRequest { dialog, reply } = request;
+    let state = Arc::clone(&reply.state);
     let cancel = PickerCancel::new();
     {
         let mut state = state.lock().unwrap();
@@ -47,10 +48,9 @@ pub(super) fn show(
         state.close = Some(Box::new(move || cancel.cancel()));
     }
     let owner = owner as usize;
-    let shared = Arc::clone(&state);
     std::thread::spawn(move || {
         let result = choose(dialog, owner as HWND, &cancel);
-        FileState::complete(&shared, result);
+        reply.complete(result);
         done();
     });
     Shown { state }

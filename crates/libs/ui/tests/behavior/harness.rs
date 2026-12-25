@@ -1,6 +1,33 @@
 use super::*;
 
 #[test]
+fn exiting_from_a_click_completes_an_unshown_file_choice() {
+    struct Choose(Cell<Option<FileChoice>>);
+
+    impl Component for Choose {
+        type Message = ();
+
+        fn update(&mut self, (): (), cx: &mut Context<Self>) {
+            self.0.set(Some(cx.choose_file(FileDialog::open())));
+            cx.exit();
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            button("Choose").on_click(cx.message(())).into()
+        }
+    }
+
+    let mut ui = Harness::new(Choose(Cell::default()));
+    ui.click(Query::name("Choose"));
+    let mut choice = ui.component().0.take().unwrap();
+    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+    assert!(matches!(
+        std::pin::Pin::new(&mut choice).poll(&mut cx),
+        std::task::Poll::Ready(Ok(None))
+    ));
+}
+
+#[test]
 fn retained_callbacks_do_not_keep_messages_alive_after_teardown() {
     #[derive(Default)]
     struct Receiver(std::cell::OnceCell<Callback<Rc<Cell<bool>>>>);

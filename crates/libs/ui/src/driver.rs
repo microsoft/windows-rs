@@ -217,18 +217,22 @@ impl<C: Component, P: Platform> Shell<C, P> {
         if !self.can_process() {
             return;
         }
-        loop {
+        // A request callback can request another edit or move focus. Keep later
+        // input in order until a frame has resolved those follow-up requests.
+        while !self.driver.borrow().ui.has_requests() {
             let Some((id, input)) = self.inbox.borrow_mut().pop_front() else {
                 return;
             };
-            self.process(|| self.apply(id, input));
+            self.process(|| {
+                self.apply(id, input);
+                self.settle();
+            });
         }
     }
 
     fn process(self: &Rc<Self>, update: impl FnOnce()) {
         assert!(!self.processing.replace(true));
         update();
-        self.settle();
         self.processing.set(false);
     }
 
@@ -236,12 +240,20 @@ impl<C: Component, P: Platform> Shell<C, P> {
     pub fn frame(self: &Rc<Self>) -> Next {
         // Input received while the driver was busy is applied before the tasks it can affect.
         self.drain();
-        // Tasks and timers run first, so focus they request is settled before drawing.
-        self.process(|| self.step(Driver::tick));
+        self.process(|| {
+            if !self.driver.borrow().ui.has_requests() {
+                self.step(Driver::tick);
+            }
+            self.settle();
+        });
         self.drain();
-        self.sync_windows();
-        self.step(Driver::activate);
-        self.step(Driver::show_dialogs);
+        // Showing a window can synchronously change focus and declare another window.
+        // Leave new IDs for the next frame so existing windows get to draw.
+        let limit = self.driver.borrow().ui.next_window_id();
+        self.sync_windows(limit);
+        if self.driver.borrow().ui.next_window_id() == limit {
+            self.step(Driver::activate);
+        }
         self.step(Driver::sync_blink);
         let mut more = false;
         let mut index = 0;
@@ -249,6 +261,9 @@ impl<C: Component, P: Platform> Shell<C, P> {
             let Some(id) = self.driver.borrow().windows.get(index).copied() else {
                 break;
             };
+            if id.0 >= limit {
+                break;
+            }
             let (_, again) = self.present(id);
             more |= again;
             // Calls can remove windows; the next window is the one after this one.
@@ -256,9 +271,13 @@ impl<C: Component, P: Platform> Shell<C, P> {
             index =
                 (driver.windows.iter().position(|window| *window == id)).map_or(index, |i| i + 1);
         }
+        // A retry in the regular drawing pass can have revealed a dialog's owner.
+        self.step(Driver::show_dialogs);
         // Work and input left by drawing run on the next turn.
         let driver = self.driver.borrow();
-        more |= driver.ui.busy() || !self.inbox.borrow().is_empty();
+        more |= driver.ui.busy()
+            || !self.inbox.borrow().is_empty()
+            || driver.ui.next_window_id() != limit;
         if driver.ui.exiting() {
             Next::Exit
         } else if more {
@@ -278,7 +297,8 @@ impl<C: Component, P: Platform> Shell<C, P> {
         });
     }
 
-    /// Resolves focus and text requests until none remain.
+    /// Resolve one batch, including the messages that accept or reject its edits.
+    /// Apply follow-up requests before the next input or tick, not recursively.
     fn settle(self: &Rc<Self>) {
         while self.driver.borrow().ui.has_requests() {
             // Requests search in declaration order, including rows and panels built by
@@ -291,6 +311,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 self.create(id);
             } else {
                 self.step(Driver::settle_once);
+                return;
             }
         }
     }
@@ -306,14 +327,14 @@ impl<C: Component, P: Platform> Shell<C, P> {
     }
 
     /// Destroys the windows the view no longer declares and creates the ones it newly declares.
-    fn sync_windows(self: &Rc<Self>) {
+    fn sync_windows(self: &Rc<Self>, limit: u32) {
         // A lost first frame stays hidden for the regular drawing pass to retry.
         let mut lost = Vec::new();
         loop {
             // Destroying a window can activate another, whose messages need the driver.
             self.step(Driver::destroy_undeclared);
             let driver = self.driver.borrow();
-            if driver.ui.exiting() {
+            if driver.ui.exiting() || driver.ui.next_window_id() != limit {
                 return;
             }
             if let Some(&(id, _)) = driver.hidden.iter().find(|(id, _)| !lost.contains(id)) {
@@ -495,10 +516,12 @@ impl<C: Component, P: Platform> Driver<C, P> {
         let Some(requests) = self.ui.resolve_requests() else {
             return;
         };
-        for call in requests.calls {
-            call();
+        if !requests.calls.is_empty() {
+            for call in requests.calls {
+                call();
+            }
+            self.ui.deliver();
         }
-        self.ui.update();
         // A request that edits a composing field commits the composition, which the IME must
         // discard. Focus moving off a field also cancels it, which each window's sync sees.
         for index in 0..self.windows.len() {
@@ -586,20 +609,22 @@ impl<C: Component, P: Platform> Driver<C, P> {
                 .and_then(|key| self.ui.window_with_key(key))
                 .or_else(|| self.platform.active())
                 .or_else(|| self.windows.first().copied());
-            match owner {
-                Some(owner) => self.waiting.push((owner, request)),
-                None => FileState::complete(&request.state, Ok(None)),
+            if let Some(owner) = owner {
+                self.waiting.push((owner, request));
             }
         }
         for (owner, request) in std::mem::take(&mut self.waiting) {
-            if request.state.lock().unwrap().cancelled {
+            if self.ui.exiting()
+                || !self.ui.declares(owner)
+                || request.reply.state.lock().unwrap().cancelled
+            {
                 continue;
             }
-            if !self.windows.contains(&owner) {
-                // The owner was removed before its dialog was shown.
-                FileState::cancel(&request.state);
-                FileState::complete(&request.state, Ok(None));
-            } else if self.platform.dialog_open(owner) {
+            // Bind the owner now, even if reentry deferred its first frame.
+            if !self.windows.contains(&owner)
+                || self.hidden.iter().any(|&(id, _)| id == owner)
+                || self.platform.dialog_open(owner)
+            {
                 self.waiting.push((owner, request));
             } else {
                 self.platform.show_dialog(owner, request);

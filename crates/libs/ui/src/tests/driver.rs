@@ -233,10 +233,9 @@ impl Platform for Fake {
         self.open.contains(&owner)
     }
 
-    fn show_dialog(&mut self, owner: WindowId, request: FileRequest) {
+    fn show_dialog(&mut self, owner: WindowId, _: FileRequest) {
         self.open.push(owner);
         self.log.borrow_mut().push(format!("dialog {}", owner.0));
-        FileState::complete(&request.state, Ok(None));
     }
 
     fn has_surface(&self, id: WindowId) -> bool {
@@ -313,6 +312,7 @@ enum ProbeMessage {
     Title,
     TitleBar(bool),
     Choose(Option<u64>),
+    SaveChoice(Rc<Cell<Option<FileChoice>>>),
     Chosen,
 }
 
@@ -346,7 +346,10 @@ impl Component for Probe {
                     hook();
                 }
             }
-            ProbeMessage::Exit => cx.exit(),
+            ProbeMessage::Exit => {
+                self.windows.clear();
+                cx.exit();
+            }
             ProbeMessage::Title => self.titles = true,
             ProbeMessage::TitleBar(shown) => self.title_bar = shown,
             ProbeMessage::Choose(owner) => {
@@ -362,10 +365,12 @@ impl Component for Probe {
                 self.tasks.push(task);
             }
             ProbeMessage::Chosen => self.log.borrow_mut().push("chosen".to_string()),
+            ProbeMessage::SaveChoice(saved) => saved.set(Some(cx.choose_file(FileDialog::open()))),
         }
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        assert!(!self.windows.is_empty(), "view after releasing the model");
         windows(self.windows.iter().map(|&key| {
             let title = if self.titles { "B" } else { "A" };
             let window = window(label("content"))
@@ -830,6 +835,143 @@ fn an_unhandled_close_request_exits() {
 }
 
 #[test]
+fn settling_requests_yields_to_drawing_before_a_message_chain_finishes() {
+    struct Chain {
+        callback: std::cell::OnceCell<Callback<u32>>,
+        task: bool,
+        left: u32,
+    }
+
+    impl Component for Chain {
+        type Message = u32;
+
+        fn update(&mut self, left: u32, cx: &mut Context<Self>) {
+            self.left = left;
+            cx.focus("missing");
+            if left > 0 {
+                if self.task {
+                    cx.spawn(async move { left - 1 }).detach();
+                } else {
+                    self.callback.get().unwrap().call(left - 1);
+                }
+            }
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            self.callback.get_or_init(|| cx.callback(|left| left));
+            let mut pages = vec![window(label(self.left.to_string())).key(0u32)];
+            if (1..=6).contains(&self.left) {
+                pages.push(window(label("Other")).key(self.left));
+            }
+            windows(pages)
+        }
+    }
+
+    for task in [true, false] {
+        let log = Log::default();
+        let ui = new_ui(Chain {
+            callback: Default::default(),
+            task,
+            left: 0,
+        });
+        let shell = Rc::new(Shell::new(ui, Fake::new(&log), Application::new("app")));
+        assert_eq!(shell.frame(), Next::Wait);
+        take(&log);
+        shell.step(|driver| {
+            for id in 1..=3 {
+                driver.platform.reentry.push_back((
+                    format!("show {id}"),
+                    WindowId(id),
+                    Input::Event(Event::FocusIn),
+                ));
+            }
+            driver.ui.queue(7);
+        });
+        assert_eq!(shell.frame(), Next::Frame, "task: {task}");
+        assert!(log.borrow().iter().any(|line| line == "draw 0"), "{log:?}");
+        assert!(shell.driver.borrow().ui.component().left > 0);
+        assert!((0..8).any(|_| shell.frame() == Next::Wait));
+        let created = lines(&log, "create");
+        assert!(!created.is_empty());
+        assert!(
+            created
+                .iter()
+                .enumerate()
+                .all(|(i, call)| !created[..i].contains(call))
+        );
+        assert_eq!(shell.driver.borrow().ui.component().left, 0);
+    }
+}
+
+#[test]
+fn a_key_waits_for_focus_requested_by_a_replacements_change_handler() {
+    struct Fields(String, String);
+
+    enum Message {
+        Select,
+        Replace(TextSelection),
+        Changed(String),
+        Typed(String),
+    }
+
+    impl Component for Fields {
+        type Message = Message;
+
+        fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+            match message {
+                Message::Select => cx.select_text("first", 0..1),
+                Message::Replace(selection) => {
+                    if selection.range() == (0..1) {
+                        cx.replace_text("first", [selection.range()], "B");
+                    }
+                }
+                Message::Changed(value) => {
+                    self.0 = value;
+                    cx.focus("second");
+                }
+                Message::Typed(value) => self.1 = value,
+            }
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            column()
+                .child(
+                    text_field(self.0.clone())
+                        .id("first")
+                        .on_select(cx.callback(Message::Replace))
+                        .on_change(cx.callback(Message::Changed)),
+                )
+                .child(
+                    text_field(self.1.clone())
+                        .id("second")
+                        .on_change(cx.callback(Message::Typed)),
+                )
+                .into()
+        }
+    }
+
+    let ui = new_ui(Fields("A".into(), String::new()));
+    let shell = Rc::new(Shell::new(
+        ui,
+        Fake::new(&Log::default()),
+        Application::new("app"),
+    ));
+    shell.frame();
+    shell.deliver(MAIN, Input::Event(Event::FocusIn));
+    shell.step(|driver| driver.ui.queue(Message::Select));
+    shell.frame();
+    shell.deliver(MAIN, Input::Event(Event::Char('x')));
+    for _ in 0..4 {
+        if shell.frame() == Next::Wait {
+            break;
+        }
+    }
+    let driver = shell.driver.borrow();
+    assert_eq!(driver.ui.component().0, "B");
+    assert_eq!(driver.ui.component().1, "x");
+}
+
+#[test]
 fn exit_ends_the_loop_without_another_frame() {
     let (shell, log, _) = probe(1);
     run(&shell);
@@ -901,6 +1043,72 @@ fn file_dialogs_are_owned_by_the_keyed_active_or_first_window() {
 }
 
 #[test]
+fn a_dialog_for_a_deferred_window_cannot_move_to_another_owner() {
+    #[derive(Default)]
+    struct Pages {
+        other: bool,
+        choice: Option<FileChoice>,
+    }
+
+    impl Component for Pages {
+        type Message = bool;
+
+        fn update(&mut self, open: bool, cx: &mut Context<Self>) {
+            self.other = open;
+            if open {
+                cx.activate(1u64);
+                self.choice = Some(cx.choose_file(FileDialog::open().owner(1u64)));
+            }
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let mut pages = vec![
+                window(label("Main"))
+                    .key(0u64)
+                    .on_close(cx.callback(|_| true)),
+            ];
+            if self.other {
+                pages.push(window(label("Other")).key(1u64));
+            }
+            windows(pages)
+        }
+    }
+
+    for (remove, lose) in [(false, 0), (false, 1), (true, 0)] {
+        let log = Log::default();
+        let mut fake = Fake::new(&log);
+        fake.reentry
+            .push_back(("show 0".into(), MAIN, Input::Close));
+        let shell = Rc::new(Shell::new(
+            new_ui(Pages::default()),
+            fake,
+            Application::new("app"),
+        ));
+        assert_eq!(shell.frame(), Next::Frame);
+        assert!(lines(&log, "dialog").is_empty());
+        if remove {
+            shell.step(|driver| driver.ui.queue(false));
+        }
+        shell.driver.borrow_mut().platform.lose = lose;
+        assert_eq!(shell.frame(), Next::Wait);
+        let calls = calls(&log);
+        if remove {
+            assert!(!calls.iter().any(|call| call.starts_with("dialog")));
+        } else {
+            assert!(calls.contains(&"activate 1".to_string()));
+            assert!(calls.contains(&"dialog 1".to_string()));
+        }
+        let mut driver = shell.driver.borrow_mut();
+        let mut choice = driver.ui.component_mut().choice.take().unwrap();
+        let mut cx = std::task::Context::from_waker(Waker::noop());
+        assert!(matches!(
+            std::pin::Pin::new(&mut choice).poll(&mut cx),
+            Poll::Ready(Ok(None))
+        ));
+    }
+}
+
+#[test]
 fn file_dialogs_wait_for_their_owner_and_are_cancelled_with_it() {
     let (shell, log, _) = probe(2);
     run(&shell);
@@ -922,6 +1130,27 @@ fn file_dialogs_wait_for_their_owner_and_are_cancelled_with_it() {
     shell.deliver(WindowId(1), Input::Close);
     run(&shell);
     assert_eq!(outcomes(&log), ["close 1", "destroy 1", "chosen"]);
+}
+
+#[test]
+fn exit_cancels_a_choice_waiting_behind_another_dialog() {
+    let (shell, log, _) = probe(1);
+    run(&shell);
+    shell.driver.borrow_mut().platform.open.push(MAIN);
+    let saved = Rc::default();
+    post(&shell, ProbeMessage::SaveChoice(Rc::clone(&saved)));
+    run(&shell);
+    let mut choice = saved.take().unwrap();
+    let mut cx = std::task::Context::from_waker(Waker::noop());
+    assert!(std::pin::Pin::new(&mut choice).poll(&mut cx).is_pending());
+    shell.driver.borrow_mut().platform.open.clear();
+    post(&shell, ProbeMessage::Exit);
+    assert_eq!(shell.frame(), Next::Exit);
+    assert!(lines(&log, "dialog").is_empty());
+    assert!(matches!(
+        std::pin::Pin::new(&mut choice).poll(&mut cx),
+        Poll::Ready(Ok(None))
+    ));
 }
 
 #[test]

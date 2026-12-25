@@ -15,6 +15,7 @@ windows_core::link!("dwmapi.dll" "system" fn DwmSetWindowAttribute(hwnd : HWND, 
 windows_core::link!("user32.dll" "system" fn EmptyClipboard() -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn EnableMenuItem(hmenu : HMENU, uidenableitem : UINT, uenable : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn GetActiveWindow() -> HWND);
+windows_core::link!("user32.dll" "system" fn GetCapture() -> HWND);
 windows_core::link!("user32.dll" "system" fn GetCaretBlinkTime() -> UINT);
 windows_core::link!("user32.dll" "system" fn GetClientRect(hwnd : HWND, lprect : LPRECT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn GetClipboardData(uformat : UINT) -> HANDLE);

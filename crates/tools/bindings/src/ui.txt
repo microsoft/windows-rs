@@ -60,6 +60,7 @@
     TPM_RETURNCMD
     TPM_RIGHTBUTTON
     WM_SYSCOMMAND
+    GetCapture
     GetCaretBlinkTime
     GetClientRect
     GetClipboardData

@@ -999,9 +999,10 @@ impl Stack {
     /// drag starts at the press. On a stack with one, as for an item that moves by dragging, the
     /// press is a click until the pointer moves beyond the system's drag distance, and then
     /// starts the drag, which does not click. Space and Enter click either way, and Escape
-    /// cancels a drag. Once a view removes or disables the stack, or removes its drag handler,
-    /// the drag reports nothing more: no `End` or `Cancel` follows a change the application
-    /// made, so state it keeps for the drag should end with that change.
+    /// cancels a drag. Once a view removes or disables the stack, removes its drag handler,
+    /// or covers it with a modal, the drag reports nothing more:
+    /// no `End` or `Cancel` follows a change the application made, so state it keeps for
+    /// the drag should end with that change.
     ///
     /// Like [`on_click`](Self::on_click), a drag handler makes the stack take keyboard focus,
     /// unless it is not [`focusable`](Self::focusable).

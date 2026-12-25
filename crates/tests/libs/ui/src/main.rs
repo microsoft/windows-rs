@@ -145,6 +145,10 @@ impl Component for Controls {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        assert!(
+            !self.closing || self.confirming,
+            "view after discard and exit"
+        );
         let root = row()
             .padding(24.0)
             .spacing(24.0)
