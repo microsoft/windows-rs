@@ -617,6 +617,7 @@ impl Platform for Win32 {
             }
             painted?;
             if !native.shared.tracked.get() {
+                chain.end_draw_result()?;
                 return Ok(Drawn::Skipped);
             }
             let presented = match damage {
@@ -1888,6 +1889,97 @@ fn set_theme(hwnd: HWND, dark: bool, caption: Option<Rgba>) {
 mod tests {
     use super::*;
 
+    fn hidden_window<C: Component>(
+        component: C,
+    ) -> (Rc<Shell<C, Win32>>, WindowId, std::vec::IntoIter<Call>) {
+        let platform = Win32 {
+            wake: Arc::new(WakeWindow::new(core::ptr::null_mut())),
+            timer: DeadlineTimer::new().unwrap(),
+            natives: Vec::new(),
+            calls: Vec::new(),
+        };
+        let mut ui = Ui::new(
+            TextSystem,
+            component,
+            Instant::now(),
+            Waker::noop().clone(),
+            Default::default(),
+        );
+        ui.prepare_view();
+        let id = ui.windows().next().unwrap();
+        let shell = Rc::new(Shell::new(ui, platform, Application::new("test")));
+        let mut calls = {
+            let mut driver = shell.driver.borrow_mut();
+            driver.platform.create(
+                id,
+                WindowSpec {
+                    title: String::new(),
+                    size: Vector2::new(100.0, 100.0),
+                    placement: None,
+                    style: WindowStyle::default(),
+                },
+            );
+            driver.platform.take_calls().into_iter()
+        };
+        Win32::perform(&shell, calls.next().unwrap());
+        (shell, id, calls)
+    }
+
+    fn destroy_during_paint(paint: impl Fn(&Surface)) -> Drawn {
+        struct Page;
+
+        impl Component for Page {
+            type Message = ();
+
+            fn update(&mut self, (): (), _: &mut Context<Self>) {}
+
+            fn view(&self, _: &mut ViewContext<Self>) -> Element {
+                label("Page").into()
+            }
+        }
+
+        let (shell, id, _) = hidden_window(Page);
+        shell.step(|driver| {
+            let native = driver.platform.native_mut(id).unwrap();
+            let hwnd = native.hwnd;
+            let device = GpuDevice::new_warp().unwrap();
+            native.graphics = Some(Graphics {
+                chain: device.create_swap_chain(100, 100).unwrap(),
+                device,
+                images: Images::default(),
+                dpi: 96.0,
+            });
+            driver.platform.draw(
+                id,
+                Vector2::new(100.0, 100.0),
+                1.0,
+                false,
+                &mut |surface, _| {
+                    paint(surface);
+                    unsafe { DestroyWindow(hwnd).ok().unwrap() };
+                    // DXGI rejects a partial first frame if the host tries to submit it.
+                    Some([0, 0, 8, 8])
+                },
+            )
+        })
+    }
+
+    #[test]
+    fn destruction_during_paint_skips_presentation() {
+        assert!(matches!(destroy_during_paint(|_| {}), Drawn::Skipped));
+    }
+
+    #[test]
+    #[should_panic(expected = "0x88990025")]
+    fn destruction_during_paint_does_not_hide_an_end_draw_error() {
+        destroy_during_paint(|surface| {
+            // Drawing a bitmap into itself defers D2DERR_BITMAP_BOUND_AS_TARGET to EndDraw.
+            let session = surface.session;
+            let bitmap = session.create_bitmap_target_with_size(8, 8).unwrap();
+            session.with_target(&bitmap, || session.draw_image(&bitmap));
+        });
+    }
+
     #[cfg(feature = "accessibility")]
     #[test]
     fn preparing_an_accessibility_snapshot_cannot_reconnect_a_destroyed_window() {
@@ -1915,39 +2007,10 @@ mod tests {
         }
 
         for remove in [false, true] {
-            let platform = Win32 {
-                wake: Arc::new(WakeWindow::new(core::ptr::null_mut())),
-                timer: DeadlineTimer::new().unwrap(),
-                natives: Vec::new(),
-                calls: Vec::new(),
-            };
-            let mut ui = Ui::new(
-                TextSystem,
-                Page {
-                    destroy: None,
-                    remove,
-                },
-                Instant::now(),
-                Waker::noop().clone(),
-                Default::default(),
-            );
-            ui.prepare_view();
-            let id = ui.windows().next().unwrap();
-            let shell = Rc::new(Shell::new(ui, platform, Application::new("test")));
-            let mut calls = {
-                let mut driver = shell.driver.borrow_mut();
-                driver.platform.create(
-                    id,
-                    WindowSpec {
-                        title: String::new(),
-                        size: Vector2::new(100.0, 100.0),
-                        placement: None,
-                        style: WindowStyle::default(),
-                    },
-                );
-                driver.platform.take_calls().into_iter()
-            };
-            Win32::perform(&shell, calls.next().unwrap());
+            let (shell, id, calls) = hidden_window(Page {
+                destroy: None,
+                remove,
+            });
             let (hwnd, shared) = shell.step(|driver| {
                 let native = driver.platform.native(id).unwrap();
                 driver.ui.queue(native.hwnd);

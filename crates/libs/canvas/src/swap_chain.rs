@@ -360,7 +360,11 @@ impl SwapChain {
         is_device_lost(self.end_draw_result.get())
     }
 
-    pub(crate) fn end_draw_result(&self) -> Result<()> {
+    /// Returns the last session's `EndDraw` result without presenting the frame.
+    ///
+    /// Dropping the session records the result, including device loss. Before the first
+    /// session and after the next [`Self::begin_draw`] resets it, the result is `Ok(())`.
+    pub fn end_draw_result(&self) -> Result<()> {
         self.end_draw_result.get().ok()
     }
 
