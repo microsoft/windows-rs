@@ -864,7 +864,8 @@ impl<C: Component> Ui<C> {
             return;
         }
         if window.stale_layout {
-            self.stale_text_input |= window.input.focused().is_some();
+            // Layout can give focus to a newly built popup's first editor.
+            self.stale_text_input = true;
             window.stale_layout = false;
             let root = window.root.as_mut().unwrap();
             if window.style.title_bar {

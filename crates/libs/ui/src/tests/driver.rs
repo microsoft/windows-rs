@@ -1678,6 +1678,49 @@ fn tab(shell: &Forms) {
 }
 
 #[test]
+fn a_popup_that_takes_focus_during_resize_attaches_the_ime() {
+    let page = Popper {
+        clicks: Vec::new(),
+        view: |cx| {
+            cx.responsive(|_, size, cx| {
+                if size.x < 300.0 {
+                    return label("Small").into();
+                }
+                popup(label("Search"), text_field("").id("query"))
+                    .open(true, cx.callback(|_| 0))
+                    .into()
+            })
+            .into()
+        },
+    };
+    let shell = Rc::new(Shell::new(
+        new_ui(page),
+        Fake::new(&Log::default()),
+        Application::new("app"),
+    ));
+    shell.frame();
+    assert_eq!(shell.driver.borrow().ui.window(MAIN).input.focused(), None);
+    shell.deliver(
+        MAIN,
+        Input::Resize {
+            size: Vector2::new(400.0, 200.0),
+            scale: 1.0,
+        },
+    );
+    let driver = shell.driver.borrow();
+    let query = driver
+        .ui
+        .root(MAIN)
+        .find_marked(&Mark::Id("query"))
+        .unwrap();
+    assert_eq!(driver.ui.window(MAIN).input.focused(), Some(query));
+    assert_eq!(
+        driver.platform.ime.get(&MAIN).map(|i| i.editor.0),
+        Some(query)
+    );
+}
+
+#[test]
 fn a_replacement_session_reaches_the_ime_before_the_next_input() {
     struct Editor(TextSession);
 
