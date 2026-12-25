@@ -54,6 +54,11 @@ pub(super) struct Access {
 }
 
 impl Access {
+    #[cfg(test)]
+    pub fn connected(&self) -> bool {
+        self.shared.is_some()
+    }
+
     /// Whether a `WM_GETOBJECT` asks for the window's UI Automation provider.
     pub fn is_request(lparam: isize) -> bool {
         lparam as i32 == UiaRootObjectId

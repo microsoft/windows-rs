@@ -409,6 +409,26 @@ mod tests {
 
     #[cfg(feature = "system")]
     #[test]
+    fn composition_drawing_can_end_after_the_window_is_destroyed() {
+        let window = windows_window::Window::new("")
+            .visible(false)
+            .create()
+            .unwrap();
+        let device = GpuDevice::new_warp().unwrap();
+        // SAFETY: the window is live during creation and the chain is never presented.
+        let mut chain = unsafe {
+            device.create_composition_swap_chain_for_hwnd(window.hwnd(), 64, 64, AlphaMode::Ignore)
+        }
+        .unwrap();
+        let session = chain.begin_draw().unwrap();
+        session.clear(ColorF::RED);
+        drop(window);
+        drop(session);
+        chain.end_draw_result().unwrap();
+    }
+
+    #[cfg(feature = "system")]
+    #[test]
     fn only_the_first_submitted_frame_after_a_window_resize_skips_sync() {
         let window = windows_window::Window::new("")
             .visible(false)

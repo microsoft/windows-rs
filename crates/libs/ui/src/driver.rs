@@ -45,7 +45,7 @@ pub(crate) enum Next {
 /// What drawing a frame did.
 pub(crate) enum Drawn {
     Presented,
-    /// Nothing was drawn, as when the window has no surface yet.
+    /// Nothing was submitted, as when the window has no surface or was destroyed during paint.
     Skipped,
     /// The device was lost and the frame discarded.
     Lost,
@@ -80,10 +80,10 @@ pub(crate) trait Platform: Sized {
     fn refresh(&mut self, id: WindowId) -> (Vector2, f32);
     /// Shows a window created hidden.
     fn show(&mut self, id: WindowId, maximized: bool);
-    /// Destroys a window the view no longer declares.
+    /// Whether the native window can still be used, even before `Destroyed` is delivered.
+    fn live(&self, id: WindowId) -> bool;
+    /// Releases the window's resources and destroys it if it is still live.
     fn destroy(&mut self, id: WindowId);
-    /// Releases what is left of a window destroyed by other code.
-    fn forget(&mut self, id: WindowId);
     /// Where the system draws in a title bar with content.
     fn caption(&self, id: WindowId) -> Caption;
     fn set_title(&mut self, id: WindowId, title: &str);
@@ -139,14 +139,18 @@ pub(crate) struct Shell<C: Component, P: Platform> {
     processing: Cell<bool>,
 }
 
+struct Hosted {
+    id: WindowId,
+    /// Until first show, whether to show maximized.
+    show: Option<bool>,
+}
+
 pub(crate) struct Driver<C: Component, P: Platform> {
     pub ui: Ui<C>,
     pub platform: P,
     app: Application,
-    /// The windows with a native window, in creation order.
-    pub windows: Vec<WindowId>,
-    /// Windows created hidden and not yet shown, and whether each is shown maximized.
-    hidden: Vec<(WindowId, bool)>,
+    /// Windows in creation order, until the platform releases their resources.
+    windows: Vec<Hosted>,
     /// File dialogs waiting for their owner's open dialog to close.
     waiting: Vec<(WindowId, FileRequest)>,
     /// Whether a window was created, which takes the application's placement.
@@ -161,7 +165,6 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 platform,
                 app,
                 windows: Vec::new(),
-                hidden: Vec::new(),
                 waiting: Vec::new(),
                 started: false,
             }),
@@ -202,13 +205,8 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// Drops the input waiting for a window destroyed by other code and delivers `Destroyed`.
     pub fn destroyed(self: &Rc<Self>, id: WindowId) {
         self.inbox.borrow_mut().retain(|(window, _)| *window != id);
-        // A native call can destroy the window whose size the next step will read.
-        // Retire it without draining unrelated input in the middle of an update.
-        if self.busy() {
-            self.deliver(id, Input::Destroyed);
-        } else {
-            self.apply(id, Input::Destroyed);
-        }
+        // The platform has already invalidated the window. Keep exit in input order.
+        self.deliver(id, Input::Destroyed);
     }
 
     /// Only the outermost caller drains the inbox. A native call can send another message
@@ -230,10 +228,11 @@ impl<C: Component, P: Platform> Shell<C, P> {
         }
     }
 
-    fn process(self: &Rc<Self>, update: impl FnOnce()) {
+    fn process<R>(&self, update: impl FnOnce() -> R) -> R {
         assert!(!self.processing.replace(true));
-        update();
+        let result = update();
         self.processing.set(false);
+        result
     }
 
     /// Runs tasks, follows the declared windows, and draws each window that needs a frame.
@@ -252,10 +251,10 @@ impl<C: Component, P: Platform> Shell<C, P> {
         // Calls can append windows. Draw only those present at the start of this pass.
         let count = self.driver.borrow().windows.len();
         for index in 0..count {
-            let Some(id) = self.driver.borrow().windows.get(index).copied() else {
+            let Some(id) = self.driver.borrow().windows.get(index).map(|w| w.id) else {
                 break;
             };
-            self.present(id);
+            self.present(id, true);
         }
         // A retry in the regular pass can have shown the requested window.
         self.step(Driver::activate);
@@ -276,8 +275,8 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// input that destroying one causes in another is ignored.
     pub fn close_all(self: &Rc<Self>) {
         self.step(|driver| {
-            for id in std::mem::take(&mut driver.windows) {
-                driver.platform.destroy(id);
+            for window in std::mem::take(&mut driver.windows) {
+                driver.platform.destroy(window.id);
             }
         });
     }
@@ -332,24 +331,33 @@ impl<C: Component, P: Platform> Shell<C, P> {
             if !driver.ui.declares(id) {
                 continue;
             }
-            let create = !driver.windows.contains(&id);
+            let create = driver.hosted(id).is_none();
             drop(driver);
             if create {
                 self.process(|| self.create(id));
                 self.drain();
             }
-            self.present(id);
+            self.present(id, true);
             self.step(Driver::destroy_undeclared);
         }
     }
 
-    /// Applies the native style in its own step so any resize it sends runs before drawing.
-    fn present(self: &Rc<Self>, id: WindowId) {
-        if self.driver.borrow().ui.exiting() {
+    /// A regular frame can create a surface and show the window. A synchronous resize
+    /// uses an existing surface. Either can lose the window while applying its style.
+    fn present(self: &Rc<Self>, id: WindowId, create: bool) {
+        if !self.driver.borrow().can_present(id) {
             return;
         }
-        self.step(|driver| driver.sync_style(id));
-        let drawn = self.step(|driver| driver.present(id, true));
+        let changed = self.step(|driver| driver.sync_style(id));
+        let publish = || self.step(|driver| driver.present(id, create, changed));
+        // A resize sent while setting the title must not publish a newer frame ahead
+        // of this one's accessibility events. Resize input already runs inside process.
+        if !create {
+            publish();
+            return;
+        }
+        let drawn = self.process(publish);
+        self.drain();
         if !matches!(drawn, Drawn::Lost) {
             self.reveal(id);
         }
@@ -359,22 +367,17 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// calls that drawing made, unless they removed the window. A window whose frame was lost stays
     /// hidden until a later frame presents.
     fn reveal(self: &Rc<Self>, id: WindowId) {
-        if self.driver.borrow().hidden.is_empty() {
+        if self.driver.borrow().shown(id) {
             return;
         }
         let framed = self.step(|driver| {
-            let Driver {
-                ui,
-                platform,
-                hidden,
-                ..
-            } = driver;
-            if !ui.exiting()
-                && ui.declares(id)
-                && let Some(index) = hidden.iter().position(|(window, _)| *window == id)
+            if driver.can_present(id)
+                && driver.ui.declares(id)
+                && let Some(window) = driver.windows.iter_mut().find(|w| w.id == id)
+                && let Some(maximized) = window.show.take()
             {
-                platform.show(id, hidden.remove(index).1);
-                return ui.window_style(id).unwrap().title_bar;
+                driver.platform.show(id, maximized);
+                return driver.ui.window_style(id).unwrap().title_bar;
             }
             false
         });
@@ -387,7 +390,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// Applies input, unless its window is gone.
     fn apply(self: &Rc<Self>, id: WindowId, input: Input) {
         let known = self.step(|driver| {
-            let known = driver.windows.contains(&id);
+            let known = driver.hosted(id).is_some();
             if known {
                 let now = driver.platform.now();
                 driver.ui.advance(now);
@@ -407,17 +410,8 @@ impl<C: Component, P: Platform> Shell<C, P> {
                     driver.tick();
                 });
                 self.settle();
-                let changed = self.step(|driver| driver.sync_style(id));
-                self.step(|driver| {
-                    // A frame change can send a nested WM_SIZE, ignored by the host while it
-                    // handles this one. The outer size then belongs to the old frame.
-                    if changed {
-                        driver.refresh(id);
-                    }
-                    driver.ui.sync_blink();
-                    driver.present(id, false);
-                    driver.platform.set_deadline(driver.ui.deadline());
-                });
+                self.present(id, false);
+                self.step(|driver| driver.platform.set_deadline(driver.ui.deadline()));
             }
             Input::Rescale(scale) => self.step(|driver| {
                 let (pixels, _) = driver.platform.refresh(id);
@@ -445,9 +439,8 @@ impl<C: Component, P: Platform> Shell<C, P> {
             Input::Close => self.step(|driver| driver.close(id)),
             Input::Destroyed => self.step(|driver| {
                 driver.ui.exit();
-                driver.windows.retain(|window| *window != id);
-                driver.hidden.retain(|(window, _)| *window != id);
-                driver.platform.forget(id);
+                driver.windows.retain(|window| window.id != id);
+                driver.platform.destroy(id);
             }),
         }
     }
@@ -514,7 +507,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
         // A request that edits a composing field commits the composition, which the IME must
         // discard. Focus moving off a field also cancels it, which each window's sync sees.
         for index in 0..self.windows.len() {
-            let id = self.windows[index];
+            let id = self.windows[index].id;
             self.text_input(id, requests.cancel.contains(&id));
         }
     }
@@ -531,11 +524,19 @@ impl<C: Component, P: Platform> Driver<C, P> {
         if self.ui.exiting() {
             return None;
         }
-        self.ui.windows().find(|id| !self.windows.contains(id))
+        self.ui.windows().find(|id| self.hosted(*id).is_none())
+    }
+
+    fn hosted(&self, id: WindowId) -> Option<&Hosted> {
+        self.windows.iter().find(|window| window.id == id)
+    }
+
+    fn can_present(&self, id: WindowId) -> bool {
+        !self.ui.exiting() && self.platform.live(id)
     }
 
     fn shown(&self, id: WindowId) -> bool {
-        self.windows.contains(&id) && !self.hidden.iter().any(|&(window, _)| window == id)
+        self.hosted(id).is_some_and(|window| window.show.is_none())
     }
 
     fn needs_frame(&self) -> bool {
@@ -548,17 +549,15 @@ impl<C: Component, P: Platform> Driver<C, P> {
     }
 
     fn destroy_undeclared(&mut self) {
-        let mut index = 0;
-        while index < self.windows.len() {
-            let id = self.windows[index];
-            if self.ui.declares(id) {
-                index += 1;
-            } else {
-                self.windows.remove(index);
-                self.hidden.retain(|(window, _)| *window != id);
-                self.platform.destroy(id);
+        self.windows.retain(|window| {
+            // An externally destroyed window retires with its queued exit, even if
+            // follow-up requests delay that input beyond this frame.
+            let keep = self.ui.declares(window.id) || !self.platform.live(window.id);
+            if !keep {
+                self.platform.destroy(window.id);
             }
-        }
+            keep
+        });
     }
 
     /// Creates a hidden window. The first window takes the application's size and placement
@@ -570,7 +569,10 @@ impl<C: Component, P: Platform> Driver<C, P> {
         let title = self.ui.title(id).unwrap_or(&self.app.title).to_string();
         let size = size.unwrap_or(Vector2::new(self.app.width, self.app.height));
         let placement = placement.or(self.app.placement.filter(|_| first));
-        self.windows.push(id);
+        self.windows.push(Hosted {
+            id,
+            show: Some(placement.is_some_and(|p| p.maximized)),
+        });
         let spec = WindowSpec {
             title,
             size,
@@ -578,13 +580,11 @@ impl<C: Component, P: Platform> Driver<C, P> {
             style,
         };
         self.platform.create(id, spec);
-        let maximized = placement.is_some_and(|placement| placement.maximized);
-        self.hidden.push((id, maximized));
     }
 
     /// Takes the client size, scale and caption bounds before layout resolves requests.
     fn refresh(&mut self, id: WindowId) {
-        if !self.windows.contains(&id) {
+        if !self.platform.live(id) {
             return;
         }
         let (pixels, scale) = self.platform.refresh(id);
@@ -597,7 +597,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
     fn activate(&mut self) {
         self.ui.prepare_view();
         // Showing any new window can take the foreground from the requested one.
-        if self.hidden.is_empty()
+        if self.windows.iter().all(|w| w.show.is_none())
             && self.uncreated().is_none()
             && let Some(id) = self.ui.take_activation()
         {
@@ -613,7 +613,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
             let owner = (request.dialog.owner)
                 .and_then(|key| self.ui.window_with_key(key))
                 .or_else(|| self.platform.active())
-                .or_else(|| self.windows.first().copied());
+                .or_else(|| self.windows.first().map(|w| w.id));
             if let Some(owner) = owner {
                 self.waiting.push((owner, request));
             }
@@ -656,7 +656,17 @@ impl<C: Component, P: Platform> Driver<C, P> {
 
     /// Draws a window's frame, then matches its title bar to the theme, shows its title and
     /// reports its accessibility changes, so clients that see the changes see the title.
-    fn present(&mut self, id: WindowId, create: bool) -> Drawn {
+    fn present(&mut self, id: WindowId, create: bool, style_changed: bool) -> Drawn {
+        if !self.can_present(id) {
+            return Drawn::Skipped;
+        }
+        if !create {
+            // A frame change can send a nested WM_SIZE suppressed by the outer resize.
+            if style_changed {
+                self.refresh(id);
+            }
+            self.ui.sync_blink();
+        }
         let drawn = self.render(id, create);
         self.platform
             .set_theme(id, self.ui.dark(), self.ui.caption_color(id));
@@ -668,9 +678,6 @@ impl<C: Component, P: Platform> Driver<C, P> {
 
     /// Draws and presents a window's frame if one is needed.
     fn render(&mut self, id: WindowId, create: bool) -> Drawn {
-        if self.ui.exiting() || !self.windows.contains(&id) {
-            return Drawn::Skipped;
-        }
         let Some((size, scale)) = self.ui.metrics(id) else {
             self.ui.prepare();
             return Drawn::Skipped;

@@ -932,9 +932,11 @@ impl Platform for Headless {
 
     fn show(&mut self, _: WindowId, _: bool) {}
 
-    fn destroy(&mut self, _: WindowId) {}
+    fn live(&self, _: WindowId) -> bool {
+        true
+    }
 
-    fn forget(&mut self, _: WindowId) {}
+    fn destroy(&mut self, _: WindowId) {}
 
     /// The Windows 11 size.
     fn caption(&self, _: WindowId) -> Caption {

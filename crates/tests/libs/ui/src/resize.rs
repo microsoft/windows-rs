@@ -7,6 +7,126 @@ mod bindings {
 }
 use bindings::*;
 
+fn window_handle() -> HWND {
+    let mut line = String::new();
+    std::io::stdin().read_line(&mut line).unwrap();
+    let hwnd = line.trim().parse::<usize>().unwrap() as HWND;
+    let mut owner = 0;
+    unsafe { GetWindowThreadProcessId(hwnd, &mut owner) };
+    assert_eq!(owner, std::process::id());
+    hwnd
+}
+
+pub struct Destroy {
+    mode: Mode,
+    restyle: bool,
+    destroyed: bool,
+}
+
+#[derive(PartialEq, Eq)]
+pub enum Mode {
+    Resize,
+    Restyle,
+    Paint,
+    Check(HWND),
+}
+
+impl Destroy {
+    pub fn new(mode: Mode) -> Self {
+        Self {
+            mode,
+            restyle: false,
+            destroyed: false,
+        }
+    }
+}
+
+#[derive(Clone)]
+pub enum Message {
+    Start,
+    Arm,
+    Restyle,
+    Destroy(usize),
+}
+
+impl Component for Destroy {
+    type Message = Message;
+
+    fn update(&mut self, message: Self::Message, cx: &mut Context<Self>) {
+        match message {
+            Message::Start => cx.spawn(async { Message::Arm }).detach(),
+            Message::Arm if self.mode != Mode::Resize => {
+                cx.spawn(async { Message::Restyle }).detach();
+            }
+            Message::Arm | Message::Restyle => {
+                let hwnd = window_handle();
+                if self.mode == Mode::Resize {
+                    // Resize during update. The driver queues WM_SIZE.
+                    resize(hwnd);
+                } else {
+                    // Changing the frame sends WM_SIZE with the driver free.
+                    self.restyle = true;
+                }
+                cx.spawn(async move { Message::Destroy(hwnd as usize) })
+                    .detach();
+            }
+            Message::Destroy(hwnd) if self.mode == Mode::Paint => {
+                // Reverse the pending topmost change from inside WM_SIZE.
+                self.mode = Mode::Check(hwnd as HWND);
+            }
+            Message::Destroy(hwnd) => {
+                unsafe { DestroyWindow(hwnd as HWND).ok().unwrap() };
+                self.destroyed = true;
+            }
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        if let Mode::Check(hwnd) = self.mode {
+            return window(
+                drawing(move |_| unsafe {
+                    assert_eq!(
+                        GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST as u32,
+                        0
+                    );
+                    DestroyWindow(hwnd).ok().unwrap();
+                })
+                .width(Length::Fill(1.0))
+                .height(Length::Fill(1.0)),
+            )
+            .title_bar(label("Changing frame"))
+            .into();
+        }
+        let window = window(
+            button("Resize")
+                .id("resize")
+                .on_click(cx.message(Message::Start)),
+        )
+        .always_on_top(self.destroyed || self.restyle && self.mode == Mode::Paint);
+        if self.restyle {
+            window.title_bar(label("Changing frame")).into()
+        } else {
+            window.into()
+        }
+    }
+}
+
+fn resize(hwnd: HWND) {
+    unsafe {
+        SetWindowPos(
+            hwnd,
+            core::ptr::null_mut(),
+            0,
+            0,
+            420,
+            250,
+            (SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER) as u32,
+        )
+        .ok()
+        .unwrap();
+    }
+}
+
 #[derive(Default)]
 pub struct Resize {
     window: Option<HWND>,
@@ -16,26 +136,11 @@ impl Component for Resize {
     type Message = ();
 
     fn update(&mut self, (): (), _: &mut Context<Self>) {
-        let mut line = String::new();
-        std::io::stdin().read_line(&mut line).unwrap();
-        let hwnd = line.trim().parse::<usize>().unwrap() as HWND;
+        let hwnd = window_handle();
         unsafe {
-            let mut owner = 0;
-            GetWindowThreadProcessId(hwnd, &mut owner);
-            assert_eq!(owner, std::process::id());
             self.window = Some(hwnd);
             // The driver is busy. Queue a resize and leave the client invalid when it draws.
-            SetWindowPos(
-                hwnd,
-                core::ptr::null_mut(),
-                0,
-                0,
-                420,
-                250,
-                (SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER) as u32,
-            )
-            .ok()
-            .unwrap();
+            resize(hwnd);
             InvalidateRect(hwnd, core::ptr::null(), false.into())
                 .ok()
                 .unwrap();

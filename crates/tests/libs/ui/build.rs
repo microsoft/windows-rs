@@ -285,6 +285,10 @@ fn main() {
     windows_bindgen::builder()
         .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("resize.rs"))
         .filters([
+            "DestroyWindow",
+            "GetWindowLongW",
+            "GWL_EXSTYLE",
+            "WS_EX_TOPMOST",
             "GetUpdateRect",
             "GetWindowThreadProcessId",
             "InvalidateRect",

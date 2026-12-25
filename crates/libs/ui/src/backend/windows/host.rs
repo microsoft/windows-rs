@@ -25,7 +25,7 @@
 use super::*;
 use crate::driver::Input;
 use bindings::*;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::task::Wake;
@@ -122,17 +122,16 @@ struct Native {
     title: String,
     /// Whether the title bar is dark, and its color, once set.
     theme: Option<(bool, Option<Rgba>)>,
-    /// The connection to assistive technology.
-    access: uia::Access,
     /// The file dialog the window owns while one is open.
     dialog: Option<files::Shown>,
 }
 
 /// What a window procedure reads when a message is received, shared with the window's `Native`.
 struct WindowShared {
-    /// Whether the window has a `Native`. Messages during creation and after the host destroys
-    /// the window get default processing.
+    /// Cleared synchronously on destruction, even while the driver is borrowed.
     tracked: Cell<bool>,
+    /// Disconnect in WM_DESTROY, without waiting for the driver.
+    access: RefCell<uia::Access>,
     /// The style last applied to the window.
     style: Cell<WindowStyle>,
     /// The window's DPI, which converts pointer positions and sizes to DIPs.
@@ -152,51 +151,50 @@ struct Graphics {
 
 /// Native calls that can send messages, made with the driver free.
 enum Call {
-    Create(WindowId, WindowSpec),
-    Show(HWND, bool),
-    /// Disconnects assistive technology and destroys a window the host no longer tracks.
-    Close(Native),
-    /// Disconnects assistive technology from a window destroyed by other code.
-    Release(Native),
-    Title(HWND, Vec<u16>),
-    Style(HWND, WindowStyle, WindowStyle),
-    Theme(HWND, bool, Option<Rgba>),
-    Activate(HWND),
-    Capture(HWND, Option<bool>, bool),
-    Ime {
-        hwnd: HWND,
-        cancel: bool,
-        /// Whether to enable or disable the IME.
-        associate: Option<bool>,
-        /// A caret to place the IME's windows at, with its scale.
-        caret: Option<(Rect, f32)>,
-    },
+    Create(WindowId, String, WindowStyle, Option<WINDOWPLACEMENT>),
+    Close(Box<Native>),
+    Window(WindowId, WindowCall),
+}
+
+/// Resolve the handle and style when the call runs. An earlier call can destroy
+/// the window or change its style in a nested resize.
+enum WindowCall {
+    Place(WINDOWPLACEMENT),
+    Size(Vector2),
+    Show(bool),
+    Title(Vec<u16>),
+    Frame,
+    Buttons,
+    FrameChanged,
+    Topmost,
+    Limits,
+    Theme(bool, Option<Rgba>),
+    Restore,
+    Activate,
+    Capture(bool),
+    TrackLeave,
+    CancelComposition,
+    AssociateIme(bool),
+    PositionIme(Rect, f32),
     /// UI Automation can call back into the providers while raising events.
     Raise(uia::Pending),
 }
 
 impl Win32 {
     fn native(&self, id: WindowId) -> Option<&Native> {
-        self.natives.iter().find(|native| native.id == id)
+        self.natives
+            .iter()
+            .find(|native| native.id == id && native.shared.tracked.get())
     }
 
     fn native_mut(&mut self, id: WindowId) -> Option<&mut Native> {
-        self.natives.iter_mut().find(|native| native.id == id)
+        self.natives
+            .iter_mut()
+            .find(|native| native.id == id && native.shared.tracked.get())
     }
 
-    fn remove(&mut self, id: WindowId) -> Option<Native> {
-        let index = self.natives.iter().position(|native| native.id == id)?;
-        let native = self.natives.remove(index);
-        native.shared.tracked.set(false);
-        Some(native)
-    }
-
-    /// Queues a call for a window's handle.
-    fn call(&mut self, id: WindowId, call: impl FnOnce(HWND) -> Call) {
-        if let Some(native) = self.native(id) {
-            let call = call(native.hwnd);
-            self.calls.push(call);
-        }
+    fn call(&mut self, id: WindowId, call: WindowCall) {
+        self.calls.push(Call::Window(id, call));
     }
 }
 
@@ -204,9 +202,25 @@ impl Platform for Win32 {
     type Call = Call;
 
     fn perform<C: Component>(shell: &Rc<Shell<C, Self>>, call: Call) {
+        let (hwnd, style, call) = match call {
+            Call::Create(id, title, style, initial) => {
+                return create(shell, id, title, style, initial).unwrap();
+            }
+            Call::Close(native) => return close(*native),
+            Call::Window(id, call) => {
+                let driver = shell.driver.borrow();
+                let Some(native) = driver.platform.native(id) else {
+                    return;
+                };
+                (native.hwnd, native.shared.style.get(), call)
+            }
+        };
         match call {
-            Call::Create(id, spec) => create(shell, id, spec).unwrap(),
-            Call::Show(hwnd, maximized) => {
+            WindowCall::Place(placement) => unsafe {
+                SetWindowPlacement(hwnd, &placement).ok().unwrap();
+            },
+            WindowCall::Size(size) => size_client(hwnd, size).unwrap(),
+            WindowCall::Show(maximized) => {
                 let show = if maximized {
                     SW_SHOWMAXIMIZED
                 } else {
@@ -214,32 +228,67 @@ impl Platform for Win32 {
                 };
                 unsafe { _ = ShowWindow(hwnd, show) };
             }
-            Call::Close(native) => {
-                let hwnd = native.hwnd;
-                release(native);
-                unsafe { DestroyWindow(hwnd).ok().unwrap() };
-            }
-            Call::Release(native) => release(native),
-            Call::Title(hwnd, title) => unsafe {
+            WindowCall::Title(title) => unsafe {
                 SetWindowTextW(hwnd, PCWSTR(title.as_ptr())).ok().unwrap();
             },
-            Call::Style(hwnd, old, new) => apply_style(hwnd, old, new),
-            Call::Theme(hwnd, dark, caption) => set_theme(hwnd, dark, caption),
-            Call::Activate(hwnd) => unsafe {
-                // A minimized window is restored.
+            WindowCall::Frame => unsafe { extend_frame(hwnd, style.title_bar) },
+            WindowCall::Buttons => unsafe {
+                let (styles, _) = window_styles(style);
+                let kept =
+                    GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & !(WS_OVERLAPPEDWINDOW as u32);
+                SetWindowLongPtrW(hwnd, GWL_STYLE, (kept | styles) as _);
+            },
+            WindowCall::FrameChanged => unsafe { frame_changed(hwnd) },
+            WindowCall::Topmost => unsafe {
+                let after = if style.always_on_top {
+                    HWND_TOPMOST
+                } else {
+                    HWND_NOTOPMOST
+                };
+                let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+                SetWindowPos(hwnd, after, 0, 0, 0, 0, flags as u32)
+                    .ok()
+                    .unwrap();
+            },
+            WindowCall::Limits => apply_limits(hwnd),
+            WindowCall::Theme(dark, caption) => set_theme(hwnd, dark, caption),
+            WindowCall::Restore => unsafe {
                 if IsIconic(hwnd).as_bool() {
                     _ = ShowWindow(hwnd, SW_RESTORE);
                 }
+            },
+            WindowCall::Activate => unsafe {
                 _ = SetForegroundWindow(hwnd);
             },
-            Call::Capture(hwnd, capture, track_leave) => set_capture(hwnd, capture, track_leave),
-            Call::Ime {
-                hwnd,
-                cancel,
-                associate,
-                caret,
-            } => sync_ime(hwnd, cancel, associate, caret),
-            Call::Raise(pending) => pending.raise(),
+            WindowCall::Capture(capture) => unsafe {
+                if capture {
+                    _ = SetCapture(hwnd);
+                } else if GetCapture() == hwnd {
+                    _ = ReleaseCapture();
+                }
+            },
+            WindowCall::TrackLeave => unsafe {
+                let mut track = TRACKMOUSEEVENT {
+                    cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                    dwFlags: TME_LEAVE as u32,
+                    hwndTrack: hwnd,
+                    dwHoverTime: 0,
+                };
+                TrackMouseEvent(&mut track).ok().unwrap();
+            },
+            WindowCall::CancelComposition => unsafe {
+                let context = ImmGetContext(hwnd);
+                if !context.is_null() {
+                    _ = ImmNotifyIME(context, NI_COMPOSITIONSTR as u32, CPS_CANCEL as u32, 0);
+                    _ = ImmReleaseContext(hwnd, context);
+                }
+            },
+            WindowCall::AssociateIme(enable) => unsafe {
+                let flags = if enable { IACE_DEFAULT } else { 0 };
+                _ = ImmAssociateContextEx(hwnd, core::ptr::null_mut(), flags as u32);
+            },
+            WindowCall::PositionIme(caret, scale) => position_ime(hwnd, caret, scale),
+            WindowCall::Raise(pending) => pending.raise(),
         }
     }
 
@@ -264,7 +313,39 @@ impl Platform for Win32 {
     }
 
     fn create(&mut self, id: WindowId, spec: WindowSpec) {
-        self.calls.push(Call::Create(id, spec));
+        let restore = spec.placement.map(|p| WINDOWPLACEMENT {
+            length: size_of::<WINDOWPLACEMENT>() as u32,
+            showCmd: SW_HIDE as u32,
+            rcNormalPosition: RECT {
+                left: p.x,
+                top: p.y,
+                right: p.x.saturating_add(p.width),
+                bottom: p.y.saturating_add(p.height),
+            },
+            ..Default::default()
+        });
+        let maximized = spec.placement.is_some_and(|p| p.maximized);
+        self.calls.push(Call::Create(
+            id,
+            spec.title,
+            spec.style,
+            restore.filter(|_| maximized),
+        ));
+        // The IME is enabled only while a text field has focus.
+        self.call(id, WindowCall::AssociateIme(false));
+        if spec.style.title_bar {
+            self.call(id, WindowCall::Frame);
+        }
+        if let Some(restore) = restore {
+            // Maximizing during creation replaces the restore bounds. A normal window can
+            // move to another DPI on placement, so apply its saved pixel size again there.
+            if !maximized {
+                self.call(id, WindowCall::Place(restore));
+            }
+            self.call(id, WindowCall::Place(restore));
+        } else {
+            self.call(id, WindowCall::Size(spec.size));
+        }
     }
 
     fn refresh(&mut self, id: WindowId) -> (Vector2, f32) {
@@ -277,18 +358,17 @@ impl Platform for Win32 {
     }
 
     fn show(&mut self, id: WindowId, maximized: bool) {
-        self.call(id, |hwnd| Call::Show(hwnd, maximized));
+        self.call(id, WindowCall::Show(maximized));
+    }
+
+    fn live(&self, id: WindowId) -> bool {
+        self.native(id).is_some()
     }
 
     fn destroy(&mut self, id: WindowId) {
-        if let Some(native) = self.remove(id) {
-            self.calls.push(Call::Close(native));
-        }
-    }
-
-    fn forget(&mut self, id: WindowId) {
-        if let Some(native) = self.remove(id) {
-            self.calls.push(Call::Release(native));
+        if let Some(index) = self.natives.iter().position(|native| native.id == id) {
+            self.calls
+                .push(Call::Close(Box::new(self.natives.remove(index))));
         }
     }
 
@@ -300,10 +380,9 @@ impl Platform for Win32 {
             return;
         }
         native.title = title.to_string();
-        let hwnd = native.hwnd;
         // Sends `WM_SETTEXT`.
         let title = title.encode_utf16().chain(Some(0)).collect();
-        self.calls.push(Call::Title(hwnd, title));
+        self.call(id, WindowCall::Title(title));
     }
 
     fn set_style(&mut self, id: WindowId, style: WindowStyle) -> bool {
@@ -311,13 +390,21 @@ impl Platform for Win32 {
             return false;
         };
         let old = native.shared.style.replace(style);
-        if old != style {
-            if old.title_bar != style.title_bar {
-                // The next frame's surface has the transparency the title bar needs.
-                native.graphics = None;
-            }
-            let hwnd = native.hwnd;
-            self.calls.push(Call::Style(hwnd, old, style));
+        // Each frame change can send WM_SIZE and destroy the window before the next call.
+        if old.title_bar != style.title_bar {
+            // The next frame's surface has the transparency the title bar needs.
+            native.graphics = None;
+            self.call(id, WindowCall::Frame);
+        }
+        if old.minimizable != style.minimizable {
+            self.call(id, WindowCall::Buttons);
+            self.call(id, WindowCall::FrameChanged);
+        }
+        if old.always_on_top != style.always_on_top {
+            self.call(id, WindowCall::Topmost);
+        }
+        if old.min != style.min || old.max != style.max || old.title_bar != style.title_bar {
+            self.call(id, WindowCall::Limits);
         }
         old != style
     }
@@ -327,8 +414,7 @@ impl Platform for Win32 {
             return;
         };
         if native.theme.replace((dark, caption)) != Some((dark, caption)) {
-            let hwnd = native.hwnd;
-            self.calls.push(Call::Theme(hwnd, dark, caption));
+            self.call(id, WindowCall::Theme(dark, caption));
         }
     }
 
@@ -350,18 +436,25 @@ impl Platform for Win32 {
     }
 
     fn activate(&mut self, id: WindowId) {
-        self.call(id, Call::Activate);
+        self.call(id, WindowCall::Restore);
+        self.call(id, WindowCall::Activate);
     }
 
     fn active(&self) -> Option<WindowId> {
         let active = unsafe { GetActiveWindow() };
-        let native = self.natives.iter().find(|native| native.hwnd == active)?;
+        let native = self
+            .natives
+            .iter()
+            .find(|native| native.hwnd == active && native.shared.tracked.get())?;
         Some(native.id)
     }
 
     fn capture(&mut self, id: WindowId, capture: Option<bool>, track_leave: bool) {
-        if capture.is_some() || track_leave {
-            self.call(id, |hwnd| Call::Capture(hwnd, capture, track_leave));
+        if let Some(capture) = capture {
+            self.call(id, WindowCall::Capture(capture));
+        }
+        if track_leave {
+            self.call(id, WindowCall::TrackLeave);
         }
     }
 
@@ -376,19 +469,16 @@ impl Platform for Win32 {
         };
         let previous = std::mem::replace(&mut native.text_input, input);
         let field = |input: Option<((NodeId, u64), Rect, f32)>| input.map(|input| input.0);
-        let cancel = cancel || previous.is_some() && field(previous) != field(input);
-        let associate = (previous.is_some() != input.is_some()).then_some(input.is_some());
-        let caret = input
-            .filter(|_| previous != input)
-            .map(|(_, caret, scale)| (caret, scale));
-        if cancel || associate.is_some() || caret.is_some() {
-            let hwnd = native.hwnd;
-            self.calls.push(Call::Ime {
-                hwnd,
-                cancel,
-                associate,
-                caret,
-            });
+        if cancel || previous.is_some() && field(previous) != field(input) {
+            self.call(id, WindowCall::CancelComposition);
+        }
+        if previous.is_some() != input.is_some() {
+            self.call(id, WindowCall::AssociateIme(input.is_some()));
+        }
+        if previous != input
+            && let Some((_, caret, scale)) = input
+        {
+            self.call(id, WindowCall::PositionIme(caret, scale));
         }
     }
 
@@ -421,7 +511,9 @@ impl Platform for Win32 {
     fn show_dialog(&mut self, owner: WindowId, request: FileRequest) {
         // Wakes the frame loop to show a request waiting for this window.
         let wake = Arc::clone(&self.wake);
-        let native = self.native_mut(owner).unwrap();
+        let Some(native) = self.native_mut(owner) else {
+            return;
+        };
         native.dialog = Some(files::show(request, native.hwnd, move || {
             wake.wake_by_ref();
         }));
@@ -463,7 +555,8 @@ impl Platform for Win32 {
                 AlphaMode::Ignore
             };
             let graphics = GpuDevice::new().and_then(|device| {
-                // SAFETY: the graphics are dropped before the window is destroyed.
+                // SAFETY: the window is live here. If paint destroys it, we end the
+                // drawing session without presenting and retire the chain with Native.
                 let chain = unsafe {
                     device.create_composition_swap_chain_for_hwnd(
                         native.hwnd.cast(),
@@ -520,28 +613,32 @@ impl Platform for Win32 {
             // Device loss reported by the window's end of drawing takes precedence over a paint
             // error, which may be a symptom of it, as with `RenderTarget::draw`.
             if chain.is_device_lost() {
-                return Ok(false);
+                return Ok(Drawn::Lost);
             }
             painted?;
-            match damage {
+            if !native.shared.tracked.get() {
+                return Ok(Drawn::Skipped);
+            }
+            let presented = match damage {
                 Some(rect) => chain.present_rect_pixels(rect),
                 None => chain.present(),
-            }
+            }?;
+            Ok(if presented {
+                Drawn::Presented
+            } else {
+                Drawn::Lost
+            })
         });
 
         // Drawing errors, including the application's canvas errors, are failures that should not
         // happen, unlike device loss, which recreates the graphics on the next frame.
         match result {
-            Ok(true) => Drawn::Presented,
-            Ok(false) => {
+            Err(error) if !is_device_lost(error.code()) => panic!("{error:?}"),
+            Ok(Drawn::Lost) | Err(_) => {
                 native.graphics = None;
                 Drawn::Lost
             }
-            Err(error) if is_device_lost(error.code()) => {
-                native.graphics = None;
-                Drawn::Lost
-            }
-            Err(error) => panic!("{error:?}"),
+            Ok(drawn) => drawn,
         }
     }
 
@@ -551,9 +648,11 @@ impl Platform for Win32 {
         submitted: Option<(Arc<AccessTree>, Vec<AccessEvent>)>,
         scale: f32,
     ) {
-        if let Some(native) = self.native_mut(id) {
+        if let Some(native) = self.native(id) {
             native
+                .shared
                 .access
+                .borrow_mut()
                 .publish(submitted, (scale * 96.0).round() as u32);
         }
     }
@@ -562,56 +661,44 @@ impl Platform for Win32 {
         let Some(native) = self.native_mut(id) else {
             return;
         };
-        let pending = native.access.pending();
+        let pending = native.shared.access.borrow_mut().pending();
         if !pending.is_empty() {
-            self.calls.push(Call::Raise(pending));
+            self.call(id, WindowCall::Raise(pending));
         }
     }
 
     fn action(&mut self, id: WindowId) -> Option<(NodeId, Action)> {
-        self.native(id)?.access.action()
+        self.native(id)?.shared.access.borrow().action()
     }
 }
 
-/// Creates a hidden window, sized and placed as declared.
-fn create<C: Component>(shell: &Rc<Shell<C, Win32>>, id: WindowId, spec: WindowSpec) -> Result<()> {
-    let WindowSpec {
-        title,
-        size,
-        placement,
-        style,
-    } = spec;
+/// Creates a hidden window. Frame and placement calls follow once it is tracked.
+fn create<C: Component>(
+    shell: &Rc<Shell<C, Win32>>,
+    id: WindowId,
+    title: String,
+    style: WindowStyle,
+    initial: Option<WINDOWPLACEMENT>,
+) -> Result<()> {
     let shared = Rc::new(WindowShared {
         tracked: Cell::new(false),
+        access: RefCell::default(),
         style: Cell::new(style),
         dpi: Cell::new(96),
         clicks: Cell::default(),
         high_surrogate: Cell::new(None),
     });
-    let restore = placement.map(|p| WINDOWPLACEMENT {
-        length: size_of::<WINDOWPLACEMENT>() as u32,
-        showCmd: SW_HIDE as u32,
-        rcNormalPosition: RECT {
-            left: p.x,
-            top: p.y,
-            right: p.x.saturating_add(p.width),
-            bottom: p.y.saturating_add(p.height),
-        },
-        ..Default::default()
-    });
     let (mut styles, ex_styles) = window_styles(style);
-    let maximized = placement.is_some_and(|p| p.maximized);
-    if maximized {
+    if initial.is_some() {
         styles |= WS_MAXIMIZE as u32;
     }
     let port = Rc::new(Port {
         shell: Rc::clone(shell),
         id,
-        initial_placement: Cell::new(restore.filter(|_| maximized)),
+        initial_placement: Cell::new(initial),
         handling: Cell::new(false),
         shared: Rc::clone(&shared),
     });
-    // Sizing the window below sends `WM_GETMINMAXINFO`, so it keeps to the declared limits.
     let hwnd = window::create(&title, styles, ex_styles, port)?;
     let dpi = unsafe { GetDpiForWindow(hwnd) };
     shared.dpi.set(dpi);
@@ -625,62 +712,48 @@ fn create<C: Component>(shell: &Rc<Shell<C, Win32>>, id: WindowId, spec: WindowS
         cursor: None,
         title,
         theme: None,
-        access: uia::Access::default(),
         dialog: None,
     });
+    Ok(())
+}
+
+/// Sizing sends `WM_GETMINMAXINFO`, which keeps the window within the declared limits.
+fn size_client(hwnd: HWND, size: Vector2) -> Result<()> {
     unsafe {
-        // The IME is enabled only while a text field has focus.
-        _ = ImmAssociateContextEx(hwnd, core::ptr::null_mut(), 0);
-        if style.title_bar {
-            extend_frame(hwnd, true);
-        }
-        if let Some(restore) = restore {
-            // Maximizing during creation replaces the restore bounds. A normal window can
-            // move to another DPI on placement, so apply its saved pixel size again there.
-            if !maximized {
-                SetWindowPlacement(hwnd, &restore).ok()?;
-            }
-            SetWindowPlacement(hwnd, &restore).ok()?;
-        } else {
-            let mut outer = RECT::default();
-            let mut inner = RECT::default();
-            GetWindowRect(hwnd, &mut outer).ok()?;
-            GetClientRect(hwnd, &mut inner).ok()?;
-            let scale = dpi as f32 / 96.0;
-            let width = (size.x * scale).round() as i32 + (outer.right - outer.left)
-                - (inner.right - inner.left);
-            let height = (size.y * scale).round() as i32 + (outer.bottom - outer.top)
-                - (inner.bottom - inner.top);
-            SetWindowPos(
-                hwnd,
-                core::ptr::null_mut(),
-                0,
-                0,
-                width,
-                height,
-                (SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
-            )
-            .ok()?;
-        }
+        let dpi = GetDpiForWindow(hwnd);
+        let mut outer = RECT::default();
+        let mut inner = RECT::default();
+        GetWindowRect(hwnd, &mut outer).ok()?;
+        GetClientRect(hwnd, &mut inner).ok()?;
+        let scale = dpi as f32 / 96.0;
+        let width = (size.x * scale).round() as i32 + (outer.right - outer.left)
+            - (inner.right - inner.left);
+        let height = (size.y * scale).round() as i32 + (outer.bottom - outer.top)
+            - (inner.bottom - inner.top);
+        SetWindowPos(
+            hwnd,
+            core::ptr::null_mut(),
+            0,
+            0,
+            width,
+            height,
+            (SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
+        )
+        .ok()?;
     }
     Ok(())
 }
 
 /// Releases the window's resources whether the host or other code destroys it.
-fn release(native: Native) {
-    let Native {
-        hwnd,
-        graphics,
-        mut access,
-        dialog,
-        ..
-    } = native;
+fn close(native: Native) {
     // Closes the dialog the window owns. Destroying the window would leave it open, unowned.
-    if let Some(dialog) = dialog {
+    if let Some(dialog) = native.dialog {
         dialog.cancel();
     }
-    drop(graphics);
-    access.close().release(hwnd);
+    drop(native.graphics);
+    if native.shared.tracked.replace(false) {
+        unsafe { DestroyWindow(native.hwnd).ok().unwrap() };
+    }
 }
 
 /// Routes a window's messages to the driver with the window's id.
@@ -695,6 +768,17 @@ struct Port<C: Component> {
 
 impl<C: Component> window::Handler for Port<C> {
     fn message(&self, hwnd: HWND, message: u32, wparam: usize, lparam: isize) -> Option<isize> {
+        // Destruction is not ordinary input. Reentry can end the lifetime of a window
+        // while an update or a native call is still using the driver.
+        if message == WM_DESTROY as u32 {
+            let external = self.shared.tracked.replace(false);
+            let closed = self.shared.access.borrow_mut().close();
+            closed.release(hwnd);
+            if external {
+                self.shell.destroyed(self.id);
+            }
+            return None;
+        }
         // Place the window in WM_CREATE so WS_MAXIMIZE uses the saved monitor. After
         // creation, SetWindowPlacement changes the restore bounds but not the maximized frame.
         if message == WM_CREATE as u32
@@ -828,10 +912,7 @@ impl<C: Component> Port<C> {
         let shell = &self.shell;
         let id = self.id;
         let busy = shell.busy();
-        // Messages before the window is tracked, during creation, or after, while it is
-        // destroyed, get default processing. Only the host creates and destroys tracked windows,
-        // and not while the driver is busy.
-        if !busy && !self.shared.tracked.get() {
+        if !self.shared.tracked.get() {
             return None;
         }
 
@@ -1090,12 +1171,14 @@ impl<C: Component> Port<C> {
             // snapshot.
             WM_GETOBJECT if !busy && uia::Access::is_request(lparam) => {
                 let connection = {
-                    let mut driver = shell.driver.borrow_mut();
-                    let Driver { ui, platform, .. } = &mut *driver;
-                    let tree = ui.access(id)?;
-                    let native = platform.native_mut(id)?;
-                    let dpi = native.shared.dpi.get();
-                    native.access.connect(hwnd, dpi, || tree)
+                    let tree = shell.driver.borrow_mut().ui.access(id);
+                    // Preparing the snapshot can run the application view.
+                    if !self.shared.tracked.get() {
+                        return Some(0);
+                    }
+                    let tree = tree?;
+                    let dpi = self.shared.dpi.get();
+                    self.shared.access.borrow_mut().connect(hwnd, dpi, || tree)
                 };
                 return Some(connection.answer(hwnd, wparam, lparam));
             }
@@ -1115,13 +1198,6 @@ impl<C: Component> Port<C> {
                 drop(component);
                 return Some(0);
             }
-            // The host removes a window from its list before destroying it, so this is a window
-            // destroyed by other code, which ends the application. Input waiting for it is
-            // dropped.
-            WM_DESTROY => {
-                shell.destroyed(id);
-                return None;
-            }
             _ => return None,
         };
         shell.deliver(id, input);
@@ -1129,103 +1205,38 @@ impl<C: Component> Port<C> {
     }
 }
 
-/// Applies an event's capture changes.
-fn set_capture(hwnd: HWND, capture: Option<bool>, track_leave: bool) {
+/// A maximized or minimized window fits the new limits when restored.
+fn apply_limits(hwnd: HWND) {
     unsafe {
-        match capture {
-            Some(true) => _ = SetCapture(hwnd),
-            Some(false) if GetCapture() == hwnd => _ = ReleaseCapture(),
-            _ => {}
-        }
-
-        if track_leave {
-            let mut track = TRACKMOUSEEVENT {
-                cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                dwFlags: TME_LEAVE as u32,
-                hwndTrack: hwnd,
-                dwHoverTime: 0,
-            };
-            TrackMouseEvent(&mut track).ok().unwrap();
-        }
-    }
-}
-
-/// Applies a change to a window's declared style: its title bar and its buttons, whether it is always
-/// on top, and its size limits. A window in its normal state is sized again to fit new limits;
-/// a maximized or minimized one fits them when it is restored.
-fn apply_style(hwnd: HWND, old: WindowStyle, new: WindowStyle) {
-    unsafe {
-        if old.title_bar != new.title_bar {
-            extend_frame(hwnd, new.title_bar);
-        }
-        if old.minimizable != new.minimizable {
-            let (styles, _) = window_styles(new);
-            let kept = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & !(WS_OVERLAPPEDWINDOW as u32);
-            SetWindowLongPtrW(hwnd, GWL_STYLE, (kept | styles) as _);
-            let flags = SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE;
-            SetWindowPos(hwnd, core::ptr::null_mut(), 0, 0, 0, 0, flags as u32)
-                .ok()
-                .unwrap();
-        }
-        if old.always_on_top != new.always_on_top {
-            let after = if new.always_on_top {
-                HWND_TOPMOST
-            } else {
-                HWND_NOTOPMOST
-            };
-            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
-            SetWindowPos(hwnd, after, 0, 0, 0, 0, flags as u32)
-                .ok()
-                .unwrap();
-        }
-        // The limits are of the client area, which gains or loses the title bar.
-        if (old.min, old.max, old.title_bar) != (new.min, new.max, new.title_bar) {
-            let mut placement = WINDOWPLACEMENT {
-                length: size_of::<WINDOWPLACEMENT>() as u32,
-                ..Default::default()
-            };
-            GetWindowPlacement(hwnd, &mut placement).ok().unwrap();
-            if placement.showCmd == SW_SHOWNORMAL as u32 {
-                let mut rect = RECT::default();
-                GetWindowRect(hwnd, &mut rect).ok().unwrap();
-                // Sizing sends `WM_GETMINMAXINFO`, which keeps the size within the new limits.
-                let flags = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE;
-                let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
-                SetWindowPos(
-                    hwnd,
-                    core::ptr::null_mut(),
-                    0,
-                    0,
-                    width,
-                    height,
-                    flags as u32,
-                )
-                .ok()
-                .unwrap();
-            }
-        }
-    }
-}
-
-/// Enables or disables the IME, cancels its composition, and positions its windows at a caret.
-fn sync_ime(hwnd: HWND, cancel: bool, associate: Option<bool>, caret: Option<(Rect, f32)>) {
-    unsafe {
-        if cancel {
-            let context = ImmGetContext(hwnd);
-            if !context.is_null() {
-                _ = ImmNotifyIME(context, NI_COMPOSITIONSTR as u32, CPS_CANCEL as u32, 0);
-                _ = ImmReleaseContext(hwnd, context);
-            }
-        }
-
-        if let Some(associate) = associate {
-            let flags = if associate { IACE_DEFAULT } else { 0 };
-            _ = ImmAssociateContextEx(hwnd, core::ptr::null_mut(), flags as u32);
-        }
-
-        let Some((caret, scale)) = caret else {
-            return;
+        let mut placement = WINDOWPLACEMENT {
+            length: size_of::<WINDOWPLACEMENT>() as u32,
+            ..Default::default()
         };
+        GetWindowPlacement(hwnd, &mut placement).ok().unwrap();
+        if placement.showCmd == SW_SHOWNORMAL as u32 {
+            let mut rect = RECT::default();
+            GetWindowRect(hwnd, &mut rect).ok().unwrap();
+            // Sizing sends `WM_GETMINMAXINFO`, which keeps the size within the new limits.
+            let flags = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE;
+            let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
+            SetWindowPos(
+                hwnd,
+                core::ptr::null_mut(),
+                0,
+                0,
+                width,
+                height,
+                flags as u32,
+            )
+            .ok()
+            .unwrap();
+        }
+    }
+}
+
+/// Positions the IME's windows at the caret.
+fn position_ime(hwnd: HWND, caret: Rect, scale: f32) {
+    unsafe {
         let context = ImmGetContext(hwnd);
         if context.is_null() {
             return;
@@ -1557,6 +1568,12 @@ unsafe fn extend_frame(hwnd: HWND, extend: bool) {
             ..Default::default()
         };
         DwmExtendFrameIntoClientArea(hwnd, &margins).ok().unwrap();
+        frame_changed(hwnd);
+    }
+}
+
+unsafe fn frame_changed(hwnd: HWND) {
+    unsafe {
         let flags = SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE;
         SetWindowPos(hwnd, core::ptr::null_mut(), 0, 0, 0, 0, flags as u32)
             .ok()
@@ -1870,6 +1887,96 @@ fn set_theme(hwnd: HWND, dark: bool, caption: Option<Rgba>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "accessibility")]
+    #[test]
+    fn preparing_an_accessibility_snapshot_cannot_reconnect_a_destroyed_window() {
+        struct Page {
+            destroy: Option<HWND>,
+            remove: bool,
+        }
+
+        impl Component for Page {
+            type Message = HWND;
+
+            fn update(&mut self, hwnd: HWND, _: &mut Context<Self>) {
+                self.destroy = Some(hwnd);
+            }
+
+            fn view(&self, _: &mut ViewContext<Self>) -> Element {
+                if let Some(hwnd) = self.destroy {
+                    unsafe { DestroyWindow(hwnd).ok().unwrap() };
+                    if self.remove {
+                        return window(label("Replacement")).key(1u32).into();
+                    }
+                }
+                label("Page").into()
+            }
+        }
+
+        for remove in [false, true] {
+            let platform = Win32 {
+                wake: Arc::new(WakeWindow::new(core::ptr::null_mut())),
+                timer: DeadlineTimer::new().unwrap(),
+                natives: Vec::new(),
+                calls: Vec::new(),
+            };
+            let mut ui = Ui::new(
+                TextSystem,
+                Page {
+                    destroy: None,
+                    remove,
+                },
+                Instant::now(),
+                Waker::noop().clone(),
+                Default::default(),
+            );
+            ui.prepare_view();
+            let id = ui.windows().next().unwrap();
+            let shell = Rc::new(Shell::new(ui, platform, Application::new("test")));
+            let mut calls = {
+                let mut driver = shell.driver.borrow_mut();
+                driver.platform.create(
+                    id,
+                    WindowSpec {
+                        title: String::new(),
+                        size: Vector2::new(100.0, 100.0),
+                        placement: None,
+                        style: WindowStyle::default(),
+                    },
+                );
+                driver.platform.take_calls().into_iter()
+            };
+            Win32::perform(&shell, calls.next().unwrap());
+            let (hwnd, shared) = shell.step(|driver| {
+                let native = driver.platform.native(id).unwrap();
+                driver.ui.queue(native.hwnd);
+                driver.ui.update();
+                (native.hwnd, native.shared.clone())
+            });
+            // UiaRootObjectId asks the host to build the snapshot from the pending view.
+            if remove {
+                // Observe the handler's answer before the window procedure can substitute
+                // default processing for a missing answer.
+                let port = Port {
+                    shell: shell.clone(),
+                    id,
+                    initial_placement: Cell::new(None),
+                    handling: Cell::new(false),
+                    shared: shared.clone(),
+                };
+                assert_eq!(port.receive(hwnd, WM_GETOBJECT as u32, 0, -25), Some(0));
+            } else {
+                unsafe { SendMessageW(hwnd, WM_GETOBJECT as u32, 0, -25) };
+            }
+            assert!(!shared.tracked.get());
+            assert!(!shared.access.borrow().connected());
+            // Sizing was queued before the provider request destroyed the window.
+            for call in calls {
+                Win32::perform(&shell, call);
+            }
+        }
+    }
 
     #[test]
     fn a_wake_from_another_thread_posts_to_the_message_window() {
