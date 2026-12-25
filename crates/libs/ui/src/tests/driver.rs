@@ -4,7 +4,7 @@
 use super::*;
 use crate::driver::Input;
 use std::cell::{Cell, RefCell};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::task::Poll;
 
@@ -38,11 +38,12 @@ struct Fake {
     elapsed: Duration,
     /// What the IME and pointer were last given, per window, and the last deadline, so the log
     /// records changes rather than every sync.
-    ime: Vec<(WindowId, String)>,
+    ime: HashMap<WindowId, TextInput>,
     cursors: Vec<(WindowId, Option<Cursor>)>,
     deadline: Option<Instant>,
     /// The windows that have the native frame for title bar content.
     framed: Vec<WindowId>,
+    caption_top: f32,
 }
 
 impl Fake {
@@ -64,10 +65,11 @@ impl Fake {
             blink: None,
             animate: false,
             elapsed: Duration::ZERO,
-            ime: Vec::new(),
+            ime: HashMap::new(),
             cursors: Vec::new(),
             deadline: None,
             framed: Vec::new(),
+            caption_top: 8.0,
         }
     }
 
@@ -152,7 +154,7 @@ impl Platform for Fake {
         assert!(self.framed.contains(&id));
         let shown = self.log.borrow().contains(&format!("show {}", id.0));
         Caption {
-            top: 8.0,
+            top: self.caption_top,
             bottom: 30.0,
             width: if shown { 100.0 } else { 80.0 },
         }
@@ -200,23 +202,21 @@ impl Platform for Fake {
         }
     }
 
-    fn text_input(
-        &mut self,
-        id: WindowId,
-        input: Option<((NodeId, u64), Rect, f32)>,
-        cancel: bool,
-    ) {
+    fn text_input(&mut self, id: WindowId, input: Option<TextInput>, cancel: bool) {
         let mut log = self.log.borrow_mut();
         if cancel {
             log.push(format!("ime {} cancel", id.0));
         }
-        let line = input.map_or(format!("ime {} off", id.0), |(_, caret, scale)| {
-            format!("ime {} at {},{} x{scale}", id.0, caret.left, caret.top)
-        });
-        if !self.ime.contains(&(id, line.clone())) {
-            self.ime.retain(|(window, _)| *window != id);
-            self.ime.push((id, line.clone()));
-            log.push(line);
+        if let Some(input) = input {
+            if self.ime.insert(id, input) != Some(input) {
+                let TextInput { caret, scale, .. } = input;
+                log.push(format!(
+                    "ime {} at {},{} x{scale}",
+                    id.0, caret.left, caret.top
+                ));
+            }
+        } else if self.ime.remove(&id).is_some() {
+            log.push(format!("ime {} off", id.0));
         }
     }
 
@@ -657,6 +657,20 @@ fn initial_focus_and_selection_reserve_the_caption_buttons() {
                 driver.ui.window(MAIN).input.focused() == Some(editor),
                 width == 200.0
             );
+        }
+        if width == 200.0 {
+            // Maximizing changes the caption inset when the resize frame is drawn.
+            shell.driver.borrow_mut().platform.caption_top = 0.0;
+            shell.deliver(
+                MAIN,
+                Input::Resize {
+                    size: Vector2::new(210.0, 120.0),
+                    scale: 1.0,
+                },
+            );
+            let mut driver = shell.driver.borrow_mut();
+            let caret = driver.ui.text_input(MAIN).unwrap().caret;
+            assert_eq!(driver.platform.ime[&MAIN].caret.top, caret.top);
         }
         shell.deliver(MAIN, Input::Event(Event::Char('x')));
         assert_eq!(shell.driver.borrow().ui.component().0, expected);
@@ -1664,6 +1678,59 @@ fn tab(shell: &Forms) {
 }
 
 #[test]
+fn a_replacement_session_reaches_the_ime_before_the_next_input() {
+    struct Editor(TextSession);
+
+    impl Component for Editor {
+        type Message = ();
+
+        fn start(&mut self, cx: &mut Context<Self>) {
+            cx.focus("editor");
+        }
+
+        fn update(&mut self, (): (), _: &mut Context<Self>) {
+            self.0 = TextSession::new();
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            windows([
+                window(
+                    text_field("")
+                        .id("editor")
+                        .session(&self.0)
+                        .on_change(cx.callback(|_: String| ())),
+                ),
+                window(button("Other").on_click(cx.message(()))).on_close(cx.callback(|_| ())),
+            ])
+        }
+    }
+
+    let log = Log::default();
+    let shell = Rc::new(Shell::new(
+        new_ui(Editor(TextSession::new())),
+        Fake::new(&log),
+        Application::new("app"),
+    ));
+    shell.frame();
+    let owner = || shell.driver.borrow().platform.ime[&MAIN].editor;
+    let initial = owner();
+    shell.step(|driver| driver.ui.queue(()));
+    shell.frame();
+    let tick = owner();
+    assert_eq!(initial.0, tick.0);
+    assert_ne!(initial.1, tick.1);
+
+    let other = WindowId(1);
+    shell.deliver(other, Input::Close);
+    let close = owner();
+    assert_ne!(tick.1, close.1);
+    let point = Vector2::new(10.0, 10.0);
+    shell.deliver(other, Input::Event(down(point)));
+    shell.deliver(other, Input::Event(Event::PointerUp(point)));
+    assert_ne!(close.1, owner().1);
+}
+
+#[test]
 fn the_ime_follows_the_focused_field_and_its_caret_across_a_scale_change() {
     let (shell, log) = form();
     focus(&shell, "go");
@@ -1681,6 +1748,18 @@ fn the_ime_follows_the_focused_field_and_its_caret_across_a_scale_change() {
     assert!(rescaled[0].ends_with(" x2"), "{rescaled:?}");
     let metrics = shell.driver.borrow().ui.metrics(MAIN);
     assert_eq!(metrics, Some((Vector2::new(200.0, 100.0), 2.0)));
+
+    // WM_SIZE can supply a new scale without a view update or a focus request.
+    shell.deliver(
+        MAIN,
+        Input::Resize {
+            size: Vector2::new(240.0, 120.0),
+            scale: 1.5,
+        },
+    );
+    let resized = lines(&log, "ime");
+    assert_eq!(resized.len(), 1);
+    assert!(resized[0].ends_with(" x1.5"), "{resized:?}");
 
     focus(&shell, "go");
     assert_eq!(lines(&log, "ime"), ["ime 0 off"]);

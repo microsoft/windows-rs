@@ -43,6 +43,8 @@ windows_core::link!("kernel32.dll" "system" fn GlobalLock(hmem : HGLOBAL) -> LPV
 windows_core::link!("kernel32.dll" "system" fn GlobalSize(hmem : HGLOBAL) -> SIZE_T);
 windows_core::link!("kernel32.dll" "system" fn GlobalUnlock(hmem : HGLOBAL) -> windows_core::BOOL);
 windows_core::link!("imm32.dll" "system" fn ImmAssociateContextEx(param0 : HWND, param1 : HIMC, param2 : DWORD) -> windows_core::BOOL);
+windows_core::link!("imm32.dll" "system" fn ImmCreateContext() -> HIMC);
+windows_core::link!("imm32.dll" "system" fn ImmDestroyContext(param0 : HIMC) -> windows_core::BOOL);
 windows_core::link!("imm32.dll" "system" fn ImmGetCompositionStringW(param0 : HIMC, param1 : DWORD, lpbuf : LPVOID, dwbuflen : DWORD) -> LONG);
 windows_core::link!("imm32.dll" "system" fn ImmGetContext(param0 : HWND) -> HIMC);
 windows_core::link!("imm32.dll" "system" fn ImmNotifyIME(param0 : HIMC, dwaction : DWORD, dwindex : DWORD, dwvalue : DWORD) -> windows_core::BOOL);
@@ -224,7 +226,6 @@ pub const HWND_TOPMOST: HWND = -1 as _;
 pub struct HWND__ {
     pub unused: i32,
 }
-pub const IACE_DEFAULT: i32 = 16;
 pub const IDC_ARROW: windows_core::PCWSTR = windows_core::PCWSTR(32512 as _);
 pub const IDC_CROSS: windows_core::PCWSTR = windows_core::PCWSTR(32515 as _);
 pub const IDC_HAND: windows_core::PCWSTR = windows_core::PCWSTR(32649 as _);

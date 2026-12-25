@@ -113,9 +113,7 @@ struct Native {
     id: WindowId,
     shared: Rc<WindowShared>,
     graphics: Option<Graphics>,
-    /// The focused text field, caret, and scale last given to the IME. The scale is kept since
-    /// the same caret is at another place in pixels after a DPI change.
-    text_input: Option<((NodeId, u64), Rect, f32)>,
+    text_input: Option<TextInput>,
     /// The cursor last set over the client area, or `None` once the pointer is elsewhere.
     cursor: Option<Cursor>,
     /// The title last given to the window.
@@ -130,6 +128,8 @@ struct Native {
 struct WindowShared {
     /// Cleared synchronously on destruction, even while the driver is borrowed.
     hwnd: Cell<Option<NonNull<HWND__>>>,
+    /// The focused editor's private input context, detached before destruction.
+    ime: Cell<HIMC>,
     /// Disconnect in WM_DESTROY, without waiting for the driver.
     access: RefCell<uia::Access>,
     /// The style last applied to the window.
@@ -200,7 +200,7 @@ impl Platform for Win32 {
     type Call = Call;
 
     fn perform<C: Component>(shell: &Rc<Shell<C, Self>>, call: Call) {
-        let (hwnd, style, call) = match call {
+        let (id, hwnd, shared, call) = match call {
             Call::Create(id, title, style, initial) => {
                 return create(shell, id, title, style, initial).unwrap();
             }
@@ -210,9 +210,10 @@ impl Platform for Win32 {
                 let Some((hwnd, native)) = driver.platform.native(id) else {
                     return;
                 };
-                (hwnd, native.shared.style.get(), call)
+                (id, hwnd, Rc::clone(&native.shared), call)
             }
         };
+        let style = shared.style.get();
         match call {
             WindowCall::Place(placement) => unsafe {
                 SetWindowPlacement(hwnd, &placement).ok().unwrap();
@@ -281,10 +282,11 @@ impl Platform for Win32 {
                     _ = ImmReleaseContext(hwnd, context);
                 }
             },
-            WindowCall::AssociateIme(enable) => unsafe {
-                let flags = if enable { IACE_DEFAULT } else { 0 };
-                _ = ImmAssociateContextEx(hwnd, core::ptr::null_mut(), flags as u32);
-            },
+            WindowCall::AssociateIme(enable) => {
+                shared.associate_ime(hwnd, enable);
+                // Detaching the previous context can itself send composition messages.
+                shell.discard_composition(id);
+            }
             WindowCall::PositionIme(caret, scale) => position_ime(hwnd, caret, scale),
             WindowCall::Raise(pending) => pending.raise(),
         }
@@ -457,25 +459,20 @@ impl Platform for Win32 {
         }
     }
 
-    fn text_input(
-        &mut self,
-        id: WindowId,
-        input: Option<((NodeId, u64), Rect, f32)>,
-        cancel: bool,
-    ) {
+    fn text_input(&mut self, id: WindowId, input: Option<TextInput>, cancel: bool) {
         let Some((_, native)) = self.native_mut(id) else {
             return;
         };
         let previous = std::mem::replace(&mut native.text_input, input);
-        let field = |input: Option<((NodeId, u64), Rect, f32)>| input.map(|input| input.0);
-        if cancel || previous.is_some() && field(previous) != field(input) {
+        let changed = previous.map(|i| i.editor) != input.map(|i| i.editor);
+        if cancel || previous.is_some() && changed {
             self.call(id, WindowCall::CancelComposition);
         }
-        if previous.is_some() != input.is_some() {
+        if changed {
             self.call(id, WindowCall::AssociateIme(input.is_some()));
         }
         if previous != input
-            && let Some((_, caret, scale)) = input
+            && let Some(TextInput { caret, scale, .. }) = input
         {
             self.call(id, WindowCall::PositionIme(caret, scale));
         }
@@ -683,6 +680,7 @@ fn create<C: Component>(
 ) -> Result<()> {
     let shared = Rc::new(WindowShared {
         hwnd: Cell::new(None),
+        ime: Cell::new(core::ptr::null_mut()),
         access: RefCell::default(),
         style: Cell::new(style),
         dpi: Cell::new(96),
@@ -756,6 +754,29 @@ fn close(native: Native) {
     }
 }
 
+impl WindowShared {
+    fn associate_ime(&self, hwnd: HWND, enable: bool) {
+        // A partial commit can start the next clause after cancellation. Give each
+        // editor its own context so that clause cannot follow focus to another editor.
+        unsafe {
+            let context = if enable {
+                ImmCreateContext()
+            } else {
+                core::ptr::null_mut()
+            };
+            let previous = self.ime.replace(context);
+            // Without IME support there is no context. Never fall back to the shared one.
+            let associated = ImmAssociateContextEx(hwnd, context, 0);
+            if !context.is_null() || !previous.is_null() {
+                associated.ok().unwrap();
+            }
+            if !previous.is_null() {
+                ImmDestroyContext(previous).ok().unwrap();
+            }
+        }
+    }
+}
+
 /// Routes a window's messages to the driver with the window's id.
 struct Port<C: Component> {
     shell: Rc<Shell<C, Win32>>,
@@ -772,6 +793,9 @@ impl<C: Component> window::Handler for Port<C> {
         // while an update or a native call is still using the driver.
         if message == WM_DESTROY as u32 {
             let external = self.shared.hwnd.take().is_some();
+            if !self.shared.ime.get().is_null() {
+                self.shared.associate_ime(hwnd, false);
+            }
             let closed = self.shared.access.borrow_mut().close();
             closed.release(hwnd);
             if external {
@@ -1148,9 +1172,7 @@ impl<C: Component> Port<C> {
             }
             WM_IME_STARTCOMPOSITION => (Some(0), Input::Ime),
             WM_IME_COMPOSITION => {
-                for event in composition(hwnd, lparam) {
-                    shell.deliver(id, Input::Event(event));
-                }
+                shell.composition(id, composition(hwnd, lparam));
                 return Some(0);
             }
             WM_IME_ENDCOMPOSITION => {
@@ -1922,19 +1944,60 @@ mod tests {
         (shell, id, calls)
     }
 
-    fn destroy_during_paint(paint: impl Fn(&Surface)) -> Drawn {
-        struct Page;
+    struct Page;
 
-        impl Component for Page {
-            type Message = ();
+    impl Component for Page {
+        type Message = ();
 
-            fn update(&mut self, (): (), _: &mut Context<Self>) {}
+        fn update(&mut self, (): (), _: &mut Context<Self>) {}
 
-            fn view(&self, _: &mut ViewContext<Self>) -> Element {
-                label("Page").into()
-            }
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            label("Page").into()
         }
+    }
 
+    #[test]
+    fn replacing_a_text_session_retires_queued_composition_but_not_typing() {
+        let (shell, id, calls) = hidden_window(Page);
+        for call in calls {
+            Win32::perform(&shell, call);
+        }
+        let field = |generation, scale| {
+            Some(TextInput {
+                editor: (NodeId(1), generation),
+                caret: Rect::default(),
+                scale,
+            })
+        };
+        shell.step(|driver| driver.platform.text_input(id, field(0, 1.0), false));
+        shell.step(|driver| {
+            // A result and the next preedit arrive together while the driver is busy.
+            shell.composition(
+                id,
+                vec![
+                    Event::Commit("first".into()),
+                    Event::Compose {
+                        text: "next".into(),
+                        cursor: 4,
+                    },
+                ],
+            );
+            shell.deliver(id, Input::Event(Event::Char('x')));
+            driver.platform.text_input(id, field(0, 2.0), false);
+        });
+        assert_eq!(shell.inbox.borrow().len(), 3);
+        shell.step(|driver| driver.platform.text_input(id, field(1, 2.0), false));
+        let mut inbox = shell.inbox.borrow_mut();
+        assert!(matches!(
+            inbox.pop_front(),
+            Some((_, Input::Event(Event::Char('x'))))
+        ));
+        assert!(inbox.is_empty());
+        drop(inbox);
+        shell.step(|driver| driver.platform.destroy(id));
+    }
+
+    fn destroy_during_paint(paint: impl Fn(&Surface)) -> Drawn {
         let (shell, id, _) = hidden_window(Page);
         shell.step(|driver| {
             let (hwnd, native) = driver.platform.native_mut(id).unwrap();

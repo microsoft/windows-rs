@@ -52,6 +52,19 @@ The nested modal loop tests start `test-ui-modal`, which shows a message box or 
 application from application code. The test sends input to the fixture's windows while the box is
 open, closes it, and checks that the input then applies.
 
+## Japanese IME
+
+Run `cargo run -p test-ui --bin test-ui -- --ime`. The first field moves focus to the second
+on its first change. With Microsoft Japanese IME in Hiragana mode, type `KYOUHATENKI`, Space,
+Ctrl+Down. Check that conversion produced `今日は天気` and that only `今日は` was committed.
+Press Enter. As in Win32 `EDIT`, the second field must stay empty. Repeat from a fresh window
+but type `KA` before Enter. The second field must contain `か`, not `天気か`. Repeat with
+`KA`, Space, `NA`, Enter. The conversion of `か` can vary, but the next syllable must be `な`,
+not `あ`.
+
+The posted test checks native context identity across focus and caret changes and ordinary typing
+with the IME disabled. It does not drive a language profile or candidate conversion.
+
 ## Writing fixtures
 
 - Behavior belongs in the headless tests in `crates/libs/ui/tests/behavior`, which drive

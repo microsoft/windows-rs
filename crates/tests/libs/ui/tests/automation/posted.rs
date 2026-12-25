@@ -6,6 +6,20 @@
 use super::*;
 
 #[test]
+fn changing_editors_changes_the_input_context_but_typing_does_not() {
+    for mode in ["--no-ime", "--ime"] {
+        let fixture = Fixture::start_args(&[mode]);
+        fixture.type_text("abc");
+        fixture.log.wait(&Observed::Property(
+            "second".into(),
+            UIA_ValueValuePropertyId,
+            "bc".into(),
+        ));
+        fixture.close();
+    }
+}
+
+#[test]
 fn a_posted_click_toggles_the_control_under_it() {
     let fixture = Fixture::start();
     // Readiness for the first input is `system::a_click_as_the_window_appears_...`; this click

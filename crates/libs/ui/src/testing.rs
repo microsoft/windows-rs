@@ -971,7 +971,7 @@ impl Platform for Headless {
         }
     }
 
-    fn text_input(&mut self, _: WindowId, _: Option<((NodeId, u64), Rect, f32)>, _: bool) {}
+    fn text_input(&mut self, _: WindowId, _: Option<TextInput>, _: bool) {}
 
     fn cursor(&mut self, id: WindowId, cursor: Option<Cursor>) {
         if self.driven == Some(id) {

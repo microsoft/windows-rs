@@ -99,7 +99,7 @@ pub(crate) trait Platform: Sized {
     fn capture(&mut self, id: WindowId, capture: Option<bool>, track_leave: bool);
     /// Gives the IME the focused text field and caret, with the window's scale, and whether to
     /// cancel its composition.
-    fn text_input(&mut self, id: WindowId, input: Option<((NodeId, u64), Rect, f32)>, cancel: bool);
+    fn text_input(&mut self, id: WindowId, input: Option<TextInput>, cancel: bool);
     /// Sets the pointer's shape if what is under it changed.
     fn cursor(&mut self, id: WindowId, cursor: Option<Cursor>);
     fn placement(&self, id: WindowId) -> Option<Placement>;
@@ -202,6 +202,24 @@ impl<C: Component, P: Platform> Shell<C, P> {
         self.drain();
     }
 
+    /// Queue the whole native message before a commit can replace the editor.
+    pub fn composition(self: &Rc<Self>, id: WindowId, events: Vec<Event>) {
+        self.inbox
+            .borrow_mut()
+            .extend(events.into_iter().map(|event| (id, Input::Event(event))));
+        self.drain();
+    }
+
+    pub fn discard_composition(&self, id: WindowId) {
+        self.inbox.borrow_mut().retain(|(window, input)| {
+            *window != id
+                || !matches!(
+                    input,
+                    Input::Ime | Input::Event(Event::Compose { .. } | Event::Commit(_))
+                )
+        });
+    }
+
     /// Drops the input waiting for a window destroyed by other code and delivers `Destroyed`.
     pub fn destroyed(self: &Rc<Self>, id: WindowId) {
         self.inbox.borrow_mut().retain(|(window, _)| *window != id);
@@ -228,9 +246,12 @@ impl<C: Component, P: Platform> Shell<C, P> {
         }
     }
 
-    fn process<R>(&self, update: impl FnOnce() -> R) -> R {
+    fn process<R>(self: &Rc<Self>, update: impl FnOnce() -> R) -> R {
         assert!(!self.processing.replace(true));
         let result = update();
+        if self.driver.borrow().ui.stale_text_input {
+            self.step(|driver| driver.sync_text_input(&[]));
+        }
         self.processing.set(false);
         result
     }
@@ -419,8 +440,6 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 driver.ui.resize(id, pixels / scale);
                 driver.ui.invalidate(id);
                 driver.ui.prepare();
-                // The caret is at another place in pixels, even during a composition.
-                driver.text_input(id, false);
             }),
             Input::Paint => self.step(|driver| driver.ui.invalidate(id)),
             Input::Settings => {
@@ -461,7 +480,11 @@ impl<C: Component, P: Platform> Shell<C, P> {
             driver.ui.update();
             let cursor = driver.ui.cursor(id);
             driver.platform.cursor(id, cursor);
-            driver.text_input(id, cancel);
+            if driver.ui.stale_text_input {
+                driver.sync_text_input(cancel.then_some(id).as_slice());
+            } else {
+                driver.text_input(id, cancel);
+            }
         });
     }
 }
@@ -506,18 +529,19 @@ impl<C: Component, P: Platform> Driver<C, P> {
         }
         // A request that edits a composing field commits the composition, which the IME must
         // discard. Focus moving off a field also cancels it, which each window's sync sees.
+        self.sync_text_input(&requests.cancel);
+    }
+
+    fn sync_text_input(&mut self, cancel: &[WindowId]) {
         for index in 0..self.windows.len() {
             let id = self.windows[index].id;
-            self.text_input(id, requests.cancel.contains(&id));
+            self.text_input(id, cancel.contains(&id));
         }
+        self.ui.stale_text_input = false;
     }
 
     fn text_input(&mut self, id: WindowId, cancel: bool) {
-        let input = self.ui.text_input(id).map(|(field, caret)| {
-            let (_, scale) = self.ui.metrics(id).unwrap();
-            (field, caret, scale)
-        });
-        self.platform.text_input(id, input, cancel);
+        self.platform.text_input(id, self.ui.text_input(id), cancel);
     }
 
     fn uncreated(&self) -> Option<WindowId> {

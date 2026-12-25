@@ -375,7 +375,7 @@ fn a_scrolled_out_caret_needs_no_blink_frame() {
     ui.tick(base());
     present(&mut ui);
     wheel_at(&mut ui, Vector2::new(50.0, 50.0), -10.0);
-    assert!(ui.text_input(MAIN).unwrap().1.bottom < 0.0);
+    assert!(ui.text_input(MAIN).unwrap().caret.bottom < 0.0);
     assert_eq!(ui.deadline(), None);
     ui.tick(at(500));
     assert!(!ui.needs_frame(MAIN));

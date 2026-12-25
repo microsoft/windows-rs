@@ -12,6 +12,14 @@ use text::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct WindowId(pub u32);
 
+/// The editor owns the composition. Moving its caret or changing DPI only repositions it.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct TextInput {
+    pub editor: (NodeId, u64),
+    pub caret: Rect,
+    pub scale: f32,
+}
+
 /// The window-independent part of a running component: view, retained trees, layout, and input.
 ///
 /// Per-window calls ignore an id the view no longer declares. Calls whose outcome depends on
@@ -44,6 +52,8 @@ pub(crate) struct Ui<C: Component> {
     windows: Vec<WindowState>,
     next_window: u32,
     stale_view: bool,
+    /// A rebuild or layout can change the editor or caret without an input event.
+    pub stale_text_input: bool,
     /// Hover and focus handlers to call for changes found when a frame is submitted, such as
     /// geometry that moved under a still pointer or a focused element the view removed, called
     /// with the requests.
@@ -234,6 +244,7 @@ impl<C: Component> Ui<C> {
             windows: Vec::new(),
             next_window: 0,
             stale_view: true,
+            stale_text_input: false,
             reports: Vec::new(),
         };
         ui.set_caret_blink(blink, timeout);
@@ -699,6 +710,7 @@ impl<C: Component> Ui<C> {
                 .unwrap()
                 .update(message, &mut context);
             self.stale_view = true;
+            self.stale_text_input = true;
         }
     }
 
@@ -852,6 +864,7 @@ impl<C: Component> Ui<C> {
             return;
         }
         if window.stale_layout {
+            self.stale_text_input |= window.input.focused().is_some();
             window.stale_layout = false;
             let root = window.root.as_mut().unwrap();
             if window.style.title_bar {
@@ -986,6 +999,7 @@ impl<C: Component> Ui<C> {
         window.animated = realize.frames;
         window.stale_frame = true;
         window.stale_layout = realize.built;
+        self.stale_text_input |= window.input.focused().is_some();
         if window.stale_layout || window.caret_reveal.is_some() {
             self.layout(w);
         }

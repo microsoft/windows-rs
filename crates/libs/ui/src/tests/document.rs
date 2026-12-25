@@ -1319,7 +1319,7 @@ fn text_areas_measure_large_texts_over_ticks() {
     // The end is revealed at its measured position.
     ctrl(&mut ui, VirtualKey::End);
     present(&mut ui);
-    let caret = ui.text_input(MAIN).unwrap().1;
+    let caret = ui.text_input(MAIN).unwrap().caret;
     let view = viewport(&ui);
     assert!(
         caret.top >= view.top && caret.bottom <= view.bottom,
@@ -1403,7 +1403,7 @@ fn focus_while_minimized_reveals_the_rewrapped_caret_like_winui_text_box() {
     assert_eq!(ui.window(MAIN).input.focused(), Some(id));
     assert_eq!(field(&mut ui).editing.caret, text.len());
     let view = viewport(&ui);
-    let caret = ui.text_input(MAIN).unwrap().1;
+    let caret = ui.text_input(MAIN).unwrap().caret;
     assert!(
         caret.top >= view.top && caret.bottom <= view.bottom,
         "{caret:?} {view:?}"
@@ -1431,7 +1431,7 @@ fn rewrapping_reveals_the_focused_caret_like_winui_text_box() {
             ui.resize(MAIN, Vector2::new(width, 300.0));
             present(&mut ui);
             let view = viewport(&ui);
-            let caret = ui.text_input(MAIN).unwrap().1;
+            let caret = ui.text_input(MAIN).unwrap().caret;
             assert_eq!(field(&mut ui).editing.caret, offset);
             assert!(
                 caret.top >= view.top && caret.bottom <= view.bottom,
@@ -1461,7 +1461,7 @@ fn caret_reveals_measure_the_text_they_reach() {
     ctrl(&mut ui, VirtualKey::End);
     present(&mut ui);
     assert!(!field(&mut ui).measuring());
-    let caret = ui.text_input(MAIN).unwrap().1;
+    let caret = ui.text_input(MAIN).unwrap().caret;
     let view = viewport(&ui);
     assert!(
         caret.top >= view.top && caret.bottom <= view.bottom,
@@ -1479,7 +1479,7 @@ fn pasting_a_large_text_reveals_the_caret_after_it() {
     ui.clipboard.set(&text);
     ctrl(&mut ui, VirtualKey::Letter(b'V'));
     present(&mut ui);
-    let caret = ui.text_input(MAIN).unwrap().1;
+    let caret = ui.text_input(MAIN).unwrap().caret;
     let view = viewport(&ui);
     assert!(
         caret.top >= view.top && caret.bottom <= view.bottom,
@@ -1854,7 +1854,7 @@ fn editing_works_across_the_pieces_of_a_long_paragraph() {
     assert_eq!(field(&mut ui).editing.caret, start);
     assert!(field(&mut ui).editing.upstream);
     present(&mut ui);
-    let (_, caret) = ui.text_input(MAIN).unwrap();
+    let caret = ui.text_input(MAIN).unwrap().caret;
     assert!(
         caret.top < before.y && before.y < caret.bottom,
         "{caret:?} {before:?}"

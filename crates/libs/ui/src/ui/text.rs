@@ -225,19 +225,23 @@ impl<C: Component> Ui<C> {
 
     /// The focused text field with its session generation, which changes when it switches
     /// sessions, and its caret, which positions IME windows.
-    pub fn text_input(&mut self, id: WindowId) -> Option<((NodeId, u64), Rect)> {
-        self.prepare();
+    pub fn text_input(&mut self, id: WindowId) -> Option<TextInput> {
+        self.prepare_view();
         let w = self.find(id)?;
-        let id = self.windows[w].input.focused()?;
-        let (field, bounds) = field_at(self.windows[w].root.as_mut()?, id)?;
+        self.layout(w);
+        let window = &mut self.windows[w];
+        let id = window.input.focused()?;
+        let (field, bounds) = field_at(window.root.as_mut()?, id)?;
         // Password fields turn the IME off, as WinUI's does.
         if field.password {
             return None;
         }
-        let generation = field.generation;
         let caret = field.caret_bounds(&self.text_system);
-        let caret = field.window_rect(bounds, caret, &self.text_system);
-        Some(((id, generation), caret))
+        Some(TextInput {
+            editor: (id, field.generation),
+            caret: field.window_rect(bounds, caret, &self.text_system),
+            scale: window.scale,
+        })
     }
 }
 

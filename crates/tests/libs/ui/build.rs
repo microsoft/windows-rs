@@ -278,6 +278,17 @@ fn main() {
         .write();
 
     windows_bindgen::builder()
+        .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("ime.rs"))
+        .filters([
+            "GetActiveWindow",
+            "ImmDisableIME",
+            "ImmGetDefaultIMEWnd",
+            "ImmGetContext",
+            "ImmReleaseContext",
+        ])
+        .write();
+
+    windows_bindgen::builder()
         .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("picker.rs"))
         .filters(["DestroyWindow", "GetWindowThreadProcessId", "IsWindow"])
         .write();

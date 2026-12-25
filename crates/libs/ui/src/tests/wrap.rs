@@ -150,7 +150,7 @@ fn caret_moves_scroll_an_unwrapped_area_horizontally() {
     // The end of the longest line shows its margin at the right edge of the view; the area's
     // width is rounded up to a pixel.
     assert!(scroll.max_offset_x() - scroll.offset_x < 1.0);
-    let (_, caret) = ui.text_input(MAIN).unwrap();
+    let caret = ui.text_input(MAIN).unwrap().caret;
     assert!(caret.left >= viewport.left && caret.right <= viewport.right);
 
     // Typing keeps the caret in view as the line grows.
@@ -158,7 +158,7 @@ fn caret_moves_scroll_an_unwrapped_area_horizontally() {
     present(&mut ui);
     let scroll = scroll_state(&ui);
     assert!(scroll.max_offset_x() - scroll.offset_x < 1.0);
-    let (_, caret) = ui.text_input(MAIN).unwrap();
+    let caret = ui.text_input(MAIN).unwrap().caret;
     assert!(caret.right <= viewport.right);
 
     // The start of the next line is at the left edge.
@@ -187,7 +187,7 @@ fn selecting_text_scrolls_an_unwrapped_area_to_it() {
     let scroll = scroll_state(&ui);
     assert!(scroll.offset_x > 0.0);
     let viewport = scroll.viewport;
-    let (_, caret) = ui.text_input(MAIN).unwrap();
+    let caret = ui.text_input(MAIN).unwrap().caret;
     assert!(caret.left >= viewport.left && caret.right <= viewport.right);
 
     // A range back at the start of the line scrolls back.
