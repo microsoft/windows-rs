@@ -284,21 +284,9 @@ impl Fixture {
     /// Attaches a UI Automation client to the first window `child` shows.
     fn attach(child: Process, serial: MutexGuard<'static, ()>) -> Self {
         let client = Self::client();
-        // The window appears when the fixture shows it; there is no earlier signal to wait on.
-        let condition = unsafe {
-            client
-                .CreatePropertyCondition(UIA_ProcessIdPropertyId, &int(child.id() as i32))
-                .unwrap()
-        };
-        let root = unsafe { client.GetRootElement().unwrap() };
-        let deadline = Instant::now() + TIMEOUT;
-        let window = loop {
-            if let Ok(window) = unsafe { root.FindFirst(TreeScope_Children, &condition) } {
-                break window;
-            }
-            assert!(Instant::now() < deadline, "fixture window not found");
-            std::thread::sleep(Duration::from_millis(20));
-        };
+        // A desktop-wide FindFirst can block on other processes even after the fixture is visible.
+        let hwnd = system::first_window(child.id());
+        let window = unsafe { client.ElementFromHandle(hwnd.cast()).unwrap() };
         let log = Arc::new(Log::default());
         let handler = ComObject::new(Handler(log.clone()));
         let mut properties = [
