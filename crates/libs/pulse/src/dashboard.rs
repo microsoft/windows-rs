@@ -40,51 +40,81 @@ const DISK: (u8, u8, u8) = (184, 112, 12);
 const NETWORK: (u8, u8, u8) = (50, 128, 204);
 const GPU: (u8, u8, u8) = (208, 83, 126);
 const GUIDE: Color = Color::Adaptive(128, 128, 128, 40, Contrast::Highlight);
-// A one-second timer runs after collection. Allow scheduling jitter up to half an interval
-// before treating the separation as a missed reading.
-const MAX_INTERVAL: u64 = SECOND + SECOND / 2;
 const WINDOW: u64 = SPAN as u64 * SECOND;
 
-struct Samples {
-    points: Vec<(u64, Option<f64>)>,
+struct Timeline {
+    ages: Vec<u64>,
     selected: Option<usize>,
+}
+
+impl Timeline {
+    fn new(app: &Monitor) -> Rc<Self> {
+        let history = &app.model.history.points;
+        let mut ages = Vec::with_capacity(history.len());
+        if let Some(latest) = history.back() {
+            for point in history.iter().rev() {
+                let age = latest.sampled_at - point.sampled_at;
+                // Don't draw across a pause longer than the entire plot.
+                if ages.last().is_some_and(|&last| age - last > WINDOW) {
+                    break;
+                }
+                ages.push(age);
+                // Include the endpoint of the segment crossing the left edge.
+                if age >= WINDOW {
+                    break;
+                }
+            }
+        }
+        // Snap to an actual observation within 750 ms, never to an interpolated value.
+        let target = app.history_age.unwrap_or(0) as u64 * SECOND;
+        let selected = ages
+            .iter()
+            .enumerate()
+            .filter(|&(_, &age)| age <= WINDOW && age.abs_diff(target) <= 3 * SECOND / 4)
+            .min_by_key(|(_, age)| age.abs_diff(target))
+            .map(|(index, _)| index);
+        Rc::new(Self { ages, selected })
+    }
+
+    fn samples(
+        self: &Rc<Self>,
+        app: &Monitor,
+        read: impl Fn(&HistoryPoint) -> Option<f64>,
+    ) -> Samples {
+        let points = app
+            .model
+            .history
+            .points
+            .iter()
+            .rev()
+            .take(self.ages.len())
+            .map(read)
+            .collect();
+        Samples {
+            timeline: Rc::clone(self),
+            points,
+        }
+    }
+}
+
+struct Samples {
+    timeline: Rc<Timeline>,
+    points: Vec<Option<f64>>,
 }
 
 impl Samples {
     fn value(&self) -> Option<f64> {
-        self.points[self.selected?].1
+        self.points[self.timeline.selected?]
     }
 
     fn peak(&self) -> Option<f64> {
         self.points
             .iter()
-            .filter(|(ticks, _)| *ticks <= WINDOW)
-            .filter_map(|(_, value)| *value)
+            .zip(&self.timeline.ages)
+            .filter(|&(_, &age)| age <= WINDOW)
+            .filter_map(|(value, _)| *value)
             .reduce(f64::max)
     }
-}
-
-fn samples(app: &Monitor, read: impl Fn(&HistoryPoint) -> Option<f64>) -> Samples {
-    let history = &app.model.history.points;
-    let mut points = Vec::with_capacity(SPAN + 2);
-    if let Some(latest) = history.back() {
-        for point in history.iter().rev() {
-            let age = latest.sampled_at - point.sampled_at;
-            if age > WINDOW + MAX_INTERVAL {
-                break;
-            }
-            // Keep the line crossing the left edge until it scrolls out of the plot.
-            points.push((age, read(point)));
-        }
-    }
-    let target = app.history_age.unwrap_or(0) as u64 * SECOND;
-    let selected = points
-        .iter()
-        .enumerate()
-        .filter(|(_, (age, _))| *age <= WINDOW && age.abs_diff(target) <= MAX_INTERVAL / 2)
-        .min_by_key(|(_, (age, _))| age.abs_diff(target))
-        .map(|(index, _)| index);
-    Samples { points, selected }
 }
 
 fn percent(value: Option<f64>) -> String {
@@ -136,7 +166,7 @@ fn chart(
             && age.is_none()
             && !app.paused
             && app.stopped.is_none()
-            && values.points.iter().any(|(_, value)| value.is_some())
+            && values.points.iter().any(Option::is_some)
     });
     let grid = matches!(style, Chart::Plot | Chart::Throughput(_));
     let graph = drawing(move |draw| {
@@ -180,11 +210,12 @@ fn chart(
         };
         let x_at =
             |seconds: f32| 3.0 + (draw.width() - 6.0) * (1.0 - (seconds + shift) / SPAN as f32);
+        let timeline = &values.timeline;
         if let Some(index) = age {
             let x = x_at(
-                values
+                timeline
                     .selected
-                    .map_or(index as f32, |i| values.points[i].0 as f32 / SECOND as f32),
+                    .map_or(index as f32, |i| timeline.ages[i] as f32 / SECOND as f32),
             );
             draw.line(
                 (x, 0.0),
@@ -193,19 +224,14 @@ fn chart(
                 Color::ControlStrongStroke,
             );
         }
-        let mut points = Vec::with_capacity(SPAN + 3);
+        let mut points = Vec::with_capacity(timeline.ages.len() + 2);
         let mut trace = |values: &Samples, dashed| {
-            let mut previous = 0;
-            for (index, &(ticks, sample)) in values.points.iter().enumerate() {
-                if ticks - previous > MAX_INTERVAL {
-                    plot(&mut points, dashed);
-                }
-                previous = ticks;
+            for (index, &sample) in values.points.iter().enumerate() {
                 if let Some(value) = sample {
-                    let x = x_at(ticks as f32 / SECOND as f32);
+                    let x = x_at(timeline.ages[index] as f32 / SECOND as f32);
                     let y = 3.0
                         + (draw.height() - 6.0) * (1.0 - value.clamp(0.0, 100.0) as f32 / 100.0);
-                    if Some(index) == values.selected {
+                    if Some(index) == timeline.selected {
                         draw.fill_ellipse(x, y, 3.0, 3.0, color);
                     }
                     points.push((x, y));
@@ -280,8 +306,8 @@ enum Series {
 }
 
 impl Series {
-    fn samples(&self, app: &Monitor) -> Samples {
-        samples(app, |point| match self {
+    fn samples(&self, app: &Monitor, timeline: &Rc<Timeline>) -> Samples {
+        timeline.samples(app, |point| match self {
             Self::Percent(read) => read(point),
             Self::Throughput(read) => read(point).map(|bytes| bytes as f64),
         })
@@ -297,10 +323,8 @@ impl Series {
     fn scale(&self, values: &mut Samples, peak: Option<f64>) {
         if matches!(self, Self::Throughput(_)) {
             let scale = 100.0 / peak.unwrap_or_default().max(1.0);
-            for (_, value) in &mut values.points {
-                if let Some(value) = value {
-                    *value *= scale;
-                }
+            for value in values.points.iter_mut().flatten() {
+                *value *= scale;
             }
         }
     }
@@ -308,17 +332,19 @@ impl Series {
 
 fn resource(
     app: &Monitor,
+    timeline: &Rc<Timeline>,
     inspect: Callback<Hover>,
     (title, metric, color): (&str, Series, (u8, u8, u8)),
 ) -> Stack {
-    let mut values = metric.samples(app);
+    let mut values = metric.samples(app, timeline);
     let age = app.history_age;
     let name = format!("{title} history");
     let latest = if app.performance && age.is_some() {
         values
             .points
             .first()
-            .and_then(|(_, value)| *value)
+            .copied()
+            .flatten()
             .map(|value| (format!("{title} now"), metric.format(Some(value))))
     } else {
         None
@@ -374,13 +400,14 @@ fn resource(
 
 fn throughput(
     app: &Monitor,
+    timeline: &Rc<Timeline>,
     inspect: Callback<Hover>,
     (incoming, first): (&str, Series),
     (outgoing, second): (&str, Series),
 ) -> Stack {
     let (name, _, color @ (r, g, b)) = app.resource.summary();
-    let mut input = first.samples(app);
-    let mut output = second.samples(app);
+    let mut input = first.samples(app, timeline);
+    let mut output = second.samples(app, timeline);
     let peak = input
         .peak()
         .into_iter()
@@ -417,7 +444,7 @@ fn throughput(
         .spacing(8.0)
         .child(caption("30 s ago").width(Length::Fill(1.0)));
     if app.history_age.is_some()
-        && let (Some((_, Some(received))), Some((_, Some(sent)))) =
+        && let (Some(Some(received)), Some(Some(sent))) =
             (input.points.first(), output.points.first())
     {
         axis = axis
@@ -488,11 +515,13 @@ fn reading_status<T>(name: &str, reading: Option<&Reading<T>>, description: &str
 }
 
 fn performance(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
+    let timeline = Timeline::new(app);
+    let previews = Rc::clone(&timeline);
     let inspect = inspection(app.history_age, cx.callback(Message::Inspect));
     let rail = cx
-        .list(Resource::ALL.len(), 60.0, |app: &Monitor, index, _| {
+        .list(Resource::ALL.len(), 60.0, move |app: &Monitor, index, _| {
             let (title, metric, color) = Resource::ALL[index].summary();
-            let mut values = metric.samples(app);
+            let mut values = metric.samples(app, &previews);
             let value = metric.format(values.value());
             let peak = values.peak();
             metric.scale(&mut values, peak);
@@ -523,22 +552,24 @@ fn performance(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
     body = body.child(match app.resource {
         Resource::Disk => throughput(
             app,
+            &timeline,
             inspect,
             ("Read", Series::Throughput(|p| p.disk_read)),
             ("Write", Series::Throughput(|p| p.disk_write)),
         ),
         Resource::Network => throughput(
             app,
+            &timeline,
             inspect,
             ("Receive", Series::Throughput(|p| p.received)),
             ("Send", Series::Throughput(|p| p.sent)),
         ),
-        _ => resource(app, inspect, app.resource.summary()),
+        _ => resource(app, &timeline, inspect, app.resource.summary()),
     });
     let details = panel().padding_xy(16.0, 12.0).spacing(8.0);
     body = match app.resource {
         Resource::Processor if !app.model.history.groups.is_empty() => body.child(
-            cx.responsive(|app, size, _| processor_groups(app, size))
+            cx.responsive(move |app, size, _| processor_groups(app, &timeline, size))
                 .width(Length::Fill(1.0))
                 .height(Length::Fill(1.7)),
         ),
@@ -556,7 +587,7 @@ fn performance(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
                         .child(caption("NUMA node:CPU")),
                 )
                 .child(
-                    cx.responsive(|app: &Monitor, size, _| logical_processors(app, size))
+                    cx.responsive(move |app, size, _| logical_processors(app, &timeline, size))
                         .width(Length::Fill(1.0))
                         .height(Length::Fill(1.0)),
                 ),
@@ -637,7 +668,7 @@ fn performance(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
         .child(body)
 }
 
-fn processor_groups(app: &Monitor, size: Vector2) -> Element {
+fn processor_groups(app: &Monitor, timeline: &Rc<Timeline>, size: Vector2) -> Element {
     let groups = &app.model.history.groups;
     let max_columns = ((size.x - 48.0) as usize / 176).max(1);
     // Widen the graphs until removing another column would add a row to some group.
@@ -688,7 +719,7 @@ fn processor_groups(app: &Monitor, size: Vector2) -> Element {
         for (index, &id) in group.threads.iter().enumerate() {
             let number = id.number as usize;
             let core = topology[number];
-            let values = samples(app, |point| {
+            let values = timeline.samples(app, |point| {
                 if point.topology.get(number) != Some(&core) {
                     return None;
                 }
@@ -721,7 +752,7 @@ fn processor_groups(app: &Monitor, size: Vector2) -> Element {
             .roving(Roving::Focus)
             .padding_xy(16.0, padding)
             .spacing(gap)
-            .child(group_header(app, group, &title, color, header))
+            .child(group_header(app, timeline, group, &title, color, header))
             .child(content);
         cards = cards.child(card);
     }
@@ -734,13 +765,14 @@ fn processor_groups(app: &Monitor, size: Vector2) -> Element {
 
 fn group_header(
     app: &Monitor,
+    timeline: &Rc<Timeline>,
     group: &model::CoreGroup,
     title: &str,
     color: (u8, u8, u8),
     height: f32,
 ) -> Stack {
     let topology = app.model.history.topology();
-    let values = samples(app, |point| point.class_usage(topology, group.class));
+    let values = timeline.samples(app, |point| point.class_usage(topology, group.class));
     let usage = percent(values.value());
     let cores = group.cores;
     let threads = group.threads.len();
@@ -767,7 +799,7 @@ fn group_header(
         )
 }
 
-fn logical_processors(app: &Monitor, size: Vector2) -> Element {
+fn logical_processors(app: &Monitor, timeline: &Rc<Timeline>, size: Vector2) -> Element {
     let ids = app.model.history.logical_ids();
     if ids.len() == 0 {
         return caption("No logical processor data").into();
@@ -783,7 +815,7 @@ fn logical_processors(app: &Monitor, size: Vector2) -> Element {
         .column_spacing(20.0)
         .row_spacing(4.0);
     for (index, id) in ids.enumerate() {
-        let values = samples(app, |point| point.logical_cpu(id));
+        let values = timeline.samples(app, |point| point.logical_cpu(id));
         let value = percent(values.value());
         let cell = row()
             .align(Align::Center)
@@ -913,9 +945,10 @@ fn page(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Element {
 
 fn processes(app: &Monitor, cx: &ViewContext<Monitor>, inset: f32) -> (Stack, Stack) {
     let model = &app.model;
+    let timeline = Timeline::new(app);
     let inspect = inspection(app.history_age, cx.callback(Message::Inspect));
     let tiles = Resource::ALL.map(|kind| {
-        let tile = resource(app, inspect.clone(), kind.summary());
+        let tile = resource(app, &timeline, inspect.clone(), kind.summary());
         match kind {
             Resource::Disk => tile.tooltip("Physical disk read + write"),
             Resource::Network => tile.tooltip("Receive + send on active hardware interfaces"),

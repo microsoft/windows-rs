@@ -76,7 +76,7 @@ impl Sampler {
         // carry no system observation, so replay preserves the actual collection time.
         if self
             .last_system
-            .is_some_and(|last| last.elapsed() < Duration::from_secs(1))
+            .is_some_and(|last| last.elapsed() < crate::SAMPLE_INTERVAL)
         {
             return None;
         }
