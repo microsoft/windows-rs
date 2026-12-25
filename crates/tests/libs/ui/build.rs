@@ -200,6 +200,7 @@ fn main() {
             "GMEM_MOVEABLE",
             "IDC_APPSTARTING",
             "IDC_ARROW",
+            "IDC_CROSS",
             "IDC_HAND",
             "IDC_IBEAM",
             "INPUT",

@@ -7,6 +7,8 @@ pub enum Cursor {
     Arrow,
     IBeam,
     Hand,
+    /// A crosshair for picking a point or target.
+    Crosshair,
     /// A double arrow pointing left and right, over an edge that resizes horizontally.
     ResizeHorizontal,
 }

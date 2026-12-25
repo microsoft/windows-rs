@@ -17,6 +17,10 @@ windows-pulse
 ```
 
 Press Ctrl+F to search, Enter to inspect a match and Escape to clear the search or close details.
+In live mode, drag **Find window** from the Processes toolbar to another window. Release over the
+highlighted window to select its process, or press Escape to cancel. Pulse opens collapsed rows
+and clears the search only if it hides the process.
+
 On Performance, select a resource and move the pointer over its graph to inspect a past reading.
 On supported hybrid CPUs, the Processor page groups graphs by core class. Each group shows the
 average utilization of its logical processors. Hover over a logical processor to see which
