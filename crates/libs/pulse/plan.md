@@ -29,6 +29,11 @@ the table. New queries start at the top. Explicit sort and arrangement changes r
 selection; periodic samples leave the viewport alone. List uses flat rows without tree levels.
 The inspector follows the process instance, not a reused PID. Long names and paths have tooltips.
 
+To check Find window, start a second Pulse with `--demo`. Drag from the live instance to the
+second window, check the frame and release. The selected row must be the second instance inside
+the group. Repeat with Escape and with capture loss. Close the target under the stationary pointer
+before release: the move Windows sends at the same point must not select the window behind it.
+
 Metadata is shared by path while processes live. A group gets a title and icon only when all
 displayed members resolve to the same path. Inaccessible processes keep their executable name.
 After a batch, check for arrivals during the read even if sampling has stopped.

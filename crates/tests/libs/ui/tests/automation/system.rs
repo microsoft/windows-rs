@@ -493,6 +493,12 @@ fn the_cursor_follows_what_is_under_the_pointer() {
     click(&fixture, &fixture.find("check"));
     fixture.log.wait(&toggled(ToggleState_On));
     assert_cursor(window, IDC_ARROW, "over the check box");
+    fixture.log.clear();
+    click(&fixture, &fixture.find("add"));
+    fixture.log.wait(&structure);
+    click(&fixture, &fixture.find("extra"));
+    fixture.log.wait(&visited(2));
+    assert_cursor(window, IDC_CROSS, "over the custom target");
     fixture.close();
 }
 

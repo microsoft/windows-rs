@@ -225,6 +225,7 @@ pub struct HWND__ {
 }
 pub const IACE_DEFAULT: i32 = 16;
 pub const IDC_ARROW: windows_core::PCWSTR = windows_core::PCWSTR(32512 as _);
+pub const IDC_CROSS: windows_core::PCWSTR = windows_core::PCWSTR(32515 as _);
 pub const IDC_HAND: windows_core::PCWSTR = windows_core::PCWSTR(32649 as _);
 pub const IDC_IBEAM: windows_core::PCWSTR = windows_core::PCWSTR(32513 as _);
 pub const IDC_SIZEWE: windows_core::PCWSTR = windows_core::PCWSTR(32644 as _);

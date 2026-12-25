@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 
 mod dashboard;
+mod finder;
 mod inspect;
 mod metadata;
 mod model;
@@ -59,6 +60,9 @@ enum Message {
     Resource(dashboard::Resource),
     Smooth(bool),
     Find,
+    Aim(Option<finder::Target>),
+    Found(model::ProcessId),
+    Unavailable,
     OpenFirst,
     Search(String),
     Arrange(usize),
@@ -72,6 +76,9 @@ enum Message {
 
 struct Monitor {
     model: Model,
+    outline: Option<finder::Outline>,
+    finder_point: Rc<Cell<Option<u32>>>,
+    unavailable: bool,
     search_generation: u64,
     mode: Mode,
     catalog: metadata::Catalog,
@@ -100,6 +107,9 @@ impl Monitor {
         let source = Source::open(&options)?;
         Ok(Self {
             model: Model::default(),
+            outline: None,
+            finder_point: Rc::default(),
+            unavailable: false,
             search_generation: 0,
             mode: if options.demo.is_some() {
                 Mode::Demo
@@ -152,6 +162,12 @@ impl Component for Monitor {
     }
 
     fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+        if !matches!(
+            message,
+            Message::Sampled(_) | Message::Loaded(_) | Message::Inspect(_)
+        ) {
+            self.unavailable = false;
+        }
         match message {
             Message::Sampled(result) => {
                 self.sampling = None;
@@ -216,6 +232,7 @@ impl Component for Monitor {
                 }
             }
             Message::Performance(show) => {
+                self.outline = None;
                 self.performance = show;
                 self.history_age = None;
             }
@@ -223,6 +240,23 @@ impl Component for Monitor {
             Message::Resource(resource) => {
                 self.resource = resource;
                 self.history_age = None;
+            }
+            Message::Aim(target) => {
+                self.outline = target.and_then(finder::Outline::new);
+                self.unavailable = target.is_some() && self.outline.is_none();
+            }
+            Message::Unavailable => {
+                self.outline = None;
+                self.unavailable = true;
+            }
+            Message::Found(id) => {
+                self.outline = None;
+                if self.model.locate(id) {
+                    cx.focus("processes");
+                    cx.reveal("processes");
+                } else {
+                    self.unavailable = true;
+                }
             }
             Message::Find => {
                 self.performance = false;
@@ -307,6 +341,61 @@ mod tests {
             !app.model.processes.is_empty()
         });
         ui
+    }
+
+    #[test]
+    fn finding_a_window_reveals_its_process_through_search_and_collapsed_rows() {
+        let mut ui = demo();
+        assert!(ui.try_find(Query::name("Find window's process")).is_none());
+        let id = |pid| {
+            *ui.component()
+                .model
+                .processes
+                .keys()
+                .find(|id| id.pid == pid)
+                .unwrap()
+        };
+        let (root, edge, child) = (id(100), id(104), id(184));
+        ui.click(Query::name("Tree"));
+        for parent in [edge, root] {
+            ui.send(Message::Expand(Selection::Process(parent), false));
+        }
+        ui.send(Message::Search("no matches".into()));
+        ui.send(Message::Found(child));
+        assert!(ui.component().model.filter.is_empty());
+        assert!(ui.find(Query::name("PID 184")).is_visible());
+        assert_eq!(ui.focused().unwrap().selected(), Some(true));
+
+        ui.click(Query::name("Groups"));
+        ui.send(Message::Found(edge));
+        assert!(ui.find(Query::name("PID 104")).is_visible());
+        assert_eq!(ui.focused().unwrap().selected(), Some(true));
+        ui.send(Message::Search("104".into()));
+        ui.send(Message::Found(edge));
+        assert_eq!(ui.component().model.filter, "104");
+        ui.send(Message::Found(model::ProcessId {
+            created: Some(999),
+            ..child
+        }));
+        assert_eq!(ui.component().model.filter, "104");
+        assert_eq!(
+            ui.component().model.selected,
+            Some(Selection::Process(edge))
+        );
+    }
+
+    #[test]
+    fn the_live_finder_cancels_without_changing_the_search() {
+        let mut ui = Harness::new(Monitor::new(Options::default()).unwrap()).size(800.0, 420.0);
+        ui.send(Message::Search("no matches".into()));
+        let finder = ui.find(Query::name("Find window's process"));
+        let bounds = finder.bounds();
+        let point = Vector2::new(bounds.left + 10.0, bounds.top + 10.0);
+        ui.pointer(Pointer::Down(point, 1));
+        assert_eq!(ui.cursor(), Some(Cursor::Crosshair));
+        ui.key(VirtualKey::Escape);
+        ui.pointer(Pointer::Up(point));
+        assert_eq!(ui.component().model.filter, "no matches");
     }
 
     #[test]

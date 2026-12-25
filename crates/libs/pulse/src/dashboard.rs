@@ -973,7 +973,17 @@ fn processes(app: &Monitor, cx: &ViewContext<Monitor>, inset: f32) -> (Stack, St
         .padding_xy(16.0, (inset - 4.0).min(12.0))
         .spacing(12.0)
         .child(label(count).size(18.0))
-        .child(caption(threads).width(Length::Fill(1.0)))
+        .child(
+            caption(if app.unavailable {
+                "Process unavailable".into()
+            } else if let Some(outline) = &app.outline {
+                format!("PID {}", outline.target.pid)
+            } else {
+                threads
+            })
+            .width(Length::Fill(1.0)),
+        )
+        .children((app.mode == Mode::Live).then(|| finder::control(app, cx)))
         .child(
             tabs(
                 ["Groups", "Tree", "List"],

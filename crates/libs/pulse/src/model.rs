@@ -795,6 +795,35 @@ impl Model {
             || self.additional_matches.contains(&process.id)
     }
 
+    /// Reveal a window owner without changing the arrangement or unrelated branches.
+    pub fn locate(&mut self, id: ProcessId) -> bool {
+        let Some(process) = self.processes.get(&id) else {
+            return false;
+        };
+        self.selected = Some(Selection::Process(id));
+        if self.selected_row().is_some() {
+            return true;
+        }
+        match self.arrangement {
+            Arrangement::Groups => {
+                if let Some(group) = self.groups.get_mut(&process.name) {
+                    group.expanded = true;
+                }
+            }
+            Arrangement::Tree => {
+                let parents = self.parents();
+                let mut current = id;
+                while let Some(&parent) = parents.get(&current) {
+                    self.collapsed.remove(&parent);
+                    current = parent;
+                }
+            }
+            Arrangement::Flat => {}
+        }
+        self.set_filter_with(String::new(), std::iter::empty());
+        true
+    }
+
     /// Shows or hides the rows under a group or a process in the tree.
     pub fn expand(&mut self, row: &Selection, open: bool) {
         match row {

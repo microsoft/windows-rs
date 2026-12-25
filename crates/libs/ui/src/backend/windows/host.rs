@@ -1402,6 +1402,7 @@ fn set_cursor(cursor: Cursor) {
         Cursor::Arrow => IDC_ARROW,
         Cursor::IBeam => IDC_IBEAM,
         Cursor::Hand => IDC_HAND,
+        Cursor::Crosshair => IDC_CROSS,
         Cursor::ResizeHorizontal => IDC_SIZEWE,
     };
     unsafe { SetCursor(LoadCursorW(core::ptr::null_mut(), name)) };

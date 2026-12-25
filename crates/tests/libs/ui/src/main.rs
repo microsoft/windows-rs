@@ -255,7 +255,13 @@ impl Controls {
                     .id("visit-again")
                     .on_click(cx.message(Message::Visit))],
             ))
-            .children(self.extra.then(|| label("Extra").id("extra")))
+            .children(self.extra.then(|| {
+                row()
+                    .id("extra")
+                    .cursor(Cursor::Crosshair)
+                    .on_click(cx.message(Message::Visit))
+                    .child(label("Extra"))
+            }))
             .into()
     }
 
