@@ -103,11 +103,11 @@ impl Render for Surface<'_> {
         match self.0 {}
     }
 
-    fn polyline(&self, _: &[Vector2], _: f32, _: Rgba) {
+    fn polyline(&self, _: impl ExactSizeIterator<Item = Vector2>, _: f32, _: Rgba) {
         match self.0 {}
     }
 
-    fn polygon(&self, _: &[Vector2], _: Rgba) {
+    fn polygon(&self, _: impl Iterator<Item = Vector2>, _: Rgba) {
         match self.0 {}
     }
 }

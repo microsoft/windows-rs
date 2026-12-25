@@ -435,16 +435,16 @@ impl<'a> Direct2D<'a> {
     }
 
     /// Builds a path through `points`, closed and filled or open and hollow.
-    fn path(&self, points: &[Vector2], closed: bool) -> Option<Path> {
-        let (first, rest) = points.split_first()?;
+    fn path(&self, mut points: impl Iterator<Item = Vector2>, closed: bool) -> Option<Path> {
+        let first = points.next()?;
         let built = PathBuilder::new(self.device).and_then(|builder| {
             let mut figure = if closed {
-                builder.begin(*first)
+                builder.begin(first)
             } else {
-                builder.begin_hollow(*first)
+                builder.begin_hollow(first)
             };
-            for point in rest {
-                figure = figure.line_to(*point);
+            for point in points {
+                figure = figure.line_to(point);
             }
             if closed {
                 figure.close().build()
@@ -569,18 +569,23 @@ impl Render for Direct2D<'_> {
         }
     }
 
-    fn polyline(&self, points: &[Vector2], width: f32, color: Rgba) {
-        if let [from, to] = points {
-            self.session.draw_line(*from, *to, self.brush(color), width);
+    fn polyline(
+        &self,
+        mut points: impl ExactSizeIterator<Item = Vector2>,
+        width: f32,
+        color: Rgba,
+    ) {
+        if points.len() == 2 {
+            let from = points.next().unwrap();
+            let to = points.next().unwrap();
+            self.session.draw_line(from, to, self.brush(color), width);
         } else if let Some(path) = self.path(points, false) {
             self.session.draw_path(&path, self.brush(color), width);
         }
     }
 
-    fn polygon(&self, points: &[Vector2], color: Rgba) {
-        if points.len() >= 3
-            && let Some(path) = self.path(points, true)
-        {
+    fn polygon(&self, points: impl Iterator<Item = Vector2>, color: Rgba) {
+        if let Some(path) = self.path(points, true) {
             self.session.fill_path(&path, self.brush(color));
         }
     }

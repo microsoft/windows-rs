@@ -176,8 +176,8 @@ pub(crate) trait Render {
 
     /// Strokes connected straight segments through `points`, centering the line of the given
     /// width on them.
-    fn polyline(&self, points: &[Vector2], width: f32, color: Rgba);
+    fn polyline(&self, points: impl ExactSizeIterator<Item = Vector2>, width: f32, color: Rgba);
 
     /// Fills the polygon with corners at `points`.
-    fn polygon(&self, points: &[Vector2], color: Rgba);
+    fn polygon(&self, points: impl Iterator<Item = Vector2>, color: Rgba);
 }
