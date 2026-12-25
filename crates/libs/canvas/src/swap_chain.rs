@@ -360,7 +360,11 @@ impl SwapChain {
         is_device_lost(self.end_draw_result.get())
     }
 
-    pub(crate) fn end_draw_result(&self) -> Result<()> {
+    /// Returns the last session's `EndDraw` result without presenting the frame.
+    ///
+    /// Dropping the session records the result, including device loss. Before the first
+    /// session and after the next [`Self::begin_draw`] resets it, the result is `Ok(())`.
+    pub fn end_draw_result(&self) -> Result<()> {
         self.end_draw_result.get().ok()
     }
 
@@ -406,6 +410,26 @@ fn system_cleartype() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "system")]
+    #[test]
+    fn composition_drawing_can_end_after_the_window_is_destroyed() {
+        let window = windows_window::Window::new("")
+            .visible(false)
+            .create()
+            .unwrap();
+        let device = GpuDevice::new_warp().unwrap();
+        // SAFETY: the window is live during creation and the chain is never presented.
+        let mut chain = unsafe {
+            device.create_composition_swap_chain_for_hwnd(window.hwnd(), 64, 64, AlphaMode::Ignore)
+        }
+        .unwrap();
+        let session = chain.begin_draw().unwrap();
+        session.clear(ColorF::RED);
+        drop(window);
+        drop(session);
+        chain.end_draw_result().unwrap();
+    }
 
     #[cfg(feature = "system")]
     #[test]

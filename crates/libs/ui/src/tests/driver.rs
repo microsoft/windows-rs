@@ -18,7 +18,7 @@ struct Fake {
     calls: Vec<String>,
     /// Input delivered while making the first call with the given log line.
     reentry: VecDeque<(String, WindowId, Input)>,
-    destroyed: Option<WindowId>,
+    destroyed: Rc<Cell<Option<WindowId>>>,
     offscreen: Offscreen,
     surfaces: Vec<WindowId>,
     titles: Vec<(WindowId, String)>,
@@ -51,7 +51,7 @@ impl Fake {
             log: Rc::clone(log),
             calls: Vec::new(),
             reentry: VecDeque::new(),
-            destroyed: None,
+            destroyed: Rc::default(),
             offscreen: Offscreen::new().unwrap(),
             surfaces: Vec::new(),
             titles: Vec::new(),
@@ -91,7 +91,7 @@ impl Platform for Fake {
         };
         if let Some((_, id, input)) = reentry {
             if matches!(input, Input::Destroyed) {
-                shell.driver.borrow_mut().platform.destroyed = Some(id);
+                shell.driver.borrow().platform.destroyed.set(Some(id));
                 shell.destroyed(id);
             } else {
                 shell.deliver(id, input);
@@ -131,7 +131,7 @@ impl Platform for Fake {
     }
 
     fn refresh(&mut self, id: WindowId) -> (Vector2, f32) {
-        assert_ne!(self.destroyed, Some(id));
+        assert!(self.live(id));
         (self.pixels, self.scale)
     }
 
@@ -139,12 +139,13 @@ impl Platform for Fake {
         self.queue(format!("show {}", id.0));
     }
 
-    fn destroy(&mut self, id: WindowId) {
-        self.queue(format!("destroy {}", id.0));
+    fn live(&self, id: WindowId) -> bool {
+        self.destroyed.get() != Some(id)
     }
 
-    fn forget(&mut self, id: WindowId) {
-        self.queue(format!("forget {}", id.0));
+    fn destroy(&mut self, id: WindowId) {
+        let action = if self.live(id) { "destroy" } else { "forget" };
+        self.queue(format!("{action} {}", id.0));
     }
 
     fn caption(&self, id: WindowId) -> Caption {
@@ -818,6 +819,28 @@ fn a_title_is_set_before_accessibility_changes_are_raised() {
 }
 
 #[test]
+fn a_resize_sent_by_the_title_cannot_overtake_the_frames_accessibility_events() {
+    let (shell, log, _) = probe(1);
+    run(&shell);
+    take(&log);
+    post(&shell, ProbeMessage::Title);
+    reenter(
+        &shell,
+        "title 0 B",
+        0,
+        Input::Resize {
+            size: Vector2::new(240.0, 120.0),
+            scale: 1.0,
+        },
+    );
+    assert_eq!(run(&shell), Next::Wait);
+    assert_eq!(
+        calls(&log),
+        ["draw 0", "title 0 B", "raise 0", "draw 0", "raise 0"]
+    );
+}
+
+#[test]
 fn a_handled_close_request_is_delivered_with_the_placement() {
     let (shell, log, _) = probe(1);
     run(&shell);
@@ -908,6 +931,49 @@ fn settling_requests_yields_to_drawing_before_a_message_chain_finishes() {
 }
 
 #[test]
+fn removing_a_destroyed_window_while_requests_are_pending_still_exits() {
+    struct Pending(bool);
+
+    impl Component for Pending {
+        type Message = bool;
+
+        fn update(&mut self, select: bool, cx: &mut Context<Self>) {
+            self.0 = true;
+            if select {
+                cx.select_text("field", 0..1);
+            } else {
+                cx.focus("field");
+            }
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let field = text_field("A")
+                .id("field")
+                .on_select(cx.callback(|_| false));
+            let mut pages = vec![window(field).key(0u32)];
+            if !self.0 {
+                pages.push(window(label("Other")).key(1u32));
+            }
+            windows(pages)
+        }
+    }
+
+    let log = Log::default();
+    let ui = new_ui(Pending(false));
+    let shell = Rc::new(Shell::new(ui, Fake::new(&log), Application::new("app")));
+    assert_eq!(shell.frame(), Next::Wait);
+    shell.step(|driver| {
+        driver.platform.destroyed.set(Some(WindowId(1)));
+        shell.destroyed(WindowId(1));
+        driver.ui.queue(true);
+        driver.ui.update();
+    });
+    assert_eq!(shell.frame(), Next::Frame);
+    assert_eq!(shell.frame(), Next::Exit);
+    assert_eq!(lines(&log, "forget"), ["forget 1"]);
+}
+
+#[test]
 fn a_key_waits_for_focus_requested_by_a_replacements_change_handler() {
     struct Fields(String, String);
 
@@ -986,6 +1052,56 @@ fn exit_ends_the_loop_without_another_frame() {
 }
 
 #[test]
+fn destruction_during_resize_stops_presentation_before_the_next_input() {
+    let (shell, log, hooks) = probe(1);
+    run(&shell);
+    take(&log);
+    let weak = weak(&shell);
+    let destroyed = shell.driver.borrow().platform.destroyed.clone();
+    hook(&hooks, move || {
+        destroyed.set(Some(MAIN));
+        weak.upgrade().unwrap().destroyed(MAIN);
+    });
+    shell.step(|driver| {
+        driver.ui.queue(ProbeMessage::Hook);
+        driver.ui.queue(ProbeMessage::TitleBar(true));
+    });
+    shell.deliver(
+        MAIN,
+        Input::Resize {
+            size: Vector2::new(210.0, 100.0),
+            scale: 1.0,
+        },
+    );
+    assert_eq!(shell.frame(), Next::Exit);
+    assert_eq!(calls(&log), ["forget 0"]);
+}
+
+#[test]
+fn destruction_between_steps_preserves_earlier_input_for_another_window() {
+    let (shell, log, hooks) = probe(2);
+    run(&shell);
+    take(&log);
+    let weak = weak(&shell);
+    hook(&hooks, move || {
+        weak.upgrade().unwrap().deliver(WindowId(1), Input::Close);
+    });
+    reenter(&shell, "style 0", 0, Input::Destroyed);
+    shell.step(|driver| {
+        driver.ui.queue(ProbeMessage::Hook);
+        driver.ui.queue(ProbeMessage::TitleBar(true));
+    });
+    shell.deliver(
+        MAIN,
+        Input::Resize {
+            size: Vector2::new(210.0, 100.0),
+            scale: 1.0,
+        },
+    );
+    assert_eq!(outcomes(&log), ["style 0", "close 1", "forget 0"]);
+}
+
+#[test]
 fn destruction_during_a_native_call_prevents_reading_the_client_size() {
     for call in ["create 0", "style 0"] {
         let (shell, log, _) = probe(1);
@@ -1012,10 +1128,12 @@ fn a_destroyed_window_exits_and_drops_its_queued_input() {
     run(&shell);
     take(&log);
     let weak = weak(&shell);
+    let destroyed = shell.driver.borrow().platform.destroyed.clone();
     hook(&hooks, move || {
         let shell = weak.upgrade().unwrap();
         shell.deliver(WindowId(1), Input::Close);
         shell.deliver(MAIN, Input::Close);
+        destroyed.set(Some(WindowId(1)));
         shell.destroyed(WindowId(1));
     });
     post(&shell, ProbeMessage::Hook);

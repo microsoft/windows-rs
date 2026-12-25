@@ -570,6 +570,15 @@ fn main() -> Result<()> {
     if std::env::args().any(|arg| arg == "--resize") {
         return application.run(resize::Resize::default());
     }
+    if std::env::args().any(|arg| arg == "--destroy-on-resize") {
+        return application.run(resize::Destroy::new(resize::Mode::Resize));
+    }
+    if std::env::args().any(|arg| arg == "--destroy-on-restyle") {
+        return application.run(resize::Destroy::new(resize::Mode::Restyle));
+    }
+    if std::env::args().any(|arg| arg == "--destroy-on-paint") {
+        return application.run(resize::Destroy::new(resize::Mode::Paint));
+    }
     if std::env::args().any(|arg| arg == "--title-bar") {
         return application.run(title_bar::TitleBar {
             shown: true,

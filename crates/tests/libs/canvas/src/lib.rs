@@ -1268,13 +1268,12 @@ mod tests {
         let window = hidden_window();
         let device = GpuDevice::new_warp().unwrap();
         let mut chain = unsafe { device.create_swap_chain_for_hwnd(window.cast(), 0, 0) }.unwrap();
+        let dxgi = chain.as_interface::<IDXGISwapChain1>();
+        let mut bound = core::ptr::null_mut();
+        unsafe { dxgi.GetHwnd(&mut bound).unwrap() };
+        assert_eq!(bound, window);
         let mut desc = DXGI_SWAP_CHAIN_DESC1::default();
-        unsafe {
-            chain
-                .as_interface::<IDXGISwapChain1>()
-                .GetDesc1(&mut desc)
-                .unwrap();
-        };
+        unsafe { dxgi.GetDesc1(&mut desc).unwrap() };
         assert!(desc.Width > 0 && desc.Height > 0);
         chain.begin_draw().unwrap().clear(ColorF::BLUE);
         assert!(chain.present().unwrap());
@@ -1331,6 +1330,11 @@ mod tests {
             device.create_composition_swap_chain_for_hwnd(window.cast(), 64, 64, AlphaMode::Ignore)
         };
         let chain = create(&device).unwrap();
+        // DirectComposition owns the window binding. DXGI owns only the buffers.
+        let dxgi = chain.as_interface::<IDXGISwapChain1>();
+        let mut bound = window;
+        assert_eq!(unsafe { dxgi.GetHwnd(&mut bound) }, DXGI_ERROR_INVALID_CALL);
+        assert!(bound.is_null());
         assert!(create(&device).is_err());
         drop(chain);
         // Recovery from device loss creates another device.

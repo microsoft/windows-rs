@@ -25,9 +25,20 @@ fn startup_and_first_update_follow_client_animation() {
 
 #[test]
 fn a_resize_covers_pending_damage_but_not_an_invalidation_during_drawing() {
+    resize_fixture("--resize");
+}
+
+#[test]
+fn destroying_the_window_during_resize_or_paint_ends_the_turn() {
+    resize_fixture("--destroy-on-resize");
+    resize_fixture("--destroy-on-restyle");
+    resize_fixture("--destroy-on-paint");
+}
+
+fn resize_fixture(mode: &str) {
     use std::io::Write;
 
-    let mut fixture = Fixture::start_args(&["--resize"]);
+    let mut fixture = Fixture::start_args(&[mode]);
     let mut input = fixture.child.stdin.take().unwrap();
     writeln!(input, "{}", fixture.hwnd() as usize).unwrap();
     fixture.click(&fixture.find("resize"));

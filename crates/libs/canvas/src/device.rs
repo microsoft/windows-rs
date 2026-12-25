@@ -140,7 +140,10 @@ impl GpuDevice {
     ///
     /// # Safety
     ///
-    /// `hwnd` must be a valid window handle for the lifetime of the returned `SwapChain`.
+    /// `hwnd` must be a valid window in the calling process during this call. If the window
+    /// is destroyed, finish any active drawing session and drop the chain without presenting.
+    /// Unlike a DXGI window swap chain, the buffers belong to a composition surface. Only
+    /// DirectComposition uses the handle, to bind the visual tree during creation.
     pub unsafe fn create_composition_swap_chain_for_hwnd(
         &self,
         hwnd: *mut core::ffi::c_void,

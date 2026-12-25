@@ -23,6 +23,7 @@ fn main() {
             "CreateWindowExW",
             "DestroyWindow",
             "IDXGISwapChain1::GetDesc1",
+            "IDXGISwapChain1::GetHwnd",
             "IDXGISwapChain::GetBuffer",
             "IDXGISurface::{}",
             "IDXGISwapChain::GetLastPresentCount",
