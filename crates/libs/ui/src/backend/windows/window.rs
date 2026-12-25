@@ -3,6 +3,7 @@
 use super::*;
 use bindings::*;
 use std::cell::Cell;
+use std::ptr::NonNull;
 use std::sync::OnceLock;
 use windows_core::{Error, PCWSTR};
 
@@ -25,7 +26,7 @@ pub(super) fn create(
     style: u32,
     ex_style: u32,
     handler: Rc<dyn Handler>,
-) -> Result<HWND> {
+) -> Result<NonNull<HWND__>> {
     let state = Rc::new(State {
         handler,
         attached: Cell::new(false),
@@ -50,14 +51,14 @@ pub(super) fn create(
             core::ptr::null_mut(),
             raw.cast_mut().cast(),
         );
-        if hwnd.is_null() {
+        let Some(hwnd) = NonNull::new(hwnd) else {
             let error = Error::from_thread();
             // `WM_NCDESTROY` released the reference if `WM_NCCREATE` took it.
             if !state.attached.get() {
                 drop(Rc::from_raw(raw));
             }
             return Err(error);
-        }
+        };
         Ok(hwnd)
     }
 }

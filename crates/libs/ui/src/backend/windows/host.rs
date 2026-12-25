@@ -26,6 +26,7 @@ use super::*;
 use crate::driver::Input;
 use bindings::*;
 use std::cell::{Cell, RefCell};
+use std::ptr::NonNull;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::task::Wake;
@@ -110,7 +111,6 @@ struct Win32 {
 /// A native window presenting a declared window.
 struct Native {
     id: WindowId,
-    hwnd: HWND,
     shared: Rc<WindowShared>,
     graphics: Option<Graphics>,
     /// The focused text field, caret, and scale last given to the IME. The scale is kept since
@@ -129,7 +129,7 @@ struct Native {
 /// What a window procedure reads when a message is received, shared with the window's `Native`.
 struct WindowShared {
     /// Cleared synchronously on destruction, even while the driver is borrowed.
-    tracked: Cell<bool>,
+    hwnd: Cell<Option<NonNull<HWND__>>>,
     /// Disconnect in WM_DESTROY, without waiting for the driver.
     access: RefCell<uia::Access>,
     /// The style last applied to the window.
@@ -181,16 +181,14 @@ enum WindowCall {
 }
 
 impl Win32 {
-    fn native(&self, id: WindowId) -> Option<&Native> {
-        self.natives
-            .iter()
-            .find(|native| native.id == id && native.shared.tracked.get())
+    fn native(&self, id: WindowId) -> Option<(HWND, &Native)> {
+        let native = self.natives.iter().find(|native| native.id == id)?;
+        Some((native.shared.hwnd.get()?.as_ptr(), native))
     }
 
-    fn native_mut(&mut self, id: WindowId) -> Option<&mut Native> {
-        self.natives
-            .iter_mut()
-            .find(|native| native.id == id && native.shared.tracked.get())
+    fn native_mut(&mut self, id: WindowId) -> Option<(HWND, &mut Native)> {
+        let native = self.natives.iter_mut().find(|native| native.id == id)?;
+        Some((native.shared.hwnd.get()?.as_ptr(), native))
     }
 
     fn call(&mut self, id: WindowId, call: WindowCall) {
@@ -209,10 +207,10 @@ impl Platform for Win32 {
             Call::Close(native) => return close(*native),
             Call::Window(id, call) => {
                 let driver = shell.driver.borrow();
-                let Some(native) = driver.platform.native(id) else {
+                let Some((hwnd, native)) = driver.platform.native(id) else {
                     return;
                 };
-                (native.hwnd, native.shared.style.get(), call)
+                (hwnd, native.shared.style.get(), call)
             }
         };
         match call {
@@ -349,11 +347,11 @@ impl Platform for Win32 {
     }
 
     fn refresh(&mut self, id: WindowId) -> (Vector2, f32) {
-        let native = self.native(id).unwrap();
+        let (hwnd, native) = self.native(id).unwrap();
         // The placement can move the window to a monitor with another DPI.
-        let dpi = unsafe { GetDpiForWindow(native.hwnd) };
+        let dpi = unsafe { GetDpiForWindow(hwnd) };
         native.shared.dpi.set(dpi);
-        let (width, height) = client_size(native.hwnd);
+        let (width, height) = client_size(hwnd);
         (Vector2::new(width as f32, height as f32), dpi as f32 / 96.0)
     }
 
@@ -373,7 +371,7 @@ impl Platform for Win32 {
     }
 
     fn set_title(&mut self, id: WindowId, title: &str) {
-        let Some(native) = self.native_mut(id) else {
+        let Some((_, native)) = self.native_mut(id) else {
             return;
         };
         if native.title == title {
@@ -386,7 +384,7 @@ impl Platform for Win32 {
     }
 
     fn set_style(&mut self, id: WindowId, style: WindowStyle) -> bool {
-        let Some(native) = self.native_mut(id) else {
+        let Some((_, native)) = self.native_mut(id) else {
             return false;
         };
         let old = native.shared.style.replace(style);
@@ -410,7 +408,7 @@ impl Platform for Win32 {
     }
 
     fn set_theme(&mut self, id: WindowId, dark: bool, caption: Option<Rgba>) {
-        let Some(native) = self.native_mut(id) else {
+        let Some((_, native)) = self.native_mut(id) else {
             return;
         };
         if native.theme.replace((dark, caption)) != Some((dark, caption)) {
@@ -419,20 +417,21 @@ impl Platform for Win32 {
     }
 
     fn caption(&self, id: WindowId) -> Caption {
-        self.native(id).map_or_else(Caption::default, |native| {
-            let buttons = caption_buttons(native.hwnd);
-            let scale = native.shared.dpi.get() as f32 / 96.0;
-            let hidden = if unsafe { IsZoomed(native.hwnd) }.as_bool() {
-                unsafe { frame_border(native.hwnd) }
-            } else {
-                0
-            };
-            Caption {
-                top: hidden as f32 / scale,
-                bottom: buttons.bottom as f32 / scale,
-                width: (buttons.right - buttons.left) as f32 / scale,
-            }
-        })
+        self.native(id)
+            .map_or_else(Caption::default, |(hwnd, native)| {
+                let buttons = caption_buttons(hwnd);
+                let scale = native.shared.dpi.get() as f32 / 96.0;
+                let hidden = if unsafe { IsZoomed(hwnd) }.as_bool() {
+                    unsafe { frame_border(hwnd) }
+                } else {
+                    0
+                };
+                Caption {
+                    top: hidden as f32 / scale,
+                    bottom: buttons.bottom as f32 / scale,
+                    width: (buttons.right - buttons.left) as f32 / scale,
+                }
+            })
     }
 
     fn activate(&mut self, id: WindowId) {
@@ -441,11 +440,11 @@ impl Platform for Win32 {
     }
 
     fn active(&self) -> Option<WindowId> {
-        let active = unsafe { GetActiveWindow() };
+        let active = NonNull::new(unsafe { GetActiveWindow() })?;
         let native = self
             .natives
             .iter()
-            .find(|native| native.hwnd == active && native.shared.tracked.get())?;
+            .find(|native| native.shared.hwnd.get() == Some(active))?;
         Some(native.id)
     }
 
@@ -464,7 +463,7 @@ impl Platform for Win32 {
         input: Option<((NodeId, u64), Rect, f32)>,
         cancel: bool,
     ) {
-        let Some(native) = self.native_mut(id) else {
+        let Some((_, native)) = self.native_mut(id) else {
             return;
         };
         let previous = std::mem::replace(&mut native.text_input, input);
@@ -486,7 +485,7 @@ impl Platform for Win32 {
         // `WM_SETCURSOR` arrives before the pointer move it belongs to and not at all during
         // capture, so input and frames set the cursor too.
         if let Some(cursor) = cursor
-            && let Some(native) = self.native_mut(id)
+            && let Some((_, native)) = self.native_mut(id)
             && native.cursor != Some(cursor)
         {
             set_cursor(cursor);
@@ -495,11 +494,11 @@ impl Platform for Win32 {
     }
 
     fn placement(&self, id: WindowId) -> Option<Placement> {
-        Some(placement(self.native(id)?.hwnd))
+        self.native(id).map(|(hwnd, _)| placement(hwnd))
     }
 
     fn dialog_open(&mut self, owner: WindowId) -> bool {
-        let Some(native) = self.native_mut(owner) else {
+        let Some((_, native)) = self.native_mut(owner) else {
             return false;
         };
         if native.dialog.as_ref().is_some_and(files::Shown::finished) {
@@ -511,17 +510,17 @@ impl Platform for Win32 {
     fn show_dialog(&mut self, owner: WindowId, request: FileRequest) {
         // Wakes the frame loop to show a request waiting for this window.
         let wake = Arc::clone(&self.wake);
-        let Some(native) = self.native_mut(owner) else {
+        let Some((hwnd, native)) = self.native_mut(owner) else {
             return;
         };
-        native.dialog = Some(files::show(request, native.hwnd, move || {
+        native.dialog = Some(files::show(request, hwnd, move || {
             wake.wake_by_ref();
         }));
     }
 
     fn has_surface(&self, id: WindowId) -> bool {
         self.native(id)
-            .is_some_and(|native| native.graphics.is_some())
+            .is_some_and(|(_, native)| native.graphics.is_some())
     }
 
     fn draw(
@@ -532,7 +531,7 @@ impl Platform for Win32 {
         create: bool,
         paint: &mut dyn FnMut(&Surface, bool) -> Option<[i32; 4]>,
     ) -> Drawn {
-        let Some(native) = self.native_mut(id) else {
+        let Some((hwnd, native)) = self.native_mut(id) else {
             return Drawn::Skipped;
         };
         let width = (size.x * scale).round() as u32;
@@ -559,7 +558,7 @@ impl Platform for Win32 {
                 // drawing session without presenting and retire the chain with Native.
                 let chain = unsafe {
                     device.create_composition_swap_chain_for_hwnd(
-                        native.hwnd.cast(),
+                        hwnd.cast(),
                         width,
                         height,
                         alpha,
@@ -603,7 +602,7 @@ impl Platform for Win32 {
                 // The full draw covers pending damage. Validate before calling application
                 // code so any new invalidation still requests a paint. Device loss dirties
                 // the frame independently of WM_PAINT.
-                unsafe { ValidateRect(native.hwnd, core::ptr::null()).ok()? };
+                unsafe { ValidateRect(hwnd, core::ptr::null()).ok()? };
             }
             let mut damage = None;
             let painted = Direct2D::draw(&session, device, images, |surface| {
@@ -616,7 +615,7 @@ impl Platform for Win32 {
                 return Ok(Drawn::Lost);
             }
             painted?;
-            if !native.shared.tracked.get() {
+            if native.shared.hwnd.get().is_none() {
                 chain.end_draw_result()?;
                 return Ok(Drawn::Skipped);
             }
@@ -649,7 +648,7 @@ impl Platform for Win32 {
         submitted: Option<(Arc<AccessTree>, Vec<AccessEvent>)>,
         scale: f32,
     ) {
-        if let Some(native) = self.native(id) {
+        if let Some((_, native)) = self.native(id) {
             native
                 .shared
                 .access
@@ -659,7 +658,7 @@ impl Platform for Win32 {
     }
 
     fn raise(&mut self, id: WindowId) {
-        let Some(native) = self.native_mut(id) else {
+        let Some((_, native)) = self.native(id) else {
             return;
         };
         let pending = native.shared.access.borrow_mut().pending();
@@ -669,7 +668,8 @@ impl Platform for Win32 {
     }
 
     fn action(&mut self, id: WindowId) -> Option<(NodeId, Action)> {
-        self.native(id)?.shared.access.borrow().action()
+        let (_, native) = self.native(id)?;
+        native.shared.access.borrow().action()
     }
 }
 
@@ -682,7 +682,7 @@ fn create<C: Component>(
     initial: Option<WINDOWPLACEMENT>,
 ) -> Result<()> {
     let shared = Rc::new(WindowShared {
-        tracked: Cell::new(false),
+        hwnd: Cell::new(None),
         access: RefCell::default(),
         style: Cell::new(style),
         dpi: Cell::new(96),
@@ -701,12 +701,11 @@ fn create<C: Component>(
         shared: Rc::clone(&shared),
     });
     let hwnd = window::create(&title, styles, ex_styles, port)?;
-    let dpi = unsafe { GetDpiForWindow(hwnd) };
+    let dpi = unsafe { GetDpiForWindow(hwnd.as_ptr()) };
     shared.dpi.set(dpi);
-    shared.tracked.set(true);
+    shared.hwnd.set(Some(hwnd));
     shell.driver.borrow_mut().platform.natives.push(Native {
         id,
-        hwnd,
         shared,
         graphics: None,
         text_input: None,
@@ -752,8 +751,8 @@ fn close(native: Native) {
         dialog.cancel();
     }
     drop(native.graphics);
-    if native.shared.tracked.replace(false) {
-        unsafe { DestroyWindow(native.hwnd).ok().unwrap() };
+    if let Some(hwnd) = native.shared.hwnd.take() {
+        unsafe { DestroyWindow(hwnd.as_ptr()).ok().unwrap() };
     }
 }
 
@@ -772,7 +771,7 @@ impl<C: Component> window::Handler for Port<C> {
         // Destruction is not ordinary input. Reentry can end the lifetime of a window
         // while an update or a native call is still using the driver.
         if message == WM_DESTROY as u32 {
-            let external = self.shared.tracked.replace(false);
+            let external = self.shared.hwnd.take().is_some();
             let closed = self.shared.access.borrow_mut().close();
             closed.release(hwnd);
             if external {
@@ -824,7 +823,7 @@ impl<C: Component> window::Handler for Port<C> {
         }
         if self.shell.busy() {
             // A nested modal loop in application code: the input waits for the driver.
-            return self.receive(hwnd, message, wparam, lparam);
+            return self.receive(message, wparam, lparam);
         }
         if self.handling.get() {
             // Messages the host causes, such as `WM_SIZE` from `SetWindowPos`, get default
@@ -832,7 +831,7 @@ impl<C: Component> window::Handler for Port<C> {
             return None;
         }
         self.handling.set(true);
-        let result = self.receive(hwnd, message, wparam, lparam);
+        let result = self.receive(message, wparam, lparam);
         self.handling.set(false);
         result
     }
@@ -909,13 +908,11 @@ impl<C: Component> Port<C> {
     /// message reports that can change before the driver applies it, such as the key state, the
     /// message time, and the IME's strings, is read now. While the driver is busy, messages that
     /// need it to answer get default processing.
-    fn receive(&self, hwnd: HWND, message: u32, wparam: usize, lparam: isize) -> Option<isize> {
+    fn receive(&self, message: u32, wparam: usize, lparam: isize) -> Option<isize> {
+        let hwnd = self.shared.hwnd.get()?.as_ptr();
         let shell = &self.shell;
         let id = self.id;
         let busy = shell.busy();
-        if !self.shared.tracked.get() {
-            return None;
-        }
 
         let (result, input) = match message as i32 {
             WM_SIZE => {
@@ -957,7 +954,7 @@ impl<C: Component> Port<C> {
             WM_SETCURSOR if !busy => {
                 let mut driver = shell.driver.borrow_mut();
                 let Driver { ui, platform, .. } = &mut *driver;
-                let native = platform.native_mut(id)?;
+                let (_, native) = platform.native_mut(id)?;
                 if (lparam & 0xffff) as i16 as i32 != HTCLIENT {
                     // The default procedure sets the cursor for the frame and borders.
                     native.cursor = None;
@@ -1174,7 +1171,7 @@ impl<C: Component> Port<C> {
                 let connection = {
                     let tree = shell.driver.borrow_mut().ui.access(id);
                     // Preparing the snapshot can run the application view.
-                    if !self.shared.tracked.get() {
+                    if self.shared.hwnd.get().is_none() {
                         return Some(0);
                     }
                     let tree = tree?;
@@ -1940,8 +1937,7 @@ mod tests {
 
         let (shell, id, _) = hidden_window(Page);
         shell.step(|driver| {
-            let native = driver.platform.native_mut(id).unwrap();
-            let hwnd = native.hwnd;
+            let (hwnd, native) = driver.platform.native_mut(id).unwrap();
             let device = GpuDevice::new_warp().unwrap();
             native.graphics = Some(Graphics {
                 chain: device.create_swap_chain(100, 100).unwrap(),
@@ -2012,10 +2008,10 @@ mod tests {
                 remove,
             });
             let (hwnd, shared) = shell.step(|driver| {
-                let native = driver.platform.native(id).unwrap();
-                driver.ui.queue(native.hwnd);
+                let (hwnd, native) = driver.platform.native(id).unwrap();
+                driver.ui.queue(hwnd);
                 driver.ui.update();
-                (native.hwnd, native.shared.clone())
+                (hwnd, native.shared.clone())
             });
             // UiaRootObjectId asks the host to build the snapshot from the pending view.
             if remove {
@@ -2028,11 +2024,11 @@ mod tests {
                     handling: Cell::new(false),
                     shared: shared.clone(),
                 };
-                assert_eq!(port.receive(hwnd, WM_GETOBJECT as u32, 0, -25), Some(0));
+                assert_eq!(port.receive(WM_GETOBJECT as u32, 0, -25), Some(0));
             } else {
                 unsafe { SendMessageW(hwnd, WM_GETOBJECT as u32, 0, -25) };
             }
-            assert!(!shared.tracked.get());
+            assert!(shared.hwnd.get().is_none());
             assert!(!shared.access.borrow().connected());
             // Sizing was queued before the provider request destroyed the window.
             for call in calls {
