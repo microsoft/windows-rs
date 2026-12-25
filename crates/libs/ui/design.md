@@ -131,8 +131,13 @@ the title bar, system buttons, text, focus and selection.
 
 ### 5. Exercise real text input
 
-Compare Japanese IME cancellation and completion with a native edit. Injected keys did not
-enable the IME. Check candidate placement across a real DPI change. Compare varied scripts,
+- **IME ownership.** A composition belongs to the field and its text session, not the window.
+  Keep the [Japanese partial commit fixture](../../tests/libs/ui/readme.md#japanese-ime) aligned
+  with Win32 `EDIT`. Microsoft Japanese IME sends result, end, start and preedit separately.
+  Check an IME that sends result and preedit in one `WM_IME_COMPOSITION` and confirm real
+  composition in WinUI `TextBox`. A queued event test does not establish native message delivery.
+
+Check candidate placement across a real DPI change. Compare varied scripts,
 line breaks, hits and caret positions with DirectWrite. Keep the text scope and the conditions
 for reopening bidirectional editing below.
 

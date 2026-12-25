@@ -31,6 +31,15 @@ pub(crate) enum Input {
     Destroyed,
 }
 
+impl Input {
+    fn is_composition(&self) -> bool {
+        matches!(
+            self,
+            Self::Ime | Self::Event(Event::Compose { .. } | Event::Commit(_))
+        )
+    }
+}
+
 /// What the frame loop does after a frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Next {
@@ -99,7 +108,7 @@ pub(crate) trait Platform: Sized {
     fn capture(&mut self, id: WindowId, capture: Option<bool>, track_leave: bool);
     /// Gives the IME the focused text field and caret, with the window's scale, and whether to
     /// cancel its composition.
-    fn text_input(&mut self, id: WindowId, input: Option<((NodeId, u64), Rect, f32)>, cancel: bool);
+    fn text_input(&mut self, id: WindowId, input: Option<TextInput>, cancel: bool);
     /// Sets the pointer's shape if what is under it changed.
     fn cursor(&mut self, id: WindowId, cursor: Option<Cursor>);
     fn placement(&self, id: WindowId) -> Option<Placement>;
@@ -202,6 +211,20 @@ impl<C: Component, P: Platform> Shell<C, P> {
         self.drain();
     }
 
+    /// Queue the whole native message before a commit can replace the editor.
+    pub fn composition(self: &Rc<Self>, id: WindowId, events: Vec<Event>) {
+        self.inbox
+            .borrow_mut()
+            .extend(events.into_iter().map(|event| (id, Input::Event(event))));
+        self.drain();
+    }
+
+    pub fn discard_composition(&self, id: WindowId) {
+        self.inbox
+            .borrow_mut()
+            .retain(|(window, input)| *window != id || !input.is_composition());
+    }
+
     /// Drops the input waiting for a window destroyed by other code and delivers `Destroyed`.
     pub fn destroyed(self: &Rc<Self>, id: WindowId) {
         self.inbox.borrow_mut().retain(|(window, _)| *window != id);
@@ -217,20 +240,20 @@ impl<C: Component, P: Platform> Shell<C, P> {
         }
         // A request callback can request another edit or move focus. Keep later
         // input in order until a frame has resolved those follow-up requests.
-        while !self.driver.borrow().ui.has_requests() {
-            let Some((id, input)) = self.inbox.borrow_mut().pop_front() else {
-                return;
-            };
+        while !self.inbox.borrow().is_empty() && !self.driver.borrow().ui.has_requests() {
             self.process(|| {
-                self.apply(id, input);
+                self.apply_next();
                 self.settle();
             });
         }
     }
 
-    fn process<R>(&self, update: impl FnOnce() -> R) -> R {
+    fn process<R>(self: &Rc<Self>, update: impl FnOnce() -> R) -> R {
         assert!(!self.processing.replace(true));
         let result = update();
+        if self.driver.borrow().ui.stale_text_input {
+            self.step(|driver| driver.sync_text_input(&[]));
+        }
         self.processing.set(false);
         result
     }
@@ -388,18 +411,33 @@ impl<C: Component, P: Platform> Shell<C, P> {
     }
 
     /// Applies input, unless its window is gone.
-    fn apply(self: &Rc<Self>, id: WindowId, input: Input) {
-        let known = self.step(|driver| {
-            let known = driver.hosted(id).is_some();
-            if known {
-                let now = driver.platform.now();
-                driver.ui.advance(now);
+    fn apply_next(self: &Rc<Self>) {
+        let next = self.step(|driver| {
+            let inbox = self.inbox.borrow();
+            let &(id, ref input) = inbox.front().unwrap();
+            let event = matches!(input, Input::Event(_) | Input::Access);
+            drop(inbox);
+            if driver.hosted(id).is_none() {
+                self.inbox.borrow_mut().pop_front();
+                return None;
             }
-            known
+            driver.ui.advance(driver.platform.now());
+            if event {
+                // Layout can move focus. Settle the old editor before routing input.
+                driver.ui.prepare();
+                if driver.ui.has_requests() {
+                    return None;
+                }
+            }
+            // Building the view can destroy the window. Keep IME messages queued until
+            // the platform has had a chance to retire the previous editor's context.
+            self.inbox.borrow_mut().pop_front_if(|(window, input)| {
+                *window == id && !(driver.ui.stale_text_input && input.is_composition())
+            })
         });
-        if !known {
+        let Some((id, input)) = next else {
             return;
-        }
+        };
         match input {
             Input::Resize { size, scale } => {
                 // A modal size loop does not return to the frame loop, so tick and draw here to
@@ -419,8 +457,6 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 driver.ui.resize(id, pixels / scale);
                 driver.ui.invalidate(id);
                 driver.ui.prepare();
-                // The caret is at another place in pixels, even during a composition.
-                driver.text_input(id, false);
             }),
             Input::Paint => self.step(|driver| driver.ui.invalidate(id)),
             Input::Settings => {
@@ -430,7 +466,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
             }
             Input::Colors => self.step(Driver::appearance),
             Input::Event(event) => self.dispatch(id, event),
-            Input::Ime => self.step(|driver| driver.text_input(id, false)),
+            Input::Ime => self.step(|driver| driver.text_input(id, &[])),
             Input::Access => {
                 if let Some((node, action)) = self.step(|driver| driver.platform.action(id)) {
                     self.dispatch(id, Event::Action { id: node, action });
@@ -448,20 +484,24 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// Applies an event and its callbacks, makes its capture changes, then updates the component.
     fn dispatch(self: &Rc<Self>, id: WindowId, event: Event) {
         let cancel = self.step(|driver| {
-            let effects = driver.ui.event(id, event);
+            let effects = driver.ui.prepared_event(id, event);
             for call in effects.calls {
                 call();
             }
             driver
                 .platform
                 .capture(id, effects.capture, effects.track_leave);
-            effects.cancel_composition
+            effects.cancel
         });
         self.step(|driver| {
             driver.ui.update();
             let cursor = driver.ui.cursor(id);
             driver.platform.cursor(id, cursor);
-            driver.text_input(id, cancel);
+            if driver.ui.stale_text_input {
+                driver.sync_text_input(&cancel);
+            } else {
+                driver.text_input(id, &cancel);
+            }
         });
     }
 }
@@ -506,17 +546,22 @@ impl<C: Component, P: Platform> Driver<C, P> {
         }
         // A request that edits a composing field commits the composition, which the IME must
         // discard. Focus moving off a field also cancels it, which each window's sync sees.
-        for index in 0..self.windows.len() {
-            let id = self.windows[index].id;
-            self.text_input(id, requests.cancel.contains(&id));
-        }
+        self.sync_text_input(&requests.cancel);
     }
 
-    fn text_input(&mut self, id: WindowId, cancel: bool) {
-        let input = self.ui.text_input(id).map(|(field, caret)| {
-            let (_, scale) = self.ui.metrics(id).unwrap();
-            (field, caret, scale)
-        });
+    fn sync_text_input(&mut self, cancel: &[(WindowId, EditorId)]) {
+        for index in 0..self.windows.len() {
+            let id = self.windows[index].id;
+            self.text_input(id, cancel);
+        }
+        self.ui.stale_text_input = false;
+    }
+
+    fn text_input(&mut self, id: WindowId, cancel: &[(WindowId, EditorId)]) {
+        // The platform cancels on an editor switch. A deferred commit must not cancel
+        // the replacement if the switch has already happened.
+        let input = self.ui.text_input(id);
+        let cancel = input.is_some_and(|input| cancel.contains(&(id, input.editor)));
         self.platform.text_input(id, input, cancel);
     }
 

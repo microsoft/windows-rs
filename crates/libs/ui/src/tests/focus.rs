@@ -128,10 +128,11 @@ fn moving_focus_by_request_commits_the_composition() {
     );
     assert_eq!(ui.component().value, "");
 
+    let owner = ui.text_input(MAIN).unwrap().editor;
     ui.queue(FocusMessage::Focus("go"));
     ui.update();
     let requests = ui.resolve_requests().unwrap();
-    assert_eq!(requests.cancel, [MAIN]);
+    assert_eq!(requests.cancel, [(MAIN, owner)]);
     for call in requests.calls {
         call();
     }

@@ -91,13 +91,14 @@
     HWND_MESSAGE
     HWND_NOTOPMOST
     HWND_TOPMOST
-    IACE_DEFAULT
     IDC_ARROW
     IDC_CROSS
     IDC_HAND
     IDC_IBEAM
     IDC_SIZEWE
     ImmAssociateContextEx
+    ImmCreateContext
+    ImmDestroyContext
     ImmGetCompositionStringW
     ImmGetContext
     ImmNotifyIME

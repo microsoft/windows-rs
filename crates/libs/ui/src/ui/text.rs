@@ -1,6 +1,14 @@
 use super::*;
 
 impl WindowState {
+    pub(super) fn departing_editor(&self, previous: Option<NodeId>) -> Option<NodeId> {
+        let id = previous.filter(|&id| Some(id) != self.input.focused())?;
+        let NodeKind::TextField(field) = &self.root.as_ref()?.find(id)?.kind else {
+            return None;
+        };
+        field.composition.as_ref().map(|_| id)
+    }
+
     pub(super) fn reveal_after_rewrap(&mut self, realize: &layout::Realize) {
         if let Some((before, after)) = realize.wrap_widths
             && realize.fit.exceeds((before - after).abs(), 0.0)
@@ -166,8 +174,10 @@ impl<C: Component> Ui<C> {
         // Focus can leave a retained field before layout declares it again. Its old
         // change handler cannot accept a commit on behalf of the new view.
         if edit.is_none() && root.action_target(id).is_none() {
-            if let Some((field, _)) = field_at(root, id) {
-                effects.cancel_composition |= field.discard_composition();
+            if let Some((field, _)) = field_at(root, id)
+                && field.discard_composition()
+            {
+                effects.cancel.push((window.id, (id, field.generation)));
             }
             return;
         }
@@ -190,6 +200,9 @@ impl<C: Component> Ui<C> {
             }
             None => field.commit_composition(),
         };
+        if outcome.cancel_composition {
+            effects.cancel.push((window.id, (id, field.generation)));
+        }
         // Paging scrolls the view with the caret, so the caret stays where it was on screen.
         if outcome.paged != 0.0
             && let Some((view, _)) = view
@@ -219,25 +232,28 @@ impl<C: Component> Ui<C> {
             // The next declaration decides the text, whether or not the application handles it.
             self.stale_view = true;
         }
-        effects.cancel_composition |= outcome.cancel_composition;
         self.windows[w].stale_layout = true;
     }
 
     /// The focused text field with its session generation, which changes when it switches
     /// sessions, and its caret, which positions IME windows.
-    pub fn text_input(&mut self, id: WindowId) -> Option<((NodeId, u64), Rect)> {
-        self.prepare();
+    pub fn text_input(&mut self, id: WindowId) -> Option<TextInput> {
+        self.prepare_view();
         let w = self.find(id)?;
-        let id = self.windows[w].input.focused()?;
-        let (field, bounds) = field_at(self.windows[w].root.as_mut()?, id)?;
+        self.layout(w);
+        let window = &mut self.windows[w];
+        let id = window.input.focused()?;
+        let (field, bounds) = field_at(window.root.as_mut()?, id)?;
         // Password fields turn the IME off, as WinUI's does.
         if field.password {
             return None;
         }
-        let generation = field.generation;
         let caret = field.caret_bounds(&self.text_system);
-        let caret = field.window_rect(bounds, caret, &self.text_system);
-        Some(((id, generation), caret))
+        Some(TextInput {
+            editor: (id, field.generation),
+            caret: field.window_rect(bounds, caret, &self.text_system),
+            scale: window.scale,
+        })
     }
 }
 

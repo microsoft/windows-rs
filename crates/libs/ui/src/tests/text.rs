@@ -148,7 +148,7 @@ pub(super) fn field_lines(ui: &mut Ui<Form>) -> Vec<LineBox> {
 
 /// The caret in window coordinates relative to the top left of the field's text.
 pub(super) fn caret_in_text(ui: &mut Ui<Form>) -> Rect {
-    let (_, caret) = ui.text_input(MAIN).unwrap();
+    let caret = ui.text_input(MAIN).unwrap().caret;
     let bounds = field_node(ui).bounds;
     caret.offset(
         -(bounds.left + Metrics::STANDARD.field_padding_x),
@@ -452,7 +452,7 @@ fn editing_reveals_the_caret_in_the_scroll_view() {
     present(&mut ui);
     ctrl(&mut ui, VirtualKey::End);
     type_text(&mut ui, "end");
-    let (_, caret) = ui.text_input(MAIN).unwrap();
+    let caret = ui.text_input(MAIN).unwrap().caret;
     let view = viewport(&ui);
     assert!(scroll_offset(&ui) > 0.0);
     assert!(caret.top >= view.top && caret.bottom <= view.bottom);
@@ -563,6 +563,7 @@ fn composition_is_displayed_until_committed() {
             cursor: 1,
         },
     );
+    let owner = ui.text_input(MAIN).unwrap().editor;
     let effects = ui.event(
         MAIN,
         Event::KeyDown {
@@ -572,7 +573,7 @@ fn composition_is_displayed_until_committed() {
             alt: false,
         },
     );
-    assert!(effects.cancel_composition);
+    assert_eq!(effects.cancel, [(MAIN, owner)]);
     for call in effects.calls {
         call();
     }
@@ -631,7 +632,7 @@ fn pointer_drag_selects_in_a_field_with_other_pointer_handlers() {
 fn long_text_scrolls_to_keep_the_caret_visible() {
     let mut ui = form(Policy::Accept);
     type_text(&mut ui, &"x".repeat(100));
-    let (_, caret) = ui.text_input(MAIN).unwrap();
+    let caret = ui.text_input(MAIN).unwrap().caret;
     let bounds = ui.root(MAIN).children[0].bounds;
     assert!(field(&mut ui).editing.scroll > 0.0);
     assert!(caret.left > bounds.left + Metrics::STANDARD.field_padding_x);

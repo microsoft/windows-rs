@@ -12,6 +12,16 @@ use text::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct WindowId(pub u32);
 
+pub(crate) type EditorId = (NodeId, u64);
+
+/// The editor owns the composition. Moving its caret or changing DPI only repositions it.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct TextInput {
+    pub editor: EditorId,
+    pub caret: Rect,
+    pub scale: f32,
+}
+
 /// The window-independent part of a running component: view, retained trees, layout, and input.
 ///
 /// Per-window calls ignore an id the view no longer declares. Calls whose outcome depends on
@@ -41,9 +51,14 @@ pub(crate) struct Ui<C: Component> {
     requests: Requests,
     /// Text fields whose selection may have changed since it was last reported.
     selections: Vec<(usize, NodeId)>,
+    /// Layout can move focus while building popups. Finish those edits with the requests,
+    /// after discarding compositions covered by explicit text ranges.
+    departures: Vec<(WindowId, NodeId)>,
     windows: Vec<WindowState>,
     next_window: u32,
     stale_view: bool,
+    /// A rebuild or layout can change the editor or caret without an input event.
+    pub stale_text_input: bool,
     /// Hover and focus handlers to call for changes found when a frame is submitted, such as
     /// geometry that moved under a still pointer or a focused element the view removed, called
     /// with the requests.
@@ -231,9 +246,11 @@ impl<C: Component> Ui<C> {
             blink_timeout: None,
             requests: Requests::default(),
             selections: Vec::new(),
+            departures: Vec::new(),
             windows: Vec::new(),
             next_window: 0,
             stale_view: true,
+            stale_text_input: false,
             reports: Vec::new(),
         };
         ui.set_caret_blink(blink, timeout);
@@ -699,6 +716,7 @@ impl<C: Component> Ui<C> {
                 .unwrap()
                 .update(message, &mut context);
             self.stale_view = true;
+            self.stale_text_input = true;
         }
     }
 
@@ -852,6 +870,8 @@ impl<C: Component> Ui<C> {
             return;
         }
         if window.stale_layout {
+            // Layout can give focus to a newly built popup's first editor.
+            self.stale_text_input = true;
             window.stale_layout = false;
             let root = window.root.as_mut().unwrap();
             if window.style.title_bar {
@@ -913,6 +933,9 @@ impl<C: Component> Ui<C> {
             // Realizing list rows can retire nodes, so input is checked after layout.
             window.input.retain(root);
             window.measuring = measuring(root);
+            if let Some(id) = window.departing_editor(realize.focused) {
+                self.departures.push((window.id, id));
+            }
             window.check_visible_text = window.measuring;
             if reveal_on_rewrap {
                 window.reveal_after_rewrap(&realize);
@@ -986,6 +1009,7 @@ impl<C: Component> Ui<C> {
         window.animated = realize.frames;
         window.stale_frame = true;
         window.stale_layout = realize.built;
+        self.stale_text_input |= window.input.focused().is_some();
         if window.stale_layout || window.caret_reveal.is_some() {
             self.layout(w);
         }

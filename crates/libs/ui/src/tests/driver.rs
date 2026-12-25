@@ -4,7 +4,7 @@
 use super::*;
 use crate::driver::Input;
 use std::cell::{Cell, RefCell};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::task::Poll;
 
@@ -12,10 +12,15 @@ type Log = Rc<RefCell<Vec<String>>>;
 type Hooks = Rc<RefCell<Vec<Box<dyn FnOnce()>>>>;
 type Probes = Rc<Shell<Probe, Fake>>;
 
+enum Call {
+    Log(String),
+    AssociateIme(WindowId),
+}
+
 /// A platform that logs what it is asked to do, with input to deliver when given calls are made.
 struct Fake {
     log: Log,
-    calls: Vec<String>,
+    calls: Vec<Call>,
     /// Input delivered while making the first call with the given log line.
     reentry: VecDeque<(String, WindowId, Input)>,
     destroyed: Rc<Cell<Option<WindowId>>>,
@@ -38,11 +43,12 @@ struct Fake {
     elapsed: Duration,
     /// What the IME and pointer were last given, per window, and the last deadline, so the log
     /// records changes rather than every sync.
-    ime: Vec<(WindowId, String)>,
+    ime: HashMap<WindowId, TextInput>,
     cursors: Vec<(WindowId, Option<Cursor>)>,
     deadline: Option<Instant>,
     /// The windows that have the native frame for title bar content.
     framed: Vec<WindowId>,
+    caption_top: f32,
 }
 
 impl Fake {
@@ -64,24 +70,29 @@ impl Fake {
             blink: None,
             animate: false,
             elapsed: Duration::ZERO,
-            ime: Vec::new(),
+            ime: HashMap::new(),
             cursors: Vec::new(),
             deadline: None,
             framed: Vec::new(),
+            caption_top: 8.0,
         }
     }
 
     fn queue(&mut self, call: String) {
-        self.calls.push(call);
+        self.calls.push(Call::Log(call));
     }
 }
 
 impl Platform for Fake {
-    type Call = String;
+    type Call = Call;
 
-    fn perform<C: Component>(shell: &Rc<Shell<C, Self>>, call: String) {
+    fn perform<C: Component>(shell: &Rc<Shell<C, Self>>, call: Call) {
         // Calls are made with the driver free, even during an update.
         assert!(!shell.busy());
+        let call = match call {
+            Call::Log(line) => line,
+            Call::AssociateIme(id) => return shell.discard_composition(id),
+        };
         let reentry = {
             let mut driver = shell.driver.borrow_mut();
             let fake = &mut driver.platform;
@@ -99,7 +110,7 @@ impl Platform for Fake {
         }
     }
 
-    fn take_calls(&mut self) -> Vec<String> {
+    fn take_calls(&mut self) -> Vec<Call> {
         std::mem::take(&mut self.calls)
     }
 
@@ -152,7 +163,7 @@ impl Platform for Fake {
         assert!(self.framed.contains(&id));
         let shown = self.log.borrow().contains(&format!("show {}", id.0));
         Caption {
-            top: 8.0,
+            top: self.caption_top,
             bottom: 30.0,
             width: if shown { 100.0 } else { 80.0 },
         }
@@ -200,23 +211,26 @@ impl Platform for Fake {
         }
     }
 
-    fn text_input(
-        &mut self,
-        id: WindowId,
-        input: Option<((NodeId, u64), Rect, f32)>,
-        cancel: bool,
-    ) {
+    fn text_input(&mut self, id: WindowId, input: Option<TextInput>, cancel: bool) {
+        let previous = self.ime.get(&id).map(|i| i.editor);
+        let changed = previous != input.map(|i| i.editor);
+        if changed {
+            self.calls.push(Call::AssociateIme(id));
+        }
         let mut log = self.log.borrow_mut();
-        if cancel {
+        if cancel || previous.is_some() && changed {
             log.push(format!("ime {} cancel", id.0));
         }
-        let line = input.map_or(format!("ime {} off", id.0), |(_, caret, scale)| {
-            format!("ime {} at {},{} x{scale}", id.0, caret.left, caret.top)
-        });
-        if !self.ime.contains(&(id, line.clone())) {
-            self.ime.retain(|(window, _)| *window != id);
-            self.ime.push((id, line.clone()));
-            log.push(line);
+        if let Some(input) = input {
+            if self.ime.insert(id, input) != Some(input) {
+                let TextInput { caret, scale, .. } = input;
+                log.push(format!(
+                    "ime {} at {},{} x{scale}",
+                    id.0, caret.left, caret.top
+                ));
+            }
+        } else if self.ime.remove(&id).is_some() {
+            log.push(format!("ime {} off", id.0));
         }
     }
 
@@ -657,6 +671,20 @@ fn initial_focus_and_selection_reserve_the_caption_buttons() {
                 driver.ui.window(MAIN).input.focused() == Some(editor),
                 width == 200.0
             );
+        }
+        if width == 200.0 {
+            // Maximizing changes the caption inset when the resize frame is drawn.
+            shell.driver.borrow_mut().platform.caption_top = 0.0;
+            shell.deliver(
+                MAIN,
+                Input::Resize {
+                    size: Vector2::new(210.0, 120.0),
+                    scale: 1.0,
+                },
+            );
+            let mut driver = shell.driver.borrow_mut();
+            let caret = driver.ui.text_input(MAIN).unwrap().caret;
+            assert_eq!(driver.platform.ime[&MAIN].caret.top, caret.top);
         }
         shell.deliver(MAIN, Input::Event(Event::Char('x')));
         assert_eq!(shell.driver.borrow().ui.component().0, expected);
@@ -1646,12 +1674,12 @@ fn lines(log: &Log, kind: &str) -> Vec<String> {
     lines
 }
 
-fn compose(shell: &Forms, text: &str) {
+fn compose(shell: &Rc<Shell<impl Component, Fake>>, text: &str) {
     let text = text.to_string();
     shell.deliver(MAIN, Input::Event(Event::Compose { text, cursor: 1 }));
 }
 
-fn tab(shell: &Forms) {
+fn tab(shell: &Rc<Shell<impl Component, Fake>>) {
     let key = VirtualKey::Tab;
     let (shift, ctrl, alt) = (false, false, false);
     let event = Event::KeyDown {
@@ -1663,11 +1691,239 @@ fn tab(shell: &Forms) {
     shell.deliver(MAIN, Input::Event(event));
 }
 
+#[derive(Default)]
+struct Search {
+    name: String,
+    changes: Vec<&'static str>,
+}
+
+enum SearchMessage {
+    Name(String),
+    Query,
+    SelectName,
+}
+
+impl Component for Search {
+    type Message = SearchMessage;
+
+    fn update(&mut self, message: Self::Message, cx: &mut Context<Self>) {
+        match message {
+            SearchMessage::Name(value) => {
+                self.name = value;
+                self.changes.push("name");
+            }
+            SearchMessage::Query => self.changes.push("query"),
+            SearchMessage::SelectName => cx.select_text("name", 0..0),
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .child(
+                text_field(self.name.clone())
+                    .id("name")
+                    .on_change(cx.callback(SearchMessage::Name)),
+            )
+            .child(button("Next"))
+            .child(
+                cx.responsive(|_, size, cx| {
+                    if size.x < 300.0 {
+                        return label("Small").into();
+                    }
+                    popup(
+                        label("Search"),
+                        text_field("")
+                            .id("query")
+                            .on_change(cx.callback(|_: String| SearchMessage::Query)),
+                    )
+                    .open(true, Callback::new(|_| {}))
+                    .into()
+                })
+                .width(Length::Fill(1.0))
+                .height(Length::Fixed(40.0)),
+            )
+            .into()
+    }
+}
+
+fn search() -> Rc<Shell<Search, Fake>> {
+    let shell = Rc::new(Shell::new(
+        new_ui(Search::default()),
+        Fake::new(&Log::default()),
+        Application::new("app"),
+    ));
+    shell.frame();
+    shell
+}
+
+fn resize_search(shell: &Rc<Shell<Search, Fake>>, width: f32) {
+    shell.deliver(
+        MAIN,
+        Input::Resize {
+            size: Vector2::new(width, 200.0),
+            scale: 1.0,
+        },
+    );
+}
+
+#[test]
+fn resize_commits_once_on_focus_loss_like_win32_edit() {
+    let shell = search();
+    shell.deliver(MAIN, Input::Event(Event::FocusIn));
+    let owner = || shell.driver.borrow().platform.ime[&MAIN].editor;
+    let original = owner();
+    compose(&shell, "x");
+    resize_search(&shell, 400.0);
+    assert_ne!(original, owner());
+    assert_eq!(shell.driver.borrow().ui.component().name, "x");
+    resize_search(&shell, 200.0);
+    assert_eq!(original, owner());
+    tab(&shell);
+    assert_eq!(shell.driver.borrow().ui.component().changes, ["name"]);
+}
+
+#[test]
+fn pending_layout_commits_before_typing_reaches_the_new_editor() {
+    let shell = search();
+    shell.deliver(MAIN, Input::Event(Event::FocusIn));
+    compose(&shell, "x");
+    shell.step(|driver| driver.ui.resize(MAIN, Vector2::new(400.0, 200.0)));
+    shell.deliver(MAIN, Input::Event(Event::Char('y')));
+    let driver = shell.driver.borrow();
+    assert_eq!(driver.ui.component().changes, ["name", "query"]);
+    assert_eq!(driver.ui.component().name, "x");
+}
+
+#[test]
+fn settling_an_edit_does_not_cancel_the_newly_attached_ime() {
+    let shell = search();
+    shell.deliver(MAIN, Input::Event(Event::FocusIn));
+    compose(&shell, "x");
+    let log = shell.driver.borrow().platform.log.clone();
+    take(&log);
+    shell.step(|driver| driver.ui.resize(MAIN, Vector2::new(400.0, 200.0)));
+    // Asking for the caret attaches the popup's IME before the old edit settles.
+    shell.deliver(MAIN, Input::Ime);
+    assert_eq!(shell.driver.borrow().ui.component().name, "x");
+    let calls = lines(&log, "ime");
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert_eq!(calls[0], "ime 0 cancel");
+    assert!(calls[1].starts_with("ime 0 at "), "{calls:?}");
+}
+
+#[test]
+fn pending_layout_retires_only_the_previous_editors_ime_messages() {
+    for width in [250.0, 400.0] {
+        let shell = search();
+        shell.deliver(MAIN, Input::Event(Event::FocusIn));
+        shell.step(|driver| {
+            driver.ui.resize(MAIN, Vector2::new(width, 200.0));
+            // A result without a prior preedit, followed by ordinary typing.
+            shell.composition(MAIN, vec![Event::Commit("x".into())]);
+        });
+        shell.deliver(MAIN, Input::Event(Event::Char('y')));
+        let driver = shell.driver.borrow();
+        let page = driver.ui.component();
+        if width < 300.0 {
+            assert_eq!(page.changes, ["name", "name"]);
+            assert_eq!(page.name, "xy");
+        } else {
+            assert_eq!(page.changes, ["query"]);
+            assert!(page.name.is_empty());
+        }
+    }
+}
+
+#[test]
+fn text_requests_still_name_the_model_when_layout_moves_focus() {
+    let shell = search();
+    shell.deliver(MAIN, Input::Event(Event::FocusIn));
+    compose(&shell, "x");
+    shell.step(|driver| driver.ui.queue(SearchMessage::SelectName));
+    resize_search(&shell, 400.0);
+    resize_search(&shell, 200.0);
+    shell.deliver(MAIN, Input::Event(Event::Char('y')));
+    let driver = shell.driver.borrow();
+    assert_eq!(driver.ui.component().changes, ["name"]);
+    assert_eq!(driver.ui.component().name, "y");
+}
+
+#[test]
+fn a_popup_that_takes_focus_during_resize_attaches_the_ime() {
+    let shell = search();
+    assert_eq!(shell.driver.borrow().ui.window(MAIN).input.focused(), None);
+    resize_search(&shell, 400.0);
+    let driver = shell.driver.borrow();
+    let query = driver
+        .ui
+        .root(MAIN)
+        .find_marked(&Mark::Id("query"))
+        .unwrap();
+    assert_eq!(driver.ui.window(MAIN).input.focused(), Some(query));
+    assert_eq!(
+        driver.platform.ime.get(&MAIN).map(|i| i.editor.0),
+        Some(query)
+    );
+}
+
+#[test]
+fn a_replacement_session_reaches_the_ime_before_the_next_input() {
+    struct Editor(TextSession);
+
+    impl Component for Editor {
+        type Message = ();
+
+        fn start(&mut self, cx: &mut Context<Self>) {
+            cx.focus("editor");
+        }
+
+        fn update(&mut self, (): (), _: &mut Context<Self>) {
+            self.0 = TextSession::new();
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            windows([
+                window(
+                    text_field("")
+                        .id("editor")
+                        .session(&self.0)
+                        .on_change(cx.callback(|_: String| ())),
+                ),
+                window(button("Other").on_click(cx.message(()))).on_close(cx.callback(|_| ())),
+            ])
+        }
+    }
+
+    let log = Log::default();
+    let shell = Rc::new(Shell::new(
+        new_ui(Editor(TextSession::new())),
+        Fake::new(&log),
+        Application::new("app"),
+    ));
+    shell.frame();
+    let owner = || shell.driver.borrow().platform.ime[&MAIN].editor;
+    let initial = owner();
+    shell.step(|driver| driver.ui.queue(()));
+    shell.frame();
+    let tick = owner();
+    assert_eq!(initial.0, tick.0);
+    assert_ne!(initial.1, tick.1);
+
+    let other = WindowId(1);
+    shell.deliver(other, Input::Close);
+    let close = owner();
+    assert_ne!(tick.1, close.1);
+    let point = Vector2::new(10.0, 10.0);
+    shell.deliver(other, Input::Event(down(point)));
+    shell.deliver(other, Input::Event(Event::PointerUp(point)));
+    assert_ne!(close.1, owner().1);
+}
+
 #[test]
 fn the_ime_follows_the_focused_field_and_its_caret_across_a_scale_change() {
     let (shell, log) = form();
     focus(&shell, "go");
-    assert_eq!(lines(&log, "ime"), ["ime 0 off"]);
+    assert_eq!(lines(&log, "ime"), ["ime 0 cancel", "ime 0 off"]);
     focus(&shell, "name");
     let field = lines(&log, "ime");
     assert_eq!(field.len(), 1);
@@ -1682,8 +1938,20 @@ fn the_ime_follows_the_focused_field_and_its_caret_across_a_scale_change() {
     let metrics = shell.driver.borrow().ui.metrics(MAIN);
     assert_eq!(metrics, Some((Vector2::new(200.0, 100.0), 2.0)));
 
+    // WM_SIZE can supply a new scale without a view update or a focus request.
+    shell.deliver(
+        MAIN,
+        Input::Resize {
+            size: Vector2::new(240.0, 120.0),
+            scale: 1.5,
+        },
+    );
+    let resized = lines(&log, "ime");
+    assert_eq!(resized.len(), 1);
+    assert!(resized[0].ends_with(" x1.5"), "{resized:?}");
+
     focus(&shell, "go");
-    assert_eq!(lines(&log, "ime"), ["ime 0 off"]);
+    assert_eq!(lines(&log, "ime"), ["ime 0 cancel", "ime 0 off"]);
 }
 
 #[test]

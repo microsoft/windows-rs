@@ -2,6 +2,7 @@
 
 use windows_ui::*;
 
+mod ime;
 mod picker;
 mod resize;
 mod title_bar;
@@ -554,6 +555,12 @@ fn main() -> Result<()> {
         });
     }
     let application = Application::new("windows-ui test fixture").size(720.0, 620.0);
+    if std::env::args().any(|arg| arg == "--ime") {
+        return application.run(ime::Fields::default());
+    }
+    if std::env::args().any(|arg| arg == "--no-ime") {
+        return application.run(ime::Fields::disabled());
+    }
     let application = match placement() {
         Some(placement) => application.placement(placement),
         None => application,

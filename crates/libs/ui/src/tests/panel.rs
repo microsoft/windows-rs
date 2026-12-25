@@ -202,7 +202,7 @@ fn narrowing_a_text_area_on_a_frame_reveals_its_caret() {
     click_at(&mut ui, Vector2::new(20.0, 20.0));
     ctrl(&mut ui, VirtualKey::End);
     present(&mut ui);
-    assert!(ui.text_input(MAIN).unwrap().1.bottom <= 150.0);
+    assert!(ui.text_input(MAIN).unwrap().caret.bottom <= 150.0);
     let id = ui.root(MAIN).children[0].children[0].id;
     let action = Action::RevealText(0..1);
     send(&mut ui, Event::Action { id, action });
@@ -211,7 +211,7 @@ fn narrowing_a_text_area_on_a_frame_reveals_its_caret() {
     for time in [500, 750] {
         ui.tick(at(time));
         present(&mut ui);
-        assert!(ui.text_input(MAIN).unwrap().1.top > 150.0, "{time}");
+        assert!(ui.text_input(MAIN).unwrap().caret.top > 150.0, "{time}");
     }
     ui.tick(at(1000));
     present(&mut ui);
@@ -219,7 +219,7 @@ fn narrowing_a_text_area_on_a_frame_reveals_its_caret() {
         (ui.root(MAIN).children[0].bounds.width() * 1.5).round(),
         180.0
     );
-    let caret = ui.text_input(MAIN).unwrap().1;
+    let caret = ui.text_input(MAIN).unwrap().caret;
     assert!(caret.top >= 0.0 && caret.bottom <= 150.0, "{caret:?}");
 }
 

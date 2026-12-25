@@ -115,8 +115,8 @@ pub(crate) struct Effects {
     pub shows: Vec<NodeId>,
     pub capture: Option<bool>,
     pub track_leave: bool,
-    /// A composition was committed locally, so the IME must discard its own.
-    pub cancel_composition: bool,
+    /// Editors whose composition ended locally while the IME may still hold it.
+    pub cancel: Vec<(WindowId, EditorId)>,
     /// Drags starting on stacks in a fit group, reported once the group's width is measured.
     pub fits: Vec<(NodeId, Drag)>,
     /// Rows pressed: the list, the index and key of the row as drawn, which the window finds in

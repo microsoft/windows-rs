@@ -255,12 +255,12 @@ fn a_session_declared_twice_is_held_by_the_first_field() {
             cursor: 1,
         },
     );
-    let (before, _) = ui.text_input(MAIN).unwrap();
+    let before = ui.text_input(MAIN).unwrap().editor;
     message(&mut ui, DocsMessage::Twin(true));
     assert_eq!(field(&ui, "twin").editing.selection(), 4..4);
     assert_eq!(field(&ui, "editor").editing.selection(), 0..0);
     assert!(field(&ui, "editor").composition.is_none());
-    assert_ne!(ui.text_input(MAIN).unwrap().0, before);
+    assert_ne!(ui.text_input(MAIN).unwrap().editor, before);
     ctrl(&mut ui, VirtualKey::Letter(b'Z'));
     assert_eq!(text(&ui, 0), "onea");
     message(&mut ui, DocsMessage::Twin(true));
@@ -275,10 +275,10 @@ fn a_session_declared_twice_is_held_by_the_first_field() {
             cursor: 1,
         },
     );
-    let (before, _) = ui.text_input(MAIN).unwrap();
+    let before = ui.text_input(MAIN).unwrap().editor;
     message(&mut ui, DocsMessage::Twin(false));
     assert!(field(&ui, "editor").composition.is_none());
-    assert_ne!(ui.text_input(MAIN).unwrap().0, before);
+    assert_ne!(ui.text_input(MAIN).unwrap().editor, before);
     assert_eq!(field(&ui, "editor").editing.selection(), 4..4);
     ctrl(&mut ui, VirtualKey::Letter(b'Z'));
     assert_eq!(text(&ui, 0), "one");
@@ -325,10 +325,10 @@ fn switching_sessions_discards_a_composition() {
             cursor: 1,
         },
     );
-    let (before, _) = ui.text_input(MAIN).unwrap();
+    let before = ui.text_input(MAIN).unwrap().editor;
     message(&mut ui, DocsMessage::Show(Some(1)));
     assert!(field(&ui, "editor").composition.is_none());
-    let (after, _) = ui.text_input(MAIN).unwrap();
+    let after = ui.text_input(MAIN).unwrap().editor;
     // The host cancels the IME's composition when the generation changes.
     assert_eq!(before.0, after.0);
     assert_ne!(before.1, after.1);
