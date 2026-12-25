@@ -606,6 +606,11 @@ fn total(values: impl Iterator<Item = Option<u64>>) -> Option<u64> {
     values.try_fold(first, u64::checked_add)
 }
 
+struct GroupState {
+    key: u64,
+    expanded: bool,
+}
+
 /// The system history and processes built from validated snapshots.
 pub struct Model {
     sequence: u64,
@@ -624,12 +629,9 @@ pub struct Model {
     /// Additional matches for the current filter, such as executable descriptions.
     additional_matches: HashSet<ProcessId>,
     pub selected: Option<Selection>,
-    /// The names of the expanded groups; groups start collapsed.
-    expanded: HashSet<String>,
     /// The collapsed processes of the tree; the tree starts expanded.
     collapsed: HashSet<ProcessId>,
-    /// The key of each group's row, by name.
-    groups: HashMap<String, u64>,
+    groups: HashMap<String, GroupState>,
     /// The sample time and CPU ticks of each process in the previous snapshot.
     previous: HashMap<ProcessId, (u64, u64)>,
     next_key: u64,
@@ -649,7 +651,6 @@ impl Default for Model {
             folded_filter: String::new(),
             additional_matches: HashSet::new(),
             selected: None,
-            expanded: HashSet::new(),
             collapsed: HashSet::new(),
             groups: HashMap::new(),
             previous: HashMap::new(),
@@ -737,6 +738,7 @@ impl Model {
         self.next_key = next_key;
         self.previous = counters;
         self.processes = processes;
+        self.update_groups();
         self.additional_matches
             .retain(|id| self.processes.contains_key(id));
         self.collapsed.retain(|id| self.processes.contains_key(id));
@@ -784,15 +786,20 @@ impl Model {
     /// Whether the process itself matches, rather than an ancestor shown for context.
     pub fn matches(&self, process: &Process) -> bool {
         process.folded.contains(&self.folded_filter)
-            || process.id.pid.to_string().contains(&self.folded_filter)
+            || (self.folded_filter.bytes().all(|b| b.is_ascii_digit())
+                && process.id.pid.to_string().contains(&self.folded_filter))
             || self.additional_matches.contains(&process.id)
     }
 
     /// Shows or hides the rows under a group or a process in the tree.
     pub fn expand(&mut self, row: &Selection, open: bool) {
         match row {
-            Selection::Group(name) if open => _ = self.expanded.insert(name.clone()),
-            Selection::Group(name) => _ = self.expanded.remove(name),
+            Selection::Group(name) => {
+                let Some(group) = self.groups.get_mut(name) else {
+                    return;
+                };
+                group.expanded = open;
+            }
             Selection::Process(id) if open => _ = self.collapsed.remove(id),
             Selection::Process(id) => _ = self.collapsed.insert(*id),
         }
@@ -820,38 +827,44 @@ impl Model {
             .collect()
     }
 
-    /// Filters, sorts, and arranges the processes into rows, and drops the expansion of groups
-    /// that are gone. The selection stays on a shown row while what it selected exists: a
-    /// process hidden under a collapsed row, including a group that just formed, selects that
-    /// row, and a group that is not shown selects its first shown process. A filter hides the
-    /// selection without clearing it. A group's last member takes its selection even when hidden.
-    fn order(&mut self) {
-        let mut next_key = self.next_key;
+    /// A group keeps its key and expansion while its name is shared, whatever is shown.
+    fn update_groups(&mut self) {
         let mut counts: HashMap<&str, usize> = HashMap::new();
         for process in self.processes.values() {
             *counts.entry(&process.name).or_default() += 1;
         }
-        // A group keeps its key while its name is shared, whatever is shown.
-        let mut groups = HashMap::new();
-        for (name, count) in counts {
-            if count > 1 {
-                let key = self.groups.get(name).copied().unwrap_or_else(|| {
-                    next_key += 1;
-                    next_key
-                });
-                groups.insert(name.to_string(), key);
-            }
+        counts.retain(|_, count| *count > 1);
+        // Keep existing groups, leaving only new ones in counts.
+        self.groups
+            .retain(|name, _| counts.remove(name.as_str()).is_some());
+        for name in counts.into_keys() {
+            self.next_key += 1;
+            self.groups.insert(
+                name.to_string(),
+                GroupState {
+                    key: self.next_key,
+                    expanded: false,
+                },
+            );
         }
+    }
 
+    /// Filters, sorts, and arranges the processes into rows. The selection stays on a shown row
+    /// while what it selected exists: a process hidden under a collapsed row, including a group
+    /// that just formed, selects that row, and a group that is not shown selects its first shown
+    /// process. A filter hides the selection without clearing it. A group's last member takes
+    /// its selection even when hidden.
+    fn order(&mut self) {
         let filtering = !self.folded_filter.is_empty();
         let parents = if self.arrangement == Arrangement::Tree {
             self.parents()
         } else {
             HashMap::new()
         };
-        let mut included = HashSet::new();
-        for process in self.processes.values() {
-            if self.matches(process) {
+        let matches = self.processes.values().filter(|p| self.matches(p));
+        let mut items: Vec<_> = if filtering && self.arrangement == Arrangement::Tree {
+            let mut included = HashSet::new();
+            for process in matches {
                 let mut id = process.id;
                 while included.insert(id)
                     && let Some(parent) = parents.get(&id)
@@ -859,13 +872,13 @@ impl Model {
                     id = *parent;
                 }
             }
-        }
-        let mut items: Vec<_> = self
-            .processes
-            .values()
-            .filter(|process| included.contains(&process.id))
-            .map(|process| Item::Process(Rc::clone(process)))
-            .collect();
+            included
+                .into_iter()
+                .map(|id| Item::Process(Rc::clone(&self.processes[&id])))
+                .collect()
+        } else {
+            matches.cloned().map(Item::Process).collect()
+        };
         items.sort_by(|a, b| self.compare(a, b));
 
         let mut rows = Vec::with_capacity(items.len());
@@ -876,26 +889,26 @@ impl Model {
                 expanded: None,
             })),
             Arrangement::Groups => {
-                let mut names: BTreeMap<&str, Vec<Rc<Process>>> = BTreeMap::new();
-                for item in &items {
+                let mut names: HashMap<_, Vec<_>> = HashMap::new();
+                items.retain(|item| {
                     let Item::Process(process) = item else {
                         unreachable!()
                     };
-                    names
-                        .entry(&process.name)
-                        .or_default()
-                        .push(Rc::clone(process));
-                }
-                let mut top: Vec<_> = names
-                    .into_iter()
-                    // The members are already in the sort order.
-                    .map(|(name, members)| match &members[..] {
+                    let Some((name, _)) = self.groups.get_key_value(&process.name) else {
+                        return true;
+                    };
+                    names.entry(name).or_default().push(Rc::clone(process));
+                    false
+                });
+                // Filtering can leave just one visible member of a group.
+                for (name, members) in names {
+                    items.push(match &members[..] {
                         [process] => Item::Process(Rc::clone(process)),
-                        _ => Item::Group(Rc::new(Group::new(name, groups[name], members))),
-                    })
-                    .collect();
-                top.sort_by(|a, b| self.compare(a, b));
-                for item in top {
+                        _ => Item::Group(Rc::new(Group::new(name, self.groups[name].key, members))),
+                    });
+                }
+                items.sort_by(|a, b| self.compare(a, b));
+                for item in items {
                     let Item::Group(group) = &item else {
                         rows.push(Row {
                             item,
@@ -905,7 +918,7 @@ impl Model {
                         continue;
                     };
                     let group = Rc::clone(group);
-                    let open = filtering || self.expanded.contains(&group.name);
+                    let open = filtering || self.groups[&group.name].expanded;
                     rows.push(Row {
                         item,
                         depth: 0,
@@ -952,9 +965,6 @@ impl Model {
             }
         }
 
-        self.next_key = next_key;
-        self.expanded.retain(|name| groups.contains_key(name));
-        self.groups = groups;
         self.rows = Rc::new(rows);
         self.selected = self.reconcile_selection(&parents, filtering);
     }
@@ -985,8 +995,10 @@ impl Model {
             return Some(Selection::Process(process.id));
         }
         if self.arrangement == Arrangement::Groups
-            && self.groups.contains_key(&process.name)
-            && !self.expanded.contains(&process.name)
+            && self
+                .groups
+                .get(&process.name)
+                .is_some_and(|group| !group.expanded)
         {
             return Some(Selection::Group(process.name.clone()));
         }
@@ -1033,6 +1045,36 @@ fn compare<T: Ord>(a: Option<T>, b: Option<T>, ascending: bool) -> std::cmp::Ord
 mod tests {
     use super::*;
     use crate::source::demo;
+
+    #[test]
+    fn group_keys_and_expansion_follow_snapshots_not_search_results() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        let key = group(&model, "msedge.exe").0.key;
+        model.expand(&Selection::Group("msedge.exe".into()), true);
+        model.set_filter_with("104".into(), std::iter::empty());
+        let member = id(&model, 104);
+        assert!(model.rows.iter().any(|row| {
+            row.item.is(&Selection::Process(member)) && row.depth == 0 && row.expanded.is_none()
+        }));
+        model.arrange(Arrangement::Flat);
+        model.apply(demo(2, 8)).unwrap();
+        model.sort_by(Column::Name);
+        model.set_filter_with(String::new(), std::iter::empty());
+        model.arrange(Arrangement::Groups);
+        let (edge, expanded) = group(&model, "msedge.exe");
+        assert_eq!((edge.key, expanded), (key, Some(true)));
+
+        // An expand message queued before the group disappeared cannot open a later group.
+        let mut next = demo(3, 8);
+        next.processes.retain(|p| p.name != "msedge.exe");
+        model.apply(next).unwrap();
+        model.expand(&Selection::Group("msedge.exe".into()), true);
+        model.apply(demo(4, 8)).unwrap();
+        let (edge, expanded) = group(&model, "msedge.exe");
+        assert_ne!(edge.key, key);
+        assert_eq!(expanded, Some(false));
+    }
 
     #[test]
     fn history_keeps_the_last_sixty_observations_at_any_sample_rate() {
