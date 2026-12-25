@@ -33,9 +33,9 @@ impl WindowState {
         true
     }
 
-    /// A modal closes popups outside it. Resolve the outer layer first so a dialog
+    /// A modal ends presses and closes popups outside it. Resolve the outer layer first so a dialog
     /// inside a suppressed popup cannot take focus or close a visible popup.
-    pub(super) fn suppress_popups(&mut self) {
+    pub(super) fn sync_modal_scope(&mut self) {
         fn dialog(node: &Node) -> Option<(&Node, usize)> {
             if node.is_modal() {
                 return Some((node, 0));
@@ -78,6 +78,7 @@ impl WindowState {
         while let Some((modal, _)) = dialog(scope) {
             scope = modal.popup_content().unwrap();
         }
+        self.input.retain_press(root, scope);
         let id = scope.id;
         if id != root.id {
             suppress(root, id);

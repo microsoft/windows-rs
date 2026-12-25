@@ -64,7 +64,7 @@ fn choose(ui: &mut Ui<Files>, dialog: FileDialog) -> FileRequest {
 fn shown(request: &FileRequest) -> Arc<AtomicBool> {
     let closed = Arc::new(AtomicBool::new(false));
     let flag = Arc::clone(&closed);
-    request.state.lock().unwrap().close =
+    request.reply.state.lock().unwrap().close =
         Some(Box::new(move || flag.store(true, Ordering::SeqCst)));
     closed
 }
@@ -85,7 +85,8 @@ fn a_chosen_path_arrives_as_a_message() {
     assert_eq!(request.dialog.owner, Some(Key(7)));
     // The host takes each request once.
     assert!(ui.take_file_requests().is_empty());
-    FileState::complete(&request.state, Ok(Some(PathBuf::from("notes.txt"))));
+    request.reply.complete(Ok(Some(PathBuf::from("notes.txt"))));
+    drop(request);
     ui.tick(base());
     assert!(
         matches!(&ui.component().log[..], [Ok(Some(path))] if path == std::path::Path::new("notes.txt"))
@@ -107,8 +108,8 @@ fn dropping_the_task_closes_the_dialog() {
     ui.queue(FilesMessage::Forget);
     ui.update();
     assert!(closed.load(Ordering::SeqCst));
-    assert!(request.state.lock().unwrap().cancelled);
-    FileState::complete(&request.state, Ok(None));
+    assert!(request.reply.state.lock().unwrap().cancelled);
+    request.reply.complete(Ok(None));
     ui.tick(base());
     assert!(ui.component().log.is_empty());
 }
@@ -119,9 +120,9 @@ fn a_dialog_the_host_closes_completes_as_cancelled() {
     let request = choose(&mut ui, FileDialog::open());
     let closed = shown(&request);
     // The owner window is removed, but the user had already chosen a file.
-    FileState::cancel(&request.state);
+    FileState::cancel(&request.reply.state);
     assert!(closed.load(Ordering::SeqCst));
-    FileState::complete(&request.state, Ok(Some(PathBuf::from("late.txt"))));
+    request.reply.complete(Ok(Some(PathBuf::from("late.txt"))));
     ui.tick(base());
     assert!(matches!(&ui.component().log[..], [Ok(None)]));
 }

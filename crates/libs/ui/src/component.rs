@@ -292,7 +292,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     }
 
     /// Ends the application once this update returns. Messages not yet delivered, input, and
-    /// tasks are dropped, and the window closes without another frame.
+    /// tasks are dropped, and the window closes without another view or frame.
     pub fn exit(&self) {
         self.requests.exit.set(true);
     }

@@ -492,6 +492,26 @@ impl Input {
         before != self.visual_state()
     }
 
+    /// A captured press bypasses hit testing. Its owner must still handle the gesture
+    /// in the active scope, even when a minimized window defers layout.
+    pub fn retain_press(&mut self, root: &Tree, scope: &Node) {
+        self.pressed = self.pressed.filter(|press| {
+            let Some(node) = root.action_target(press.id()) else {
+                return false;
+            };
+            if scope.id != root.id && scope.find(node.id).is_none() {
+                return false;
+            }
+            match *press {
+                Press::Drag { .. } => node.enabled && node.on_drag().is_some(),
+                Press::Link { index, .. } => {
+                    node.enabled && matches!(&node.kind, NodeKind::Label { links, .. } if index < links.len())
+                }
+                _ => node.accepts_pointer(),
+            }
+        });
+    }
+
     /// Drops references to nodes that no longer exist or no longer accept input. Focus on a node
     /// that was disabled moves to the nearest focusable node.
     pub fn retain(&mut self, root: &Tree) {
@@ -506,12 +526,6 @@ impl Input {
             Some(NodeKind::Label { links, .. }) => links.len(),
             _ => 0,
         };
-        if self.pressed.is_some_and(|press| match press {
-            Press::Link { id, index } => index >= links(id),
-            _ => !live(press.id()),
-        }) {
-            self.pressed = None;
-        }
         if let Some(id) = self.focused()
             && !root.find(id).is_some_and(|node| node.is_focusable())
         {

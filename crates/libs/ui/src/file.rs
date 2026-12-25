@@ -123,11 +123,21 @@ impl FileState {
             close();
         }
     }
+}
 
-    /// Completes the future. A cancelled dialog completes with `Ok(None)` whatever it returned.
-    pub fn complete(state: &Mutex<Self>, result: Result<Option<PathBuf>>) {
+/// Travels with the request from the application queue to the owner queue to the picker thread.
+/// Dropping either queue must also complete a choice held outside the application.
+pub(crate) struct FileReply {
+    pub state: Arc<Mutex<FileState>>,
+}
+
+impl FileReply {
+    pub fn complete(&self, result: Result<Option<PathBuf>>) {
         let waker = {
-            let mut state = state.lock().unwrap();
+            let mut state = self.state.lock().unwrap();
+            if state.completed {
+                return;
+            }
             state.close = None;
             state.completed = true;
             state.result = Some(if state.cancelled { Ok(None) } else { result });
@@ -139,10 +149,16 @@ impl FileState {
     }
 }
 
+impl Drop for FileReply {
+    fn drop(&mut self) {
+        self.complete(Ok(None));
+    }
+}
+
 /// A dialog that [`Context::choose_file`] asked for and the host has not yet shown.
 pub(crate) struct FileRequest {
     pub dialog: FileDialog,
-    pub state: Arc<Mutex<FileState>>,
+    pub reply: FileReply,
 }
 
 pub(crate) type FileRequests = RefCell<Vec<FileRequest>>;
@@ -152,7 +168,9 @@ impl FileChoice {
         let state = Arc::new(Mutex::new(FileState::default()));
         requests.borrow_mut().push(FileRequest {
             dialog,
-            state: Arc::clone(&state),
+            reply: FileReply {
+                state: Arc::clone(&state),
+            },
         });
         Self { state }
     }

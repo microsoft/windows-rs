@@ -616,10 +616,11 @@ impl Input {
     pub(super) fn pointer_up(&mut self, point: Vector2, root: &Tree, effects: &mut Effects) {
         self.pointer = Some(point);
         self.update_hover(root);
+        // A retired gesture can still hold capture, even if Space has since been pressed.
+        effects.capture = Some(false);
         match self.pressed {
             Some(Press::Pointer(id)) => {
                 self.pressed = None;
-                effects.capture = Some(false);
                 if self.hovered == Some(id) {
                     click(root, id, effects);
                 }
@@ -632,7 +633,6 @@ impl Input {
                 ..
             }) => {
                 self.pressed = None;
-                effects.capture = Some(false);
                 if started {
                     let frame = self.submitted_frame(id).unwrap_or(frame);
                     drag(root, id, DragPhase::End, frame, point, start, effects);
@@ -642,15 +642,12 @@ impl Input {
             }
             Some(Press::Link { id, index }) => {
                 self.pressed = None;
-                effects.capture = Some(false);
                 if self.hovered_link == Some((id, index)) {
                     invoke_link(root, id, index, effects);
                 }
             }
-            // A press dropped by `retain` still holds capture.
             Some(Press::Thumb { .. } | Press::Select { .. }) | None => {
                 self.pressed = None;
-                effects.capture = Some(false);
             }
             Some(Press::Keyboard(_)) => {}
         }

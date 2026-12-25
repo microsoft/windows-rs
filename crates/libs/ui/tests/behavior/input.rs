@@ -291,6 +291,8 @@ fn disabling_the_focused_button_moves_focus() {
 enum DragMessage {
     Drag(Drag),
     Click,
+    Modal(bool),
+    Handle(bool),
 }
 
 /// A draggable stack, Moving, 100 by 20 at (10, 0), above a stack, Clickable, 100 by 20 at
@@ -298,6 +300,8 @@ enum DragMessage {
 struct Dragger {
     drags: Vec<Drag>,
     clicks: usize,
+    modal: bool,
+    handle: bool,
 }
 
 impl Component for Dragger {
@@ -307,6 +311,8 @@ impl Component for Dragger {
         match message {
             DragMessage::Drag(drag) => self.drags.push(drag),
             DragMessage::Click => self.clicks += 1,
+            DragMessage::Modal(open) => self.modal = open,
+            DragMessage::Handle(handle) => self.handle = handle,
         }
     }
 
@@ -321,17 +327,19 @@ impl Component for Dragger {
                     .height(Length::Fixed(20.0))
                     .on_drag(cx.callback(DragMessage::Drag)),
             );
-        let clickable = row()
+        let mut clickable = row()
             .name("Clickable")
             .width(Length::Fixed(100.0))
             .height(Length::Fixed(20.0))
-            .on_drag(cx.callback(DragMessage::Drag))
             .on_click(cx.message(DragMessage::Click));
-        column()
-            .align(Align::Start)
-            .child(moving)
-            .child(clickable)
-            .into()
+        if self.handle {
+            clickable = clickable.on_drag(cx.callback(DragMessage::Drag));
+        }
+        let mut page = column().align(Align::Start).child(moving).child(clickable);
+        if self.modal {
+            page = page.child(modal(button("Dialog")));
+        }
+        page.into()
     }
 }
 
@@ -339,6 +347,8 @@ fn dragger() -> Harness<Dragger> {
     Harness::new(Dragger {
         drags: Vec::new(),
         clicks: 0,
+        modal: false,
+        handle: true,
     })
     .size(300.0, 300.0)
 }
@@ -401,6 +411,47 @@ fn a_clickable_stack_clicks_and_drags_without_clicking() {
         ]
     );
     assert_eq!(harness.component().clicks, 2);
+}
+
+#[test]
+fn a_modal_ends_the_drag_beneath_it() {
+    let mut ui = dragging();
+    ui.send(DragMessage::Modal(true));
+    ui.pointer(Pointer::Move(Vector2::new(80.0, 30.0)));
+    ui.send(DragMessage::Modal(false));
+    finish_interrupted_drag(ui);
+}
+
+#[test]
+fn restoring_a_drag_handler_while_minimized_does_not_resume_a_drag() {
+    let mut ui = dragging().size(0.0, 0.0);
+    ui.send(DragMessage::Handle(false));
+    ui.send(DragMessage::Handle(true));
+    finish_interrupted_drag(ui.size(300.0, 300.0));
+}
+
+#[test]
+fn restoring_a_drag_handler_does_not_resume_a_drag() {
+    let mut ui = dragging();
+    ui.send(DragMessage::Handle(false));
+    ui.send(DragMessage::Handle(true));
+    finish_interrupted_drag(ui);
+}
+
+fn dragging() -> Harness<Dragger> {
+    let mut ui = dragger();
+    ui.pointer(Pointer::Down(Vector2::new(10.0, 30.0), 1));
+    ui.pointer(Pointer::Move(Vector2::new(50.0, 30.0)));
+    assert_eq!(ui.component().drags[0].phase, DragPhase::Start);
+    ui
+}
+
+fn finish_interrupted_drag(mut ui: Harness<Dragger>) {
+    ui.pointer(Pointer::Up(Vector2::new(90.0, 30.0)));
+    assert_eq!(ui.component().drags.len(), 1);
+    assert_eq!(ui.component().clicks, 0);
+    ui.click(Query::name("Clickable"));
+    assert_eq!(ui.component().clicks, 1);
 }
 
 #[test]

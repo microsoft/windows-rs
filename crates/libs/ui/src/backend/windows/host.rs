@@ -1142,8 +1142,8 @@ fn set_capture(hwnd: HWND, capture: Option<bool>, track_leave: bool) {
     unsafe {
         match capture {
             Some(true) => _ = SetCapture(hwnd),
-            Some(false) => _ = ReleaseCapture(),
-            None => {}
+            Some(false) if GetCapture() == hwnd => _ = ReleaseCapture(),
+            _ => {}
         }
 
         if track_leave {

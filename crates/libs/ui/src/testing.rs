@@ -787,16 +787,19 @@ impl<C: Component> Harness<C> {
     #[track_caller]
     fn settle(&mut self) {
         for _ in 0..TURNS {
-            if self.shell.driver.borrow().ui.exiting() {
+            // Even an exit during input needs the driver's final turn to retire file requests.
+            if self.shell.frame() == Next::Exit {
                 return;
             }
-            self.shell.frame();
             self.follow_window();
             let driver = self.shell.driver.borrow();
             let ui = &driver.ui;
             let frame = driver.platform.driven.is_some_and(|id| ui.needs_frame(id));
-            if ui.exiting()
-                || !ui.busy() && !ui.measuring() && !frame && self.shell.inbox.borrow().is_empty()
+            if !ui.exiting()
+                && !ui.busy()
+                && !ui.measuring()
+                && !frame
+                && self.shell.inbox.borrow().is_empty()
             {
                 return;
             }
@@ -977,9 +980,7 @@ impl Platform for Headless {
     }
 
     /// File dialogs are not shown; each ends as if the user cancelled it.
-    fn show_dialog(&mut self, _: WindowId, request: FileRequest) {
-        FileState::complete(&request.state, Ok(None));
-    }
+    fn show_dialog(&mut self, _: WindowId, _: FileRequest) {}
 
     fn has_surface(&self, _: WindowId) -> bool {
         true

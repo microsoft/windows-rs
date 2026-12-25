@@ -690,6 +690,33 @@ fn id_width(width: f64) -> impl Fn(&Observed) -> bool {
 }
 
 #[test]
+fn releasing_a_covered_drag_during_a_space_press_releases_capture() {
+    let fixture = start(&[]);
+    let window = fixture.hwnd();
+    let slider = fixture.find("volume");
+    let point = fixture.client_point(&slider);
+    fixture.press(&slider);
+    fixture.sync();
+    assert_eq!(capture(window), window);
+
+    let changed = Observed::Structure(StructureChangeType_ChildrenInvalidated);
+    fixture.log.clear();
+    invoke_element(&fixture.find("discard"));
+    fixture.log.wait(&changed);
+    assert!(fixture.try_find("dialog"));
+
+    // Releasing Space invokes the dialog's primary button after the mouse release.
+    fixture.log.clear();
+    fixture.post(WM_KEYDOWN, VK_SPACE as usize, 0);
+    fixture.post(WM_LBUTTONUP, 0, point);
+    fixture.post(WM_KEYUP, VK_SPACE as usize, 0);
+    fixture.log.wait(&changed);
+    assert!(!fixture.try_find("dialog"));
+    assert!(capture(window).is_null());
+    fixture.close();
+}
+
+#[test]
 fn a_drag_follows_the_pointer_outside_the_window_until_release() {
     let fixture = start(&[]);
     let window = fixture.hwnd();

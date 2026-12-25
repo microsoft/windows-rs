@@ -108,6 +108,8 @@ pub(crate) struct WindowState {
     painted_access: Option<AccessTree>,
     /// The frames painted, which state fades compare to know whether a stack was in view.
     frames: u64,
+    /// The host must apply the window style, title and theme even when minimized.
+    pub stale_native: bool,
     stale_layout: bool,
     stale_frame: bool,
 }
@@ -165,6 +167,7 @@ impl WindowState {
             access: None,
             painted_access: None,
             frames: 0,
+            stale_native: true,
             stale_layout: true,
             stale_frame: true,
         }
@@ -241,6 +244,9 @@ impl<C: Component> Ui<C> {
             return;
         }
         self.turn(now);
+        if self.exiting() {
+            return;
+        }
         self.prepare();
         // One batch of measurement per tick, however many fields and windows are measuring.
         let mut batch = true;
@@ -332,7 +338,7 @@ impl<C: Component> Ui<C> {
         }
         requests
             .into_iter()
-            .filter(|request| !request.state.lock().unwrap().cancelled)
+            .filter(|request| !request.reply.state.lock().unwrap().cancelled)
             .collect()
     }
 
@@ -409,6 +415,13 @@ impl<C: Component> Ui<C> {
     /// The size limits and frame the view declares for a window.
     pub fn window_style(&self, id: WindowId) -> Option<WindowStyle> {
         let w = self.find(id)?;
+        Some(self.windows[w].style)
+    }
+
+    /// Begins applying the native properties. A reentrant change marks them stale again.
+    pub fn begin_window_sync(&mut self, id: WindowId) -> Option<WindowStyle> {
+        let w = self.find(id)?;
+        self.windows[w].stale_native = false;
         Some(self.windows[w].style)
     }
 
@@ -580,9 +593,16 @@ impl<C: Component> Ui<C> {
 
     /// Follows the system app mode and high contrast colors.
     pub fn set_appearance(&mut self, dark: bool, high_contrast: Option<theme::SystemColors>) {
+        let was_dark = self.dark();
         self.system_dark = dark;
         self.high_contrast = high_contrast;
         self.sync_palette();
+        // The system title bar follows app mode independently of the content palette.
+        if self.dark() != was_dark {
+            for window in &mut self.windows {
+                window.stale_native = true;
+            }
+        }
     }
 
     /// Whether the theme's appearance, or the system app mode it follows, is dark. Title bars
@@ -609,6 +629,7 @@ impl<C: Component> Ui<C> {
         if self.palette != palette {
             self.palette = palette;
             for window in &mut self.windows {
+                window.stale_native = true;
                 window.stale_frame = true;
             }
         }
@@ -619,7 +640,8 @@ impl<C: Component> Ui<C> {
             return false;
         };
         let window = &self.windows[w];
-        self.stale_view || window.stale_layout || window.stale_frame || window.blink_due
+        window.has_area()
+            && (self.stale_view || window.stale_layout || window.stale_frame || window.blink_due)
     }
 
     /// The pointer's shape, or `None` when the pointer is outside the window.
@@ -653,7 +675,7 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    fn deliver(&mut self) {
+    pub fn deliver(&mut self) {
         let messages = std::mem::take(&mut *self.queue.borrow_mut());
         for queued in messages {
             if self.requests.exit.get() {
@@ -679,7 +701,8 @@ impl<C: Component> Ui<C> {
         !self.requests.exit.get()
             && (!self.queue.borrow().is_empty()
                 || self.executor.busy()
-                || !self.reports.is_empty()
+                || self.has_requests()
+                || !self.requests.files.borrow().is_empty()
                 || self.requests.activate.get().is_some())
     }
 
@@ -693,7 +716,7 @@ impl<C: Component> Ui<C> {
 
     /// Brings the window declarations up to date before the host supplies their sizes.
     pub fn prepare_view(&mut self) {
-        if self.component.is_none() {
+        if self.exiting() {
             return;
         }
         if self.stale_view {
@@ -767,6 +790,7 @@ impl<C: Component> Ui<C> {
         let framed = window.style.title_bar;
         style.title_bar = title_bar.is_some();
         (window.title, window.on_close, window.style) = (title, on_close, style);
+        window.stale_native = true;
         let scope = Scope {
             enabled: true,
             metrics: &self.theme.metrics,
@@ -790,7 +814,7 @@ impl<C: Component> Ui<C> {
         let root = reconcile(old, content, &mut self.ids, scope);
         window.root = Some(Tree::new(root, style.title_bar));
         if !window.has_area() {
-            window.suppress_popups();
+            window.sync_modal_scope();
         }
         window.stale_layout = true;
     }
@@ -803,7 +827,7 @@ impl<C: Component> Ui<C> {
     // A panel can choose a width from its visible area. Scrolling to the caret or a text
     // range must not request another reveal if the scroll position changes that width.
     fn layout_pass(&mut self, w: usize, reveal_on_rewrap: bool) {
-        if self.component.is_none() {
+        if self.exiting() {
             return;
         }
         let window = &mut self.windows[w];
@@ -859,7 +883,7 @@ impl<C: Component> Ui<C> {
             // Arrangement descends into newly built popup content, including rows and panels.
             // Only then are all dialogs known and their focus targets placed.
             layout::arrange_popups(window.root.as_mut().unwrap(), area, &mut realize);
-            window.suppress_popups();
+            window.sync_modal_scope();
             window.sync_popup_focus(&window.root.as_ref().unwrap().open_popups());
             let root = window.root.as_mut().unwrap();
             let text = (window.tip.id)
