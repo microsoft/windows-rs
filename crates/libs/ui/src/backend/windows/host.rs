@@ -40,27 +40,25 @@ const MODAL_TIMER: usize = 1;
 
 /// Shows the windows `component` declares and runs the message loop until the application ends.
 pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
+    let timer = DeadlineTimer::new()?;
     let messages = window::create_message_only()?;
-    let wake = Arc::new(WakeWindow::new(messages));
+    let platform = Win32 {
+        wake: Arc::new(WakeWindow::new(messages)),
+        timer,
+        natives: Vec::new(),
+        calls: Vec::new(),
+    };
     let mut ui = Ui::new(
         TextSystem,
         component,
         Instant::now(),
-        Arc::clone(&wake).into(),
+        Arc::clone(&platform.wake).into(),
+        platform.motion(),
     );
     ui.clipboard = Rc::new(SystemClipboard(messages));
-    let platform = Win32 {
-        wake,
-        timer: DeadlineTimer::new()?,
-        natives: Vec::new(),
-        calls: Vec::new(),
-    };
     let timer = platform.timer.handle;
     let shell = Rc::new(Shell::new(ui, platform, app));
-    shell.step(|driver| {
-        driver.motion();
-        driver.appearance();
-    });
+    shell.step(Driver::appearance);
 
     window::run(timer, |fired| turn(&shell, fired));
 
@@ -216,17 +214,12 @@ impl Platform for Win32 {
                 };
                 unsafe { _ = ShowWindow(hwnd, show) };
             }
-            Call::Close(native) => close(native),
-            Call::Release(native) => {
-                let Native {
-                    hwnd,
-                    graphics,
-                    mut access,
-                    ..
-                } = native;
-                drop(graphics);
-                access.close().release(hwnd);
+            Call::Close(native) => {
+                let hwnd = native.hwnd;
+                release(native);
+                unsafe { DestroyWindow(hwnd).ok().unwrap() };
             }
+            Call::Release(native) => release(native),
             Call::Title(hwnd, title) => unsafe {
                 SetWindowTextW(hwnd, PCWSTR(title.as_ptr())).ok().unwrap();
             },
@@ -673,8 +666,8 @@ fn create<C: Component>(shell: &Rc<Shell<C, Win32>>, id: WindowId, spec: WindowS
     Ok(())
 }
 
-/// Disconnects assistive technology and destroys a window the host no longer tracks.
-fn close(native: Native) {
+/// Releases the window's resources whether the host or other code destroys it.
+fn release(native: Native) {
     let Native {
         hwnd,
         graphics,
@@ -688,7 +681,6 @@ fn close(native: Native) {
     }
     drop(graphics);
     access.close().release(hwnd);
-    unsafe { DestroyWindow(hwnd).ok().unwrap() };
 }
 
 /// Routes a window's messages to the driver with the window's id.
@@ -1916,7 +1908,13 @@ mod tests {
             }
         }
 
-        let ui = Ui::new(TextSystem, Rearm, Instant::now(), wake.clone().into());
+        let ui = Ui::new(
+            TextSystem,
+            Rearm,
+            Instant::now(),
+            wake.clone().into(),
+            Default::default(),
+        );
         ui.queue(wake.clone().into());
         let platform = Win32 {
             wake: wake.clone(),

@@ -100,7 +100,13 @@ fn fixture(items: &[u64]) -> Ui<Fixture> {
 
 /// A window core whose clock starts at the returned base and whose waker does nothing.
 fn new_ui<C: Component>(component: C) -> Ui<C> {
-    Ui::new(TextSystem, component, base(), Waker::noop().clone())
+    Ui::new(
+        TextSystem,
+        component,
+        base(),
+        Waker::noop().clone(),
+        Default::default(),
+    )
 }
 
 /// A fixed clock origin for tests, so timer deadlines are relative to it.

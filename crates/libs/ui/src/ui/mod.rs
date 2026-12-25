@@ -205,7 +205,13 @@ impl<C: Component> Ui<C> {
 
     /// Creates the core for a window whose clock reads `now`. Tasks call `waker`, from any
     /// thread, when the host should call [`tick`](Self::tick).
-    pub fn new(text_system: TextSystem, component: C, now: Instant, waker: Waker) -> Self {
+    pub fn new(
+        text_system: TextSystem,
+        component: C,
+        now: Instant,
+        waker: Waker,
+        (blink, timeout, animate): (Option<Duration>, Option<Duration>, bool),
+    ) -> Self {
         let mut ui = Self {
             component: Some(component),
             text_system,
@@ -220,7 +226,7 @@ impl<C: Component> Ui<C> {
                 colors: Palette::LIGHT,
                 high_contrast: false,
             },
-            animate: false,
+            animate,
             blink_interval: None,
             blink_timeout: None,
             requests: Requests::default(),
@@ -230,6 +236,7 @@ impl<C: Component> Ui<C> {
             stale_view: true,
             reports: Vec::new(),
         };
+        ui.set_caret_blink(blink, timeout);
         let mut context = Context::new(&ui.executor, &ui.queue, &ui.requests, ui.animate);
         ui.component.as_mut().unwrap().start(&mut context);
         ui.update();
