@@ -108,6 +108,8 @@ pub(crate) struct WindowState {
     painted_access: Option<AccessTree>,
     /// The frames painted, which state fades compare to know whether a stack was in view.
     frames: u64,
+    /// The host must apply the window style, title and theme even when minimized.
+    pub stale_native: bool,
     stale_layout: bool,
     stale_frame: bool,
 }
@@ -165,6 +167,7 @@ impl WindowState {
             access: None,
             painted_access: None,
             frames: 0,
+            stale_native: true,
             stale_layout: true,
             stale_frame: true,
         }
@@ -297,11 +300,6 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    /// The first ID not yet assigned to a window.
-    pub fn next_window_id(&self) -> u32 {
-        self.next_window
-    }
-
     /// The declared windows, in declaration order.
     pub fn windows(&self) -> impl Iterator<Item = WindowId> + '_ {
         self.windows.iter().map(|window| window.id)
@@ -417,6 +415,13 @@ impl<C: Component> Ui<C> {
     /// The size limits and frame the view declares for a window.
     pub fn window_style(&self, id: WindowId) -> Option<WindowStyle> {
         let w = self.find(id)?;
+        Some(self.windows[w].style)
+    }
+
+    /// Begins applying the native properties. A reentrant change marks them stale again.
+    pub fn begin_window_sync(&mut self, id: WindowId) -> Option<WindowStyle> {
+        let w = self.find(id)?;
+        self.windows[w].stale_native = false;
         Some(self.windows[w].style)
     }
 
@@ -588,9 +593,16 @@ impl<C: Component> Ui<C> {
 
     /// Follows the system app mode and high contrast colors.
     pub fn set_appearance(&mut self, dark: bool, high_contrast: Option<theme::SystemColors>) {
+        let was_dark = self.dark();
         self.system_dark = dark;
         self.high_contrast = high_contrast;
         self.sync_palette();
+        // The system title bar follows app mode independently of the content palette.
+        if self.dark() != was_dark {
+            for window in &mut self.windows {
+                window.stale_native = true;
+            }
+        }
     }
 
     /// Whether the theme's appearance, or the system app mode it follows, is dark. Title bars
@@ -617,6 +629,7 @@ impl<C: Component> Ui<C> {
         if self.palette != palette {
             self.palette = palette;
             for window in &mut self.windows {
+                window.stale_native = true;
                 window.stale_frame = true;
             }
         }
@@ -777,6 +790,7 @@ impl<C: Component> Ui<C> {
         let framed = window.style.title_bar;
         style.title_bar = title_bar.is_some();
         (window.title, window.on_close, window.style) = (title, on_close, style);
+        window.stale_native = true;
         let scope = Scope {
             enabled: true,
             metrics: &self.theme.metrics,

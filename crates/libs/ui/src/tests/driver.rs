@@ -22,6 +22,7 @@ struct Fake {
     offscreen: Offscreen,
     surfaces: Vec<WindowId>,
     titles: Vec<(WindowId, String)>,
+    dark: bool,
     active: Option<WindowId>,
     /// Owners with a file dialog open.
     open: Vec<WindowId>,
@@ -54,6 +55,7 @@ impl Fake {
             offscreen: Offscreen::new().unwrap(),
             surfaces: Vec::new(),
             titles: Vec::new(),
+            dark: false,
             active: None,
             open: Vec::new(),
             pixels: Vector2::new(200.0, 100.0),
@@ -176,7 +178,9 @@ impl Platform for Fake {
         changed
     }
 
-    fn set_theme(&mut self, _: WindowId, _: bool, _: Option<Rgba>) {}
+    fn set_theme(&mut self, _: WindowId, dark: bool, _: Option<Rgba>) {
+        self.dark = dark;
+    }
 
     fn activate(&mut self, id: WindowId) {
         self.queue(format!("activate {}", id.0));
@@ -1047,16 +1051,24 @@ fn a_dialog_for_a_deferred_window_cannot_move_to_another_owner() {
     #[derive(Default)]
     struct Pages {
         other: bool,
+        activate: u64,
+        activate_on_start: bool,
         choice: Option<FileChoice>,
     }
 
     impl Component for Pages {
         type Message = bool;
 
+        fn start(&mut self, cx: &mut Context<Self>) {
+            if self.activate_on_start {
+                cx.activate(0u64);
+            }
+        }
+
         fn update(&mut self, open: bool, cx: &mut Context<Self>) {
             self.other = open;
             if open {
-                cx.activate(1u64);
+                cx.activate(self.activate);
                 self.choice = Some(cx.choose_file(FileDialog::open().owner(1u64)));
             }
         }
@@ -1074,18 +1086,37 @@ fn a_dialog_for_a_deferred_window_cannot_move_to_another_owner() {
         }
     }
 
-    for (remove, lose) in [(false, 0), (false, 1), (true, 0)] {
+    for (call, remove, lose, activate) in [
+        ("raise 0", false, 0, 1),
+        ("activate 0", false, 0, 1),
+        ("show 0", false, 0, 1),
+        ("show 0", false, 1, 1),
+        ("show 0", true, 0, 1),
+        ("show 0", false, 0, 0),
+    ] {
         let log = Log::default();
-        let mut fake = Fake::new(&log);
-        fake.reentry
-            .push_back(("show 0".into(), MAIN, Input::Close));
         let shell = Rc::new(Shell::new(
-            new_ui(Pages::default()),
-            fake,
+            new_ui(Pages {
+                activate,
+                activate_on_start: call == "activate 0",
+                ..Default::default()
+            }),
+            Fake::new(&log),
             Application::new("app"),
         ));
+        if call == "raise 0" {
+            // Reenter during the last call of the regular pass, not the first hidden draw.
+            assert_eq!(shell.frame(), Next::Wait);
+            shell.deliver(MAIN, Input::Paint);
+        }
+        shell
+            .driver
+            .borrow_mut()
+            .platform
+            .reentry
+            .push_back((call.into(), MAIN, Input::Close));
         assert_eq!(shell.frame(), Next::Frame);
-        assert!(lines(&log, "dialog").is_empty());
+        assert!(!log.borrow().iter().any(|line| line.starts_with("dialog")));
         if remove {
             shell.step(|driver| driver.ui.queue(false));
         }
@@ -1095,8 +1126,9 @@ fn a_dialog_for_a_deferred_window_cannot_move_to_another_owner() {
         if remove {
             assert!(!calls.iter().any(|call| call.starts_with("dialog")));
         } else {
-            assert!(calls.contains(&"activate 1".to_string()));
-            assert!(calls.contains(&"dialog 1".to_string()));
+            let at = |name: &str| calls.iter().position(|call| call == name).unwrap();
+            assert!(at("show 1") < at(&format!("activate {activate}")));
+            assert!(at("show 1") < at("dialog 1"));
         }
         let mut driver = shell.driver.borrow_mut();
         let mut choice = driver.ui.component_mut().choice.take().unwrap();
@@ -1106,6 +1138,78 @@ fn a_dialog_for_a_deferred_window_cannot_move_to_another_owner() {
             Poll::Ready(Ok(None))
         ));
     }
+}
+
+#[test]
+fn a_resize_during_activation_publishes_the_title_from_its_tick() {
+    struct Restore(bool);
+
+    impl Component for Restore {
+        type Message = bool;
+
+        fn update(&mut self, ready: bool, cx: &mut Context<Self>) {
+            self.0 = ready;
+            if !ready {
+                cx.activate(0u64);
+                let mut yielded = false;
+                cx.spawn(std::future::poll_fn(move |cx| {
+                    if std::mem::replace(&mut yielded, true) {
+                        return Poll::Ready(true);
+                    }
+                    cx.waker().wake_by_ref();
+                    Poll::Pending
+                }))
+                .detach();
+            }
+        }
+
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            let title = if self.0 { "Ready" } else { "Initial" };
+            windows([
+                window(label("Main")).key(0u64).title(title),
+                window(label("Other")).key(1u64).title(title),
+            ])
+        }
+    }
+
+    let log = Log::default();
+    let shell = Rc::new(Shell::new(
+        new_ui(Restore(false)),
+        Fake::new(&log),
+        Application::new("app"),
+    ));
+    assert_eq!(shell.frame(), Next::Wait);
+    for id in [MAIN, WindowId(1)] {
+        shell.deliver(
+            id,
+            Input::Resize {
+                size: Vector2::default(),
+                scale: 1.0,
+            },
+        );
+    }
+    shell.step(|driver| {
+        driver.platform.reentry.push_back((
+            "activate 0".into(),
+            MAIN,
+            Input::Resize {
+                size: Vector2::new(240.0, 120.0),
+                scale: 1.0,
+            },
+        ));
+        driver.ui.queue(false);
+    });
+    assert!((0..4).any(|_| shell.frame() == Next::Wait));
+    assert!(shell.driver.borrow().ui.component().0);
+    assert_eq!(
+        lines(&log, "title"),
+        [
+            "title 0 Initial",
+            "title 1 Initial",
+            "title 0 Ready",
+            "title 1 Ready"
+        ]
+    );
 }
 
 #[test]
@@ -1195,6 +1299,125 @@ fn a_resize_lost_after_painting_recovers_without_another_message() {
     assert!(shell.driver.borrow().ui.needs_frame(MAIN));
     assert_eq!(run(&shell), Next::Wait);
     assert_eq!(lines(&log, "draw"), ["draw 0"]);
+}
+
+#[test]
+fn waiting_leaves_no_redraw_or_window_removal_after_reentry() {
+    for call in ["title 0 B", "title 1 B", "raise 0", "raise 1"] {
+        for target in [0, 1] {
+            for remove in [false, true] {
+                for lose in [0, 1, 2] {
+                    let (shell, log, _) = probe(2);
+                    assert_eq!(run(&shell), Next::Wait);
+                    take(&log);
+                    let input = if remove {
+                        post(&shell, ProbeMessage::Removes);
+                        Input::Close
+                    } else {
+                        Input::Paint
+                    };
+                    post(&shell, ProbeMessage::Title);
+                    shell.driver.borrow_mut().platform.lose = lose;
+                    reenter(&shell, call, target, input);
+                    assert_eq!(run(&shell), Next::Wait);
+                    let driver = shell.driver.borrow();
+                    assert!(driver.platform.reentry.is_empty());
+                    let trace = calls(&log);
+                    if remove {
+                        assert!(trace.contains(&format!("destroy {target}")), "{trace:?}");
+                    } else {
+                        let at = trace.iter().position(|line| line == call).unwrap();
+                        assert!(
+                            trace[at + 1..].contains(&format!("draw {target}")),
+                            "{trace:?}"
+                        );
+                    }
+                    assert!(
+                        !driver.ui.windows().any(|id| driver.ui.needs_frame(id)),
+                        "{trace:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_title_bar_follows_system_mode_even_when_content_colors_match() {
+    struct Page(Theme);
+
+    impl Component for Page {
+        type Message = ();
+
+        fn theme(&self) -> &Theme {
+            &self.0
+        }
+
+        fn update(&mut self, (): (), _: &mut Context<Self>) {}
+
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            label("Main").into()
+        }
+    }
+
+    let mut theme = Theme::FLUENT;
+    theme.dark = theme.light.clone();
+    let mut ui = new_ui(Page(theme));
+    ui.set_appearance(true, None);
+    let shell = Rc::new(Shell::new(
+        ui,
+        Fake::new(&Log::default()),
+        Application::new("app"),
+    ));
+    assert_eq!(shell.frame(), Next::Wait);
+    shell.step(|driver| {
+        assert!(driver.platform.dark);
+        // The fake reports light mode after the title bar has been updated.
+        driver
+            .platform
+            .reentry
+            .push_back(("raise 0".into(), MAIN, Input::Settings));
+    });
+    assert!((0..4).any(|_| shell.frame() == Next::Wait));
+    let driver = shell.driver.borrow();
+    assert!(driver.platform.reentry.is_empty());
+    assert!(!driver.platform.dark);
+}
+
+#[test]
+fn focus_received_on_show_updates_the_title_even_after_a_lost_frame() {
+    struct Page(bool);
+
+    impl Component for Page {
+        type Message = bool;
+
+        fn update(&mut self, focused: bool, _: &mut Context<Self>) {
+            self.0 = focused;
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let content = column().child(button("First")).on_focus(cx.callback(|v| v));
+            window(content)
+                .title(if self.0 { "Focused" } else { "Initial" })
+                .into()
+        }
+    }
+
+    for lose in [0, 1, 2] {
+        let log = Log::default();
+        let mut fake = Fake::new(&log);
+        fake.lose = lose;
+        fake.reentry
+            .push_back(("show 0".into(), MAIN, Input::Event(Event::FocusIn)));
+        let shell = Rc::new(Shell::new(
+            new_ui(Page(false)),
+            fake,
+            Application::new("app"),
+        ));
+        assert!((0..4).any(|_| shell.frame() == Next::Wait));
+        assert!(shell.driver.borrow().ui.component().0);
+        assert_eq!(lines(&log, "title"), ["title 0 Initial", "title 0 Focused"]);
+    }
 }
 
 #[test]
