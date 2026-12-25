@@ -629,6 +629,37 @@ mod tests {
     }
 
     #[test]
+    fn a_late_title_matches_the_same_way_as_a_typed_query() {
+        let mut ui = demo();
+        ui.send(Message::Search("σ".into()));
+        assert!(ui.component().model.rows.is_empty());
+        let id = ui
+            .component()
+            .model
+            .processes
+            .values()
+            .find(|p| p.name == "worker-010.exe")
+            .unwrap()
+            .id;
+        // Whole-string lowercasing treats a final sigma differently from a standalone one.
+        let app = metadata::App {
+            path: "worker-010.exe".into(),
+            title: Some("Editor ΟΣ".into()),
+            icon: None,
+        };
+        ui.send(Message::Loaded([(id, Some(Arc::new(app)))].into()));
+        assert!(
+            ui.find(Query::name("Editor ΟΣ worker-010.exe"))
+                .is_visible()
+        );
+        ui.send(Message::Search("EDITOR".into()));
+        assert!(
+            ui.find(Query::name("Editor ΟΣ worker-010.exe"))
+                .is_visible()
+        );
+    }
+
+    #[test]
     fn late_batch_loads_metadata_for_the_final_sample() {
         let mut app = Monitor::new(Options {
             frames: Some(0),

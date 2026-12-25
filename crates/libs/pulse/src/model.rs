@@ -416,7 +416,11 @@ pub struct Process {
 
 /// Lowercases each character on its own, so that names and filters fold the same way.
 fn fold(text: &str) -> String {
-    text.chars().flat_map(char::to_lowercase).collect()
+    if text.is_ascii() {
+        text.to_ascii_lowercase()
+    } else {
+        text.chars().flat_map(char::to_lowercase).collect()
+    }
 }
 
 /// A value in the process table or inspector.
