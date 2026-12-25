@@ -12,10 +12,12 @@ use text::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct WindowId(pub u32);
 
+pub(crate) type EditorId = (NodeId, u64);
+
 /// The editor owns the composition. Moving its caret or changing DPI only repositions it.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct TextInput {
-    pub editor: (NodeId, u64),
+    pub editor: EditorId,
     pub caret: Rect,
     pub scale: f32,
 }
@@ -49,6 +51,9 @@ pub(crate) struct Ui<C: Component> {
     requests: Requests,
     /// Text fields whose selection may have changed since it was last reported.
     selections: Vec<(usize, NodeId)>,
+    /// Layout can move focus while building popups. Finish those edits with the requests,
+    /// after discarding compositions covered by explicit text ranges.
+    departures: Vec<(WindowId, NodeId)>,
     windows: Vec<WindowState>,
     next_window: u32,
     stale_view: bool,
@@ -241,6 +246,7 @@ impl<C: Component> Ui<C> {
             blink_timeout: None,
             requests: Requests::default(),
             selections: Vec::new(),
+            departures: Vec::new(),
             windows: Vec::new(),
             next_window: 0,
             stale_view: true,
@@ -927,6 +933,9 @@ impl<C: Component> Ui<C> {
             // Realizing list rows can retire nodes, so input is checked after layout.
             window.input.retain(root);
             window.measuring = measuring(root);
+            if let Some(id) = window.departing_editor(realize.focused) {
+                self.departures.push((window.id, id));
+            }
             window.check_visible_text = window.measuring;
             if reveal_on_rewrap {
                 window.reveal_after_rewrap(&realize);

@@ -188,6 +188,7 @@ fn moving_focus_does_not_commit_to_a_field_waiting_for_rebuild() {
             cursor: 1,
         },
     );
+    let owner = ui.text_input(MAIN).unwrap().editor;
     ui.resize(MAIN, Vector2::zero());
     ui.queue(1);
     ui.update();
@@ -199,7 +200,7 @@ fn moving_focus_does_not_commit_to_a_field_waiting_for_rebuild() {
             action: Action::Focus,
         },
     );
-    assert!(effects.cancel_composition);
+    assert_eq!(effects.cancel, [(MAIN, owner)]);
     for call in effects.calls {
         call();
     }

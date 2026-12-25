@@ -92,13 +92,14 @@ fn every_request_in_an_update_names_text_without_the_composition() {
         key(&mut ui, VirtualKey::Right, false);
     }
     compose(&mut ui, "xy");
+    let owner = ui.text_input(MAIN).unwrap().editor;
     // Moving focus away would commit the composition, before the text requests apply.
     ui.queue(FinderMessage::Focus("query"));
     ui.queue(FinderMessage::Select("editor", 0..0));
     ui.queue(FinderMessage::Replace(vec![3..4], "Z"));
     ui.update();
     let requests = ui.resolve_requests().unwrap();
-    assert_eq!(requests.cancel, [MAIN]);
+    assert_eq!(requests.cancel, [(MAIN, owner)]);
     for call in requests.calls {
         call();
     }
@@ -115,10 +116,11 @@ fn a_request_to_a_composing_field_discards_and_cancels_the_composition() {
     // Focus stays in the field, so only the request tells the host to discard the IME's
     // composition, which would otherwise be committed again.
     compose(&mut ui, "x");
+    let owner = ui.text_input(MAIN).unwrap().editor;
     ui.queue(FinderMessage::Select("editor", 0..1));
     ui.update();
     let requests = ui.resolve_requests().unwrap();
-    assert_eq!(requests.cancel, [MAIN]);
+    assert_eq!(requests.cancel, [(MAIN, owner)]);
     for call in requests.calls {
         call();
     }
@@ -131,7 +133,7 @@ fn a_request_to_a_composing_field_discards_and_cancels_the_composition() {
     ui.queue(FinderMessage::Replace(vec![1..3], "ld"));
     ui.update();
     let requests = ui.resolve_requests().unwrap();
-    assert_eq!(requests.cancel, [MAIN]);
+    assert_eq!(requests.cancel, [(MAIN, owner)]);
     for call in requests.calls {
         call();
     }

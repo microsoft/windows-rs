@@ -563,6 +563,7 @@ fn composition_is_displayed_until_committed() {
             cursor: 1,
         },
     );
+    let owner = ui.text_input(MAIN).unwrap().editor;
     let effects = ui.event(
         MAIN,
         Event::KeyDown {
@@ -572,7 +573,7 @@ fn composition_is_displayed_until_committed() {
             alt: false,
         },
     );
-    assert!(effects.cancel_composition);
+    assert_eq!(effects.cancel, [(MAIN, owner)]);
     for call in effects.calls {
         call();
     }

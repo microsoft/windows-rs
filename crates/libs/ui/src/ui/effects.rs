@@ -1,14 +1,18 @@
 use super::*;
 
 impl<C: Component> Ui<C> {
-    /// Applies an input event. The caller invokes the returned callbacks after releasing any
-    /// borrow of this object, then calls [`update`](Self::update).
+    #[cfg(any(test, feature = "testing"))]
     pub fn event(&mut self, id: WindowId, event: Event) -> Effects {
+        self.prepare();
+        self.prepared_event(id, event)
+    }
+
+    /// Applies input after layout and its requests. Run the callbacks before updating the component.
+    pub fn prepared_event(&mut self, id: WindowId, event: Event) -> Effects {
         if self.requests.exit.get() {
             return Effects::default();
         }
-        // The view can remove or reorder windows, so the window is found after it is current.
-        self.prepare();
+        debug_assert!(self.departures.is_empty());
         let Some(w) = self.find(id) else {
             return Effects::default();
         };
@@ -31,15 +35,14 @@ impl<C: Component> Ui<C> {
         if window.input.event(event, root, window.size, &mut effects) {
             window.stale_frame = true;
         }
-        if focused != self.windows[w].input.focused() {
-            if let Some(id) = focused {
-                self.edit(w, id, None, &mut effects);
-            }
-            if self.windows[w].input.focus_visible
-                && let Some(id) = self.windows[w].input.focused()
-            {
-                self.reveal(w, id);
-            }
+        if let Some(id) = window.departing_editor(focused) {
+            self.edit(w, id, None, &mut effects);
+        }
+        if focused != self.windows[w].input.focused()
+            && self.windows[w].input.focus_visible
+            && let Some(id) = self.windows[w].input.focused()
+        {
+            self.reveal(w, id);
         }
         for (id, axis, scroll) in std::mem::take(&mut effects.scroll) {
             self.windows[w].scroll(id, axis, scroll, self.animate);
@@ -176,12 +179,13 @@ impl<C: Component> Ui<C> {
             && (self.requests.focus.borrow().is_some()
                 || self.requests.reveal.borrow().is_some()
                 || !self.requests.text.borrow().is_empty()
+                || !self.departures.is_empty()
                 || !self.reports.is_empty())
     }
 
     /// Resolves `Context::focus` and text requests against the current view and layout, or
     /// returns `None` if there are none.
-    pub fn resolve_requests(&mut self) -> Option<Resolved> {
+    pub fn resolve_requests(&mut self) -> Option<Effects> {
         if !self.has_requests() {
             return None;
         }
@@ -193,7 +197,6 @@ impl<C: Component> Ui<C> {
             ..Effects::default()
         };
         self.prepare();
-        let mut cancel = Vec::new();
         // A field's text never held its composition, so requests that target it discard the
         // composition rather than commit it, which would move the text they name.
         for request in &text {
@@ -206,38 +209,28 @@ impl<C: Component> Ui<C> {
                     .unwrap()
                     .kind
                 && field.discard_composition()
-                && !cancel.contains(&self.windows[w].id)
             {
-                cancel.push(self.windows[w].id);
+                let editor = (id, field.generation);
+                effects.cancel.push((self.windows[w].id, editor));
             }
         }
-        // Each request records the window it resolved in, so a composition it commits is
-        // cancelled in that window's IME and no other.
-        let mut cancelled = |ui: &Self, w: Option<usize>, effects: &mut Effects| {
-            if std::mem::take(&mut effects.cancel_composition)
-                && let Some(w) = w
-                && !cancel.contains(&ui.windows[w].id)
-            {
-                cancel.push(ui.windows[w].id);
+        for (window, id) in std::mem::take(&mut self.departures) {
+            if let Some(w) = self.find(window) {
+                self.edit(w, id, None, &mut effects);
             }
-        };
+        }
         if let Some(mark) = focus {
-            let w = self.resolve_focus(&mark, &mut effects);
-            cancelled(self, w, &mut effects);
+            self.resolve_focus(&mark, &mut effects);
         }
         if let Some(mark) = reveal {
             self.resolve_reveal(&mark);
         }
         for request in text {
-            let w = self.resolve_text(request, &mut effects);
-            cancelled(self, w, &mut effects);
+            self.resolve_text(request, &mut effects);
         }
         self.report_focus(&mut effects);
         self.report_selections(&mut effects);
-        Some(Resolved {
-            calls: effects.calls,
-            cancel,
-        })
+        Some(effects)
     }
 
     /// The window and field a text request targets: the field holding its session, or the first
@@ -266,12 +259,10 @@ impl<C: Component> Ui<C> {
 
     /// Applies a `Context::select_text` or `Context::replace_text` request to the field it
     /// targets.
-    pub(super) fn resolve_text(
-        &mut self,
-        request: TextRequest,
-        effects: &mut Effects,
-    ) -> Option<usize> {
-        let (w, id) = self.text_target(&request)?;
+    fn resolve_text(&mut self, request: TextRequest, effects: &mut Effects) {
+        let Some((w, id)) = self.text_target(&request) else {
+            return;
+        };
         match request {
             TextRequest::Select(_, range) => {
                 for (offset, extend) in [(range.start, false), (range.end, true)] {
@@ -295,40 +286,39 @@ impl<C: Component> Ui<C> {
             }
         }
         self.windows[w].stale_frame = true;
-        Some(w)
     }
 
-    /// Returns the window that has the element.
-    pub(super) fn resolve_focus(&mut self, mark: &Mark, effects: &mut Effects) -> Option<usize> {
+    fn resolve_focus(&mut self, mark: &Mark, effects: &mut Effects) {
         let found = self.windows.iter().enumerate().find_map(|(w, window)| {
             let root = window.root.as_ref().unwrap().root();
             let scope = root.top_popup().map_or(root, |(_, content)| content);
             Some((w, scope.focusable_marked(mark)?))
         });
-        let (w, target) = found?;
+        let Some((w, target)) = found else {
+            return;
+        };
         let window = &mut self.windows[w];
+        let focused = window.input.focused();
         // A minimized window skipped layout. Enter its declared popups before applying
         // explicit focus so restoring the window cannot replace it with the first stop.
         if !window.has_area() {
             window.sync_popup_focus(&window.root.as_ref().unwrap().open_popups());
         }
         let root = window.root.as_ref().unwrap();
-        let focused = window.input.focused();
         if window.input.focus() != Some((target, 0)) {
             window.input.focus_stop((target, 0));
             window.input.remember(root);
             window.blink.restart();
             window.stale_frame = true;
-            if let Some(id) = focused.filter(|id| *id != target) {
-                self.edit(w, id, None, effects);
-            }
+        }
+        if let Some(id) = window.departing_editor(focused) {
+            self.edit(w, id, None, effects);
         }
         if self.windows[w].has_area() {
             self.reveal(w, target);
         } else {
             self.windows[w].focus_reveal = Some(target);
         }
-        Some(w)
     }
 
     /// Scrolls the first element with `mark`, in any window, into view.
@@ -342,12 +332,4 @@ impl<C: Component> Ui<C> {
             self.reveal(w, id);
         }
     }
-}
-
-/// What resolving application requests leaves for the host.
-pub(crate) struct Resolved {
-    /// Change and selection handlers to run without the host borrowed.
-    pub calls: Vec<Box<dyn FnOnce()>>,
-    /// Windows whose focused field committed its composition, so the IME must discard its own.
-    pub cancel: Vec<WindowId>,
 }
