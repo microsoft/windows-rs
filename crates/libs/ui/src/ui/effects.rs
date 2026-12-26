@@ -282,7 +282,7 @@ impl<C: Component> Ui<C> {
         // A minimized window skipped layout. Enter its declared popups before applying
         // explicit focus so restoring the window cannot replace it with the first stop.
         if !window.has_area() {
-            window.sync_popup_focus(&window.root.as_ref().unwrap().open_popups());
+            window.settle_focus();
         }
         let root = window.root.as_ref().unwrap();
         if window.input.focus() != Some((target, 0)) {

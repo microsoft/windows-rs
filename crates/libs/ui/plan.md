@@ -10,14 +10,14 @@ this plan when the architectural questions are settled.
 
 ## Ownership experiments
 
-1. Settle focus and layers together. Row removal reports the list to the window for focus
-   repair. Input and popup restoration still check the tree independently. A removal report
-   alone cannot replace checks for disabled controls, changes in layer order or a live editor
-   losing focus with a composition.
-2. Before changing public `Layout`, agree on how builders get their size. Try building before
-   placement, then requesting missing content. Remove `current`, `current_children` and the
-   component and ids in `Realize`. Stop for a measurable scroll regression or if common frames
-   need more than one extra pass.
+After the focus and session changes land, try lists alone. Build rows for the last known
+scroll position before placement. Request another build only if placement needs different
+rows. Stop for a measurable scroll regression or if common frames need more than one extra
+pass. Record a failed experiment in `design.md` and keep the current design.
+
+If lists pass, agree on how public `Layout` builders get their size before moving `responsive`.
+Keep the result only if total source shrinks and it removes `current`, `current_children`,
+the component and ids in `Realize` and the distinction between rebuilds and answers to edits.
 
 Release measurements at 144 DPI, ranges of three run medians. The headless 100,000-row
 workload includes harness invariant checks only in the sessions column. The 10,000-row
@@ -33,7 +33,6 @@ workload includes harness invariant checks only in the sessions column. The 10,0
 
 | Owner | Change that should stay local |
 | --- | --- |
-| Focus and layers | Change restoration without separate page and popup repair paths. |
 | Geometry | Change arrangement without changing hit testing, painting or accessibility. |
 | Editing | Move a session between windows or containers without editor code walking the tree. |
 

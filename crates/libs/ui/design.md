@@ -273,7 +273,9 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Input.** Submit the first frame before showing a window. Hit-test the last submitted frame,
   respecting layers and capture. Popup focus and dismissal follow paint order: above the anchor's
   popups and below the content's. Enter layers after layout builds them and restore focus through
-  the layers still open. After reserved keys, run listeners outwards before defaults, then Tab
+  the layers still open. The window settles row removal, modal scope and focus before input
+  drops stale targets. Commit a departing editor's composition only if the editor still exists.
+  After reserved keys, run listeners outwards before defaults, then Tab
   traversal. UIA acts on the target, not by simulating routed input.
 - **Composition.** Keep primitives for virtualization, layers and editing. Build controls with
   public layout, drawing, style, input and accessibility APIs. `tests/controls.rs` compiles stock

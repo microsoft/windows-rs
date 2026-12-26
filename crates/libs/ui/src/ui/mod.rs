@@ -917,9 +917,9 @@ impl<C: Component> Ui<C> {
             // Arrangement descends into newly built popup content, including rows and panels.
             // Only then are all dialogs known and their focus targets placed.
             layout::arrange_popups(window.root.as_mut().unwrap(), area, &mut realize);
-            window.restore_row_focus(&realize.changes);
-            window.sync_modal_scope();
-            window.sync_popup_focus(&window.root.as_ref().unwrap().open_popups());
+            if let Some(id) = window.settle_content(&realize.changes) {
+                self.departures.push((window.id, id));
+            }
             let root = window.root.as_mut().unwrap();
             let text = (window.tip.id)
                 .filter(|_| window.tip.shown)
@@ -938,12 +938,7 @@ impl<C: Component> Ui<C> {
                 layout::arrange(&mut node, place, &mut realize);
                 node
             });
-            // Realizing list rows can retire nodes, so input is checked after layout.
-            window.input.retain(root);
             window.measuring = measuring(root);
-            if let Some(id) = window.departing_editor(focused) {
-                self.departures.push((window.id, id));
-            }
             window.check_visible_text = window.measuring;
             if reveal_on_rewrap {
                 window.reveal_after_rewrap(&realize);

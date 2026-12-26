@@ -525,8 +525,7 @@ impl Input {
         });
     }
 
-    /// Drops references to nodes that no longer exist or no longer accept input. Focus on a node
-    /// that was disabled moves to the nearest focusable node.
+    /// Prune input state and clamp the link index after focus settles.
     pub fn retain(&mut self, root: &Tree) {
         let live = |id: NodeId| root.find(id).is_some_and(|node| node.accepts_pointer());
         if self.hovered.is_some_and(|id| !live(id)) {
@@ -539,12 +538,6 @@ impl Input {
             Some(NodeKind::Label { links, .. }) => links.len(),
             _ => 0,
         };
-        if let Some(id) = self.focused()
-            && !root.find(id).is_some_and(|node| node.is_focusable())
-        {
-            let near = root.find(id).and_then(|_| root.focusable_near(id));
-            self.set_focus(near.map(|id| (id, 0)));
-        }
         self.roving
             .retain(|&(group, id)| root.find(group).is_some() && root.find(id).is_some());
         if let Some((id, link)) = &mut self.focus {
