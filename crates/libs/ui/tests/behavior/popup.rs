@@ -301,6 +301,37 @@ fn an_unchanged_popup_respects_focus_moved_by_its_key_handler() {
 }
 
 #[test]
+fn disabling_a_page_button_only_enters_a_popup_that_gains_its_first_stop() {
+    struct Page {
+        a: bool,
+        item: bool,
+    }
+    impl Component for Page {
+        type Message = ();
+        fn update(&mut self, _: (), _: &mut Context<Self>) {
+            self.a = false;
+            self.item = true;
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let item = button("Item").enabled(self.item);
+            column()
+                .child(button("A").enabled(self.a))
+                .child(button("B"))
+                .child(popup(anchor(), item).open(true, cx.callback(|_| ())))
+                .into()
+        }
+    }
+    for (item, expected) in [(true, "B"), (false, "Item")] {
+        let mut ui = Harness::new(Page { a: true, item });
+        ui.focus(Query::name("A"));
+        assert_eq!(focused(&ui), "A");
+        ui.send(());
+        assert_eq!(open(&ui), ["Open"]);
+        assert_eq!(focused(&ui), expected);
+    }
+}
+
+#[test]
 fn changes_to_an_open_popup_keep_enter_in_its_content() {
     struct Page(u8, Vec<u8>);
     impl Component for Page {
@@ -334,6 +365,51 @@ fn changes_to_an_open_popup_keep_enter_in_its_content() {
         ui.key(VirtualKey::Enter);
         ui.key(VirtualKey::Enter);
         assert_eq!(ui.component().1, [3]);
+    }
+}
+
+#[test]
+fn disabling_the_focused_button_advances_and_wraps_in_the_same_layer() {
+    // WinUI 2.6.4: a page, ContentDialog and Flyout all move C to D and D to A.
+    struct Page(&'static str, Option<&'static str>);
+    impl Component for Page {
+        type Message = &'static str;
+        fn update(&mut self, name: Self::Message, _: &mut Context<Self>) {
+            self.1 = Some(name);
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let mut body = column();
+            for name in ["A", "B", "C", "D"] {
+                body = body.child(button(name).enabled(self.1 != Some(name)));
+            }
+            match self.0 {
+                "page" => column()
+                    .child(scroll_view(body).height(Length::Fixed(64.0)))
+                    .into(),
+                "dialog" => column().child(anchor()).child(modal(body)).into(),
+                "popup" => column()
+                    .child(popup(anchor(), body).open(true, cx.callback(|_| "close")))
+                    .into(),
+                _ => unreachable!(),
+            }
+        }
+    }
+    for layer in ["page", "dialog", "popup"] {
+        for (name, next) in [("D", "A"), ("C", "D")] {
+            let mut ui = Harness::new(Page(layer, None));
+            ui.focus(Query::name(name));
+            assert_eq!(focused(&ui), name);
+            if layer == "page" && name == "D" {
+                assert!(ui.find(Query::name("D")).is_visible());
+                assert!(!ui.find(Query::name("A")).is_visible());
+            }
+            ui.send(name);
+            assert_eq!(focused(&ui), next, "layer {layer}, disabled {name}");
+            assert!(
+                ui.find(Query::name(next)).is_visible(),
+                "layer {layer}, disabled {name}, expected {next}"
+            );
+        }
     }
 }
 

@@ -1430,25 +1430,6 @@ impl Node {
             .iter()
             .find_map(|child| child.session_field(session, current))
     }
-
-    /// The first focusable node after `id` in tree order, or else the last one before it.
-    pub fn focusable_near(&self, id: NodeId) -> Option<NodeId> {
-        let mut before = None;
-        let mut after = None;
-        let mut seen = false;
-        self.visit(&mut |node| {
-            if node.id == id {
-                seen = true;
-            } else if node.is_focusable() {
-                if seen {
-                    after = after.or(Some(node.id));
-                } else {
-                    before = Some(node.id);
-                }
-            }
-        });
-        after.or(before)
-    }
 }
 
 /// [`Node::roving_group`] for the first node of `path`, which runs from that node outward.

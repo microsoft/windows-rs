@@ -14,8 +14,7 @@ in rustdoc, not a change log here.
 
 ## Plan
 
-Use the [core working plan](plan.md) for the current experiments in separating implementation
-responsibilities. Keep the public behavior and the review criteria here.
+Try [building list rows before placement](plan.md) before changing public `Layout`.
 
 Keep the API in preview. Before adding more desktop features, establish what applications can
 rely on and what ordinary updates cost. Keep the programming model: the app owns its state,
@@ -275,8 +274,12 @@ core can avoid. In each case, show how the change simplifies the app and library
   popups and below the content's. Enter layers after layout builds them and restore focus through
   the layers still open. The window settles row removal, modal scope and focus before input
   drops stale targets. Commit a departing editor's composition only if the editor still exists.
-  After reserved keys, run listeners outwards before defaults, then Tab
-  traversal. UIA acts on the target, not by simulating routed input.
+  After reserved keys, run listeners outwards before defaults, then Tab traversal. UIA acts on
+  the target, not by simulating routed input.
+- **Disabled focus:** WinUI 2.6.4 advances to the next button and wraps to the first on a page,
+  in a ContentDialog and in a Flyout. Stay in the same layer. Removing the focused button instead
+  moves to the first remaining button in all three WinUI cases. Here removal clears page focus
+  unless a list takes it. A popup or dialog falls back to its entry stop.
 - **Composition.** Keep primitives for virtualization, layers and editing. Build controls with
   public layout, drawing, style, input and accessibility APIs. `tests/controls.rs` compiles stock
   controls outside the crate. A new composite should require zero core edits.
