@@ -32,10 +32,17 @@ struct Metrics {
 }
 
 impl Metrics {
-    fn height(self, role: Role, text: &str) -> i32 {
-        match role {
+    fn row(self, role: Role, text: &str, previous: Option<&Entry>) -> State {
+        let height = match role {
             Role::Label => match self.label {
                 Some(measure) if self.width > 0 => {
+                    if let Some(old) = previous
+                        && let State::Row(_, height, width) = old.state
+                        && width == self.width
+                        && old.element.as_ref().unwrap().row(role).text() == text
+                    {
+                        return State::Row(role, height, width);
+                    }
                     let height = measure(text, self.width);
                     assert!(height > 0, "label height must be positive");
                     height
@@ -44,7 +51,8 @@ impl Metrics {
             },
             Role::Heading => 54,
             Role::Button | Role::Field => 44,
-        }
+        };
+        State::Row(role, height, self.width)
     }
 }
 
@@ -63,7 +71,7 @@ enum State {
     Panel(Id, i32),
     List(Id, i32, Viewport),
     Item(usize, Span),
-    Row(Role, i32),
+    Row(Role, i32, i32),
 }
 
 impl Entry {
@@ -77,24 +85,12 @@ impl Entry {
                 skip: view.skip(),
             },
             State::Item(_, span) => *span,
-            State::Row(_, height) => Span::Row(*height),
+            State::Row(_, height, _) => Span::Row(*height),
         }
     }
 
     fn end(&self) -> usize {
         self.start + usize::from(matches!(self.state, State::Row(..)))
-    }
-
-    fn remeasure(&mut self, metrics: Metrics, previous: Option<&Element>) -> bool {
-        let State::Row(Role::Label, height) = &mut self.state else {
-            return false;
-        };
-        let text = self.element.as_ref().unwrap().row(Role::Label).text();
-        if previous.is_some_and(|old| old.row(Role::Label).text() == text) {
-            return false;
-        }
-        let next = metrics.height(Role::Label, text);
-        std::mem::replace(height, next) != next
     }
 
     fn matches(&self, depth: usize, element: &Element) -> bool {
@@ -103,13 +99,19 @@ impl Entry {
         }
         match (&self.state, &element.content) {
             (State::Column, Content::Column(_)) => true,
-            (State::Row(role, _), Content::Text(new, ..)) => role == new,
-            (State::Row(Role::Field, _), Content::Field(..)) => true,
+            (State::Row(role, ..), Content::Text(new, ..)) => role == new,
+            (State::Row(Role::Field, ..), Content::Field(..)) => true,
             _ => false,
         }
     }
 
-    fn children(&mut self, model: &dyn Any, width: i32, pins: &Pins) -> Vec<(usize, Element)> {
+    fn children(
+        &mut self,
+        model: &dyn Any,
+        width: i32,
+        pins: &Pins,
+        parked: bool,
+    ) -> Vec<(usize, Element)> {
         let mut children = Vec::new();
         if width == 0 {
             return children;
@@ -128,7 +130,7 @@ impl Entry {
                 flatten(child, depth, parent.enabled, &mut children);
             }
             (State::List(id, _, view), Content::List(_, list)) => {
-                let visible = view.visible();
+                let visible = if parked { 0..0 } else { view.visible() };
                 children.reserve(2 * visible.len());
                 let mut extra = Vec::new();
                 for pin in pins.items.iter().filter(|p| p.list == *id) {
@@ -145,7 +147,9 @@ impl Entry {
                     }
                 }
                 extra.sort_unstable_by_key(|p| p.0);
-                view.first = None;
+                if !parked {
+                    view.first = None;
+                }
                 let split = extra.partition_point(|p| p.0 < visible.start);
                 let retained = |&(i, key): &(usize, Key)| (i, Some(key));
                 for (index, expected) in extra[..split]
@@ -160,7 +164,8 @@ impl Entry {
                         assert!(list.find.is_none(), "list lookup returned a different key");
                         continue;
                     }
-                    if index == visible.start
+                    if !parked
+                        && index == visible.start
                         && let Key::Explicit(key) = key
                     {
                         view.first = Some(key);
@@ -260,7 +265,7 @@ impl Declarations {
     pub(crate) fn release(&mut self) {
         for entry in &mut self.entries {
             // Plain labels hold no application captures. Keep their text for height reuse.
-            if self.metrics.label.is_none() || !matches!(entry.state, State::Row(Role::Label, _)) {
+            if self.metrics.label.is_none() || !matches!(entry.state, State::Row(Role::Label, ..)) {
                 entry.element = None;
             }
         }
@@ -310,7 +315,6 @@ impl Declarations {
         let relocate = matches!(change, Change::View(_) | Change::Resize);
         match change {
             Change::View(root) => {
-                let resized = self.metrics.width != width;
                 self.metrics.width = width;
                 let mut rows = Vec::new();
                 flatten(root, 0, true, &mut rows);
@@ -322,11 +326,12 @@ impl Declarations {
                         .all(|(entry, (depth, element))| entry.matches(*depth, element))
                 {
                     for (entry, (_, element)) in self.entries.iter_mut().zip(rows) {
-                        let old = entry.element.replace(element);
-                        if self.metrics.label.is_some() {
-                            arrange |=
-                                entry.remeasure(self.metrics, old.as_ref().filter(|_| !resized));
+                        if let Content::Text(Role::Label, text, _) = &element.content {
+                            let old = entry.span();
+                            entry.state = self.metrics.row(Role::Label, text, Some(entry));
+                            arrange |= old != entry.span();
                         }
+                        entry.element = Some(element);
                     }
                     return arrange;
                 }
@@ -354,7 +359,12 @@ impl Declarations {
                         rebuilding = Some(entry.depth);
                     } else {
                         rebuilding = None;
-                        arrange |= entry.remeasure(self.metrics, None);
+                        if let State::Row(Role::Label, ..) = entry.state {
+                            let old = entry.span();
+                            let text = entry.element.as_ref().unwrap().row(Role::Label).text();
+                            entry.state = self.metrics.row(Role::Label, text, None);
+                            arrange |= old != entry.span();
+                        }
                     }
                 }
             }
@@ -406,7 +416,7 @@ impl Declarations {
         }
         let pins = self.pins(relocate);
         for (range, id) in ranges.into_iter().rev() {
-            let children = self.entries[range.start].children(model, width, &pins);
+            let children = self.entries[range.start].children(model, width, &pins, false);
             arrange |= self.replace(range.start + 1..range.end, id, children, model, &pins);
         }
         arrange
@@ -427,7 +437,10 @@ impl Declarations {
             .iter()
             .filter_map(|entry| match &entry.state {
                 State::List(id, ..) => Some((*id, entry)),
-                State::Row(..) if entry.last_hidden != 0 => {
+                State::Row(role, ..)
+                    if entry.last_hidden != 0
+                        || (*role == Role::Label && self.metrics.label.is_some()) =>
+                {
                     Some((self.tree.id(entry.start), entry))
                 }
                 _ => None,
@@ -482,7 +495,7 @@ impl Declarations {
 
     pub(crate) fn row(&self, i: usize) -> Declaration<'_> {
         let entry = self.entry(i);
-        let State::Row(role, _) = entry.state else {
+        let State::Row(role, ..) = entry.state else {
             unreachable!()
         };
         entry.element.as_ref().unwrap().row(role)
@@ -533,14 +546,10 @@ impl Build<'_> {
         if self.parked.is_some_and(|parent| depth <= parent) {
             self.parked = None;
         }
-        let mut last_hidden = 0;
+        let mut previous = None;
         let mut identify = |kind| {
             let id = self.walk.push((depth - self.base, key, kind));
-            if self.parked.is_some() {
-                last_hidden = self.revision;
-            } else if let Some(old) = self.previous.get(&id) {
-                last_hidden = old.last_hidden;
-            }
+            previous = self.previous.get(&id).copied();
             id
         };
         let state = match &element.content {
@@ -551,13 +560,14 @@ impl Build<'_> {
             Content::Panel(height, _) => State::Panel(identify(Kind::Panel), *height),
             Content::List(height, list) => {
                 let id = identify(Kind::List);
-                let old = self.previous.get(&id).map(|entry| {
+                let old = previous.map(|entry| {
                     let State::List(_, _, view) = &entry.state else {
                         unreachable!()
                     };
                     view
                 });
                 let mut view = Viewport::new(list.count, list.stride, *height, old);
+                view.first = old.and_then(|view| view.first);
                 if self.pins.relocate
                     && let Some(old) = old
                     && old.scrolled()
@@ -579,15 +589,19 @@ impl Build<'_> {
             }
             Content::Text(role, text, _) => {
                 identify(Kind::Row(*role));
-                State::Row(*role, self.metrics.height(*role, text))
+                self.metrics.row(*role, text, previous)
             }
             Content::Field(..) => {
                 identify(Kind::Row(Role::Field));
-                State::Row(Role::Field, self.metrics.height(Role::Field, ""))
+                self.metrics.row(Role::Field, "", previous)
             }
         };
         let mut entry = Entry {
-            last_hidden,
+            last_hidden: if self.parked.is_some() {
+                self.revision
+            } else {
+                previous.map_or(0, |e| e.last_hidden)
+            },
             depth,
             start: self.next,
             key,
@@ -595,7 +609,12 @@ impl Build<'_> {
             element: Some(element),
         };
         self.next = entry.end();
-        let children = entry.children(self.model, self.metrics.width, self.pins);
+        let children = entry.children(
+            self.model,
+            self.metrics.width,
+            self.pins,
+            self.parked.is_some(),
+        );
         self.entries.push(entry);
         self.visit_all(children);
     }

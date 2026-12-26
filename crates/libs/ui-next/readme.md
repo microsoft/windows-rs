@@ -57,8 +57,8 @@ requiring `Clone`. A callback targets its component's queue, not the lifetime of
 
 `Driver::new` gives labels a fixed height of 28 pixels. `Driver::with_label_height` takes a
 function of text and available width. Day list uses the same DirectWrite format for measurement
-and drawing. A label can move later rows but cannot grow a fixed panel or list item. A value-only
-update reuses the height when text and width match. Rebuilt subtrees measure their labels again.
+and drawing. A label can move later rows but cannot grow a fixed panel or list item. A matched
+label reuses its height when text and width match, even when its siblings change.
 
 Keys are local to siblings. An unkeyed child's position includes keyed siblings. Duplicate keys
 panic, including across roles. Changing a container's kind retires its whole subtree. Resize
@@ -73,7 +73,8 @@ not actions. Submission does not establish physical display.
 `cx.list(count, row_height, build).height(Length::Fixed(height))` builds visible items plus
 items containing focus or an open popup anchor. Offscreen items occupy no layout space. Their
 presses and submitted hits expire even if they return before the next submission. Enter can
-activate and reveal a retained button. Tab visits the items in the viewport.
+activate and reveal a retained button. Tab visits the items in the viewport. A nested list in
+an offscreen item builds only the items needed for focus or an open popup anchor.
 
 Unkeyed items use absolute indices. For moving items, give each item an explicit key and call
 `.find(|app, key| app.position(key))` before `.height(...)`. Return the current index or `None`

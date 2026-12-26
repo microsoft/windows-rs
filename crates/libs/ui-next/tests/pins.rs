@@ -214,6 +214,41 @@ fn distant_focus_builds_only_one_extra_item() {
 }
 
 #[test]
+fn offscreen_focus_builds_only_its_path_through_nested_lists() {
+    struct Nested(std::cell::Cell<usize>);
+    impl Component for Nested {
+        type Message = ();
+        fn update(&mut self, (): (), _: &mut Context<Self>) {}
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            cx.list(100_000, 400.0, |_, outer, cx| {
+                cx.list(100_000, 40.0, move |app, inner, _| {
+                    app.0.set(app.0.get() + 1);
+                    button(format!("{outer}:{inner}"))
+                })
+                .height(Length::Fixed(400.0))
+            })
+            .height(Length::Fixed(400.0))
+        }
+    }
+    let mut ui = Driver::new(Nested(Default::default()));
+    ui.dispatch(Resize(300, 480));
+    ui.dispatch(Tab { reverse: false });
+    ui.dispatch(Tab { reverse: false });
+    ui.render(|_| Ok::<_, ()>(true)).unwrap();
+    ui.dispatch(Wheel(40, 40, -400));
+    ui.dispatch(Wheel(40, 40, i32::MAX));
+    ui.component().0.set(0);
+    ui.dispatch(Wheel(40, 40, 400));
+    assert_eq!(ui.rows().next().unwrap().text, "1:0");
+    assert_eq!(ui.component().0.get(), 11);
+    ui.component().0.set(0);
+    ui.update(());
+    assert_eq!(ui.component().0.get(), 11);
+    ui.dispatch(Enter);
+    assert_eq!(ui.rows().find(|r| r.focused).unwrap().text, "0:1");
+}
+
+#[test]
 fn a_retained_nested_list_cannot_consume_a_wheel_from_its_old_position() {
     struct Nested;
     impl Component for Nested {

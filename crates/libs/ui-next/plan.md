@@ -15,9 +15,10 @@ the app and library together must maintain and how much work they do. This is no
 
 ## Open questions
 
-Review the cost of keeping focus and a popup anchor built offscreen. The extra work includes
-their subtrees. Decide how Tab should leave an offscreen item and where to place an offscreen
-anchor's popup. Deletion is distinct from eviction: the model must clear a deleted anchor.
+Offscreen focus and popup anchors retain their item subtrees. Nested lists build only the
+retained paths, but ordinary children still build. Decide how Tab should leave an offscreen
+item and where to place an offscreen anchor's popup. Deletion is distinct from eviction:
+the model must clear a deleted anchor.
 The external `open.rs` case changes keys 100..149 to 50..99 but keeps 101 open. Its expectation
 of a dismissal callback conflicts with that ownership rule. Keep this distinction under review.
 
@@ -34,8 +35,8 @@ after reflow, sorting and Tab in a popup without stops against Windows before ex
    code before rewriting it. Keep selection and undo in the session. Test native hosting and
    accessibility separately.
 
-Keep the measurement experiment bounded to labels at a known width. Rebuilt subtrees still
-measure every realized label. Do not infer general sizing or popup parity from reflow:
+Keep measurement bounded to labels at a known width. Rebuilds reuse matched measurements but
+still index the measured labels. Do not infer general sizing or popup parity from reflow:
 in `root_popup_content_stays_in_the_client`, `windows-ui` fills the window with the anchor
 and places the first action below it.
 
