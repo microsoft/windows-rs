@@ -1,0 +1,15 @@
+[package]
+name = "windows-ui-next"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-canvas = { workspace = true, features = ["system"] }
+windows-text = { workspace = true }
+windows-window = { workspace = true }
+windows-sys = { workspace = true, features = ["Win32_Graphics_Gdi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
+[lints]
+workspace = true

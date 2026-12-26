@@ -1,0 +1,288 @@
+use super::{Key, Role};
+use std::any::Any;
+use std::borrow::Cow;
+use std::cell::RefCell;
+use std::collections::VecDeque;
+use std::rc::{Rc, Weak};
+
+pub trait Component: 'static {
+    type Message: 'static;
+    fn update(&mut self, message: Self::Message, context: &mut Context<Self>);
+    fn view(&self, context: &mut ViewContext<Self>) -> Element;
+}
+
+pub struct Context<C: Component + ?Sized>(pub(crate) std::marker::PhantomData<C>);
+
+pub struct Callback<T>(Rc<dyn Fn(T)>);
+
+impl<T> Callback<T> {
+    pub fn new(f: impl Fn(T) + 'static) -> Self {
+        Self(Rc::new(f))
+    }
+
+    pub fn call(&self, value: T) {
+        (self.0)(value);
+    }
+}
+
+impl<T> Clone for Callback<T> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+pub struct ViewContext<C: Component + ?Sized> {
+    pub(crate) queue: Weak<RefCell<VecDeque<C::Message>>>,
+}
+
+impl<C: Component + ?Sized> ViewContext<C> {
+    pub fn callback<T>(&self, map: impl Fn(T) -> C::Message + 'static) -> Callback<T> {
+        let queue = self.queue.clone();
+        Callback::new(move |value| {
+            if let Some(queue) = queue.upgrade() {
+                let message = map(value);
+                queue.borrow_mut().push_back(message);
+            }
+        })
+    }
+
+    pub fn message(&self, message: C::Message) -> Callback<()>
+    where
+        C::Message: Clone,
+    {
+        self.callback(move |()| message.clone())
+    }
+}
+
+impl<C: Component> ViewContext<C> {
+    /// Builds the rows intersecting the list's fixed-height viewport.
+    pub fn list(
+        &self,
+        count: usize,
+        row_height: f32,
+        row: impl Fn(&C, usize, &Self) -> Element + 'static,
+    ) -> List {
+        let cx = Self {
+            queue: self.queue.clone(),
+        };
+        List {
+            count,
+            stride: pixels(row_height),
+            build: Box::new(move |root, index| row(root.downcast_ref().unwrap(), index, &cx)),
+        }
+    }
+
+    pub fn responsive(
+        &self,
+        build: impl Fn(&C, Vector2, &Self) -> Element + 'static,
+    ) -> Responsive {
+        let cx = Self {
+            queue: self.queue.clone(),
+        };
+        Responsive(Box::new(move |root, size| {
+            build(root.downcast_ref().unwrap(), size, &cx)
+        }))
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct Vector2 {
+    pub x: f32,
+    pub y: f32,
+}
+
+pub enum Length {
+    Fixed(f32),
+}
+
+pub(crate) type Build = Box<dyn Fn(&dyn Any, Vector2) -> Element>;
+
+pub struct Responsive(Build);
+
+fn pixels(height: f32) -> i32 {
+    assert!((1.0..i32::MAX as f32).contains(&height));
+    height.round() as i32
+}
+
+type BuildRow = Box<dyn Fn(&dyn Any, usize) -> Element>;
+
+pub struct List {
+    pub(crate) count: usize,
+    pub(crate) stride: i32,
+    pub(crate) build: BuildRow,
+}
+
+impl List {
+    pub fn height(self, Length::Fixed(height): Length) -> Element {
+        Element::new(Content::List(pixels(height), self))
+    }
+}
+
+impl Responsive {
+    pub fn height(self, Length::Fixed(height): Length) -> Element {
+        Element::new(Content::Panel(pixels(height), self.0))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextEdit {
+    Append(char),
+    Backspace,
+}
+
+impl TextEdit {
+    pub fn apply(self, text: &mut Rc<String>) {
+        let text = Rc::make_mut(text);
+        match self {
+            Self::Append(c) => text.push(c),
+            Self::Backspace => {
+                text.pop();
+            }
+        }
+    }
+}
+
+pub struct Element {
+    pub(crate) key: Option<Key>,
+    pub(crate) enabled: bool,
+    pub(crate) content: Content,
+}
+
+pub(crate) enum Content {
+    Column(Vec<Element>),
+    Panel(i32, Build),
+    List(i32, List),
+    Item(i32),
+    Text(Role, String, Option<Callback<()>>),
+    Field(Rc<String>, Callback<TextEdit>, Callback<()>),
+    Buttons(Rc<Vec<u64>>, Box<dyn Fn(u64) -> String>, Callback<u64>),
+}
+
+impl Element {
+    pub(crate) fn new(content: Content) -> Self {
+        Self {
+            key: None,
+            enabled: true,
+            content,
+        }
+    }
+
+    pub(crate) fn row(&self, role: Role, local: usize) -> Declaration<'_> {
+        Declaration {
+            role,
+            enabled: self.enabled,
+            content: &self.content,
+            local,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<u64>) -> Self {
+        self.key = Some(Key::Explicit(key.into()));
+        self
+    }
+
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
+        self
+    }
+
+    pub fn on_click(mut self, action: Callback<()>) -> Self {
+        let Content::Text(Role::Button, _, slot) = &mut self.content else {
+            panic!("on_click requires a button")
+        };
+        *slot = Some(action);
+        self
+    }
+}
+
+pub struct Column(Vec<Element>);
+
+pub fn column() -> Column {
+    Column(Vec::new())
+}
+
+impl Column {
+    pub fn child(mut self, child: impl Into<Element>) -> Self {
+        self.0.push(child.into());
+        self
+    }
+
+    pub fn children(mut self, children: impl IntoIterator<Item = impl Into<Element>>) -> Self {
+        self.0.extend(children.into_iter().map(Into::into));
+        self
+    }
+
+    pub fn key(self, key: impl Into<u64>) -> Element {
+        Element::from(self).key(key)
+    }
+}
+
+impl From<Column> for Element {
+    fn from(column: Column) -> Self {
+        Self::new(Content::Column(column.0))
+    }
+}
+
+pub fn label(text: impl Into<String>) -> Element {
+    Element::new(Content::Text(Role::Label, text.into(), None))
+}
+
+pub fn heading(text: impl Into<String>) -> Element {
+    Element::new(Content::Text(Role::Heading, text.into(), None))
+}
+
+pub fn button(text: impl Into<String>) -> Element {
+    Element::new(Content::Text(Role::Button, text.into(), None))
+}
+
+pub fn field(text: &Rc<String>, edit: Callback<TextEdit>, submit: Callback<()>) -> Element {
+    Element::new(Content::Field(text.clone(), edit, submit))
+}
+
+/// A sequence of sibling buttons. Keys belong to the containing column.
+pub fn buttons(
+    order: &Rc<Vec<u64>>,
+    text: impl Fn(u64) -> String + 'static,
+    activate: Callback<u64>,
+) -> Element {
+    Element::new(Content::Buttons(order.clone(), Box::new(text), activate))
+}
+
+pub(crate) struct Declaration<'a> {
+    pub role: Role,
+    pub enabled: bool,
+    content: &'a Content,
+    local: usize,
+}
+
+impl<'a> Declaration<'a> {
+    pub(crate) fn interactive(&self) -> bool {
+        self.enabled && matches!(self.role, Role::Button | Role::Field)
+    }
+
+    pub(crate) fn text(&self) -> Cow<'a, str> {
+        match self.content {
+            Content::Text(_, text, _) => Cow::Borrowed(text),
+            Content::Field(text, ..) => Cow::Borrowed(text),
+            Content::Buttons(keys, text, _) => Cow::Owned(text(keys[self.local])),
+            Content::Column(_) | Content::Panel(..) | Content::List(..) | Content::Item(..) => {
+                unreachable!()
+            }
+        }
+    }
+
+    pub(crate) fn activate(&self) {
+        match self.content {
+            Content::Text(_, _, Some(action)) | Content::Field(_, _, action) => action.call(()),
+            Content::Buttons(keys, _, action) => action.call(keys[self.local]),
+            _ => (),
+        }
+    }
+
+    pub(crate) fn editor(&self) -> Option<(&'a str, &'a Callback<TextEdit>)> {
+        match self.content {
+            Content::Field(text, edit, _) => Some((text, edit)),
+            _ => None,
+        }
+    }
+}
