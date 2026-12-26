@@ -352,22 +352,32 @@ fn disabling_the_focused_button_advances_and_wraps_in_the_same_layer() {
                 body = body.child(button(name).enabled(self.1 != Some(name)));
             }
             match self.0 {
-                "page" => body.into(),
+                "page" => column()
+                    .child(scroll_view(body).height(Length::Fixed(64.0)))
+                    .into(),
                 "dialog" => column().child(anchor()).child(modal(body)).into(),
-                "popup" => popup(anchor(), body)
-                    .open(true, cx.callback(|_| "close"))
+                "popup" => column()
+                    .child(popup(anchor(), body).open(true, cx.callback(|_| "close")))
                     .into(),
                 _ => unreachable!(),
             }
         }
     }
     for layer in ["page", "dialog", "popup"] {
-        for (name, next) in [("C", "D"), ("D", "A")] {
+        for (name, next) in [("D", "A"), ("C", "D")] {
             let mut ui = Harness::new(Page(layer, None));
             ui.focus(Query::name(name));
             assert_eq!(focused(&ui), name);
+            if layer == "page" && name == "D" {
+                assert!(ui.find(Query::name("D")).is_visible());
+                assert!(!ui.find(Query::name("A")).is_visible());
+            }
             ui.send(name);
             assert_eq!(focused(&ui), next, "layer {layer}, disabled {name}");
+            assert!(
+                ui.find(Query::name(next)).is_visible(),
+                "layer {layer}, disabled {name}, expected {next}"
+            );
         }
     }
 }

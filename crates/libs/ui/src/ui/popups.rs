@@ -99,21 +99,19 @@ impl WindowState {
         let root = self.root.as_ref().unwrap();
         let open = root.open_popups();
         let page_stop = |(id, link)| restore_stop(root, root.find(id)?, link);
-        if self.popup_focus.iter().map(|(id, _)| id).eq(&open) {
-            let Some(&(_, saved)) = self.popup_focus.last() else {
-                self.input.set_focus(self.input.focus().and_then(page_stop));
-                return;
-            };
-            // An unchanged layer does not reclaim focus that was moved or cleared.
-            // A layer without a stop may have just acquired one.
-            if saved.is_some()
-                && self
-                    .input
-                    .focused()
-                    .is_none_or(|id| root.find(id).is_some_and(Node::is_focusable))
-            {
-                return;
-            }
+        // An unchanged layer does not reclaim focus that was moved or cleared.
+        // A popup without a stop may have just acquired one.
+        if self.popup_focus.iter().map(|(id, _)| id).eq(&open)
+            && self
+                .popup_focus
+                .last()
+                .is_none_or(|(_, saved)| saved.is_some())
+            && self
+                .input
+                .focused()
+                .is_none_or(|id| root.find(id).is_some_and(Node::is_focusable))
+        {
+            return;
         }
         // A live stop belongs to the innermost content around it, not to a popup
         // around its anchor. Tab may already have moved it back to the page.
