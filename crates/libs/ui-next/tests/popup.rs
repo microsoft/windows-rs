@@ -219,6 +219,66 @@ fn tab_requests_dismissal_when_the_top_layer_has_no_tab_stop() {
 }
 
 #[test]
+fn tab_does_not_continue_in_a_replacement_parent() {
+    struct Replace(bool);
+    impl Component for Replace {
+        type Message = bool;
+        fn update(&mut self, replaced: bool, _: &mut Context<Self>) {
+            self.0 = replaced;
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let hint = popup(button("hint"), label("no stops")).open(true, cx.callback(|_| true));
+            let menu = column().child(button("first")).child(button("second"));
+            column()
+                .child(popup(button("A"), hint).open(!self.0, cx.callback(|_| false)))
+                .child(popup(button("B"), menu).open(self.0, cx.callback(|_| false)))
+                .into()
+        }
+    }
+    let mut ui = Driver::new(Replace(false));
+    ui.dispatch(Resize(320, 240));
+    ui.dispatch(Tab { reverse: false });
+    assert_eq!(ui.rows().find(|r| r.focused).unwrap().text, "first");
+}
+
+#[test]
+fn reflow_follows_visible_focus_but_respects_wheel_scrolling() {
+    struct Moving(bool);
+    impl Component for Moving {
+        type Message = bool;
+        fn update(&mut self, moved: bool, _: &mut Context<Self>) {
+            self.0 = moved;
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let mut rows = column();
+            if self.0 {
+                rows = rows
+                    .child(button("other"))
+                    .children((0..10).map(|i| label(i.to_string())));
+            }
+            popup(button("anchor"), rows.child(button("chosen").key(1u64)))
+                .open(true, cx.callback(|_| false))
+        }
+    }
+    let mut ui = Driver::new(Moving(false));
+    ui.dispatch(Resize(320, 240));
+    assert!(ui.rows().any(|r| r.focused && r.text == "chosen"));
+    ui.update(true);
+    assert!(
+        ui.rows()
+            .any(|r| r.focused && r.text == "chosen" && r.top + r.height <= 240)
+    );
+    ui.render(|_| Ok::<_, ()>(true)).unwrap();
+    ui.dispatch(Wheel(30, 90, -10));
+    let top = ui.rows().find(|r| r.focused).unwrap().top;
+    ui.update(true);
+    assert_eq!(ui.rows().find(|r| r.focused).unwrap().top, top);
+    ui.dispatch(Wheel(30, 90, -1000));
+    ui.update(true);
+    assert!(!ui.rows().any(|r| r.text == "chosen"));
+}
+
+#[test]
 fn a_press_cannot_resume_after_a_layer_temporarily_covers_it() {
     let mut ui = page();
     ui.dispatch(Down(30, 30));

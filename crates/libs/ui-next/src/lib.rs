@@ -131,10 +131,10 @@ impl<C: Component> Driver<C> {
                 Effect::None => (),
                 Effect::Resize(w, h) => self.layers.resize(w, h, &self.component),
                 Effect::Dismiss => {
-                    let depth = self.layers.dismiss();
+                    let tab = self.layers.dismiss(event);
                     self.flush();
-                    if let Event::Tab { reverse } = event {
-                        self.layers.continue_tab(depth, reverse, &self.component);
+                    if let Some(tab) = tab {
+                        self.layers.continue_tab(tab, &self.component);
                     }
                 }
                 Effect::Scroll(delta) => self.layers.scroll(delta),

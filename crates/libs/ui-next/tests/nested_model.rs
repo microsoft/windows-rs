@@ -172,12 +172,17 @@ fn random_nested_trees_match_the_model() {
                         *next
                     });
                 }
+                rows
             };
         sync(&mut m, ui.component(), &mut lives, &mut next);
         for step in 0..60 {
             let ctx = format!("seed {seed} step {step}");
             let mut y = rnd(260) as i32;
             let action = rnd(12).min(9);
+            let follow = focus.filter(|f| {
+                matches!(action, 5..=7)
+                    && m.frame(ui.component()).0.iter().any(|r| r.0 == (f.0, f.1))
+            });
             if action >= 8 && last > 0 {
                 y = last;
             }
@@ -290,9 +295,27 @@ fn random_nested_trees_match_the_model() {
                     };
                 }
             }
-            sync(&mut m, ui.component(), &mut lives, &mut next);
+            let realized = sync(&mut m, ui.component(), &mut lives, &mut next);
             press = press.filter(|p| lives.get(&(p.0, p.1)) == Some(&p.2));
             focus = focus.filter(|p| lives.get(&(p.0, p.1)) == Some(&p.2));
+            if let Some((k, id, _)) = follow.filter(|f| Some(*f) == focus) {
+                let (_, mut top, mut bottom) =
+                    realized.into_iter().find(|r| r.0 == (k, id)).unwrap();
+                if bottom <= m.page as i32 || top >= m.page as i32 + m.height {
+                    // Fit the item in its list first, then fit that rectangle in the page.
+                    if let Some(offset) = m.offsets.get_mut(&k) {
+                        let item =
+                            ui.component().ids.iter().position(|&i| i == id).unwrap() as i64 * 40;
+                        let list = top - (item - *offset).max(0) as i32;
+                        *offset = (*offset).clamp(item - 40, item);
+                        top = list + (item - *offset) as i32;
+                        bottom = top + 40;
+                    }
+                    m.page = m.page.clamp((bottom - m.height) as i64, top as i64);
+                    sync(&mut m, ui.component(), &mut lives, &mut next);
+                    press = press.filter(|p| lives.get(&(p.0, p.1)) == Some(&p.2));
+                }
+            }
             let (rows, _) = m.frame(ui.component());
             let name = |k: (u64, u64)| {
                 if k.0 == 99 {

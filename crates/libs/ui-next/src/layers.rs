@@ -8,6 +8,8 @@ pub(crate) struct Layer {
     pub elements: Declarations,
     layout: layout::Layout,
     input: Input,
+    // Generation at creation, unchanged while a child covers this layer.
+    born: u64,
     anchor: Option<Id>,
     dismiss: Option<Callback<bool>>,
     top: i32,
@@ -28,8 +30,24 @@ impl Layer {
         self.input.retain(&targets);
     }
 
+    fn place(
+        &mut self,
+        size: (u32, u32),
+        bounds: (i32, i32),
+        content: Option<Element>,
+        model: &dyn Any,
+    ) {
+        self.layout.resize(size.0, size.1);
+        self.update(content.map_or(Change::Resize, Change::View), model);
+        self.top = self.layout.place(bounds, size.1 as i32);
+    }
+
     fn focused(&self) -> Option<usize> {
         self.input.focus().and_then(|id| self.elements.index(id))
+    }
+
+    fn focus_visible(&self) -> bool {
+        self.focused().is_some_and(|i| self.layout.was_visible(i))
     }
 
     fn reveal(&mut self) -> Vec<(Id, i32)> {
@@ -73,6 +91,11 @@ impl Layer {
     }
 }
 
+pub(crate) struct Tab {
+    parent: u64,
+    reverse: bool,
+}
+
 pub(crate) struct Layers {
     ordered: Vec<Layer>,
     // Returning to the same depth does not make the last submitted hits current again.
@@ -102,18 +125,12 @@ impl Layers {
     }
 
     pub fn resize(&mut self, w: u32, h: u32, model: &dyn Any) {
-        let active = self.active();
-        let follow = active
-            .focused()
-            .is_some_and(|i| active.layout.was_visible(i));
+        let follow = self.active().focus_visible();
         self.ordered[0].layout.resize(w, h);
         if !self.ordered[0].layout.usable() {
             self.route(Event::Cancel, Hit::None);
         } else {
-            self.update(Change::Resize, model);
-            if follow {
-                self.reveal(model);
-            }
+            self.update_stack(Change::Resize, follow, model);
         }
     }
 
@@ -124,14 +141,14 @@ impl Layers {
         }
     }
 
-    pub fn continue_tab(&mut self, from: usize, reverse: bool, model: &dyn Any) {
-        if self.ordered.len() + 1 != from {
+    pub fn continue_tab(&mut self, tab: Tab, model: &dyn Any) {
+        let layer = self.active_mut();
+        if layer.born != tab.parent {
             return;
         }
-        let layer = self.active_mut();
         layer
             .input
-            .tab(reverse, &Snapshot(&layer.elements, &layer.layout));
+            .tab(tab.reverse, &Snapshot(&layer.elements, &layer.layout));
         self.reveal(model);
     }
 
@@ -151,13 +168,37 @@ impl Layers {
     }
 
     pub fn update(&mut self, change: Change, model: &dyn Any) {
+        let follow = matches!(change, Change::View(_)) && self.active().focus_visible();
+        self.update_stack(change, follow, model);
+    }
+
+    fn update_stack(&mut self, change: Change, follow: bool, model: &dyn Any) {
+        let previous = self.active().born;
+        let resize = matches!(change, Change::Resize);
+        self.reconcile(change, model);
+        let layer = self.active_mut();
+        if !layer.layout.usable() {
+            return;
+        }
+        let enter = layer.anchor.is_some() && layer.input.focus().is_none();
+        if enter {
+            layer.input.enter(&Snapshot(&layer.elements, &layer.layout));
+        }
+        // A refresh must not snap a partially scrolled row back into place.
+        let reveal_after_layout = follow && (resize || !layer.focus_visible());
+        if enter || layer.born != previous || reveal_after_layout {
+            self.reveal(model);
+        }
+    }
+
+    fn reconcile(&mut self, change: Change, model: &dyn Any) {
         let mut depth = if matches!(change, Change::Scroll(_)) {
             self.ordered.len() - 1
         } else {
             0
         };
         self.ordered[depth].update(change, model);
-        let (width, height) = self.size();
+        let size = self.size();
         loop {
             let parent = &mut self.ordered[depth];
             let Some((index, content, dismiss)) = parent
@@ -168,7 +209,6 @@ impl Layers {
                 if self.ordered.len() > depth + 1 {
                     self.ordered.truncate(depth + 1);
                     self.generation = self.generation.checked_add(1).unwrap();
-                    self.reveal(model);
                 }
                 break;
             };
@@ -183,24 +223,16 @@ impl Layers {
                 .is_none_or(|layer| layer.anchor != Some(anchor))
             {
                 self.ordered.truncate(depth);
+                self.generation = self.generation.checked_add(1).unwrap();
                 self.ordered.push(Layer {
+                    born: self.generation,
                     anchor: Some(anchor),
                     ..Default::default()
                 });
-                self.generation = self.generation.checked_add(1).unwrap();
             }
             let child = &mut self.ordered[depth];
             child.dismiss = Some(dismiss);
-            child.layout.resize(width, height);
-            child.update(content.map_or(Change::Resize, Change::View), model);
-            child.top = child.layout.place(bounds, height as i32);
-            if child.input.focus().is_none() && child.layout.usable() {
-                child.input.enter(&Snapshot(&child.elements, &child.layout));
-                let moves = child.reveal();
-                if !moves.is_empty() {
-                    child.update(Change::Scroll(&moves), model);
-                }
-            }
+            child.place(size, bounds, content, model);
         }
     }
 
@@ -231,11 +263,18 @@ impl Layers {
             .route(event, target, &Snapshot(&layer.elements, &layer.layout))
     }
 
-    pub fn dismiss(&self) -> usize {
-        if let Some(request) = &self.active().dismiss {
-            request.call(false);
+    pub fn dismiss(&self, event: Event) -> Option<Tab> {
+        let [.., parent, layer] = self.ordered.as_slice() else {
+            return None;
+        };
+        layer.dismiss.as_ref().unwrap().call(false);
+        match event {
+            Event::Tab { reverse } => Some(Tab {
+                parent: parent.born,
+                reverse,
+            }),
+            _ => None,
         }
-        self.ordered.len()
     }
 
     pub fn paint(&self) -> impl Iterator<Item = Paint<'_>> {

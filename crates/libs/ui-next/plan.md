@@ -13,16 +13,6 @@ the app and library together must maintain and how much work they do. This is no
    Stress identity, lifetime and skipped submissions. Check work and allocations as the workload
    grows. Name what got simpler and what still costs more before moving on.
 
-## Now: settle popup ownership before measurement
-
-Keep one stack for paint order, input and focus. Separate stack reconciliation from placement.
-Keep depth out of the driver. Turn both failing probes into regressions before changing code:
-
-- [ ] Tab after dismissal continues only in the surviving parent. Replacing the parent must leave
-  focus on the replacement's first button, not advance to its second.
-- [ ] Inserting rows above a visible focused button keeps that button visible by identity.
-  Use one rule for focus restoration and reveal without undoing intentional wheel scrolling.
-
 ## Next, one experiment at a time
 
 1. Measure a wrapped label in a panel without giving layout a renderer or app state. Check reflow
