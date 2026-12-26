@@ -10,8 +10,8 @@ this plan when the architectural questions are settled.
 
 ## First: what survives list eviction?
 
-Layout requests a range from `ListState::realize_rows`. Reconciliation decides which rows
-survive. The question is which parts of a row need to live longer than its geometry.
+Layout supplies the viewport. `ListState::realize_rows` decides which rows survive.
+The question is which parts of a row need to live longer than its geometry.
 
 Reproduced on `cdb96e7fe2` with `Harness`, a 300 x 200 filling list of 40 DIP rows keyed 1..30,
 each a button with a controlled popup:
@@ -41,18 +41,20 @@ declaration, not on scroll. Reversing 32 projects keeps Sync on `windows` with `
 selected. The 399-seed model kept focus through 40 steps per seed with at most 18 builds
 per step, including the new declaration. This bounds builder calls, not lookup time.
 
-1. Fix visible deletion separately. In a 300 x 280 column with buttons before and after
-   a list of 40 DIP rows, focus button 4 and remove its keyed row. Focus clears and Tab
-   goes to the button before the list. WinUI 2.6.4 ListView focuses 5. Cover lists with
-   and without lookup. Do not transfer editor state or infer a rule for offscreen deletion.
-   Keep scroll anchoring separate.
+Removing visible button 4 focuses 5 as in WinUI 2.6.4 ListView, with or without lookup.
+Tab continues to 6. Test visibility before the scroll offset clamps: shrinking the list
+can bring an offscreen index back into view. Without lookup a move beyond the built rows
+still looks like removal. Keep scroll anchoring separate.
+
+1. Check `TextSession` ownership. Rows declaring a session still yield to visible claimants.
+   Check a session introduced by a new declaration and an editor sharing a row with a popup.
+   Do not change ownership to make the kept-row tests pass.
 2. Check live UIA focus and offscreen state against the headless snapshot. Compare a press,
    scroll away and back, then release against WinUI before deciding whether to cancel it.
    WinUI keeps the popup in place when its anchor moves. Moving row 4 below the viewport
    here puts the popup against the window bottom. Check scrolling and multiple anchors.
-3. Rows declaring `TextSession` still yield to visible claimants. Check a session introduced
-   by a new declaration and an editor sharing a row with a popup. Do not change ownership to
-   make the kept-row tests pass. Measure editable-list scroll cost before judging speed.
+3. Measure editable-list scroll and declaration costs. Checking which visible row held focus
+   can walk its siblings' subtrees on a new declaration even without a lookup.
 
 ## Boundaries to test next
 

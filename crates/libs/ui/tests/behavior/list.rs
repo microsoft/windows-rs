@@ -341,8 +341,10 @@ fn scrolling_reuses_fields_without_shared_sessions() {
 
 struct Projects {
     order: Vec<usize>,
-    lookup: fn(&[usize], Key) -> Option<usize>,
+    lookup: Option<ProjectLookup>,
 }
+
+type ProjectLookup = fn(&[usize], Key) -> Option<usize>;
 
 impl Component for Projects {
     type Message = Vec<usize>;
@@ -352,26 +354,34 @@ impl Component for Projects {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        cx.list(self.order.len(), 40.0, |app, index, _| {
-            let key = app.order[index];
-            row()
-                .key(key)
-                .child(button(format!("Project {key}")))
-                .into()
-        })
-        .find(cx.builder(|app, key, _| (app.lookup)(&app.order, key)))
-        .width(Length::Fill(1.0))
-        .height(Length::Fill(1.0))
-        .into()
+        let list = cx
+            .list(self.order.len(), 40.0, |app, index, _| {
+                let key = app.order[index];
+                row()
+                    .key(key)
+                    .child(button(format!("Project {key}")))
+                    .into()
+            })
+            .width(Length::Fill(1.0))
+            .height(Length::Fill(1.0));
+        let list = match self.lookup {
+            Some(lookup) => list.find(cx.builder(move |app, key, _| lookup(&app.order, key))),
+            None => list,
+        };
+        column()
+            .child(button("before"))
+            .child(list)
+            .child(button("after"))
+            .into()
     }
 }
 
-fn projects(lookup: fn(&[usize], Key) -> Option<usize>) -> Harness<Projects> {
+fn projects(lookup: Option<ProjectLookup>) -> Harness<Projects> {
     let mut ui = Harness::new(Projects {
         order: (1..=30).collect(),
         lookup,
     })
-    .size(300.0, 200.0);
+    .size(300.0, 280.0);
     ui.focus(project_button());
     ui
 }
@@ -380,10 +390,35 @@ fn project_button() -> Query {
     Query::name("Project 4").and(Query::role(Role::Button))
 }
 
+fn project_index(rows: &[usize], key: Key) -> Option<usize> {
+    rows.iter().position(|&id| Key::from(id) == key)
+}
+
+/// WinUI 2.6.4 ListView moves focus to the next item when the focused item is removed.
+#[test]
+fn deleting_a_visible_row_focuses_its_successor() {
+    for lookup in [None, Some(project_index as ProjectLookup)] {
+        let mut ui = projects(lookup);
+        ui.send((1..=30).filter(|&id| id != 4).collect());
+        assert_eq!(focused(&ui), "Project 5");
+        ui.key(VirtualKey::Tab);
+        assert_eq!(focused(&ui), "Project 6");
+    }
+}
+
+#[test]
+fn clamping_the_scroll_after_deletion_does_not_make_the_old_row_visible() {
+    let mut ui = projects(Some(project_index));
+    ui.wheel(project_button(), -8.0);
+    assert!(!ui.find(project_button()).is_visible());
+    ui.send(vec![1, 2, 3, 5, 6]);
+    assert!(ui.focused().is_none());
+}
+
 /// WinUI 2.6.4 ListView keeps focus through inserts above the button without scrolling.
 #[test]
 fn a_moved_button_keeps_focus_but_a_reinserted_button_does_not() {
-    let mut ui = projects(|rows, key| rows.iter().position(|&id| Key::from(id) == key));
+    let mut ui = projects(Some(project_index));
     let original = ui.component().order.clone();
     let mut rows: Vec<_> = (100..110).chain(1..=30).collect();
     ui.send(rows.clone());
@@ -402,13 +437,13 @@ fn a_moved_button_keeps_focus_but_a_reinserted_button_does_not() {
 #[test]
 #[should_panic(expected = "outside the list")]
 fn a_lookup_cannot_return_the_end_of_the_list() {
-    projects(|rows, _| Some(rows.len())).send((1..=30).collect());
+    projects(Some(|rows, _| Some(rows.len()))).send((1..=30).collect());
 }
 
 #[test]
 #[should_panic(expected = "list lookup returned the wrong row")]
 fn a_lookup_cannot_return_another_rows_index() {
-    projects(|_, _| Some(0)).send((1..=30).collect());
+    projects(Some(|_, _| Some(0))).send((1..=30).collect());
 }
 
 #[test]

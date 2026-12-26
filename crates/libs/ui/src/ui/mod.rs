@@ -889,13 +889,14 @@ impl<C: Component> Ui<C> {
                 scale: window.scale,
             };
             layout::measure(root, window.size.x, &fit);
+            let focused = window.input.focused();
             let mut realize = layout::Realize {
                 component: self.component.as_ref().unwrap(),
                 ids: &mut self.ids,
                 metrics: &self.theme.metrics,
                 fit,
                 built: false,
-                focused: window.input.focused(),
+                focused,
                 wrap_widths: None,
                 now: self.executor.now(),
                 frame: false,
@@ -910,6 +911,12 @@ impl<C: Component> Ui<C> {
             // Arrangement descends into newly built popup content, including rows and panels.
             // Only then are all dialogs known and their focus targets placed.
             layout::arrange_popups(window.root.as_mut().unwrap(), area, &mut realize);
+            if let Some(id) = realize.focused
+                && focused != Some(id)
+            {
+                window.input.focus_stop((id, 0));
+                window.input.remember(window.root.as_ref().unwrap());
+            }
             window.sync_modal_scope();
             window.sync_popup_focus(&window.root.as_ref().unwrap().open_popups());
             let root = window.root.as_mut().unwrap();
@@ -933,7 +940,7 @@ impl<C: Component> Ui<C> {
             // Realizing list rows can retire nodes, so input is checked after layout.
             window.input.retain(root);
             window.measuring = measuring(root);
-            if let Some(id) = window.departing_editor(realize.focused) {
+            if let Some(id) = window.departing_editor(focused) {
                 self.departures.push((window.id, id));
             }
             window.check_visible_text = window.measuring;

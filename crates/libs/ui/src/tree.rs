@@ -274,8 +274,8 @@ impl ListState {
     pub fn realize_rows(
         &mut self,
         children: &mut Vec<Node>,
-        visible: Range<usize>,
-        focused: Option<NodeId>,
+        previous: Rect,
+        focused: &mut Option<NodeId>,
         component: &dyn Any,
         ids: &mut Ids,
         scope: Scope,
@@ -285,13 +285,26 @@ impl ListState {
                 || node.children.iter().any(declares_session)
         }
 
+        let visible = self.visible();
         if self.current && self.indices().eq(visible.clone()) {
             return false;
         }
         let mut wanted: Vec<_> = visible.clone().collect();
         let mut checked = Vec::new();
+        let mut focused_row = None;
         let find = self.source.find.as_ref().filter(|_| !self.current);
         for (mut index, row) in self.realized.iter().copied().zip(self.split(children).1) {
+            if self.current && visible.contains(&index) {
+                continue;
+            }
+            let has_focus = focused.is_some_and(|id| row.find(id).is_some());
+            if has_focus
+                && visible.contains(&index)
+                && row.bounds.bottom > previous.top
+                && row.bounds.top < previous.bottom
+            {
+                focused_row = Some((index, row.key));
+            }
             let lookup = match (find, row.key) {
                 (Some(find), Some(ElementKey::Explicit(key))) => Some((find, key)),
                 _ => None,
@@ -299,9 +312,7 @@ impl ListState {
             if lookup.is_none() && (visible.contains(&index) || index >= self.count) {
                 continue;
             }
-            if (!focused.is_some_and(|id| row.find(id).is_some()) && row.top_popup().is_none())
-                || declares_session(row)
-            {
+            if (!has_focus && row.top_popup().is_none()) || declares_session(row) {
                 continue;
             }
             if !self.current {
@@ -359,6 +370,15 @@ impl ListState {
         }
         self.realized = wanted;
         self.current = true;
+        // A move preserves the row's own focus. Only a missing row leaves its position
+        // to the successor, never its node identity or editing state.
+        if let Some((index, key)) = focused_row
+            && !self.rows(children).any(|(_, row)| row.key == key)
+            && let Some((_, row)) = self.rows(children).find(|&(i, _)| i == index)
+            && let Some(&id) = row.focusables().first()
+        {
+            *focused = Some(id);
+        }
         true
     }
 

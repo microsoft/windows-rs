@@ -894,6 +894,7 @@ fn arrange_list(
     };
     let (viewport, width) = ScrollState::fit_width(rows, width, &realize.fit);
     let viewport = realize.fit.snap(viewport);
+    let previous = list.scroll.viewport;
     list.scroll.arrange(viewport, width, &realize.fit);
     list.scroll.clamp_y(list.extent());
     let left = bounds.left - list.scroll.offset_x as f32;
@@ -903,11 +904,10 @@ fn arrange_list(
         arrange(header, place, realize);
     }
 
-    let visible = list.visible();
     realize.built |= list.realize_rows(
         children,
-        visible,
-        realize.focused,
+        previous,
+        &mut realize.focused,
         realize.component,
         realize.ids,
         Scope {

@@ -311,6 +311,8 @@ core can avoid. In each case, show how the change simplifies the app and library
   duplicates them or an app needs multiple selection. Layout chooses the visible range. List
   reconciliation reuses overlapping rows between declarations unless a row declares a
   `TextSession`. Even a field that does not hold its session can become the first claimant.
+  When a focused row disappears, move focus to its successor at the same index only if the
+  old row and the new index are visible. Match keys before falling back to position.
   `ListState` supplies each built row's index. Rows with focus or an open popup can leave
   gaps between built rows. Arrange them at their list positions and clip to the viewport.
   A button on the last submitted frame can still take a click before the next submission.
