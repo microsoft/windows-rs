@@ -98,14 +98,7 @@ impl WindowState {
     pub(super) fn settle_focus(&mut self) {
         let root = self.root.as_ref().unwrap();
         let open = root.open_popups();
-        let page_stop = |(id, link)| {
-            let node = root.find(id)?;
-            if node.is_focusable() {
-                Some((id, link))
-            } else {
-                root.focusable_near(id).map(|id| (id, 0))
-            }
-        };
+        let page_stop = |(id, link)| restore_stop(root, root.find(id)?, link);
         if self.popup_focus.iter().map(|(id, _)| id).eq(&open) {
             let Some(&(_, saved)) = self.popup_focus.last() else {
                 self.input.set_focus(self.input.focus().and_then(page_stop));
@@ -150,8 +143,8 @@ impl WindowState {
                 .iter()
                 .find(|(layer, _)| *layer == id)
                 .and_then(|(_, stop)| *stop)
-                .filter(|&(id, _)| content.find(id).is_some_and(Node::is_focusable))
-                .or_else(|| popup_entry(content, popup.is_modal()).map(|id| (id, 0)));
+                .and_then(|(id, link)| restore_stop(content, content.find(id)?, link))
+                .or_else(|| layer_stop(content, |node| popup.is_modal() || node.is_selected()));
             self.popup_focus.push((id, entry));
             if entry.is_some() || popup.is_modal() {
                 focus = Some(entry);
@@ -166,19 +159,38 @@ impl WindowState {
     }
 }
 
-/// Prefer the selected item to the first stop, without entering another layer.
-fn popup_entry(content: &Node, modal: bool) -> Option<NodeId> {
-    fn visit(node: &Node, first: &mut Option<NodeId>, modal: bool) -> Option<NodeId> {
+/// A disabled stop advances in its own layer, wrapping to the first stop.
+fn restore_stop(layer: &Node, node: &Node, link: usize) -> Option<(NodeId, usize)> {
+    if node.is_focusable() {
+        return Some((node.id, link));
+    }
+    let mut seen = false;
+    layer_stop(layer, |candidate| {
+        seen |= candidate.id == node.id;
+        seen
+    })
+}
+
+/// Find the preferred stop or fall back to the first, without entering another layer.
+fn layer_stop(content: &Node, mut prefer: impl FnMut(&Node) -> bool) -> Option<(NodeId, usize)> {
+    fn visit(
+        node: &Node,
+        first: &mut Option<NodeId>,
+        prefer: &mut impl FnMut(&Node) -> bool,
+    ) -> Option<NodeId> {
+        let preferred = prefer(node);
         if node.is_focusable() {
             first.get_or_insert(node.id);
-            if modal || node.is_selected() {
+            if preferred {
                 return Some(node.id);
             }
         }
         node.layer_children()
             .iter()
-            .find_map(|child| visit(child, first, modal))
+            .find_map(|child| visit(child, first, prefer))
     }
     let mut first = None;
-    visit(content, &mut first, modal).or(first)
+    visit(content, &mut first, &mut prefer)
+        .or(first)
+        .map(|id| (id, 0))
 }

@@ -338,6 +338,41 @@ fn changes_to_an_open_popup_keep_enter_in_its_content() {
 }
 
 #[test]
+fn disabling_the_focused_button_advances_and_wraps_in_the_same_layer() {
+    // WinUI 2.6.4: a page, ContentDialog and Flyout all move C to D and D to A.
+    struct Page(&'static str, Option<&'static str>);
+    impl Component for Page {
+        type Message = &'static str;
+        fn update(&mut self, name: Self::Message, _: &mut Context<Self>) {
+            self.1 = Some(name);
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let mut body = column();
+            for name in ["A", "B", "C", "D"] {
+                body = body.child(button(name).enabled(self.1 != Some(name)));
+            }
+            match self.0 {
+                "page" => body.into(),
+                "dialog" => column().child(anchor()).child(modal(body)).into(),
+                "popup" => popup(anchor(), body)
+                    .open(true, cx.callback(|_| "close"))
+                    .into(),
+                _ => unreachable!(),
+            }
+        }
+    }
+    for layer in ["page", "dialog", "popup"] {
+        for (name, next) in [("C", "D"), ("D", "A")] {
+            let mut ui = Harness::new(Page(layer, None));
+            ui.focus(Query::name(name));
+            assert_eq!(focused(&ui), name);
+            ui.send(name);
+            assert_eq!(focused(&ui), next, "layer {layer}, disabled {name}");
+        }
+    }
+}
+
+#[test]
 fn closing_a_dialog_skips_a_disabled_page_stop() {
     let mut ui = app(|cx| {
         cx.responsive(|page: &App, _, _| {
