@@ -242,6 +242,65 @@ fn tab_does_not_continue_in_a_replacement_parent() {
 }
 
 #[test]
+fn measured_labels_reflow_in_the_same_panel_on_the_page_and_in_a_popup() {
+    struct Panel {
+        popup: bool,
+        text: &'static str,
+    }
+    impl Component for Panel {
+        type Message = &'static str;
+        fn update(&mut self, text: &'static str, _: &mut Context<Self>) {
+            self.text = text;
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let panel = cx
+                .responsive(|app, _, _| {
+                    column()
+                        .child(label(app.text))
+                        .child(button("inside"))
+                        .into()
+                })
+                .height(Length::Fixed(120.0));
+            let content = column().child(panel).child(button("after"));
+            if self.popup {
+                popup(button("anchor"), content).open(true, cx.callback(|_| "short"))
+            } else {
+                content.into()
+            }
+        }
+    }
+    for popup in [false, true] {
+        let mut ui = Driver::with_label_height(
+            Panel {
+                popup,
+                text: "words",
+            },
+            |text, width| match (text, width) {
+                ("long", _) => 160,
+                ("words", 140) => 60,
+                ("words", 300) => 28,
+                _ => panic!("unexpected measurement: {text} at {width}"),
+            },
+        );
+        for (width, height) in [(340, 28), (180, 60), (340, 28)] {
+            ui.dispatch(Resize(width, 400));
+            let label = ui.rows().find(|r| r.text == "words").unwrap();
+            assert_eq!(label.height, height);
+            let inside = ui.rows().find(|r| r.text == "inside").unwrap();
+            assert_eq!(inside.top, label.top + height + 8);
+            assert_eq!(inside.focused, popup);
+        }
+        ui.update("long");
+        assert!(!ui.rows().any(|r| r.text == "inside"));
+        let label = ui.rows().find(|r| r.text == "long").unwrap();
+        assert_eq!(label.height, 120);
+        let after = ui.rows().find(|r| r.text == "after").unwrap();
+        assert_eq!(after.top, label.top + 128);
+        assert_eq!(after.focused, popup);
+    }
+}
+
+#[test]
 fn reflow_follows_visible_focus_but_respects_wheel_scrolling() {
     struct Moving(bool);
     impl Component for Moving {

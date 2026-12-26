@@ -24,6 +24,40 @@ use viewport::Viewport;
 use windows_ui_next::Role;
 
 #[test]
+fn label_measurement_depends_on_text_and_width_not_identity_or_other_values() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    let mut rows = Declarations::with_label_height(|text, width| {
+        CALLS.fetch_add(1, Ordering::Relaxed);
+        assert!(width > 0);
+        if width < 200 || text == "long" {
+            60
+        } else {
+            30
+        }
+    });
+    let view = |text: &str, value| View(column().child(label(text)).child(button(value)).into());
+    assert!(rows.update(view("short", "a"), &(), 0));
+    assert_eq!(CALLS.load(Ordering::Relaxed), 0);
+    assert!(rows.update(Resize, &(), 240));
+    let id = rows.id(1);
+    for _ in 0..32 {
+        rows.release();
+        assert!(!rows.update(view("short", "b"), &(), 240));
+    }
+    assert_eq!(CALLS.load(Ordering::Relaxed), 1);
+    rows.release();
+    assert!(!rows.update(view("other", "b"), &(), 240));
+    assert!(rows.update(view("long", "b"), &(), 240));
+    assert_eq!(rows.id(1), id);
+    assert!(!rows.update(Resize, &(), 100));
+    assert_eq!(CALLS.load(Ordering::Relaxed), 4);
+    let mut child = rows.empty_like();
+    assert!(child.update(View(label("short")), &(), 100));
+    assert!(matches!(child.tracks().next(), Some((0, Span::Row(60)))));
+}
+
+#[test]
 fn a_popup_is_not_part_of_its_anchors_flow_or_identity() {
     let mut rows = Declarations::default();
     let view =

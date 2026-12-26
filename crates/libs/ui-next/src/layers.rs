@@ -102,16 +102,17 @@ pub(crate) struct Layers {
     generation: u64,
 }
 
-impl Default for Layers {
-    fn default() -> Self {
+impl Layers {
+    pub fn new(elements: Declarations) -> Self {
         Self {
-            ordered: vec![Layer::default()],
+            ordered: vec![Layer {
+                elements,
+                ..Default::default()
+            }],
             generation: 0,
         }
     }
-}
 
-impl Layers {
     pub fn row(&self, index: usize) -> Declaration<'_> {
         self.active().elements.row(index)
     }
@@ -225,6 +226,7 @@ impl Layers {
                 self.ordered.truncate(depth);
                 self.generation = self.generation.checked_add(1).unwrap();
                 self.ordered.push(Layer {
+                    elements: self.active().elements.empty_like(),
                     born: self.generation,
                     anchor: Some(anchor),
                     ..Default::default()

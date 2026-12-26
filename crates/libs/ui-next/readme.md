@@ -24,8 +24,8 @@ One entry holds a declaration, its position and any viewport state. A view repla
 a change in visible items or content width replaces a builder's children. Both use the same
 parent-first tree walk. Release drops application captures before model updates but preserves
 identity and geometry. The result of an update says whether layout spans changed, not whether
-builders ran. Input reads identity and eligibility from one snapshot. Layout receives spans
-without callbacks or component state.
+builders ran. Input reads identity and eligibility from one snapshot. Layout receives row heights,
+not control roles, text, callbacks or component state.
 
 `layers.rs` keeps the page and its open popups in paint order. Each layer runs the same
 realization, layout and input code. Only the top layer publishes hits and receives input.
@@ -52,6 +52,11 @@ anchor reopens before another frame is submitted.
 `Component::view` returns one `Element`. Use `cx.callback` to map an input to a message without
 requiring `Clone`. A callback targets its component's queue, not the lifetime of a particular row.
 `field` proposes an append or deletion. The model accepts, transforms or rejects the edit.
+
+`Driver::new` gives labels a fixed height of 28 pixels. `Driver::with_label_height` takes a
+function of text and available width. Day list uses the same DirectWrite format for measurement
+and drawing. A label can move later rows but cannot grow a fixed panel or list item. A value-only
+update reuses the height when text and width match. Rebuilt subtrees measure their labels again.
 
 Keys are local to siblings. An unkeyed child's position includes keyed siblings. Duplicate keys
 panic, including across roles. Changing a container's kind retires its whole subtree. Resize
@@ -98,5 +103,5 @@ requests, not elapsed time.
 Tab visits realized controls only. The slice does not retain an evicted editor or skip building a
 list just because an ancestor clips it. Popups are full-width, controlled by the app and anchored
 to buttons. They can nest, but only one anchor per layer may be open. There is one window and no
-content measurement, session transfer, selection, undo or IME. The sample does not establish
+automatic panel sizing, session transfer, selection, undo or IME. The sample does not establish
 redraw during a modal resize drag. These are not stable APIs.

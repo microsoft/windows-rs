@@ -1,4 +1,4 @@
-use super::{Id, Role, Span};
+use super::{Id, Span};
 
 const MARGIN: i32 = 20;
 const GAP: i32 = 8;
@@ -111,7 +111,7 @@ impl Layout {
                 top = panels.pop().unwrap().resume;
             }
             let mut viewport = panels.last().and_then(|panel| panel.viewport);
-            let role = match span {
+            let height = match span {
                 Span::Column => continue,
                 Span::Panel(height) | Span::List { height, .. } | Span::Item(height) => {
                     let bottom = top.checked_add(height).unwrap();
@@ -145,12 +145,7 @@ impl Layout {
                     });
                     continue;
                 }
-                Span::Row(role) => role,
-            };
-            let height = match role {
-                Role::Label => 28,
-                Role::Heading => 54,
-                Role::Button | Role::Field => 44,
+                Span::Row(height) => height,
             };
             let bottom = panels.last().map_or(i32::MAX, |panel| panel.bottom);
             self.rows.push(Track {
@@ -158,7 +153,7 @@ impl Layout {
                 height: height.min(bottom.saturating_sub(top).max(0)),
                 viewport,
             });
-            top = top.checked_add(height + GAP).unwrap();
+            top = top.checked_add(height).unwrap().checked_add(GAP).unwrap();
         }
         if let Some(panel) = panels.first() {
             top = panel.resume;

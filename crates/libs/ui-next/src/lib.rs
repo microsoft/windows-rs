@@ -58,13 +58,23 @@ pub struct Driver<C: Component> {
 
 impl<C: Component> Driver<C> {
     pub fn new(component: C) -> Self {
+        Self::build(component, Declarations::default())
+    }
+
+    /// Measure labels using the host's font and wrapping rules. The function receives the
+    /// available width in pixels and must return a positive height in pixels.
+    pub fn with_label_height(component: C, measure: fn(&str, i32) -> i32) -> Self {
+        Self::build(component, Declarations::with_label_height(measure))
+    }
+
+    fn build(component: C, elements: Declarations) -> Self {
         let messages = Rc::new(RefCell::new(VecDeque::new()));
         let pending = messages.clone();
         let mut driver = Self {
             queue: Queue::new(move || !pending.borrow().is_empty()),
             component,
             messages,
-            layers: layers::Layers::default(),
+            layers: layers::Layers::new(elements),
         };
         driver.prepare();
         driver

@@ -50,7 +50,7 @@ impl Input {
 pub(super) fn run<C: Component + 'static>(
     component: C,
 ) -> std::result::Result<(), Box<dyn std::error::Error>> {
-    let mut driver = Driver::new(component);
+    let mut driver = Driver::with_label_height(component, label_height);
     let events = Rc::new(Input::new(driver.inbox()));
     let resize = events.clone();
     let input = events.clone();
@@ -230,6 +230,15 @@ fn submit<'a>(
     chain.present()
 }
 
+fn label_format() -> TextFormat {
+    TextFormat::new("Segoe UI", 14.0).with_word_wrapping(WordWrapping::Wrap)
+}
+
+fn label_height(text: &str, width: i32) -> i32 {
+    let layout = TextLayout::new(text, &label_format(), width as f32, f32::MAX);
+    (layout.metrics().height.ceil() as i32).max(28)
+}
+
 fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Paint<'a>>) -> Result<()> {
     const INK: ColorF = ColorF::from_rgb8(23, 46, 55);
     const TEAL: ColorF = ColorF::from_rgb8(0, 107, 97);
@@ -241,7 +250,7 @@ fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Paint<'a>>)
             .with_paragraph_alignment(ParagraphAlignment::Center)
     };
     let heading = font(30.0, FontWeight::BOLD).with_trimming(Trimming::Character);
-    let label = font(14.0, FontWeight::NORMAL).with_trimming(Trimming::Character);
+    let label = label_format();
     let button = font(16.0, FontWeight::SEMI_BOLD).with_trimming(Trimming::Character);
     let field = font(16.0, FontWeight::NORMAL);
     session.clear(ColorF::from_rgb8(242, 247, 246));
@@ -367,7 +376,7 @@ fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Paint<'a>>)
 
 #[test]
 fn interruption_delivers_the_prefix_cancels_capture_and_resumes_at_current_size() {
-    let mut ui = Driver::new(super::Day::example());
+    let mut ui = Driver::with_label_height(super::Day::example(), label_height);
     ui.dispatch(Event::Resize(480, 640));
     ui.render(|_| Ok::<_, ()>(true)).unwrap();
     let y = ui.rows().find(|r| r.text.contains("Pack")).unwrap().top + 10;
@@ -428,9 +437,40 @@ fn native_backlog_yields_before_the_inbox_can_fill()
 }
 
 #[test]
+fn wrapped_labels_paint_below_the_first_line_on_warp() -> Result<()> {
+    struct Page;
+    impl Component for Page {
+        type Message = ();
+        fn update(&mut self, (): (), _: &mut Context<Self>) {}
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            label("One two three four five six seven eight nine ten eleven twelve")
+        }
+    }
+    let mut ui = Driver::with_label_height(Page, label_height);
+    ui.dispatch(Event::Resize(640, 240));
+    let single = ui.rows().next().unwrap().height;
+    ui.dispatch(Event::Resize(140, 240));
+    let row = ui.rows().next().unwrap();
+    assert!(row.height > single * 2);
+    let target = GpuDevice::new_warp()?.create_render_target(140, 240)?;
+    target.draw(|session| draw(session, ui.paint()))?;
+    let pixels = target.read_pixels()?;
+    let line = |y: i32| (y * 140 * 4) as usize;
+    let ink = |a, b| {
+        pixels[line(a)..line(b)]
+            .chunks_exact(4)
+            .any(|p| p != &pixels[..4])
+    };
+    assert!(ink(row.top, row.top + single));
+    assert!(ink(row.top + row.height - single, row.top + row.height));
+    assert!(!ink(row.top + row.height, 240));
+    Ok(())
+}
+
+#[test]
 fn typing_changes_the_focused_field_on_warp() -> Result<()> {
     let target = GpuDevice::new_warp()?.create_render_target(480, 640)?;
-    let mut ui = Driver::new(super::Day::example());
+    let mut ui = Driver::with_label_height(super::Day::example(), label_height);
     ui.dispatch(Event::Resize(480, 640));
     ui.dispatch(Event::Tab { reverse: false });
     let field = ui.rows().find(|r| r.focused).unwrap();
