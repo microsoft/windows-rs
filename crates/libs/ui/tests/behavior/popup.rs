@@ -338,6 +338,29 @@ fn changes_to_an_open_popup_keep_enter_in_its_content() {
 }
 
 #[test]
+fn closing_a_dialog_skips_a_disabled_page_stop() {
+    let mut ui = app(|cx| {
+        cx.responsive(|page: &App, _, _| {
+            let mut body = column()
+                .child(button("Before"))
+                .child(button("Open").enabled(page.clicks.is_empty()))
+                .child(button("After"));
+            if page.clicks.len() == 1 {
+                body = body.child(modal(button("Done")));
+            }
+            body.into()
+        })
+        .into()
+    });
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "Open");
+    ui.send(1);
+    assert_eq!(focused(&ui), "Done");
+    ui.send(2);
+    assert_eq!(focused(&ui), "After");
+}
+
+#[test]
 fn a_dialog_inside_a_popup_blocks_sibling_popups() {
     let ui = app(|cx| {
         column()

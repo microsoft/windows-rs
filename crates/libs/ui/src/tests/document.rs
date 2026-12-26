@@ -591,7 +591,7 @@ fn line_moves_cross_wrapped_paragraphs() {
     // Up from a paragraph's first line goes to the last line of the paragraph before.
     ctrl(&mut ui, VirtualKey::End);
     key(&mut ui, VirtualKey::Up, false);
-    let caret = field(&mut ui).editing.caret;
+    let caret = field(&mut ui).editing().caret;
     assert!(lines[wrapped].range.contains(&caret));
 
     // Home and End use the line of a later paragraph that holds the caret.
@@ -599,10 +599,10 @@ fn line_moves_cross_wrapped_paragraphs() {
     key(&mut ui, VirtualKey::Down, false);
     key(&mut ui, VirtualKey::Down, false);
     key(&mut ui, VirtualKey::End, false);
-    assert_eq!(field(&mut ui).editing.caret, lines[2].range.end);
-    assert!(field(&mut ui).editing.upstream);
+    assert_eq!(field(&mut ui).editing().caret, lines[2].range.end);
+    assert!(field(&mut ui).editing().upstream);
     key(&mut ui, VirtualKey::Home, false);
-    assert_eq!(field(&mut ui).editing.caret, lines[2].range.start);
+    assert_eq!(field(&mut ui).editing().caret, lines[2].range.start);
 }
 
 #[test]
@@ -1191,10 +1191,10 @@ fn dragging_past_the_actual_end_paints_text_on_the_first_frame() {
     let point = Vector2::new(30.0, 30.0);
     let area = field(&mut ui);
     let document = area.document().unwrap();
-    let expected = document.hit(point - area.origin(bounds, document)).0.get();
-    assert!(expected < area.editing.text.len());
+    let expected = document.hit(point - area.origin(bounds, &document)).0.get();
+    assert!(expected < area.editing().text.len());
     click_at(&mut ui, point);
-    assert_eq!(field(&mut ui).editing.caret, expected);
+    assert_eq!(field(&mut ui).editing().caret, expected);
 }
 
 // The first line exhausts the initial budget, but both lines fit vertically without wrapping.
@@ -1401,7 +1401,7 @@ fn focus_while_minimized_reveals_the_rewrapped_caret_like_winui_text_box() {
     send(&mut ui, Event::FocusIn);
     present(&mut ui);
     assert_eq!(ui.window(MAIN).input.focused(), Some(id));
-    assert_eq!(field(&mut ui).editing.caret, text.len());
+    assert_eq!(field(&mut ui).editing().caret, text.len());
     let view = viewport(&ui);
     let caret = ui.text_input(MAIN).unwrap().caret;
     assert!(
@@ -1432,7 +1432,7 @@ fn rewrapping_reveals_the_focused_caret_like_winui_text_box() {
             present(&mut ui);
             let view = viewport(&ui);
             let caret = ui.text_input(MAIN).unwrap().caret;
-            assert_eq!(field(&mut ui).editing.caret, offset);
+            assert_eq!(field(&mut ui).editing().caret, offset);
             assert!(
                 caret.top >= view.top && caret.bottom <= view.bottom,
                 "{width} {caret:?} {view:?}"
@@ -1506,7 +1506,7 @@ fn revealing_text_measures_the_text_it_reaches() {
     present(&mut ui);
     let bounds = field_node(&ui).bounds;
     let top = bounds.top + Metrics::STANDARD.field_padding_y;
-    let document = field(&mut ui).document().unwrap().clone();
+    let document = field(&mut ui).document().unwrap();
     let caret = document.caret(Shown::new(len - 10), false).offset(0.0, top);
     let view = viewport(&ui);
     assert!(
@@ -1831,10 +1831,10 @@ fn editing_works_across_the_pieces_of_a_long_paragraph() {
     let text = long_prose();
     set_value(&mut ui, &text);
     present(&mut ui);
-    let painted = field(&mut ui).document().unwrap().clone();
+    let painted = field(&mut ui).document().unwrap();
     let start = painted.paragraphs()[1].start;
     ctrl(&mut ui, VirtualKey::Home);
-    while field(&mut ui).editing.caret + 30 < start {
+    while field(&mut ui).editing().caret + 30 < start {
         key(&mut ui, VirtualKey::Down, false);
     }
 
@@ -1842,17 +1842,17 @@ fn editing_works_across_the_pieces_of_a_long_paragraph() {
     let word = text[start..].find(' ').unwrap();
     let point = char_point(&mut ui, start + 1);
     press(&mut ui, point, 2, false);
-    assert_eq!(field(&mut ui).editing.selection(), start..start + word);
+    assert_eq!(field(&mut ui).editing().selection(), start..start + word);
     let point = char_point(&mut ui, start - 1);
     press(&mut ui, point, 2, false);
-    assert_eq!(field(&mut ui).editing.selection(), start - 1..start);
+    assert_eq!(field(&mut ui).editing().selection(), start - 1..start);
 
     // End on the line before the split stays on that line.
     let before = char_point(&mut ui, start - 3);
     press(&mut ui, before, 1, false);
     key(&mut ui, VirtualKey::End, false);
-    assert_eq!(field(&mut ui).editing.caret, start);
-    assert!(field(&mut ui).editing.upstream);
+    assert_eq!(field(&mut ui).editing().caret, start);
+    assert!(field(&mut ui).editing().upstream);
     present(&mut ui);
     let caret = ui.text_input(MAIN).unwrap().caret;
     assert!(
@@ -1860,10 +1860,10 @@ fn editing_works_across_the_pieces_of_a_long_paragraph() {
         "{caret:?} {before:?}"
     );
     key(&mut ui, VirtualKey::Right, false);
-    assert_eq!(field(&mut ui).editing.caret, start + 1);
+    assert_eq!(field(&mut ui).editing().caret, start + 1);
     key(&mut ui, VirtualKey::Up, false);
     key(&mut ui, VirtualKey::Down, false);
-    assert_eq!(field(&mut ui).editing.caret, start + 1);
+    assert_eq!(field(&mut ui).editing().caret, start + 1);
 
     // Deleting the space joins the words across the split.
     key(&mut ui, VirtualKey::Left, false);
@@ -1883,7 +1883,7 @@ fn editing_works_across_the_pieces_of_a_long_paragraph() {
     for clicks in 1..=3 {
         press(&mut ui, point, clicks, false);
     }
-    assert_eq!(field(&mut ui).editing.selection(), 0..expected.len());
+    assert_eq!(field(&mut ui).editing().selection(), 0..expected.len());
 }
 
 #[test]

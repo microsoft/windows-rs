@@ -142,6 +142,53 @@ fn moving_focus_by_request_commits_the_composition() {
 }
 
 #[test]
+fn opening_a_dialog_commits_only_a_live_editors_composition() {
+    for keep in [true, false] {
+        let mut ui = popper(|cx| {
+            cx.responsive(|page: &Popper, _, cx| {
+                let mut body = column();
+                if page.clicks.first() != Some(&0) {
+                    body = body.child(text_field("").id("editor").on_change(cx.callback(
+                        |text: Rope| {
+                            assert_eq!(text, "x");
+                            2
+                        },
+                    )));
+                }
+                if !page.clicks.is_empty() {
+                    body = body.child(modal(button("Done")));
+                }
+                body.into()
+            })
+            .into()
+        });
+        send(&mut ui, Event::FocusIn);
+        send(
+            &mut ui,
+            Event::Compose {
+                text: "x".into(),
+                cursor: 1,
+            },
+        );
+        let owner = ui.text_input(MAIN).unwrap().editor;
+        ui.queue(u32::from(keep));
+        ui.update();
+        ui.prepare();
+        assert_eq!(focused_label(&ui), "Done");
+        if keep {
+            let effects = ui.resolve_requests().unwrap();
+            assert_eq!(effects.cancel, [(MAIN, owner)]);
+            for call in effects.calls {
+                call();
+            }
+            ui.update();
+        }
+        settle(&mut ui);
+        assert_eq!(ui.component().clicks, if keep { &[1, 2][..] } else { &[0] });
+    }
+}
+
+#[test]
 fn disabled_containers_take_the_disabled_style_of_plain_stacks() {
     let mut ui = fixed(|enabled| {
         column()

@@ -146,7 +146,17 @@ impl Input {
         size: Vector2,
         effects: &mut Effects,
     ) {
-        let repeat = self.held.replace(stroke.key) == Some(stroke.key);
+        let held = self.held.iter().find(|(key, _)| *key == stroke.key);
+        let repeat = held.is_some();
+        if let Some((_, owner)) = held {
+            // Removing a button must not turn its Enter repeats into another action.
+            if stroke.key == VirtualKey::Enter && *owner != self.focused() {
+                self.bound_key = true;
+                return;
+            }
+        } else {
+            self.held.push((stroke.key, self.focused()));
+        }
         self.bound_key = false;
         // As in WinUI, Ctrl+Alt presses do nothing. AltGr reports Ctrl+Alt, and its character
         // arrives on its own.
@@ -647,17 +657,18 @@ fn roving_stops(
         return;
     }
     // A list's header comes before the rows, which the list's own stop stands for.
-    let header = match &node.kind {
-        NodeKind::List(list) => list.header as usize,
-        _ => 0,
-    };
-    for child in &node.children[..header] {
-        roving_stops(child, focused, roving, stops);
+    let mut children = node.children.as_slice();
+    if let NodeKind::List(list) = &node.kind {
+        let (header, rows) = list.split(children);
+        if let Some(header) = header {
+            roving_stops(header, focused, roving, stops);
+        }
+        children = rows;
     }
     if node.is_focusable() {
         stops.push(node.id);
     }
-    for child in &node.children[header..] {
+    for child in children {
         roving_stops(child, focused, roving, stops);
     }
 }

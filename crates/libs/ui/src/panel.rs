@@ -289,7 +289,16 @@ impl<D: Default> Arrange<'_, '_, D> {
         );
         self.rebuilt = true;
         let elements = children.into_iter().collect();
-        rebuild(self.children, 0..0, elements, self.enabled, self.realize);
+        *self.children = reconcile_children(
+            std::mem::take(self.children),
+            elements,
+            self.realize.ids,
+            Scope {
+                enabled: self.enabled,
+                metrics: self.realize.metrics,
+            },
+        );
+        self.realize.changes.built = true;
         self.data.clear();
         self.data.resize_with(self.children.len(), D::default);
         self.flow = flow(self.children);

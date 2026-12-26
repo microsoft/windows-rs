@@ -191,7 +191,7 @@ fn text_area_wraps_and_grows_with_its_lines() {
             < 0.5
     );
     let wrap = bounds.width() - 2.0 * Metrics::STANDARD.field_padding_x;
-    let layout = field(&mut ui).document().unwrap().clone();
+    let layout = field(&mut ui).document().unwrap();
     // Trailing spaces hang past the wrap width, as in other editors.
     let text = layout.text();
     for line in &lines {
@@ -220,8 +220,8 @@ fn end_of_a_wrapped_line_keeps_the_caret_on_that_line() {
     let lines = field_lines(&mut ui);
     ctrl(&mut ui, VirtualKey::Home);
     key(&mut ui, VirtualKey::End, false);
-    assert_eq!(field(&mut ui).editing.caret, lines[0].range.end);
-    assert!(field(&mut ui).editing.upstream);
+    assert_eq!(field(&mut ui).editing().caret, lines[0].range.end);
+    assert!(field(&mut ui).editing().upstream);
     let caret = caret_in_text(&mut ui);
     assert!(caret.top < lines[0].top + lines[0].height / 2.0);
     assert!(caret.left > 0.0);
@@ -229,8 +229,8 @@ fn end_of_a_wrapped_line_keeps_the_caret_on_that_line() {
     // The same offset reached from the next line is at its start.
     key(&mut ui, VirtualKey::Down, false);
     key(&mut ui, VirtualKey::Home, false);
-    assert_eq!(field(&mut ui).editing.caret, lines[1].range.start);
-    assert!(!field(&mut ui).editing.upstream);
+    assert_eq!(field(&mut ui).editing().caret, lines[1].range.start);
+    assert!(!field(&mut ui).editing().upstream);
     let caret = caret_in_text(&mut ui);
     assert!(caret.top >= lines[1].top - 0.5);
     assert!(caret.left < 1.0);
@@ -249,15 +249,15 @@ fn clicking_past_a_line_end_places_the_caret_on_that_line() {
 
     // A wrapped line ends upstream of its break.
     click_at(&mut ui, Vector2::new(right, text + lines[0].top + 2.0));
-    assert_eq!(field(&mut ui).editing.caret, lines[0].range.end);
-    assert!(field(&mut ui).editing.upstream);
+    assert_eq!(field(&mut ui).editing().caret, lines[0].range.end);
+    assert!(field(&mut ui).editing().upstream);
     assert!(caret_in_text(&mut ui).top < lines[0].top + lines[0].height / 2.0);
 
     // A line ending in a newline ends before it.
     let last = lines.len() - 2;
     click_at(&mut ui, Vector2::new(right, text + lines[last].top + 2.0));
-    assert_eq!(field(&mut ui).editing.caret, lines[last].range.end - 1);
-    assert!(!field(&mut ui).editing.upstream);
+    assert_eq!(field(&mut ui).editing().caret, lines[last].range.end - 1);
+    assert!(!field(&mut ui).editing().upstream);
 }
 
 /// The window position over the middle of the character at `offset` in the painted field.
@@ -265,7 +265,7 @@ pub(super) fn char_point(ui: &mut Ui<Form>, offset: usize) -> Vector2 {
     present(ui);
     let bounds = field_node(ui).bounds;
     let field = field(ui);
-    let layout = field.document().unwrap().clone();
+    let layout = field.document().unwrap();
     let origin = field.origin(bounds, &layout);
     let caret = layout.caret(Shown::new(offset), false);
     let next = layout.caret(Shown::new(offset), true);
@@ -279,7 +279,7 @@ pub(super) fn char_point(ui: &mut Ui<Form>, offset: usize) -> Vector2 {
 pub(super) fn before_char(ui: &mut Ui<Form>, offset: usize) -> Vector2 {
     let middle = char_point(ui, offset);
     let field = field(ui);
-    let layout = field.document().unwrap().clone();
+    let layout = field.document().unwrap();
     let width =
         layout.caret(Shown::new(offset), true).left - layout.caret(Shown::new(offset), false).left;
     Vector2::new(middle.x - width / 2.0 + 1.0, middle.y)
@@ -305,37 +305,37 @@ fn repeated_clicks_select_words_and_lines() {
     let world = char_point(&mut ui, 7);
     press(&mut ui, world, 1, false);
     press(&mut ui, world, 2, false);
-    assert_eq!(field(&mut ui).editing.selection(), 6..11);
+    assert_eq!(field(&mut ui).editing().selection(), 6..11);
     press(&mut ui, world, 3, false);
-    assert_eq!(field(&mut ui).editing.selection(), 0..11);
+    assert_eq!(field(&mut ui).editing().selection(), 0..11);
 
     let space = char_point(&mut ui, 5);
     press(&mut ui, space, 2, false);
-    assert_eq!(field(&mut ui).editing.selection(), 5..6);
+    assert_eq!(field(&mut ui).editing().selection(), 5..6);
 
     // Past the end of a line selects the word before the newline.
     let end = Vector2::new(field_node(&ui).bounds.right - 2.0, world.y);
     press(&mut ui, end, 2, false);
-    assert_eq!(field(&mut ui).editing.selection(), 6..11);
+    assert_eq!(field(&mut ui).editing().selection(), 6..11);
 
     let line = char_point(&mut ui, 20);
     press(&mut ui, line, 3, false);
-    assert_eq!(field(&mut ui).editing.selection(), 12..28);
+    assert_eq!(field(&mut ui).editing().selection(), 12..28);
 
     press(&mut ui, line, 1, false);
-    assert!(field(&mut ui).editing.selection().is_empty());
+    assert!(field(&mut ui).editing().selection().is_empty());
 
     // Whitespace before a newline stops at the newline.
     set_value(&mut ui, "one two  \n  three");
     let space = char_point(&mut ui, 8);
     press(&mut ui, space, 2, false);
-    assert_eq!(field(&mut ui).editing.selection(), 7..9);
+    assert_eq!(field(&mut ui).editing().selection(), 7..9);
 
     // An empty line has no word to select, not even its line break.
     set_value(&mut ui, "one\n\ntwo");
     let empty = char_point(&mut ui, 4);
     press(&mut ui, empty, 2, false);
-    assert_eq!(field(&mut ui).editing.selection(), 4..4);
+    assert_eq!(field(&mut ui).editing().selection(), 4..4);
 }
 
 #[test]
@@ -356,20 +356,26 @@ fn dragging_after_a_double_click_extends_by_words() {
         },
     );
     send(&mut ui, Event::PointerMove(here));
-    let editing = &field(&mut ui).editing;
-    assert_eq!((editing.anchor, editing.caret), (6, 28));
+    {
+        let editing = field(&mut ui).editing();
+        assert_eq!((editing.anchor, editing.caret), (6, 28));
+    }
 
     // Moving before the first word keeps all of it selected, with the caret at the start.
     send(&mut ui, Event::PointerMove(hello));
-    let editing = &field(&mut ui).editing;
-    assert_eq!((editing.anchor, editing.caret), (11, 0));
+    {
+        let editing = field(&mut ui).editing();
+        assert_eq!((editing.anchor, editing.caret), (11, 0));
+    }
     send(&mut ui, Event::PointerUp(hello));
 
     // Shift+double-click inside a selected line keeps the line, caret at the end.
     press(&mut ui, world, 3, false);
     press(&mut ui, hello, 2, true);
-    let editing = &field(&mut ui).editing;
-    assert_eq!((editing.anchor, editing.caret), (0, 11));
+    {
+        let editing = field(&mut ui).editing();
+        assert_eq!((editing.anchor, editing.caret), (0, 11));
+    }
 }
 
 #[test]
@@ -380,12 +386,16 @@ fn shift_click_extends_the_selection() {
     press(&mut ui, point, 1, false);
     let point = before_char(&mut ui, 8);
     press(&mut ui, point, 1, true);
-    let editing = &field(&mut ui).editing;
-    assert_eq!((editing.anchor, editing.caret), (2, 8));
+    {
+        let editing = field(&mut ui).editing();
+        assert_eq!((editing.anchor, editing.caret), (2, 8));
+    }
     let point = before_char(&mut ui, 0);
     press(&mut ui, point, 1, true);
-    let editing = &field(&mut ui).editing;
-    assert_eq!((editing.anchor, editing.caret), (2, 0));
+    {
+        let editing = field(&mut ui).editing();
+        assert_eq!((editing.anchor, editing.caret), (2, 0));
+    }
 }
 
 #[test]
@@ -441,7 +451,7 @@ fn page_keys_move_the_caret_and_scroll_the_view_with_it() {
     assert!(((after.top - before.top) as f64 - offset).abs() < 0.5);
 
     key(&mut ui, VirtualKey::PageUp, false);
-    assert_eq!(field(&mut ui).editing.caret, 0);
+    assert_eq!(field(&mut ui).editing().caret, 0);
     assert_eq!(scroll_offset(&ui), 0.0);
 }
 
@@ -598,12 +608,12 @@ fn pointer_drag_selects_against_the_submitted_layout() {
         &mut ui,
         Event::PointerUp(Vector2::new(field_bounds.right - 2.0, y)),
     );
-    assert_eq!(field(&mut ui).editing.selection(), 0..6);
+    assert_eq!(field(&mut ui).editing().selection(), 0..6);
 
     // Before the next frame, the pointer resolves against what is on screen.
     set_value(&mut ui, "abcdefghijklmnopqrstuvwxyz");
     click_at(&mut ui, Vector2::new(field_bounds.right - 2.0, y));
-    assert_eq!(field(&mut ui).editing.caret, 6);
+    assert_eq!(field(&mut ui).editing().caret, 6);
 }
 
 #[test]
@@ -625,7 +635,7 @@ fn pointer_drag_selects_in_a_field_with_other_pointer_handlers() {
         &mut ui,
         Event::PointerMove(Vector2::new(field_bounds.right - 2.0, y)),
     );
-    assert_eq!(field(&mut ui).editing.selection(), 0..6);
+    assert_eq!(field(&mut ui).editing().selection(), 0..6);
 }
 
 #[test]
@@ -634,13 +644,13 @@ fn long_text_scrolls_to_keep_the_caret_visible() {
     type_text(&mut ui, &"x".repeat(100));
     let caret = ui.text_input(MAIN).unwrap().caret;
     let bounds = ui.root(MAIN).children[0].bounds;
-    assert!(field(&mut ui).editing.scroll > 0.0);
+    assert!(field(&mut ui).editing().scroll > 0.0);
     assert!(caret.left > bounds.left + Metrics::STANDARD.field_padding_x);
     assert!(caret.left <= bounds.right - Metrics::STANDARD.field_padding_x);
 
     key(&mut ui, VirtualKey::Home, false);
     ui.prepare();
-    assert_eq!(field(&mut ui).editing.scroll, 0.0);
+    assert_eq!(field(&mut ui).editing().scroll, 0.0);
 }
 
 #[test]
@@ -667,7 +677,7 @@ fn the_caret_moves_by_graphemes_through_ligatures() {
         let mut caret = None;
         ui.root(MAIN).visit(&mut |node| {
             if let NodeKind::TextField(field) = &node.kind {
-                caret = Some(field.editing.caret);
+                caret = Some(field.editing().caret);
             }
         });
         caret.unwrap()
@@ -721,14 +731,14 @@ fn password_field_pointer_and_access_offsets_map_masks_to_characters() {
     present(&mut ui);
     let bounds = field_node(&ui).bounds;
     let field_state = field(&mut ui);
-    let layout = field_state.document().unwrap().clone();
+    let layout = field_state.document().unwrap();
     let origin = field_state.origin(bounds, &layout);
     // Between the second and third masks.
     click_at(
         &mut ui,
         Vector2::new(origin.x + layout.size().x / 2.0, origin.y + 2.0),
     );
-    assert_eq!(field(&mut ui).editing.caret, 4);
+    assert_eq!(field(&mut ui).editing().caret, 4);
 
     // A double press selects the whole text rather than revealing a word.
     set_value(&mut ui, "ab cd");
@@ -736,7 +746,7 @@ fn password_field_pointer_and_access_offsets_map_masks_to_characters() {
     let point = Vector2::new(origin.x + 2.0, origin.y + 2.0);
     press(&mut ui, point, 1, false);
     press(&mut ui, point, 2, false);
-    assert_eq!(field(&mut ui).editing.selection(), 0..5);
+    assert_eq!(field(&mut ui).editing().selection(), 0..5);
     set_value(&mut ui, &"\u{e9}".repeat(4));
     present(&mut ui);
     click_at(
@@ -754,5 +764,5 @@ fn password_field_pointer_and_access_offsets_map_masks_to_characters() {
     let id = node.id;
     let action = Action::SelectText(3..9);
     send(&mut ui, Event::Action { id, action });
-    assert_eq!(field(&mut ui).editing.selection(), 2..6);
+    assert_eq!(field(&mut ui).editing().selection(), 2..6);
 }

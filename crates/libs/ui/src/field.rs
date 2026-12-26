@@ -213,7 +213,8 @@ pub(crate) struct Composition {
 /// reports a new value and re-renders the view, and the next declaration replaces the buffer if
 /// the application accepted something else.
 pub(crate) struct FieldState {
-    pub editing: Editing,
+    pub session: TextSession,
+    pub private: bool,
     pub composition: Option<Composition>,
     pub placeholder: Text,
     /// The theme's font and the declared padding.
@@ -234,13 +235,6 @@ pub(crate) struct FieldState {
     pub password: bool,
     /// What snapshots for assistive technology reuse while the displayed layout is unchanged.
     pub access: RefCell<TextCache>,
-    /// The session last declared.
-    session: Option<TextSession>,
-    /// Whether the field holds its session's state.
-    holds: bool,
-    /// Whether [`release_sessions`] returned the field's own state, which it takes back if no
-    /// earlier field takes it.
-    resumes: bool,
     /// The offset for the enclosing scroll view, after adopting another session.
     pub restore: Option<ScrollOffset>,
     /// Changes when the field switches sessions, so the IME discards a composition.
@@ -249,6 +243,11 @@ pub(crate) struct FieldState {
 
 /// The part of a field's state a [`TextSession`] keeps.
 pub(crate) struct Editing {
+    pub outer: ScrollOffset,
+    multiline: bool,
+    password: bool,
+    view: u64,
+    declared: Rope,
     /// The text, shared with the displayed layout.
     pub text: Rope,
     pub anchor: usize,
@@ -278,20 +277,14 @@ pub(crate) struct Editing {
     stale: bool,
 }
 
-#[derive(Default)]
-pub(crate) struct SavedEditing {
-    editing: Editing,
-    /// The offset of the enclosing scroll view when the state was released.
-    outer: ScrollOffset,
-    /// Whether `display` was laid out for a multi-line field.
-    multiline: bool,
-    /// Whether `display` was laid out masked.
-    password: bool,
-}
-
 impl Default for Editing {
     fn default() -> Self {
         Self {
+            outer: ScrollOffset::default(),
+            multiline: false,
+            password: false,
+            view: 0,
+            declared: Rope::default(),
             text: Rope::default(),
             anchor: 0,
             caret: 0,
@@ -308,12 +301,6 @@ impl Default for Editing {
             display: None,
             stale: true,
         }
-    }
-}
-
-impl Drop for FieldState {
-    fn drop(&mut self) {
-        self.release(None);
     }
 }
 
@@ -383,7 +370,8 @@ pub(crate) fn floor_str_boundary(text: &str, offset: usize) -> usize {
 impl FieldState {
     pub fn new() -> Self {
         Self {
-            editing: Editing::default(),
+            session: TextSession::new(),
+            private: true,
             composition: None,
             placeholder: Text::new(String::new(), Metrics::STANDARD.font_size),
             style: FieldStyle::of(&Metrics::STANDARD, &FieldChrome::default()),
@@ -396,83 +384,21 @@ impl FieldState {
             wraps: true,
             password: false,
             access: RefCell::default(),
-            session: None,
-            holds: false,
-            resumes: false,
             restore: None,
             generation: 0,
         }
     }
 
-    pub fn holds_session(&self, session: &TextSession) -> bool {
-        self.holds && TextSession::same(self.session.as_ref(), Some(session))
+    pub fn editing(&self) -> std::cell::Ref<'_, Editing> {
+        self.session.0.borrow()
     }
 
-    /// Returns the state to the session the field holds, with the offset of the enclosing
-    /// scroll view, leaving the field with an empty state.
-    pub fn release(&mut self, outer: Option<ScrollOffset>) {
-        if !self.holds {
-            return;
-        }
-        self.holds = false;
-        self.resumes = true;
-        let session = self.session.as_ref().unwrap();
-        // The layout shows the composition, which stays with the field.
-        self.editing.stale |= self.composition.is_some();
-        session.save(SavedEditing {
-            editing: std::mem::take(&mut self.editing),
-            outer: outer.unwrap_or_default(),
-            multiline: self.multiline,
-            password: self.password,
-        });
-    }
-
-    /// Takes back the state [`release_sessions`] returned if the field was not declared since,
-    /// as [`adopt`](Self::adopt) does when it is.
-    pub fn reclaim(&mut self) {
-        if self.resumes {
-            self.adopt(self.session.clone());
-        }
-    }
-
-    /// Takes the declared session's state if no earlier field in this declaration holds it,
-    /// after [`release_sessions`] returned it. A field resuming its own state keeps it as it
-    /// was. One taking the state from elsewhere, by switching sessions or because the field
-    /// that held it is gone, asks the enclosing scroll view for the offset it had; a field whose
-    /// session another field holds starts empty, discarding its composition.
-    fn adopt(&mut self, session: Option<TextSession>) {
-        let switched = !TextSession::same(self.session.as_ref(), session.as_ref());
-        if switched {
-            // A field in a list row still holds its previous session.
-            self.release(None);
-            self.session = session;
-        }
-        let resumes = std::mem::take(&mut self.resumes) && !switched;
-        self.restore = None;
-        if self.holds {
-            return;
-        }
-        if let Some(saved) = self.session.as_ref().and_then(TextSession::take) {
-            self.holds = true;
-            self.editing = saved.editing;
-            if resumes {
-                return;
-            }
-            self.restore = Some(saved.outer);
-            // Let declare compare the saved layout's mode with the new declaration.
-            self.multiline = saved.multiline;
-            self.password = saved.password;
-        } else if switched || resumes {
-            self.editing = Editing::default();
-        } else {
-            return;
-        }
-        self.composition = None;
-        self.generation += 1;
+    fn editing_mut(&self) -> std::cell::RefMut<'_, Editing> {
+        self.session.0.borrow_mut()
     }
 
     /// Applies a declaration in a theme with `metrics`.
-    pub fn declare(&mut self, data: TextFieldData, metrics: &Metrics) {
+    pub fn declare(&mut self, data: TextFieldData, metrics: &Metrics, view: u64) {
         let TextFieldData {
             value,
             placeholder,
@@ -485,7 +411,17 @@ impl FieldState {
             chrome,
             runs,
         } = data;
-        self.adopt(session);
+        self.restore = None;
+        if session
+            .as_ref()
+            .map_or(!self.private, |s| !s.same(&self.session))
+        {
+            self.private = session.is_none();
+            self.session = session.unwrap_or_default();
+            self.restore = (!self.private).then(|| self.session.0.borrow().outer);
+            self.composition = None;
+            self.generation += 1;
+        }
         let chrome = chrome.map_or_else(FieldChrome::default, |chrome| *chrome);
         // A document in another font is shaped again when it is displayed.
         self.style = FieldStyle::of(metrics, &chrome);
@@ -510,11 +446,14 @@ impl FieldState {
         self.runs = runs;
         self.on_change = on_change;
         self.on_select = on_select;
-        if self.multiline != multiline || self.password != password {
-            self.multiline = multiline;
-            self.password = password;
-            self.editing.scroll = 0.0;
-            self.editing.stale = true;
+        self.multiline = multiline;
+        self.password = password;
+        let mut editing = self.session.0.borrow_mut();
+        if editing.multiline != multiline || editing.password != password {
+            editing.multiline = multiline;
+            editing.password = password;
+            editing.scroll = 0.0;
+            editing.stale = true;
             // A password field has no IME.
             if password {
                 self.composition = None;
@@ -522,15 +461,15 @@ impl FieldState {
         }
         self.wraps = wrap;
 
-        self.editing.declare(value);
+        editing.declare(value, view);
     }
 
     /// The text outside a composition as displayed, which masks each character of a password.
     pub fn display_text(&self) -> Rope {
         if self.password {
-            mask(&self.editing.text)
+            mask(&self.editing().text)
         } else {
-            self.editing.text.clone()
+            self.editing().text.clone()
         }
     }
 
@@ -538,11 +477,11 @@ impl FieldState {
     pub fn projection(&self) -> Projection {
         match &self.composition {
             Some(composition) => Projection::Composing {
-                replaced: self.editing.selection(),
+                replaced: self.editing().selection(),
                 inserted: composition.text.len(),
                 cursor: composition.cursor,
             },
-            None if self.password => Projection::Masked(self.editing.text.clone()),
+            None if self.password => Projection::Masked(self.editing().text.clone()),
             None => Projection::Plain,
         }
     }
@@ -550,8 +489,10 @@ impl FieldState {
     /// The text as displayed: the composition replaces the selection until it is committed. A
     /// document shaped in another theme or wrapping mode, as from a session, is shaped again.
     pub fn display(&mut self, text_system: &TextSystem) -> Rc<Document> {
-        if !self.editing.stale
-            && let Some(document) = &self.editing.display
+        let editing = self.editing();
+        if !editing.stale
+            && let Some(document) = &editing.display
+            && document.composing() == self.composition.is_some()
             && document.font() == self.style.font
             && document.wraps() == (self.multiline && self.wraps)
         {
@@ -559,23 +500,20 @@ impl FieldState {
         }
         let (text, underline) = match &self.composition {
             Some(composition) => {
-                let selection = self.editing.selection();
-                let text = self
-                    .editing
-                    .text
-                    .replace(selection.clone(), &composition.text);
+                let selection = editing.selection();
+                let text = editing.text.replace(selection.clone(), &composition.text);
                 let underline = selection.start..selection.start + composition.text.len();
                 (text, Some(underline))
             }
             None => (self.display_text(), None),
         };
         let (wrap, width) = if self.multiline && self.wraps {
-            (true, self.editing.wrap)
+            (true, editing.wrap)
         } else {
             (false, f32::INFINITY)
         };
         let document = Rc::new(Document::new(
-            self.editing.display.as_deref(),
+            editing.display.as_deref(),
             text,
             underline,
             wrap,
@@ -583,8 +521,10 @@ impl FieldState {
             self.style.font,
             text_system,
         ));
-        self.editing.display = Some(Rc::clone(&document));
-        self.editing.stale = false;
+        drop(editing);
+        let mut editing = self.editing_mut();
+        editing.display = Some(Rc::clone(&document));
+        editing.stale = false;
         document
     }
 
@@ -597,21 +537,19 @@ impl FieldState {
 
     /// The displayed text as layout shaped it, or `None` if layout has not shaped the current
     /// text, as in a window without area.
-    pub fn document(&self) -> Option<&Rc<Document>> {
-        self.editing
-            .display
-            .as_ref()
-            .filter(|_| !self.editing.stale)
+    pub fn document(&self) -> Option<Rc<Document>> {
+        let editing = self.editing();
+        editing.display.clone().filter(|_| !editing.stale)
     }
 
     /// Whether the displayed text is still being measured, so its height is partly estimated.
     pub fn measuring(&self) -> bool {
-        (self.editing.display.as_ref()).is_some_and(|document| document.pending())
+        (self.editing().display.as_ref()).is_some_and(|document| document.pending())
     }
 
     /// Measures more of the displayed text, if part of it is not measured yet.
     pub fn measure(&self) {
-        if let Some(document) = &self.editing.display {
+        if let Some(document) = &self.editing().display {
             document.measure();
         }
     }
@@ -624,8 +562,8 @@ impl FieldState {
 
     /// The caret rectangle relative to `document`, the displayed text.
     pub fn caret_in(&self, document: &Document) -> Rect {
-        let upstream = self.editing.upstream && self.composition.is_none();
-        document.caret_at(self.projection().caret(self.editing.caret), upstream)
+        let upstream = self.editing().upstream && self.composition.is_none();
+        document.caret_at(self.projection().caret(self.editing().caret), upstream)
     }
 
     /// The caret rectangle relative to the displayed text, and whether that text was still being
@@ -690,14 +628,15 @@ impl FieldState {
 
     /// Records the selection and returns a call to make outside the tree if it changed.
     pub fn report_selection(&mut self) -> Option<impl FnOnce() + 'static> {
+        let mut editing = self.editing_mut();
         let selection = TextSelection {
-            anchor: self.editing.anchor,
-            caret: self.editing.caret,
+            anchor: editing.anchor,
+            caret: editing.caret,
         };
-        if self.editing.reported == selection {
+        if editing.reported == selection {
             return None;
         }
-        self.editing.reported = selection;
+        editing.reported = selection;
         let callback = self.on_select.clone()?;
         Some(move || callback.call(selection))
     }
@@ -712,7 +651,7 @@ impl FieldState {
             );
         }
         Vector2::new(
-            bounds.left + self.style.padding_x - self.editing.scroll,
+            bounds.left + self.style.padding_x - self.editing().scroll,
             bounds.top + (bounds.height() - layout.size().y) / 2.0,
         )
     }
@@ -744,10 +683,11 @@ impl FieldState {
     /// Sets the width a multi-line field wraps at, if it wraps.
     pub fn set_wrap(&mut self, width: f32) {
         let width = width.max(0.0);
-        if self.editing.wrap != width {
-            self.editing.wrap = width;
+        let mut editing = self.editing_mut();
+        if editing.wrap != width {
+            editing.wrap = width;
             if self.multiline && self.wraps {
-                self.editing.stale = true;
+                editing.stale = true;
             }
         }
     }
@@ -757,17 +697,18 @@ impl FieldState {
         let width = width.max(0.0);
         let caret = self.caret_bounds(text_system).left;
         let content = self.display(text_system).size().x;
-        self.editing.scroll = self.editing.scroll.min((content - width).max(0.0));
-        if caret - self.editing.scroll > width {
-            self.editing.scroll = caret - width;
-        } else if caret < self.editing.scroll {
-            self.editing.scroll = caret;
+        let mut editing = self.editing_mut();
+        editing.scroll = editing.scroll.min((content - width).max(0.0));
+        if caret - editing.scroll > width {
+            editing.scroll = caret - width;
+        } else if caret < editing.scroll {
+            editing.scroll = caret;
         }
     }
 
     /// The displayed caret.
     pub fn display_caret(&self) -> Shown {
-        self.projection().caret(self.editing.caret)
+        self.projection().caret(self.editing().caret)
     }
 
     pub fn apply(
@@ -782,7 +723,7 @@ impl FieldState {
         match edit {
             Edit::Insert(text) => {
                 if self.composition.is_none() {
-                    self.editing.replace(&text, Some(Group::Typing));
+                    self.editing_mut().replace(&text, Some(Group::Typing));
                     outcome.changed = true;
                 }
             }
@@ -802,28 +743,29 @@ impl FieldState {
                 unit,
             } => {
                 outcome = self.commit_composition();
-                let offset = floor_boundary(&self.editing.text, offset);
+                let offset = floor_boundary(&self.editing().text, offset);
                 if unit == Unit::Char {
-                    self.editing.place(offset, upstream, extend);
+                    self.editing_mut().place(offset, upstream, extend);
                 } else {
                     let range = self.unit_range(offset, upstream, unit);
+                    let mut editing = self.editing_mut();
                     let origin = if extend {
-                        self.editing
+                        editing
                             .unit_origin
                             .clone()
-                            .unwrap_or(self.editing.anchor..self.editing.anchor)
+                            .unwrap_or(editing.anchor..editing.anchor)
                     } else {
                         range.clone()
                     };
                     // The caret is on the side the pointer moved toward.
                     if range.start < origin.start {
-                        self.editing.place(origin.end, false, false);
-                        self.editing.place(range.start, false, true);
+                        editing.place(origin.end, false, false);
+                        editing.place(range.start, false, true);
                     } else {
-                        self.editing.place(origin.start, false, false);
-                        self.editing.place(range.end.max(origin.end), false, true);
+                        editing.place(origin.start, false, false);
+                        editing.place(range.end.max(origin.end), false, true);
                     }
-                    self.editing.unit_origin = Some(origin);
+                    editing.unit_origin = Some(origin);
                 }
             }
             // A password field has no IME; see `Ui::text_input`.
@@ -833,29 +775,33 @@ impl FieldState {
                     cursor: floor_str_boundary(&text, cursor),
                     text,
                 });
-                self.editing.stale = true;
+                self.editing_mut().stale = true;
             }
             Edit::Replace(text) => {
                 outcome = self.commit_composition();
                 let text = self.accept(&text);
-                if self.editing.text != text {
-                    self.editing.group = None;
-                    self.editing.anchor = 0;
-                    self.editing.caret = self.editing.text.len();
-                    self.editing.replace(&text, None);
+                if self.editing().text != text {
+                    let mut editing = self.editing_mut();
+                    editing.group = None;
+                    editing.anchor = 0;
+                    editing.caret = editing.text.len();
+                    editing.replace(&text, None);
                     outcome.changed = true;
                 }
             }
             Edit::ReplaceRanges(ranges, text) => {
                 outcome = self.commit_composition();
-                outcome.changed |= self.editing.replace_ranges(ranges, &self.accept(&text));
+                outcome.changed |= self
+                    .editing_mut()
+                    .replace_ranges(ranges, &self.accept(&text));
             }
             Edit::Commit(text) => {
                 self.composition = None;
-                self.editing.stale = true;
-                self.editing.group = None;
+                let mut editing = self.editing_mut();
+                editing.stale = true;
+                editing.group = None;
                 if !text.is_empty() {
-                    self.editing.replace(&text, None);
+                    editing.replace(&text, None);
                     outcome.changed = true;
                 }
             }
@@ -866,7 +812,7 @@ impl FieldState {
 
     /// Drops a pending composition without committing it, returning whether there was one.
     pub fn discard_composition(&mut self) -> bool {
-        self.editing.stale |= self.composition.is_some();
+        self.editing_mut().stale |= self.composition.is_some();
         self.composition.take().is_some()
     }
 
@@ -874,8 +820,9 @@ impl FieldState {
     pub fn commit_composition(&mut self) -> Outcome {
         match self.composition.take() {
             Some(composition) => {
-                self.editing.group = None;
-                self.editing.replace(&composition.text, None);
+                let mut editing = self.editing_mut();
+                editing.group = None;
+                editing.replace(&composition.text, None);
                 Outcome {
                     changed: true,
                     cancel_composition: true,
@@ -905,7 +852,7 @@ impl FieldState {
     fn previous(&self, word: bool) -> usize {
         let (text, projection) = (self.display_text(), self.projection());
         let mut clusters =
-            clusters_before(&text, projection.show(self.editing.caret).get()).peekable();
+            clusters_before(&text, projection.show(self.editing().caret).get()).peekable();
         let offset = if word {
             while clusters.next_if(|cluster| cluster.whitespace).is_some() {}
             let mut start = clusters.next().map(|cluster| cluster.range.start);
@@ -924,7 +871,7 @@ impl FieldState {
     fn next(&self, word: bool) -> usize {
         let (text, projection) = (self.display_text(), self.projection());
         let mut clusters =
-            clusters_after(&text, projection.show(self.editing.caret).get()).peekable();
+            clusters_after(&text, projection.show(self.editing().caret).get()).peekable();
         let offset = if word {
             while clusters.next_if(|cluster| !cluster.whitespace).is_some() {}
             while clusters.next_if(|cluster| cluster.whitespace).is_some() {}
@@ -932,7 +879,7 @@ impl FieldState {
         } else {
             clusters.next().map(|cluster| cluster.range.end)
         };
-        offset.map_or(self.editing.text.len(), |offset| {
+        offset.map_or(self.editing().text.len(), |offset| {
             projection.committed(Shown::new(offset))
         })
     }
@@ -943,9 +890,9 @@ impl FieldState {
     fn unit_range(&self, offset: usize, upstream: bool, unit: Unit) -> Range<usize> {
         // A password field is one word, so its words are not revealed.
         if self.password {
-            return 0..self.editing.text.len();
+            return 0..self.editing().text.len();
         }
-        let text = &self.editing.text;
+        let text = &self.editing().text;
         if unit == Unit::Line {
             let start = text.rfind(offset, is_newline).map_or(0, |index| {
                 index + text.char_after(index).unwrap().len_utf8()
@@ -997,19 +944,20 @@ impl FieldState {
     /// or end of the text.
     fn vertical(&mut self, distance: f32, extend: bool, text_system: &TextSystem) {
         let caret = self.caret_bounds(text_system);
-        let column = self.editing.column.unwrap_or(caret.left);
+        let column = self.editing().column.unwrap_or(caret.left);
         let document = self.display(text_system);
         let y = (caret.top + caret.bottom) / 2.0 + distance;
         let (offset, upstream) = if y < 0.0 {
             (0, false)
         } else if y >= document.size().y {
-            (self.editing.text.len(), false)
+            (self.editing().text.len(), false)
         } else {
             let (offset, upstream) = document.hit(Vector2::new(column, y));
             (self.projection().committed(offset), upstream)
         };
-        self.editing.place(offset, upstream, extend);
-        self.editing.column = Some(column);
+        let mut editing = self.editing_mut();
+        editing.place(offset, upstream, extend);
+        editing.column = Some(column);
     }
 
     /// Whether the field handles a key itself, rather than leaving it to bindings and the
@@ -1045,7 +993,7 @@ impl FieldState {
         text_system: &TextSystem,
         page: f32,
     ) -> bool {
-        let selection = self.editing.selection();
+        let selection = self.editing().selection();
 
         match key {
             VirtualKey::Left => {
@@ -1054,7 +1002,7 @@ impl FieldState {
                 } else {
                     selection.start
                 };
-                self.editing.move_to(offset, shift);
+                self.editing_mut().move_to(offset, shift);
             }
             VirtualKey::Right => {
                 let offset = if selection.is_empty() || shift || ctrl {
@@ -1062,16 +1010,19 @@ impl FieldState {
                 } else {
                     selection.end
                 };
-                self.editing.move_to(offset, shift);
+                self.editing_mut().move_to(offset, shift);
             }
-            VirtualKey::Home if ctrl => self.editing.move_to(0, shift),
-            VirtualKey::End if ctrl => self.editing.move_to(self.editing.text.len(), shift),
+            VirtualKey::Home if ctrl => self.editing_mut().move_to(0, shift),
+            VirtualKey::End if ctrl => {
+                let end = self.editing().text.len();
+                self.editing_mut().move_to(end, shift);
+            }
             VirtualKey::Home | VirtualKey::End => {
                 let (offset, upstream) = self.line_edge(key == VirtualKey::End, text_system);
-                let column = self.editing.column;
-                self.editing.place(offset, upstream, shift);
+                let column = self.editing().column;
+                self.editing_mut().place(offset, upstream, shift);
                 // Home and End do not change the column that vertical moves return to.
-                self.editing.column = column;
+                self.editing_mut().column = column;
             }
             VirtualKey::Up | VirtualKey::Down if self.multiline => {
                 let (document, index) = self.caret_line(text_system);
@@ -1092,7 +1043,7 @@ impl FieldState {
             VirtualKey::PageUp if self.multiline => self.vertical(-page, shift, text_system),
             VirtualKey::PageDown if self.multiline => self.vertical(page, shift, text_system),
             VirtualKey::Enter if self.multiline => {
-                self.editing.replace("\n", Some(Group::Typing));
+                self.editing_mut().replace("\n", Some(Group::Typing));
                 return true;
             }
             VirtualKey::Backspace | VirtualKey::Delete => {
@@ -1102,33 +1053,36 @@ impl FieldState {
                     } else {
                         self.next(ctrl)
                     };
-                    if offset == self.editing.caret {
+                    if offset == self.editing().caret {
                         return false;
                     }
-                    self.editing.anchor = offset;
+                    self.editing_mut().anchor = offset;
                 }
-                self.editing.replace("", Some(Group::Deleting));
+                self.editing_mut().replace("", Some(Group::Deleting));
                 return true;
             }
             VirtualKey::Letter(letter) if ctrl => match letter {
                 b'A' => {
-                    self.editing.move_to(0, false);
-                    self.editing.move_to(self.editing.text.len(), true);
+                    let mut editing = self.editing_mut();
+                    let end = editing.text.len();
+                    editing.move_to(0, false);
+                    editing.move_to(end, true);
                 }
                 b'C' | b'X' if !selection.is_empty() && !self.password => {
                     // Cut keeps the text if it could not be placed on the clipboard.
-                    if clipboard.set(&self.editing.text.slice(selection)) && letter == b'X' {
-                        self.editing.replace("", None);
+                    let copied = clipboard.set(&self.editing().text.slice(selection));
+                    if copied && letter == b'X' {
+                        self.editing_mut().replace("", None);
                         return true;
                     }
                 }
                 b'V' => {
                     if let Some(text) = clipboard.get() {
-                        self.editing.replace(&self.accept(&text), None);
+                        self.editing_mut().replace(&self.accept(&text), None);
                         return true;
                     }
                 }
-                b'Z' | b'Y' => return self.editing.history(letter == b'Z'),
+                b'Z' | b'Y' => return self.editing_mut().history(letter == b'Z'),
                 _ => {}
             },
             _ => {}
@@ -1139,7 +1093,20 @@ impl FieldState {
 }
 
 impl Editing {
-    fn declare(&mut self, value: Rope) {
+    fn declare(&mut self, value: Rope, view: u64) {
+        // Layout can rebuild this field between two text requests, before the application
+        // receives either change. Only a new view can accept or reject the edit.
+        if self.edited.is_some() && self.view == view {
+            if self.declared == value {
+                return;
+            }
+            self.edited = None;
+            self.undo.clear();
+            self.redo.clear();
+            self.group = None;
+        }
+        self.view = view;
+        self.declared = value.clone();
         if value != self.text {
             let mut rejected = None;
             match self.edited {

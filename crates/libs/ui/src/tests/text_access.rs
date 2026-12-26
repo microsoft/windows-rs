@@ -255,7 +255,7 @@ fn set_text_and_select_text_edit_through_the_field() {
 
     let action = Action::SelectText(4..7);
     send(&mut ui, Event::Action { id, action });
-    assert_eq!(field(&mut ui).editing.selection(), 4..7);
+    assert_eq!(field(&mut ui).editing().selection(), 4..7);
     let (tree, events) = present(&mut ui).unwrap();
     assert_eq!(tree.get(id).unwrap().text.as_ref().unwrap().selection, 4..7);
     assert_eq!(events, [AccessEvent::TextSelection(id)]);
@@ -404,7 +404,7 @@ fn snapshots_leave_large_texts_to_be_measured_over_ticks() {
     set_value(&mut ui, &text);
     let (_, snapshot_text) = snapshot(&mut ui);
     assert!(field(&mut ui).measuring());
-    let document = field(&mut ui).document().unwrap().clone();
+    let document = field(&mut ui).document().unwrap();
     assert!(snapshot_text.text.ptr_eq(document.text()));
 
     // Line moves cross from measured wraps to hard breaks.
@@ -493,10 +493,8 @@ fn reveal_text_scrolls_the_lines_of_a_range_into_view() {
     assert!(two > whole, "{two} {whole}");
     assert_eq!(reveal(&mut ui, starts[hidden + 1]..starts[hidden + 2]), two);
     // The caret and selection stay where they were.
-    assert_eq!(
-        field(&mut ui).editing.selection(),
-        snapshot(&mut ui).1.selection
-    );
+    let selection = field(&mut ui).editing().selection();
+    assert_eq!(selection, snapshot(&mut ui).1.selection);
     assert_eq!(snapshot(&mut ui).1.selection, text.selection);
     // Revealing is reading, not interacting, so a disabled field scrolls too.
     reveal(&mut ui, 0..0);

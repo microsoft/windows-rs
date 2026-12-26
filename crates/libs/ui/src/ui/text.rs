@@ -12,10 +12,10 @@ impl WindowState {
     pub(super) fn reveal_after_rewrap(&mut self, realize: &layout::Realize) {
         if let Some((before, after)) = realize.wrap_widths
             && realize.fit.exceeds((before - after).abs(), 0.0)
-            && (self.input.window_focused || self.focus_reveal == realize.focused)
-            && self.input.focused() == realize.focused
+            && (self.input.window_focused || self.focus_reveal == realize.changes.focused)
+            && self.input.focused() == realize.changes.focused
         {
-            self.caret_reveal = realize.focused;
+            self.caret_reveal = realize.changes.focused;
         }
     }
 }
@@ -107,10 +107,10 @@ impl<C: Component> Ui<C> {
             .composition
             .as_ref()
             .map(|composition| composition.cursor);
-        (field.editing.selection().is_empty() || composing.is_some()).then_some((
+        (field.editing().selection().is_empty() || composing.is_some()).then_some((
             id,
-            field.editing.caret,
-            field.editing.upstream,
+            field.editing().caret,
+            field.editing().upstream,
             composing,
         ))
     }
@@ -175,7 +175,7 @@ impl<C: Component> Ui<C> {
         // change handler cannot accept a commit on behalf of the new view.
         if edit.is_none() && root.action_target(id).is_none() {
             if let Some((field, _)) = field_at(root, id)
-                && field.discard_composition()
+                && field.composition.take().is_some()
             {
                 effects.cancel.push((window.id, (id, field.generation)));
             }
@@ -226,7 +226,7 @@ impl<C: Component> Ui<C> {
         };
         if outcome.changed {
             if let Some(callback) = field.on_change.clone() {
-                let text = field.editing.text.clone();
+                let text = field.editing().text.clone();
                 effects.calls.push(Box::new(move || callback.call(text)));
             }
             // The next declaration decides the text, whether or not the application handles it.
@@ -243,7 +243,14 @@ impl<C: Component> Ui<C> {
         self.layout(w);
         let window = &mut self.windows[w];
         let id = window.input.focused()?;
+        let retained = !window.has_area() && window.root.as_ref()?.action_target(id).is_none();
         let (field, bounds) = field_at(window.root.as_mut()?, id)?;
+        if retained {
+            // Returning None detaches the IME. The display may already belong to a
+            // different field, so discard only this field's composition.
+            field.composition = None;
+            return None;
+        }
         // Password fields turn the IME off, as WinUI's does.
         if field.password {
             return None;
@@ -330,7 +337,7 @@ fn measure_visible(node: &Node, clip: Rect, window: Rect, pending: &mut usize) -
     {
         let visible = intersect(node.bounds, clip);
         if visible.width() > 0.0 && visible.height() > 0.0 {
-            document.measure_to(visible.bottom - field.origin(node.bounds, document).y);
+            document.measure_to(visible.bottom - field.origin(node.bounds, &document).y);
         }
         if !document.pending() {
             return true;

@@ -208,8 +208,8 @@ pub(crate) struct Input {
     /// Whether Alt is held and nothing else was pressed since, so its release toggles
     /// `access_mode`.
     alt_alone: bool,
-    /// The key last pressed and not yet released, which repeats while held.
-    held: Option<VirtualKey>,
+    /// Each held key and the focus where its repeats started.
+    held: Vec<(VirtualKey, Option<NodeId>)>,
     /// The stacks with hover handlers last told the pointer is over them, what they were told,
     /// and their latest handlers, which are told when the pointer leaves even if the stack or
     /// its handler is gone by then.
@@ -234,6 +234,19 @@ impl Input {
     /// The focused node.
     pub fn focused(&self) -> Option<NodeId> {
         self.focus.map(|(id, _)| id)
+    }
+
+    #[cfg(all(feature = "testing", windows))]
+    pub fn check_targets(&self, root: &Tree, bounds: Rect) {
+        let mut expected = Vec::new();
+        collect_targets(root, bounds, &mut expected, self.access_mode);
+        let geometry = |t: &Target| (t.id, t.bounds, t.row, std::mem::discriminant(&t.kind));
+        assert!(
+            self.submitted
+                .iter()
+                .map(geometry)
+                .eq(expected.iter().map(geometry))
+        );
     }
 
     /// The focused link when a label with links is focused, and zero otherwise.
@@ -512,8 +525,7 @@ impl Input {
         });
     }
 
-    /// Drops references to nodes that no longer exist or no longer accept input. Focus on a node
-    /// that was disabled moves to the nearest focusable node.
+    /// Prune input state and clamp the link index after focus settles.
     pub fn retain(&mut self, root: &Tree) {
         let live = |id: NodeId| root.find(id).is_some_and(|node| node.accepts_pointer());
         if self.hovered.is_some_and(|id| !live(id)) {
@@ -526,12 +538,6 @@ impl Input {
             Some(NodeKind::Label { links, .. }) => links.len(),
             _ => 0,
         };
-        if let Some(id) = self.focused()
-            && !root.find(id).is_some_and(|node| node.is_focusable())
-        {
-            let near = root.find(id).and_then(|_| root.focusable_near(id));
-            self.set_focus(near.map(|id| (id, 0)));
-        }
         self.roving
             .retain(|&(group, id)| root.find(group).is_some() && root.find(id).is_some());
         if let Some((id, link)) = &mut self.focus {
@@ -693,9 +699,7 @@ impl Input {
         self.bound_key = false;
         // A key that sends only its release, such as Print Screen, ends an Alt tap.
         self.alt_alone = false;
-        if self.held == Some(key) {
-            self.held = None;
-        }
+        self.held.retain(|&(held, _)| held != key);
         if key == VirtualKey::Space
             && let Some(Press::Keyboard(id)) = self.pressed
         {
@@ -711,7 +715,7 @@ impl Input {
         self.window_focused = false;
         self.access_mode = false;
         self.alt_alone = false;
-        self.held = None;
+        self.held.clear();
         for id in root.open_popups().into_iter().rev() {
             effects.popups.push((id, false));
         }
@@ -979,7 +983,7 @@ impl Input {
             && let Some(Node {
                 kind: NodeKind::TextField(_),
                 ..
-            }) = root.find(id)
+            }) = root.action_target(id)
         {
             effects.edits.push((id, edit));
         }

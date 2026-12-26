@@ -807,6 +807,7 @@ impl<C: Component> Harness<C> {
                 && !frame
                 && self.shell.inbox.borrow().is_empty()
             {
+                ui.check_settled(driver.platform.driven, &driver.platform.tree);
                 return;
             }
         }

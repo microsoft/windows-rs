@@ -153,25 +153,7 @@ impl<C: Component> Ui<C> {
         let NodeKind::List(state) = &node.kind else {
             return None;
         };
-        if let Some(range) = &state.realized {
-            let (_, rows) = state.split(&node.children);
-            if range.contains(&index) && rows[index - range.start].key == Some(key) {
-                return Some(index);
-            }
-            if let Some(position) = rows.iter().position(|row| row.key == Some(key)) {
-                return Some(range.start + position);
-            }
-            if range.contains(&index) {
-                return None;
-            }
-        }
-        // The submitted index may have scrolled out of view. Check only that index.
-        if index >= state.count {
-            return None;
-        }
-        let component: &dyn Any = self.component.as_ref()?;
-        let row = state.rows.build(component, (index, state.tree_row(index)));
-        (row.key.unwrap_or(ElementKey::Index(index)) == key).then_some(index)
+        state.resolve_row(&node.children, self.component.as_ref()?, index, key)
     }
 
     pub fn has_requests(&self) -> bool {
@@ -233,27 +215,25 @@ impl<C: Component> Ui<C> {
         Some(effects)
     }
 
-    /// The window and field a text request targets: the field holding its session, or the first
-    /// text field in any window that has its id or handle or is inside an element with it.
+    /// Prefer the live editor across all windows. A minimized panel's old field can still
+    /// record a selection, but its change handler must never receive a replacement.
     fn text_target(&self, request: &TextRequest) -> Option<(usize, NodeId)> {
         let target = match request {
             TextRequest::Select(target, _) | TextRequest::Replace(target, ..) => target,
         };
-        self.windows.iter().enumerate().find_map(|(w, window)| {
-            let root = window.root.as_ref()?;
-            let id = match target {
-                FieldTarget::Mark(mark) => root.field_marked(Some(mark))?,
-                FieldTarget::Session(session) => {
-                    let id = root.field_holding(session)?;
-                    // A retained session can keep a selection, but a replacement needs
-                    // a current declaration to receive the edit.
-                    if matches!(request, TextRequest::Replace(..)) {
-                        root.action_target(id)?;
-                    }
-                    id
-                }
-            };
-            Some((w, id))
+        let find = |current| {
+            self.windows.iter().enumerate().find_map(|(w, window)| {
+                let root = window.root.as_ref()?;
+                let id = match target {
+                    FieldTarget::Mark(mark) => root.field_marked(Some(mark))?,
+                    FieldTarget::Session(session) => root.session_field(session, current)?,
+                };
+                Some((w, id))
+            })
+        };
+        find(true).or_else(|| match request {
+            TextRequest::Select(FieldTarget::Session(_), _) => find(false),
+            _ => None,
         })
     }
 
@@ -302,7 +282,7 @@ impl<C: Component> Ui<C> {
         // A minimized window skipped layout. Enter its declared popups before applying
         // explicit focus so restoring the window cannot replace it with the first stop.
         if !window.has_area() {
-            window.sync_popup_focus(&window.root.as_ref().unwrap().open_popups());
+            window.settle_focus();
         }
         let root = window.root.as_ref().unwrap();
         if window.input.focus() != Some((target, 0)) {

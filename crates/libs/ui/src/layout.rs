@@ -346,9 +346,7 @@ pub(crate) struct Realize<'a> {
     pub ids: &'a mut Ids,
     pub metrics: &'a Metrics,
     pub fit: Fit<'a>,
-    /// Whether content was built, whose declarations the window then follows.
-    pub built: bool,
-    pub focused: Option<NodeId>,
+    pub changes: ContentChanges,
     /// Widths before the first and after the last placement of the focused wrapping text area.
     pub wrap_widths: Option<(f32, f32)>,
     /// The window's clock, for layouts that animate.
@@ -375,7 +373,7 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
         bounds.right = bounds.left + widest;
     }
     let bounds = realize.fit.snap(bounds);
-    if realize.focused == Some(node.id)
+    if realize.changes.focused == Some(node.id)
         && let NodeKind::TextField(field) = &node.kind
         && field.multiline
         && field.wraps
@@ -538,7 +536,14 @@ fn union(a: Rect, b: Rect) -> Rect {
 fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     match &mut node.kind {
         NodeKind::List(list) => {
-            arrange_list(list, &mut node.children, bounds, node.enabled, realize);
+            arrange_list(
+                node.id,
+                list,
+                &mut node.children,
+                bounds,
+                node.enabled,
+                realize,
+            );
         }
 
         NodeKind::Scroll(scroll) => arrange_scroll(scroll, &mut node.children[0], bounds, realize),
@@ -815,12 +820,13 @@ pub(crate) fn place(anchor: Rect, content: &Node, window: Rect, gap: f32) -> Rec
     .min(window.width());
     let start = (anchor.bottom + gap).max(window.top);
     let below = (window.bottom - start).max(0.0);
-    let above = (anchor.top - window.top - gap).max(0.0);
+    let end = (anchor.top - gap).min(window.bottom);
+    let above = (end - window.top).max(0.0);
     let (top, height) = if desired.y <= below || below >= above {
         (start, desired.y.min(below))
     } else {
         let height = desired.y.min(above);
-        (anchor.top - gap - height, height)
+        (end - height, height)
     };
     let left = anchor.left.min(window.right - width).max(window.left);
     Rect::from_xywh(left, top, width, height)
@@ -871,6 +877,7 @@ fn cross_axis(axis: Axis) -> Axis {
 }
 
 fn arrange_list(
+    id: NodeId,
     list: &mut ListState,
     children: &mut Vec<Node>,
     bounds: Rect,
@@ -902,54 +909,26 @@ fn arrange_list(
         arrange(header, place, realize);
     }
 
-    let visible = list.visible();
-    if list.realized.as_ref() != Some(&visible) {
-        let header = list.header as usize;
-        let build = |index| {
-            let mut element = list
-                .rows
-                .build(realize.component, (index, list.tree_row(index)));
-            element.key.get_or_insert(ElementKey::Index(index));
-            element
-        };
-        // A view declaration invalidates the range. Between declarations, scrolling changes
-        // positions but not row data. Fields must still hand off sessions in declaration order.
-        if let Some(old) = &list.realized
-            && old.start < visible.end
-            && visible.start < old.end
-            && !children[header..].iter().any(contains_field)
-        {
-            let start = old.start.max(visible.start);
-            let end = old.end.min(visible.end);
-            children.truncate(header + (end - old.start));
-            children.drain(header..header + (start - old.start));
-            let entering = (visible.start..start)
-                .chain(end..visible.end)
-                .map(build)
-                .collect();
-            rebuild(children, header..children.len(), entering, enabled, realize);
-            children[header..header + (end - visible.start)].rotate_right(start - visible.start);
-        } else {
-            let elements = visible.clone().map(build).collect();
-            rebuild(children, header..header, elements, enabled, realize);
-        }
-        list.realized = Some(visible.clone());
-    }
-
-    fn contains_field(node: &Node) -> bool {
-        matches!(node.kind, NodeKind::TextField(_)) || node.children.iter().any(contains_field)
-    }
+    list.realize_rows(
+        children,
+        id,
+        &mut realize.changes,
+        realize.component,
+        realize.ids,
+        Scope {
+            enabled,
+            metrics: realize.metrics,
+        },
+    );
 
     let (_, rows) = list.split_mut(children);
     let seen = realize.visible;
     realize.visible = intersect(seen, viewport);
-    // Share each edge so adjacent rows snap to the same device pixel.
-    let mut top = viewport.top + list.row_top(visible.start);
-    for (index, child) in visible.zip(rows.iter_mut()) {
+    for (index, child) in list.indices().zip(rows.iter_mut()) {
         measure(child, width, &realize.fit);
+        let top = viewport.top + list.row_top(index);
         let bottom = viewport.top + list.row_top(index + 1);
         let slot = Rect::new(left, top, left + width, bottom);
-        top = bottom;
         arrange(child, slot, realize);
         // As in a grid cell, a row whose content overflows its slot is clipped to it.
         let fit = realize.fit;
@@ -958,33 +937,6 @@ fn arrange_list(
         }
     }
     realize.visible = seen;
-}
-
-/// Replaces the children after `keep` with `elements`. The retained rows in `keep` share
-/// their keys with the entering rows. A header before `keep` is reconciled separately.
-/// Children that leave give their sessions back before the new declarations claim them.
-pub(crate) fn rebuild(
-    children: &mut Vec<Node>,
-    keep: Range<usize>,
-    elements: Vec<Element>,
-    enabled: bool,
-    realize: &mut Realize,
-) {
-    let mut old = children.split_off(keep.end);
-    for child in &mut old {
-        release_sessions(child, None);
-    }
-    children.extend(reconcile_children(
-        old,
-        &children[keep],
-        elements,
-        realize.ids,
-        Scope {
-            enabled,
-            metrics: realize.metrics,
-        },
-    ));
-    realize.built = true;
 }
 
 pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {

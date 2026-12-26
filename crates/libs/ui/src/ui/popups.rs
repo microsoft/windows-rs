@@ -85,12 +85,30 @@ impl WindowState {
         }
     }
 
+    pub(super) fn settle_content(&mut self, changes: &ContentChanges) -> Option<NodeId> {
+        self.restore_row_focus(changes);
+        self.sync_modal_scope();
+        self.settle_focus();
+        self.input.retain(self.root.as_ref().unwrap());
+        self.departing_editor(changes.focused)
+    }
+
     /// Follow paint order once layout has built all the layers. A retained popup keeps its
     /// focus even when the layers below it change.
-    pub(super) fn sync_popup_focus(&mut self, open: &[NodeId]) {
+    pub(super) fn settle_focus(&mut self) {
         let root = self.root.as_ref().unwrap();
-        if self.popup_focus.iter().map(|(id, _)| id).eq(open) {
+        let open = root.open_popups();
+        let page_stop = |(id, link)| {
+            let node = root.find(id)?;
+            if node.is_focusable() {
+                Some((id, link))
+            } else {
+                root.focusable_near(id).map(|id| (id, 0))
+            }
+        };
+        if self.popup_focus.iter().map(|(id, _)| id).eq(&open) {
             let Some(&(_, saved)) = self.popup_focus.last() else {
+                self.input.set_focus(self.input.focus().and_then(page_stop));
                 return;
             };
             // An unchanged layer does not reclaim focus that was moved or cleared.
@@ -123,8 +141,9 @@ impl WindowState {
             }
         }
         let previous = std::mem::take(&mut self.popup_focus);
-        let mut focus = self.page_focus;
-        for &id in open {
+        // A modal with no stop clears focus rather than falling through to the page.
+        let mut focus = None;
+        for id in open {
             let popup = root.find(id).unwrap();
             let content = popup.popup_content().unwrap();
             let entry = previous
@@ -135,9 +154,10 @@ impl WindowState {
                 .or_else(|| popup_entry(content, popup.is_modal()).map(|id| (id, 0)));
             self.popup_focus.push((id, entry));
             if entry.is_some() || popup.is_modal() {
-                focus = entry;
+                focus = Some(entry);
             }
         }
+        let focus = focus.unwrap_or_else(|| self.page_focus.and_then(page_stop));
         if focus != self.input.focus() {
             self.input.set_focus(focus);
             self.focus_reveal = self.input.focused();

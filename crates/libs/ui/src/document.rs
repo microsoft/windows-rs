@@ -731,6 +731,10 @@ impl Document {
         self.wrap
     }
 
+    pub fn composing(&self) -> bool {
+        self.underline.is_some()
+    }
+
     /// Whether part of the text is not measured yet, so its height is estimated.
     pub fn pending(&self) -> bool {
         self.measured.borrow().end < self.text.len()

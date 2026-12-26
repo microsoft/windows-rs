@@ -14,6 +14,9 @@ in rustdoc, not a change log here.
 
 ## Plan
 
+Use the [core working plan](plan.md) for the current experiments in separating implementation
+responsibilities. Keep the public behavior and the review criteria here.
+
 Keep the API in preview. Before adding more desktop features, establish what applications can
 rely on and what ordinary updates cost. Keep the programming model: the app owns its state,
 handles messages and describes the view. The framework owns the retained tree and the native
@@ -270,7 +273,9 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Input.** Submit the first frame before showing a window. Hit-test the last submitted frame,
   respecting layers and capture. Popup focus and dismissal follow paint order: above the anchor's
   popups and below the content's. Enter layers after layout builds them and restore focus through
-  the layers still open. After reserved keys, run listeners outwards before defaults, then Tab
+  the layers still open. The window settles row removal, modal scope and focus before input
+  drops stale targets. Commit a departing editor's composition only if the editor still exists.
+  After reserved keys, run listeners outwards before defaults, then Tab
   traversal. UIA acts on the target, not by simulating routed input.
 - **Composition.** Keep primitives for virtualization, layers and editing. Build controls with
   public layout, drawing, style, input and accessibility APIs. `tests/controls.rs` compiles stock
@@ -291,9 +296,12 @@ core can avoid. In each case, show how the change simplifies the app and library
   to key the view. An index locates state only within the current view. Ignore messages for
   removed children and do not reuse ids while messages can still arrive. Key a separate editor
   when its owner changes, even if the text is identical. The core rejects duplicate keys among
-  siblings, windows and realized rows. Implicit row indices cannot alias explicit keys. Do not
-  build offscreen rows to check keys. On a double press, selection can reorder the list before
-  the invocation message runs. Map both indices to ids in the callbacks using the declared rows.
+  siblings, windows and realized rows. Implicit row indices cannot alias explicit keys.
+  Check the old index before calling `List::find`. Without a lookup, a move outside the built
+  rows can look like removal. Do not scan by building offscreen rows. Removing a popup's row
+  does not request a change to the app's open state.
+  On a double press, selection can reorder the list before the invocation message runs.
+  Map both indices to ids in the callbacks using the declared rows.
   Pulse and Explorer can share those rows. In Contacts, sharing the mutable filter results
   would copy them when an edit removes a match. Revisit state-aware callbacks only if they can
   avoid a second message pass and prevent stale child lookups without tracking view generations.
@@ -302,8 +310,23 @@ core can avoid. In each case, show how the change simplifies the app and library
   instances; string ids are window-wide. Revisit if large lists make handles burdensome.
 - **Layout and lists:** use `Layout` with typed child data and keyed rebuilds. Keep the list's
   viewport, single selection, fixed row height and UIA rows together until another virtualizer
-  duplicates them or an app needs multiple selection. Reuse overlapping rows between declarations
-  except when editing sessions may change owners. Revisit if editable scrolling is costly.
+  duplicates them or an app needs multiple selection. Layout chooses the visible range. List
+  reconciliation reuses overlapping rows between declarations, including rows with editors.
+  `ListState` supplies each built row's index. Rows with focus or an open popup can leave
+  gaps between built rows. Arrange them at their list positions and clip to the viewport.
+  A button on the last submitted frame can still take a click before the next submission.
+  A popup follows its anchor and stays inside the window rather than remembering a fixed
+  screen position as WinUI does.
+- **List focus:** WinUI 2.6.4 ListView keeps a scrolled-away button focused but Tab leaves
+  the list. Use ordinary tree order here, including offscreen stops. On removal WinUI focuses
+  an item container. With no such stop, focus the list. Tab then reaches the first built
+  control. Moving straight to the next Delete button let one held Enter delete five rows.
+  Enter repeats must not activate the new focus, including a list's selected item.
+- **Session lifetime:** the document owns editing state through `TextSession`. A field without
+  an explicit session has a private one. Check for duplicates across windows after layout and
+  modal suppression, not while a move can still leave the old field in a panel. Record the
+  enclosing scroll offset there too. Composition belongs to the field. Only a new view can
+  answer an edit; rebuilding the same value during layout leaves the pending edit alone.
 - **Semantics:** roles identify controls; declared state supplies toggle, selection and range
   patterns. Keep default roles contextual. Extend only for a concrete missing pattern. Text-only
   cells use their text as the name, unlike Explorer's column name and value. Ctrl+Left/Right and

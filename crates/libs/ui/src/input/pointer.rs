@@ -261,14 +261,8 @@ fn invoke_popups(root: &Tree, id: NodeId, effects: &mut Effects) {
 }
 
 pub(crate) fn select(root: &Tree, id: NodeId, index: usize, effects: &mut Effects) {
-    if let Some(Node {
-        kind:
-            NodeKind::List(ListState {
-                on_select: Some(callback),
-                ..
-            }),
-        ..
-    }) = root.find(id)
+    if let Some(NodeKind::List(list)) = root.find(id).map(|node| &node.kind)
+        && let Some(callback) = &list.on_select
     {
         let callback = callback.clone();
         effects.calls.push(Box::new(move || callback.call(index)));
@@ -277,15 +271,8 @@ pub(crate) fn select(root: &Tree, id: NodeId, index: usize, effects: &mut Effect
 
 /// The handler that opens the rows of a list, if it has one.
 pub(crate) fn row_invoker(root: &Tree, id: NodeId) -> Option<&Callback<usize>> {
-    match root.find(id) {
-        Some(Node {
-            kind:
-                NodeKind::List(ListState {
-                    on_invoke: Some(callback),
-                    ..
-                }),
-            ..
-        }) => Some(callback),
+    match &root.find(id)?.kind {
+        NodeKind::List(list) => list.on_invoke.as_ref(),
         _ => None,
     }
 }

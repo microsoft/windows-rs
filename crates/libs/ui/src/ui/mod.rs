@@ -57,6 +57,7 @@ pub(crate) struct Ui<C: Component> {
     windows: Vec<WindowState>,
     next_window: u32,
     stale_view: bool,
+    stale_sessions: bool,
     /// A rebuild or layout can change the editor or caret without an input event.
     pub stale_text_input: bool,
     /// Hover and focus handlers to call for changes found when a frame is submitted, such as
@@ -130,6 +131,13 @@ pub(crate) struct WindowState {
 }
 
 impl WindowState {
+    fn restore_row_focus(&mut self, changes: &ContentChanges) {
+        if let Some(list) = changes.removed_row {
+            self.input.focus_stop((list, 0));
+            self.input.remember(self.root.as_ref().unwrap());
+        }
+    }
+
     fn popup_area(&self) -> layout::PopupArea {
         layout::PopupArea {
             visible: Rect::new(0.0, self.caption.top, self.size.x, self.size.y),
@@ -250,6 +258,7 @@ impl<C: Component> Ui<C> {
             windows: Vec::new(),
             next_window: 0,
             stale_view: true,
+            stale_sessions: false,
             stale_text_input: false,
             reports: Vec::new(),
         };
@@ -737,6 +746,13 @@ impl<C: Component> Ui<C> {
         for w in 0..self.windows.len() {
             self.layout(w);
         }
+        if std::mem::take(&mut self.stale_sessions) {
+            settle_sessions(
+                self.windows
+                    .iter()
+                    .filter_map(|window| window.root.as_deref()),
+            );
+        }
     }
 
     /// Brings the window declarations up to date before the host supplies their sizes.
@@ -774,13 +790,17 @@ impl<C: Component> Ui<C> {
                 style: WindowStyle::default(),
             }],
         };
-        for root in self
-            .windows
-            .iter_mut()
-            .filter_map(|window| window.root.as_mut())
-        {
-            release_sessions(root, None);
+        // Input can scroll and replace an editor before the next prepare. A text
+        // request can also lay out the new offset without settling sessions.
+        for window in &self.windows {
+            if (window.stale_layout || self.stale_sessions)
+                && let Some(root) = &window.root
+            {
+                save_session_offsets(root, |_| {});
+            }
         }
+        self.ids.view += 1;
+        self.stale_sessions = true;
         let mut take = match_siblings(std::mem::take(&mut self.windows), |w| w.key, "window");
         for data in &declared {
             let window = take(data.key).unwrap_or_else(|| {
@@ -856,14 +876,6 @@ impl<C: Component> Ui<C> {
             return;
         }
         let window = &mut self.windows[w];
-        // Fields a view released and nothing declared again, such as the children a layout kept
-        // without rebuilding them, take their state back before they are measured. Content
-        // built during layout releases what it replaces again before declaring it.
-        if window.stale_layout
-            && let Some(root) = window.root.as_mut()
-        {
-            reclaim_sessions(root);
-        }
         // A window without area, such as a minimized one, shows nothing, and laying text out at
         // zero width would wrap every word. It is laid out once it has a size again.
         if !window.has_area() {
@@ -873,6 +885,7 @@ impl<C: Component> Ui<C> {
             // Layout can give focus to a newly built popup's first editor.
             self.stale_text_input = true;
             window.stale_layout = false;
+            self.stale_sessions = true;
             let root = window.root.as_mut().unwrap();
             if window.style.title_bar {
                 let strip = &mut root.children[0];
@@ -889,13 +902,16 @@ impl<C: Component> Ui<C> {
                 scale: window.scale,
             };
             layout::measure(root, window.size.x, &fit);
+            let focused = window.input.focused();
             let mut realize = layout::Realize {
                 component: self.component.as_ref().unwrap(),
                 ids: &mut self.ids,
                 metrics: &self.theme.metrics,
                 fit,
-                built: false,
-                focused: window.input.focused(),
+                changes: ContentChanges {
+                    focused,
+                    ..Default::default()
+                },
                 wrap_widths: None,
                 now: self.executor.now(),
                 frame: false,
@@ -910,8 +926,9 @@ impl<C: Component> Ui<C> {
             // Arrangement descends into newly built popup content, including rows and panels.
             // Only then are all dialogs known and their focus targets placed.
             layout::arrange_popups(window.root.as_mut().unwrap(), area, &mut realize);
-            window.sync_modal_scope();
-            window.sync_popup_focus(&window.root.as_ref().unwrap().open_popups());
+            if let Some(id) = window.settle_content(&realize.changes) {
+                self.departures.push((window.id, id));
+            }
             let root = window.root.as_mut().unwrap();
             let text = (window.tip.id)
                 .filter(|_| window.tip.shown)
@@ -930,12 +947,7 @@ impl<C: Component> Ui<C> {
                 layout::arrange(&mut node, place, &mut realize);
                 node
             });
-            // Realizing list rows can retire nodes, so input is checked after layout.
-            window.input.retain(root);
             window.measuring = measuring(root);
-            if let Some(id) = window.departing_editor(realize.focused) {
-                self.departures.push((window.id, id));
-            }
             window.check_visible_text = window.measuring;
             if reveal_on_rewrap {
                 window.reveal_after_rewrap(&realize);
@@ -988,8 +1000,10 @@ impl<C: Component> Ui<C> {
                 window: window.size.x,
                 scale: window.scale,
             },
-            built: false,
-            focused: window.input.focused(),
+            changes: ContentChanges {
+                focused: window.input.focused(),
+                ..Default::default()
+            },
             wrap_widths: None,
             now: self.executor.now(),
             frame: true,
@@ -1008,7 +1022,8 @@ impl<C: Component> Ui<C> {
         window.reveal_after_rewrap(&realize);
         window.animated = realize.frames;
         window.stale_frame = true;
-        window.stale_layout = realize.built;
+        window.restore_row_focus(&realize.changes);
+        window.stale_layout = realize.changes.built;
         self.stale_text_input |= window.input.focused().is_some();
         if window.stale_layout || window.caret_reveal.is_some() {
             self.layout(w);
@@ -1094,8 +1109,7 @@ impl<C: Component> Ui<C> {
                         window: window.size.x,
                         scale: window.scale,
                     },
-                    built: false,
-                    focused: None,
+                    changes: ContentChanges::default(),
                     wrap_widths: None,
                     now: self.executor.now(),
                     frame: false,
@@ -1203,6 +1217,53 @@ impl<C: Component> Ui<C> {
         let focused = window.input.focus().filter(|_| window.input.window_focused);
         let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
         AccessTree::build(root, bounds, focused, window.access.as_deref())
+    }
+
+    #[cfg(all(feature = "testing", windows))]
+    pub fn check_settled(&self, driven: Option<WindowId>, published: &Arc<AccessTree>) {
+        for window in &self.windows {
+            let root = window.root.as_ref().unwrap();
+            let mut live = std::collections::HashSet::new();
+            root.visit(&mut |node| {
+                assert!(live.insert(node.id));
+                if let NodeKind::List(list) = &node.kind
+                    && !window.stale_layout
+                {
+                    assert_eq!(list.indices().count(), list.split(&node.children).1.len());
+                    let mut previous = None;
+                    for (index, row) in list.rows(&node.children) {
+                        assert!(index < list.count && previous.is_none_or(|i| i < index));
+                        if let ElementKey::Index(key) = row.key.unwrap() {
+                            assert_eq!(key, index);
+                        }
+                        previous = Some(index);
+                    }
+                }
+            });
+            // A minimized window keeps the last submission until it has geometry again.
+            if !window.has_area() || window.stale_layout {
+                continue;
+            }
+            if let Some(id) = window.input.focused() {
+                assert!(root.find(id).is_some_and(Node::is_focusable));
+            }
+            assert!(
+                window
+                    .popup_focus
+                    .iter()
+                    .map(|(id, _)| *id)
+                    .eq(root.open_popups())
+            );
+            if driven == Some(window.id) {
+                assert!(Arc::ptr_eq(window.access.as_ref().unwrap(), published));
+                let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
+                window.input.check_targets(root, bounds);
+                for node in published.nodes.iter().skip(1) {
+                    let id = split_link(node.id).map_or(node.id, |(id, _)| id);
+                    assert!(live.contains(&id));
+                }
+            }
+        }
     }
 
     #[cfg(test)]

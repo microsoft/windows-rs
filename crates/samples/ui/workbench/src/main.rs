@@ -69,8 +69,13 @@ impl Workbench {
         self.next_id += 1;
     }
 
+    fn index(&self, id: u64) -> Option<usize> {
+        self.projects.iter().position(|project| project.id == id)
+    }
+
     fn project(&mut self, id: u64) -> Option<&mut Project> {
-        self.projects.iter_mut().find(|project| project.id == id)
+        let index = self.index(id)?;
+        self.projects.get_mut(index)
     }
 }
 
@@ -147,8 +152,9 @@ impl Component for Workbench {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let selected = self.selected.and_then(|id| self.index(id));
         let page = match self.page {
-            0 => self.projects(cx),
+            0 => self.projects(cx, selected),
             _ => column()
                 .spacing(8.0)
                 .child(label("App theme"))
@@ -160,10 +166,7 @@ impl Component for Workbench {
                 )
                 .into(),
         };
-        let selected = self
-            .selected
-            .and_then(|id| self.projects.iter().find(|project| project.id == id));
-        let status = match selected {
+        let status = match selected.map(|index| &self.projects[index]) {
             Some(project) => format!(
                 "Selected: {} at revision {}",
                 project.name, project.revision
@@ -181,10 +184,7 @@ impl Component for Workbench {
 }
 
 impl Workbench {
-    fn projects(&self, cx: &ViewContext<Self>) -> Element {
-        let selected = self
-            .selected
-            .and_then(|id| self.projects.iter().position(|project| project.id == id));
+    fn projects(&self, cx: &ViewContext<Self>, selected: Option<usize>) -> Element {
         // A row fits a button and the row's vertical padding.
         let row_height = self.theme.metrics.resolve(Metric::ControlHeight) + 8.0;
         let list = cx
@@ -220,6 +220,7 @@ impl Workbench {
                     .into()
             })
             .name("Projects")
+            .find(cx.builder(|app, Key(id), _| app.index(id)))
             .height(Length::Fill(1.0))
             .selected(selected)
             .on_select(cx.callback(Message::Select));
@@ -272,6 +273,25 @@ mod tests {
     fn revision(app: &Workbench, name: &str) -> u32 {
         let project = app.projects.iter().find(|p| p.name == name).unwrap();
         project.revision
+    }
+
+    #[test]
+    fn reversing_keeps_the_focused_sync_button_separate_from_selection() {
+        let mut app = Workbench::new();
+        for i in 0..30 {
+            app.add(&format!("Project {i}"));
+        }
+        let mut ui = Harness::new(app).size(640.0, 480.0);
+        ui.send(Message::Select(1));
+        ui.focus(sync("windows"));
+        // Reverse without moving focus to the toolbar.
+        ui.send(Message::Reverse);
+        assert!(ui.find(sync("Project 29")).is_visible());
+        ui.key(VirtualKey::Space);
+        ui.advance(SYNC_STEP * SYNC_STEPS);
+        assert_eq!(revision(&ui.component(), "windows"), 1);
+        assert_eq!(revision(&ui.component(), "windows-core"), 0);
+        assert_eq!(ui.component().selected, Some(1));
     }
 
     #[test]

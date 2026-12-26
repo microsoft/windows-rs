@@ -225,21 +225,142 @@ pub(crate) fn scrollbar(track: Rect, axis: Axis, content: f64, offset: f64) -> O
 pub(crate) struct ListState {
     pub count: usize,
     pub row_height: f32,
-    pub rows: RowBuilder,
+    pub source: Box<ListRows>,
     pub selected: Option<usize>,
     pub on_select: Option<Callback<usize>>,
     pub on_invoke: Option<Callback<usize>>,
     pub tree: Option<TreeBuilder>,
     pub on_expand: Option<Callback<(usize, bool)>>,
-    pub row_styles: Box<RowStyles>,
     pub scroll: ScrollState,
     /// Whether the first child is the header rather than a row.
     pub header: bool,
-    /// The rows currently built as children, or `None` when they must be rebuilt.
-    pub realized: Option<Range<usize>>,
+    /// One index per row child, in list order, even across gaps.
+    realized: Vec<usize>,
+    current: bool,
 }
 
 impl ListState {
+    fn build(&self, component: &dyn Any, index: usize) -> Element {
+        let mut row = self
+            .source
+            .builder
+            .build(component, (index, self.tree_row(index)));
+        row.key.get_or_insert(ElementKey::Index(index));
+        row
+    }
+
+    /// A submitted row can move within the built rows or scroll out of view. In the
+    /// latter case check only its submitted index, never search by building rows.
+    pub fn resolve_row(
+        &self,
+        children: &[Node],
+        component: &dyn Any,
+        index: usize,
+        key: ElementKey,
+    ) -> Option<usize> {
+        let mut built = false;
+        for (current, row) in self.rows(children) {
+            if row.key == Some(key) {
+                return Some(current);
+            }
+            built |= current == index;
+        }
+        (!built && index < self.count && self.build(component, index).key == Some(key))
+            .then_some(index)
+    }
+
+    /// Between declarations a scroll changes positions but not row data.
+    pub fn realize_rows(
+        &mut self,
+        children: &mut Vec<Node>,
+        list: NodeId,
+        changes: &mut ContentChanges,
+        component: &dyn Any,
+        ids: &mut Ids,
+        scope: Scope,
+    ) {
+        let visible = self.visible();
+        if self.current && self.indices().eq(visible.clone()) {
+            return;
+        }
+        let mut wanted: Vec<_> = visible.clone().collect();
+        let mut checked = HashMap::new();
+        let mut focused_row = None;
+        for (index, row) in self.realized.iter().copied().zip(self.split(children).1) {
+            if self.current && visible.contains(&index) {
+                continue;
+            }
+            if changes.focused.is_some_and(|id| row.find(id).is_some()) {
+                focused_row = row.key;
+            } else if row.top_popup().is_none() {
+                continue;
+            }
+            let mut matches = |i| {
+                checked
+                    .entry(i)
+                    .or_insert_with(|| self.build(component, i))
+                    .key
+                    == row.key
+            };
+            let index = if self.current || index < self.count && matches(index) {
+                index
+            } else if let Some(find) = &self.source.find
+                && let Some(ElementKey::Explicit(key)) = row.key
+                && let Some(found) = find.build(component, key)
+            {
+                assert!(
+                    found < self.count,
+                    "list lookup for {key:?} returned index {found} outside the list"
+                );
+                assert!(
+                    matches(found),
+                    "list lookup returned the wrong row at index {found}"
+                );
+                found
+            } else {
+                continue;
+            };
+            if !visible.contains(&index) {
+                wanted.insert(wanted.partition_point(|&i| i < index), index);
+            }
+        }
+        if self.current && self.realized == wanted {
+            return;
+        }
+        let old = children.split_off(self.header as usize);
+        let (retained, rebuild) = if self.current {
+            (old, Vec::new())
+        } else {
+            (Vec::new(), old)
+        };
+        let mut take = match_siblings(rebuild, |node| node.key, "sibling");
+        let mut retained = self.realized.iter().copied().zip(retained).peekable();
+        for &index in &wanted {
+            while retained.next_if(|&(i, _)| i < index).is_some() {}
+            let row = if let Some((_, row)) = retained.next_if(|&(i, _)| i == index) {
+                if matches!(row.key, Some(ElementKey::Explicit(_))) {
+                    take(row.key);
+                }
+                row
+            } else {
+                let element = checked
+                    .remove(&index)
+                    .unwrap_or_else(|| self.build(component, index));
+                reconcile(take(element.key), element, ids, scope)
+            };
+            if row.key == focused_row {
+                focused_row = None;
+            }
+            children.push(row);
+        }
+        self.realized = wanted;
+        self.current = true;
+        changes.built = true;
+        if focused_row.is_some() {
+            changes.removed_row = Some(list);
+        }
+    }
+
     /// Where the row at `index` sits in the tree, if the list is one.
     pub fn tree_item(&self, index: usize) -> Option<TreeItem> {
         self.tree
@@ -278,6 +399,24 @@ impl ListState {
             bottom: self.scroll.viewport.top.clamp(bounds.top, bounds.bottom),
             ..bounds
         }
+    }
+
+    pub fn indices(&self) -> impl Iterator<Item = usize> + '_ {
+        let indices = if self.current {
+            self.realized.as_slice()
+        } else {
+            &[]
+        };
+        indices.iter().copied()
+    }
+
+    pub fn rows<'a>(&'a self, children: &'a [Node]) -> impl Iterator<Item = (usize, &'a Node)> {
+        self.indices().zip(&children[self.header as usize..])
+    }
+
+    pub fn row_index(&self, position: usize) -> Option<usize> {
+        self.indices()
+            .nth(position.checked_sub(self.header as usize)?)
     }
 
     /// The header and the rows among a list's children.
@@ -605,12 +744,15 @@ impl std::ops::DerefMut for Tree {
 
 /// Allocates node identities that are never reused within a window.
 #[derive(Default)]
-pub(crate) struct Ids(u64);
+pub(crate) struct Ids {
+    node: u64,
+    pub view: u64,
+}
 
 impl Ids {
     fn next(&mut self) -> NodeId {
-        self.0 += 1;
-        NodeId(self.0)
+        self.node += 1;
+        NodeId(self.node)
     }
 }
 
@@ -726,7 +868,7 @@ impl Node {
                 };
                 props.styles.corner_radius = metrics.resolve(data.corner_radius);
                 let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, &[], data.children, ids, scope);
+                self.children = reconcile_children(old, data.children, ids, scope);
             }
             (Kind::Panel(data), NodeKind::Panel(layout)) => {
                 update_layout(layout, data.layout);
@@ -734,7 +876,7 @@ impl Node {
                 // known. The existing children are kept so the new ones can reuse them.
                 if !layout.builds() {
                     let old = std::mem::take(&mut self.children);
-                    self.children = reconcile_children(old, &[], data.children, ids, scope);
+                    self.children = reconcile_children(old, data.children, ids, scope);
                 }
             }
             (Kind::Label(data), NodeKind::Label { text, color, links }) => {
@@ -754,16 +896,15 @@ impl Node {
             (Kind::List(data), NodeKind::List(list)) => {
                 list.count = data.count;
                 list.row_height = metrics.resolve(data.row_height);
-                list.rows = data.rows;
+                list.source = data.rows;
                 list.selected = data.selected;
                 list.on_select = data.on_select;
                 list.on_invoke = data.on_invoke;
                 list.tree = data.tree;
                 list.on_expand = data.on_expand;
-                list.row_styles = data.row_styles;
                 // Rows are rebuilt during layout, when the viewport is known. Existing rows are
                 // kept so the rebuilt rows can reuse them.
-                list.realized = None;
+                list.current = false;
                 let old = list.header.then(|| self.children.remove(0));
                 list.header = data.header.is_some();
                 if let Some(header) = data.header {
@@ -774,7 +915,7 @@ impl Node {
             (Kind::Scroll(child, horizontal), NodeKind::Scroll(view)) => {
                 view.horizontal = horizontal;
                 let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, &[], vec![*child], ids, scope);
+                self.children = reconcile_children(old, vec![*child], ids, scope);
                 if let Some(offset) = restored_offset(&mut self.children) {
                     let scroll = &mut view.scroll;
                     scroll.offset = offset.y;
@@ -808,10 +949,10 @@ impl Node {
                     elements.push(content());
                 }
                 let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, &[], elements, ids, scope);
+                self.children = reconcile_children(old, elements, ids, scope);
             }
             (Kind::TextField(data), NodeKind::TextField(field)) => {
-                field.declare(data, scope.metrics);
+                field.declare(data, scope.metrics, ids.view);
                 self.children.clear();
             }
             (
@@ -848,19 +989,19 @@ impl NodeKind {
             Kind::List(data) => Self::List(ListState {
                 count: 0,
                 row_height: 0.0,
-                rows: data.rows.clone(),
+                source: data.rows.clone(),
                 selected: None,
                 on_select: None,
                 on_invoke: None,
                 tree: None,
                 on_expand: None,
-                row_styles: Box::default(),
                 scroll: ScrollState {
                     scale: 1.0,
                     ..Default::default()
                 },
                 header: false,
-                realized: None,
+                realized: Vec::new(),
+                current: false,
             }),
             Kind::TextField(_) => Self::TextField(Box::new(FieldState::new())),
             Kind::Scroll(..) => Self::Scroll(ScrollViewState::default()),
@@ -915,21 +1056,23 @@ pub(crate) fn match_siblings<T, K: Copy + Eq + std::hash::Hash + std::fmt::Debug
 /// Matches keyed children by key and unkeyed children by their order among unkeyed siblings.
 pub(crate) fn reconcile_children(
     old: Vec<Node>,
-    retained: &[Node],
     elements: Vec<Element>,
     ids: &mut Ids,
     scope: Scope,
 ) -> Vec<Node> {
     let mut take = match_siblings(old, |node| node.key, "sibling");
-    for node in retained {
-        if let Some(ElementKey::Explicit(_)) = node.key {
-            take(node.key);
-        }
-    }
     elements
         .into_iter()
         .map(|element| reconcile(take(element.key), element, ids, scope))
         .collect()
+}
+
+#[derive(Default)]
+pub(crate) struct ContentChanges {
+    pub focused: Option<NodeId>,
+    pub built: bool,
+    /// The list that lost the row containing focus, not just a control inside that row.
+    pub removed_row: Option<NodeId>,
 }
 
 impl Node {
@@ -1137,11 +1280,9 @@ impl Node {
 
     /// Layout can keep children from the previous view for reuse. Until it rebuilds them,
     /// only the children declared by the view itself, such as a list header, can take actions.
-    fn current_children(&self) -> &[Self] {
+    pub fn current_children(&self) -> &[Self] {
         match &self.kind {
-            NodeKind::List(list) if list.realized.is_none() => {
-                &self.children[..list.header as usize]
-            }
+            NodeKind::List(list) if !list.current => &self.children[..list.header as usize],
             NodeKind::Panel(layout) if layout.needs_rebuild() => &[],
             _ => &self.children,
         }
@@ -1276,18 +1417,18 @@ impl Node {
             .find_map(|child| child.field_marked(mark))
     }
 
-    /// The text field holding `session`'s state.
-    pub fn field_holding(&self, session: &TextSession) -> Option<NodeId> {
-        let mut found = None;
-        self.visit(&mut |node| {
-            if found.is_none()
-                && let NodeKind::TextField(field) = &node.kind
-                && field.holds_session(session)
-            {
-                found = Some(node.id);
-            }
-        });
-        found
+    pub fn session_field(&self, session: &TextSession, current: bool) -> Option<NodeId> {
+        if let NodeKind::TextField(field) = &self.kind {
+            return field.session.same(session).then_some(self.id);
+        }
+        let children = if current {
+            self.current_children()
+        } else {
+            &self.children
+        };
+        children
+            .iter()
+            .find_map(|child| child.session_field(session, current))
     }
 
     /// The first focusable node after `id` in tree order, or else the last one before it.
