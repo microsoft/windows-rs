@@ -32,7 +32,7 @@ pub(crate) enum Effect {
 impl Input {
     pub(crate) fn suspend(&mut self, anchor: Id) {
         self.pointer.down(None);
-        self.focus = Some(anchor);
+        self.focus.get_or_insert(anchor);
     }
 
     pub(crate) fn enter(&mut self, rows: &impl Targets) {

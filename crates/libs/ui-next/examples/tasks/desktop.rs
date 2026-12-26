@@ -437,6 +437,33 @@ fn native_backlog_yields_before_the_inbox_can_fill()
 }
 
 #[test]
+fn fixed_panel_paints_a_slice_of_the_full_button_on_warp() -> Result<()> {
+    struct Panel(f32);
+    impl Component for Panel {
+        type Message = f32;
+        fn update(&mut self, height: f32, _: &mut Context<Self>) {
+            self.0 = height;
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            cx.responsive(|_, _, _| button("Action"))
+                .height(Length::Fixed(self.0))
+        }
+    }
+    let target = GpuDevice::new_warp()?.create_render_target(180, 100)?;
+    let mut ui = Driver::new(Panel(44.0));
+    ui.dispatch(Event::Resize(180, 100));
+    target.draw(|session| draw(session, ui.paint()))?;
+    let full = target.read_pixels()?;
+    ui.update(22.0);
+    target.draw(|session| draw(session, ui.paint()))?;
+    let clipped = target.read_pixels()?;
+    let end = (20 + 22) * 180 * 4;
+    assert!(full[..end] == clipped[..end]);
+    assert!(clipped[end..].chunks_exact(4).all(|p| p == &full[..4]));
+    Ok(())
+}
+
+#[test]
 fn wrapped_labels_paint_below_the_first_line_on_warp() -> Result<()> {
     struct Page;
     impl Component for Page {

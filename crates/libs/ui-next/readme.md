@@ -64,8 +64,8 @@ follows visible focus by ID. A model update reveals a surviving focused row if i
 view, but does not undo a wheel scroll that already put it out of view.
 
 `cx.responsive` takes the available column width and a fixed height in client pixels. Content is
-clipped to that height. Fully clipped rows in a fixed panel are not focusable. Minimize retains
-the last usable layout size. The driver publishes only visible bounds and IDs on `Ok(true)`,
+clipped to that height without resizing the rows. Fully clipped panel rows are not focusable.
+Minimize retains the last usable size. The driver publishes visible bounds and IDs on `Ok(true)`,
 not actions. Submission does not establish physical display.
 
 `cx.list(count, row_height, build).height(Length::Fixed(height))` builds the rows intersecting
@@ -76,13 +76,15 @@ Keyboard reveal moves enclosing viewports from the inside out.
 
 `popup(button("Open"), content).open(open, cx.callback(Message::Open))` asks the app to
 change visibility. Escape and an outside press request dismissal without activating the page.
-Closing returns focus to a surviving anchor. Tab in a popup without tab stops requests dismissal
+Opening preserves the parent's focus, falling back to the anchor if nothing had focus. Clearing
+focus inside a popup survives a refresh. Tab in a popup without tab stops requests dismissal
 and continues only if the same parent becomes active. Use `Driver::paint` to draw backgrounds and
 rows in order. `Driver::rows` includes covered rows and omits backgrounds.
 
 `Inbox::post` captures submitted hits before queueing. A batch excludes reentrant input posts.
 The driver drains up to 64 component messages before input and after each activation, edit or
-external update. `Inbox::is_empty` includes pending component messages.
+external update. External updates join the same queue behind pending callbacks and can still be
+pending on return. `Inbox::is_empty` includes pending component messages.
 
 Adjacent resizes can merge unless they cross the usable content threshold. Same-direction wheel
 events can merge on the same submitted path. At delivery the innermost list that can move takes

@@ -11,6 +11,7 @@ pub(crate) struct Layer {
     // Generation at creation, unchanged while a child covers this layer.
     born: u64,
     anchor: Option<Id>,
+    needs_entry: bool,
     dismiss: Option<Callback<bool>>,
     top: i32,
 }
@@ -27,7 +28,11 @@ impl Layer {
             self.layout.arrange(tracks);
         }
         let targets = Snapshot(&self.elements, &self.layout);
+        let focused = self.input.focus().is_some();
         self.input.retain(&targets);
+        if focused && self.input.focus().is_none() && self.anchor.is_some() {
+            self.needs_entry = true;
+        }
     }
 
     fn place(
@@ -181,7 +186,7 @@ impl Layers {
         if !layer.layout.usable() {
             return;
         }
-        let enter = layer.anchor.is_some() && layer.input.focus().is_none();
+        let enter = std::mem::take(&mut layer.needs_entry);
         if enter {
             layer.input.enter(&Snapshot(&layer.elements, &layer.layout));
         }
@@ -229,6 +234,7 @@ impl Layers {
                     elements: self.active().elements.empty_like(),
                     born: self.generation,
                     anchor: Some(anchor),
+                    needs_entry: true,
                     ..Default::default()
                 });
             }

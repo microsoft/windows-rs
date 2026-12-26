@@ -45,6 +45,22 @@ fn follow_up_retires_a_button_before_the_next_click_in_the_batch() {
 }
 
 #[test]
+fn external_updates_wait_behind_an_existing_callback_backlog() {
+    let mut ui = Driver::new(Chain::default());
+    for _ in 0..200 {
+        ui.component().send.get().unwrap().call(0);
+    }
+    ui.update(1);
+    assert_eq!(ui.component().clicks, 0);
+    assert!(!ui.inbox().is_empty());
+    ui.drain();
+    ui.drain();
+    assert_eq!(ui.component().updates, 202);
+    assert_eq!(ui.component().clicks, 1);
+    assert!(ui.inbox().is_empty());
+}
+
+#[test]
 fn callback_work_is_visible_to_the_host_and_long_chains_yield() {
     let mut ui = Driver::new(Chain::default());
     let inbox = ui.inbox();

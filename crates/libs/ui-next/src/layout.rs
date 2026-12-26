@@ -10,11 +10,13 @@ pub(crate) fn usable(width: u32, height: u32) -> bool {
 struct Track {
     top: i32,
     height: i32,
+    bottom: i32,
     viewport: Option<usize>,
 }
 
 struct Panel {
     depth: usize,
+    item: bool,
     bottom: i32,
     resume: i32,
     viewport: Option<usize>,
@@ -139,6 +141,7 @@ impl Layout {
                     }
                     panels.push(Panel {
                         depth,
+                        item,
                         bottom,
                         resume,
                         viewport,
@@ -147,10 +150,20 @@ impl Layout {
                 }
                 Span::Row(height) => height,
             };
-            let bottom = panels.last().map_or(i32::MAX, |panel| panel.bottom);
+            // A list item assigns its row a fixed slot. A panel only clips its children.
+            let (row_top, row_height, bottom) = match panels.last() {
+                Some(panel) if panel.item => (
+                    top.min(panel.bottom),
+                    height.min(panel.bottom.saturating_sub(top).max(0)),
+                    i32::MAX,
+                ),
+                Some(panel) => (top, height, panel.bottom),
+                None => (top, height, i32::MAX),
+            };
             self.rows.push(Track {
-                top: top.min(bottom),
-                height: height.min(bottom.saturating_sub(top).max(0)),
+                top: row_top,
+                height: row_height,
+                bottom,
                 viewport,
             });
             top = top.checked_add(height).unwrap().checked_add(GAP).unwrap();
@@ -190,13 +203,13 @@ impl Layout {
 
     pub(crate) fn reveal(&mut self, index: usize) -> Vec<(Id, i32)> {
         let track = &self.rows[index];
-        let bounds = self.at(track);
-        let mut top = bounds.top + self.offset;
+        let mut top = track.top;
+        let height = track.height.min(track.bottom.saturating_sub(top));
         let delta = |top: i32, start: i32, end: i32| {
-            if top < start || bounds.height > end - start {
+            if top < start || height > end - start {
                 top - start
             } else {
-                (top + bounds.height - end).max(0)
+                (top + height - end).max(0)
             }
         };
         let mut changes = Vec::new();
@@ -224,7 +237,7 @@ impl Layout {
             }
             parent = region.parent;
         }
-        track.height > 0
+        track.height > 0 && track.top < track.bottom
     }
 
     fn at(&self, row: &Track) -> Bounds {
@@ -233,10 +246,14 @@ impl Layout {
             width: self.width - 2 * MARGIN,
             top: row.top - self.offset,
             height: row.height,
-            clip: row.viewport.map_or((0, i32::MAX), |i| {
-                let (start, end) = self.viewports[i].clip;
-                (start - self.offset, end - self.offset)
-            }),
+            clip: match row.viewport {
+                Some(i) => {
+                    let (start, end) = self.viewports[i].clip;
+                    (start - self.offset, end.min(row.bottom) - self.offset)
+                }
+                None if row.bottom == i32::MAX => (0, i32::MAX),
+                None => (0, row.bottom - self.offset),
+            },
         }
     }
 

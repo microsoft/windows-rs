@@ -109,9 +109,9 @@ fn nested_panels_reserve_their_bounds_even_when_empty() {
     assert_eq!(
         layout
             .visible()
-            .map(|(_, b)| (b.top, b.height))
+            .map(|(_, b)| (b.top, b.height, b.clip.1))
             .collect::<Vec<_>>(),
-        [(20, 40), (106, 28), (168, 44)]
+        [(20, 44, 60), (106, 28, 160), (168, 44, i32::MAX)]
     );
 }
 

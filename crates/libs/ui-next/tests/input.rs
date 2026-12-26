@@ -32,7 +32,7 @@ fn suspension_cancels_the_press_and_entry_does_not_steal_existing_focus() {
     input.route(Event::Down(0, 0), Some('a'), &rows);
     input.suspend('b');
     input.enter(&rows);
-    assert_eq!(input.focus(), Some('b'));
+    assert_eq!(input.focus(), Some('a'));
     assert_eq!(input.route(Event::Up(0, 0), Some('a'), &rows), Effect::None);
     assert_eq!(input.route(Event::Escape, None, &rows), Effect::Dismiss);
 }

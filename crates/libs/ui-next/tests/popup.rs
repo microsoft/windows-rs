@@ -111,6 +111,30 @@ fn the_top_layer_owns_paint_pointer_wheel_and_keyboard() {
 }
 
 #[test]
+fn refreshing_a_popup_does_not_undo_cleared_focus() {
+    let mut ui = page();
+    ui.update(Open(0, true));
+    submit(&mut ui);
+    let gap = y(&ui, "Pick") + 36;
+    click(&mut ui, gap);
+    assert_eq!(focus(&ui), None);
+    ui.update(Refresh);
+    ui.dispatch(Resize(300, 300));
+    assert_eq!(focus(&ui), None);
+}
+
+#[test]
+fn programmatic_open_preserves_previous_focus() {
+    let mut ui = page();
+    ui.dispatch(Tab { reverse: false });
+    ui.dispatch(Tab { reverse: false });
+    assert_eq!(focus(&ui), Some("Open 1"));
+    ui.update(Open(0, true));
+    ui.dispatch(Escape);
+    assert_eq!(focus(&ui), Some("Open 1"));
+}
+
+#[test]
 fn dismissal_is_a_request_and_never_clicks_through() {
     let mut ui = page();
     click(&mut ui, 30);
@@ -293,7 +317,8 @@ fn measured_labels_reflow_in_the_same_panel_on_the_page_and_in_a_popup() {
         ui.update("long");
         assert!(!ui.rows().any(|r| r.text == "inside"));
         let label = ui.rows().find(|r| r.text == "long").unwrap();
-        assert_eq!(label.height, 120);
+        assert_eq!(label.height, 160);
+        assert_eq!(label.clip.1, label.top + 120);
         let after = ui.rows().find(|r| r.text == "after").unwrap();
         assert_eq!(after.top, label.top + 128);
         assert_eq!(after.focused, popup);
@@ -481,7 +506,8 @@ fn a_nested_return_path_survives_refresh_resize_and_repeated_replacement() {
         assert_eq!(focus(&ui), Some("More"));
         ui.dispatch(Up(30, deep));
         ui.dispatch(Escape);
-        assert_eq!(focus(&ui).unwrap(), format!("Open {id}"));
+        // The first open fell back to its anchor. Later programmatic opens preserve that focus.
+        assert_eq!(focus(&ui), Some("Open 0"));
         assert!(ui.component().log.is_empty());
     }
 }

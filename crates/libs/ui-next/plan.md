@@ -13,7 +13,21 @@ the app and library together must maintain and how much work they do. This is no
    Stress identity, lifetime and skipped submissions. Check work and allocations as the workload
    grows. Name what got simpler and what still costs more before moving on.
 
-## Next: editor ownership
+## Paused for design review before editing
+
+1. List position and logical focus. Inserting above a scrolled list moves the first visible
+   item. At offset zero new items should appear, but pushing focus out of view loses it even
+   when the item returns. Decide how to locate keys without building offscreen rows, what a
+   sort should preserve and how to distinguish eviction from deletion. Test partial rows,
+   removal and key reuse. Never revive a retired press or submitted hit.
+2. Popup anchor retirement. A popup disappears when its anchor leaves the list and reopens
+   on return if the model still requests it. Decide who owns dismissal without keeping old
+   callback captures across model updates or closing a replacement.
+
+Agreement with `windows-ui` is not proof. Check wheel chaining at a list boundary, page scrolling
+after reflow and Tab in a popup without stops against Windows before extending those policies.
+
+## Later: editor ownership
 
 Move an editor between a panel, list, popup and second window. Keep caret, selection and undo
 with the session without electing a holder. Decide simultaneous editing separately.

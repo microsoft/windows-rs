@@ -32,12 +32,12 @@ fn growing_content_stays_inside_the_panel_for_paint_pointer_and_tab() {
     ui.update(4);
     assert_eq!(
         ui.rows()
-            .map(|r| (r.text.to_owned(), r.top, r.height))
+            .map(|r| (r.text.to_owned(), r.top, r.height, r.clip.1))
             .collect::<Vec<_>>(),
         [
-            ("0".into(), 20, 44),
-            ("1".into(), 72, 8),
-            ("after".into(), 88, 44)
+            ("0".into(), 20, 44, 80),
+            ("1".into(), 72, 44, 80),
+            ("after".into(), 88, 44, i32::MAX)
         ]
     );
     for expected in ["0", "1", "after"] {

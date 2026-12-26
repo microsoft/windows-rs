@@ -84,10 +84,11 @@ impl<C: Component> Driver<C> {
         &self.component
     }
 
-    /// Deliver previously posted input before this external model change.
+    /// Deliver previously posted input, then queue this change behind pending callbacks.
+    /// A long backlog can leave the change pending when this returns.
     pub fn update(&mut self, message: C::Message) {
         self.drain();
-        self.apply(message);
+        self.messages.borrow_mut().push_back(message);
         self.flush();
     }
 
