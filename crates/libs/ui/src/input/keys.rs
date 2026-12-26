@@ -161,17 +161,16 @@ impl Input {
         {
             return;
         }
-        if stroke.alt {
-            // Alt+Down can open a combo box, but Alt+Enter must not press a button.
-            let _ = self.bound(stroke, root, effects) || self.defaults(stroke, root, effects);
+        if !stroke.alt
+            && (self.dismiss(stroke, root, effects) || self.field_key(stroke, root, effects))
+        {
             return;
         }
-        let _ = self.dismiss(stroke, root, effects)
-            || self.field_key(stroke, root, effects)
-            || self.bound(stroke, root, effects)
-            || self.access_toggle(stroke, repeat, root, size)
-            || self.defaults(stroke, root, effects)
-            || self.tab_key(stroke, root, effects);
+        let path = self.key_path(root);
+        let _ = self.bound(stroke, &path, root, effects)
+            || (!stroke.alt && self.access_toggle(stroke, repeat, root, size))
+            || self.defaults(stroke, &path, root, effects)
+            || (!stroke.alt && self.tab_key(stroke, root, effects));
     }
 
     /// Alt or visible key tips make a letter or digit an access key. A held key invokes once:
@@ -265,17 +264,25 @@ impl Input {
     /// The nodes a key passes from the focused node outward, or without focus from the topmost
     /// popup or modal overlay or the root, ending at the innermost modal overlay.
     fn key_path<'a>(&self, root: &'a Tree) -> Vec<&'a Node> {
-        if let Some(path) = self.focused().and_then(|id| self.input_path(root, id)) {
+        // If layout retained the focus, the walk stops at its last declared ancestor.
+        let mut path = Vec::new();
+        if let Some(id) = self.focused()
+            && root
+                .input_target(id, self.modal, |node| path.push(node))
+                .is_some()
+        {
             return outward(path);
         }
         if let Some(popup) = self.input_popups(root).next() {
-            return outward(root.path(popup.id).unwrap());
+            if !path.iter().any(|node| node.id == popup.id) {
+                return outward(root.path(popup.id).unwrap());
+            }
+        } else if self.modal.is_some() {
+            return Vec::new();
+        } else if path.is_empty() {
+            return vec![root.content()];
         }
-        if self.modal.is_some() {
-            Vec::new()
-        } else {
-            vec![root.content()]
-        }
+        outward(path)
     }
 
     /// Records that a binding or default used the key, so its text is not typed. The user is
@@ -289,14 +296,19 @@ impl Input {
 
     /// Bindings and handlers on the focused node come first, then on each node containing it.
     /// On one node, the binding declared last is tried first.
-    fn bound(&mut self, stroke: KeyPress, root: &Tree, effects: &mut Effects) -> bool {
-        let path = self.key_path(root);
+    fn bound(
+        &mut self,
+        stroke: KeyPress,
+        path: &[&Node],
+        root: &Tree,
+        effects: &mut Effects,
+    ) -> bool {
         let select: fn(&Behavior) -> Option<&Listener<_>> = |behavior| match behavior {
             Behavior::Key(listener) => Some(listener),
             _ => None,
         };
         self.route(
-            &path,
+            path,
             select,
             |_, _| Some(stroke),
             root,
@@ -309,9 +321,14 @@ impl Input {
     /// node, last first, then the node's own: the focused element's keys, a stack's roving
     /// focus, or an open popup's arrow keys. A group roves the element focused inside it; popup
     /// content is a separate layer, so a group around its anchor does not include it.
-    fn defaults(&mut self, stroke: KeyPress, root: &Tree, effects: &mut Effects) -> bool {
+    fn defaults(
+        &mut self,
+        stroke: KeyPress,
+        path: &[&Node],
+        root: &Tree,
+        effects: &mut Effects,
+    ) -> bool {
         let focused = self.focused();
-        let path = self.key_path(root);
         // Roving moves the focused node, so a stale focus or a key routed without focus does
         // not rove.
         let group = path
@@ -324,7 +341,7 @@ impl Input {
         };
         let mut own = false;
         let used = self.route(
-            &path,
+            path,
             select,
             |_, _| Some(stroke),
             root,

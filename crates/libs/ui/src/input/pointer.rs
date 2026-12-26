@@ -299,8 +299,6 @@ pub(crate) fn invoke_row(root: &Tree, id: NodeId, index: usize, effects: &mut Ef
 
 impl Input {
     pub(super) fn pointer_move(&mut self, point: Vector2, root: &Tree, effects: &mut Effects) {
-        self.pointer = Some(point);
-        self.update_hover(root);
         if !self.tracking_leave {
             self.tracking_leave = true;
             effects.track_leave = true;
@@ -392,9 +390,12 @@ impl Input {
         let Some(path) = target.and_then(|id| self.input_path(root, id)) else {
             return;
         };
-        let owners = root.top_popup().and_then(|(top, content)| {
-            let beneath = !path.iter().any(|node| node.id == content.id);
-            beneath.then(|| root.path(top).unwrap_or_default())
+        let (popup, _) = self.layer();
+        let owners = popup.and_then(|id| {
+            let content = root.find(id).and_then(Node::popup_content);
+            let inside =
+                content.is_some_and(|content| path.iter().any(|node| node.id == content.id));
+            (!inside).then(|| self.input_path(root, id).unwrap_or_default())
         });
         let select: fn(&Behavior) -> Option<&Listener<_>> = |behavior| match behavior {
             Behavior::Move(listener) => Some(listener),
@@ -432,16 +433,15 @@ impl Input {
         root: &Tree,
         effects: &mut Effects,
     ) {
-        let target = pointer_target(self.layer().iter(), point, root);
-        let Some(mut path) = target.and_then(|id| self.input_path(root, id)) else {
-            return;
-        };
-        if let Some((_, content)) = root.top_popup()
-            && let Some(start) = path.iter().position(|node| node.id == content.id)
-        {
-            path.drain(..start);
+        let Hit {
+            popup, mut path, ..
+        } = self.under(point, root);
+        if let Some(id) = popup {
+            let Some(end) = path.iter().position(|node| node.id == id) else {
+                return;
+            };
+            path.truncate(end);
         }
-        let path = outward(path);
         let select: fn(&Behavior) -> Option<&Listener<_>> = |behavior| match behavior {
             Behavior::Wheel(listener) => Some(listener),
             _ => None,
@@ -498,19 +498,16 @@ impl Input {
 
     pub(super) fn pointer_down(
         &mut self,
-        point: Vector2,
+        (point, target): (Vector2, Option<Target>),
         clicks: u32,
         shift: bool,
         distance: Vector2,
         root: &Tree,
         effects: &mut Effects,
     ) {
-        self.pointer = Some(point);
-        self.update_hover(root);
         self.access_mode = false;
         self.alt_alone = false;
         self.dismiss_outside(Some(point), root, effects);
-        let target = self.hit(point, root).cloned();
         if let Some(Target {
             id,
             kind: TargetKind::Scrollbar(scroll),
@@ -614,8 +611,6 @@ impl Input {
     }
 
     pub(super) fn pointer_up(&mut self, point: Vector2, root: &Tree, effects: &mut Effects) {
-        self.pointer = Some(point);
-        self.update_hover(root);
         // A retired gesture can still hold capture, even if Space has since been pressed.
         effects.capture = Some(false);
         match self.pressed {

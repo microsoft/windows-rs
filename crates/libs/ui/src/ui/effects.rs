@@ -54,7 +54,8 @@ impl<C: Component> Ui<C> {
                 window.input.input_target(root, id).map(|node| &node.kind)
             {
                 self.edit(w, id, Some(edit), &mut effects);
-            } else if matches!(edit, Edit::Compose { text, .. } if text.is_empty())
+            } else if (matches!(edit, Edit::Commit(_))
+                || matches!(edit, Edit::Compose { text, .. } if text.is_empty()))
                 && let Some((field, _)) = field_at(root, id)
             {
                 // The IME ended a retained composition. Clear it without revealing the

@@ -176,6 +176,27 @@ fn a_retained_popup_does_not_block_page_shortcuts() {
 }
 
 #[test]
+fn stale_focus_falls_back_to_a_popup_in_another_branch() {
+    let mut ui = popper(|cx| {
+        column()
+            .child(
+                column()
+                    .on_key(Shortcut::new(VirtualKey::Enter), cx.message(2))
+                    .child(popup(anchor(), label("Tip")).open(true, cx.callback(|_| 1))),
+            )
+            .child(
+                column()
+                    .on_key(Shortcut::new(VirtualKey::Enter), cx.message(3))
+                    .child(popup_panel(cx)),
+            )
+            .into()
+    });
+    defer_panel(&mut ui);
+    key(&mut ui, VirtualKey::Enter, false);
+    assert_eq!(ui.component().clicks, [0, 2]);
+}
+
+#[test]
 fn tab_closes_the_current_popup_below_a_retained_popup() {
     let mut ui = popper(|cx| {
         column()
@@ -186,6 +207,75 @@ fn tab_closes_the_current_popup_below_a_retained_popup() {
     defer_panel(&mut ui);
     key(&mut ui, VirtualKey::Tab, false);
     assert_eq!(ui.component().clicks, [0, 2]);
+}
+
+#[test]
+fn moves_do_not_reach_the_page_until_popup_removal_is_submitted() {
+    let mut ui = popper(|cx| {
+        let moved = cx.message(1);
+        row()
+            .child(popup(anchor(), button("Menu")))
+            .child(column().child(anchor()).on_pointer_move(
+                move |input: &mut Routed<PointerMove>| {
+                    input.call(&moved, ());
+                    true
+                },
+            ))
+            .into()
+    });
+    click_at(&mut ui, Vector2::new(5.0, 5.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    let beside = Vector2::new(150.0, 20.0);
+    send(&mut ui, Event::PointerMove(beside));
+    assert!(ui.component().clicks.is_empty());
+    key(&mut ui, VirtualKey::Escape, false);
+    ui.prepare();
+    assert_eq!(open_popups(&ui), 0);
+    send(&mut ui, Event::PointerMove(beside));
+    assert!(ui.component().clicks.is_empty());
+    present(&mut ui);
+    send(&mut ui, Event::PointerMove(beside));
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
+fn wheel_stops_at_the_submitted_popup_before_a_submenu_draws() {
+    let mut ui = popper(|cx| {
+        let behind = cx.message(2);
+        let inside = cx.message(3);
+        let content = column()
+            .on_wheel(move |input: &mut Routed<Wheel>| {
+                input.call(&inside, ());
+                input.event().notches > 0.0
+            })
+            .child(popup(anchor(), button("Nested")));
+        column()
+            .on_wheel(move |input: &mut Routed<Wheel>| {
+                input.call(&behind, ());
+                true
+            })
+            .child(popup(anchor(), content).open(true, cx.callback(|_| 1)))
+            .into()
+    });
+    let bounds = ui.root(MAIN).top_popup().unwrap().1.bounds;
+    let point = Vector2::new(bounds.left + 5.0, bounds.top + 5.0);
+    click_at(&mut ui, point);
+    ui.prepare();
+    assert_eq!(open_popups(&ui), 2);
+    for notches in [-1.0, 1.0] {
+        send(
+            &mut ui,
+            Event::Wheel {
+                point,
+                amount: WheelAmount::Lines(notches),
+                notches,
+                axis: Axis::Vertical,
+                ctrl: false,
+            },
+        );
+    }
+    assert_eq!(ui.component().clicks, [3]);
 }
 
 #[test]

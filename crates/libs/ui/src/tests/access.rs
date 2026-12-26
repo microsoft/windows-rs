@@ -125,6 +125,32 @@ fn act(ui: &mut Ui<impl Component>, id: &str, action: Action) {
 }
 
 #[test]
+fn a_modal_row_does_not_forward_automation_to_the_list() {
+    let mut ui = popper(|cx| {
+        cx.list(1, 40.0, |_, _, cx| {
+            modal(button("OK").id("ok").on_click(cx.message(3))).into()
+        })
+        .on_select(cx.callback(|_| 1))
+        .on_invoke(cx.callback(|_| 2))
+        .into()
+    });
+    let tree = ui.access(MAIN).unwrap();
+    let id = tree
+        .nodes
+        .iter()
+        .find(|node| node.role == Some(Role::ListItem))
+        .unwrap()
+        .id;
+    for action in [Action::Select, Action::Click, Action::Focus] {
+        send(&mut ui, Event::Action { id, action });
+    }
+    assert!(ui.component().clicks.is_empty());
+    assert_eq!(focused_label(&ui), "OK");
+    act(&mut ui, "ok", Action::Click);
+    assert_eq!(ui.component().clicks, [3]);
+}
+
+#[test]
 fn actions_skip_children_waiting_for_layout_but_not_the_list_header() {
     fn content(page: &Popper, cx: &ViewContext<Popper>, id: &'static str) -> Element {
         if page.clicks.is_empty() {
@@ -163,6 +189,18 @@ fn actions_skip_children_waiting_for_layout_but_not_the_list_header() {
 
 #[test]
 fn a_retained_field_can_end_but_not_start_or_commit_a_composition() {
+    for end in [
+        Event::Compose {
+            text: String::new(),
+            cursor: 0,
+        },
+        Event::Commit("result".into()),
+    ] {
+        end_retained_composition(end);
+    }
+}
+
+fn end_retained_composition(end: Event) {
     struct Page;
     impl Component for Page {
         type Message = bool;
@@ -213,8 +251,7 @@ fn a_retained_field_can_end_but_not_start_or_commit_a_composition() {
     ui.resize(MAIN, Vector2::zero());
     ui.queue(false);
     ui.update();
-    send(&mut ui, compose(""));
-    assert!(!composing(&ui));
+    send(&mut ui, end);
     send(&mut ui, compose("b"));
     assert!(!composing(&ui));
     send(&mut ui, Event::Commit("c".into()));

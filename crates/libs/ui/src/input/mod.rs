@@ -215,11 +215,13 @@ pub(crate) struct Input {
     /// The stacks with hover handlers last told the pointer is over them, what they were told,
     /// and their latest handlers, which are told when the pointer leaves even if the stack or
     /// its handler is gone by then.
-    hovers: Vec<(NodeId, Hover, Callback<Hover>)>,
+    hovers: Hovers,
     /// The stacks with focus handlers last told focus is inside them, outermost first, and
     /// their latest handlers.
     focus_within: Vec<(NodeId, Callback<bool>)>,
 }
+
+type Hovers = Vec<(NodeId, Hover, Callback<Hover>)>;
 
 type VisualState = (
     Option<NodeId>,
@@ -270,35 +272,31 @@ impl Input {
 
     /// The targets of the topmost popup, or of the whole window when no popup is open. Input
     /// outside these targets does not reach those beneath.
-    fn layer(&self) -> &[Target] {
-        let start = self
+    fn layer(&self) -> (Option<NodeId>, &[Target]) {
+        if let Some(start) = self
             .submitted
             .iter()
             .rposition(|target| matches!(target.kind, TargetKind::Layer { .. }))
-            .unwrap_or(0);
-        &self.submitted[start..]
+        {
+            (Some(self.submitted[start].id), &self.submitted[start..])
+        } else {
+            (None, &self.submitted)
+        }
     }
 
     /// The popup whose layer is topmost, if one is open, and the element on top at `point`.
     #[cfg(feature = "testing")]
     pub fn on_top(&self, point: Vector2, root: &Tree) -> (Option<NodeId>, Option<NodeId>) {
-        let layer = self
-            .submitted
-            .iter()
-            .rfind(|target| matches!(target.kind, TargetKind::Layer { .. }))
-            .map(|target| target.id);
-        (
-            layer,
-            self.under(point, root).path.first().map(|node| node.id),
-        )
+        let hit = self.under(point, root);
+        (hit.popup, hit.path.first().map(|node| node.id))
     }
 
     /// The element under the pointer and its containers, innermost first, up to the innermost
     /// modal overlay. This is the one hit test: presses, hover, the cursor, tooltips, moves, the
     /// wheel, and context requests all go from the element under the pointer outward.
-    fn under<'a>(&'a self, point: Vector2, root: &'a Tree) -> Hit<'a> {
-        let targets: Vec<_> = self
-            .layer()
+    fn under<'a>(&self, point: Vector2, root: &'a Tree) -> Hit<'_, 'a> {
+        let (popup, layer) = self.layer();
+        let targets: Vec<_> = layer
             .iter()
             .rev()
             .filter(|target| contains(&target.bounds, point))
@@ -307,7 +305,11 @@ impl Input {
             .and_then(|id| self.input_path(root, id))
             .map(outward)
             .unwrap_or_default();
-        Hit { path, targets }
+        Hit {
+            popup,
+            path,
+            targets,
+        }
     }
 
     /// The target a press at `point` reaches: the innermost element under it that takes presses.
@@ -398,33 +400,7 @@ impl Input {
     /// Tells the stacks with hover handlers in the topmost layer under the pointer where it is
     /// over them, if that changed, and those it left that it has left. A stack that was removed,
     /// disabled, or lost its handler has left, and its last handler is told.
-    fn report_hovers(&mut self, root: &Tree, calls: &mut Vec<Box<dyn FnOnce()>>) {
-        let handler = |id: NodeId| root.find(id)?.on_hover().cloned();
-        let current: Vec<_> = match self.pointer {
-            Some(point) => {
-                let hit = self.under(point, root);
-                hit.path
-                    .iter()
-                    .rev()
-                    .filter_map(|node| {
-                        let target =
-                            hit.target(node.id, |kind| matches!(kind, TargetKind::Hover(_)))?;
-                        let TargetKind::Hover(frame) = target.kind else {
-                            return None;
-                        };
-                        let hover = Hover {
-                            phase: HoverPhase::Move,
-                            x: point.x - frame.left,
-                            y: point.y - frame.top,
-                            width: frame.width(),
-                            height: frame.height(),
-                        };
-                        Some((node.id, hover, handler(node.id)?))
-                    })
-                    .collect()
-            }
-            None => Vec::new(),
-        };
+    fn report_hovers(&mut self, current: Hovers, calls: &mut Vec<Box<dyn FnOnce()>>) {
         let previous = std::mem::replace(&mut self.hovers, current);
         let mut report = |callback: &Callback<Hover>, hover: Hover| {
             let callback = callback.clone();
@@ -446,34 +422,52 @@ impl Input {
         }
     }
 
-    fn update_hover(&mut self, root: &Tree) {
-        let hit = self.pointer.map(|point| (point, self.under(point, root)));
-        let target = hit.as_ref().and_then(|(point, hit)| {
-            let target = hit.innermost(TargetKind::takes_pointer)?;
-            Some((*point, target.clone()))
+    fn update_hover(&mut self, point: Option<Vector2>, root: &Tree) -> (Option<Target>, Hovers) {
+        self.pointer = point;
+        let mut hovers = Vec::new();
+        let (target, tip) = point.map_or((None, None), |point| {
+            let hit = self.under(point, root);
+            for node in hit.path.iter().rev() {
+                if let Some(handler) = node.on_hover()
+                    && let Some(Target {
+                        kind: TargetKind::Hover(frame),
+                        ..
+                    }) = hit.target(node.id, |kind| matches!(kind, TargetKind::Hover(_)))
+                {
+                    let hover = Hover {
+                        phase: HoverPhase::Move,
+                        x: point.x - frame.left,
+                        y: point.y - frame.top,
+                        width: frame.width(),
+                        height: frame.height(),
+                    };
+                    hovers.push((node.id, hover, handler.clone()));
+                }
+            }
+            let target = hit.innermost(TargetKind::takes_pointer).cloned();
+            let tip = hit.innermost(|kind| matches!(kind, TargetKind::Tooltip));
+            (target, tip.map(|target| target.id))
         });
-        let tip = hit.and_then(|(_, hit)| {
-            Some(
-                hit.innermost(|kind| matches!(kind, TargetKind::Tooltip))?
-                    .id,
-            )
-        });
-        self.hovered = target.as_ref().map(|(_, target)| target.id);
-        self.hovered_link = target.as_ref().and_then(|(_, target)| match target.kind {
+        self.tip = tip;
+        self.hovered = target.as_ref().map(|target| target.id);
+        self.hovered_link = target.as_ref().and_then(|target| match target.kind {
             TargetKind::Link(index) => Some((target.id, index)),
             _ => None,
         });
-        self.hovered_row = target.and_then(|(point, target)| match &target.kind {
-            TargetKind::List(list) if list.scrollbar_at(point).is_none() => {
-                Some((target.id, list.row_at(point)?.0))
-            }
-            TargetKind::List(_) => None,
-            _ => target.row,
-        });
-        self.tip = tip;
+        self.hovered_row =
+            point
+                .zip(target.as_ref())
+                .and_then(|(point, target)| match &target.kind {
+                    TargetKind::List(list) if list.scrollbar_at(point).is_none() => {
+                        Some((target.id, list.row_at(point)?.0))
+                    }
+                    TargetKind::List(_) => None,
+                    _ => target.row,
+                });
         if self.tip_hidden != self.tip {
             self.tip_hidden = None;
         }
+        (target, hovers)
     }
 
     /// The element whose tooltip should show, if the pointer rests there.
@@ -495,8 +489,8 @@ impl Input {
         let before = self.visual_state();
         self.submitted = targets;
         self.title_bar = title_bar;
-        self.update_hover(root);
-        self.report_hovers(root, calls);
+        let (_, hovers) = self.update_hover(self.pointer, root);
+        self.report_hovers(hovers, calls);
         self.report_focus(root, calls);
         before != self.visual_state()
     }
@@ -602,13 +596,13 @@ impl Input {
         effects: &mut Effects,
     ) -> bool {
         let before = self.visual_state();
-        let moves = matches!(
-            event,
-            Event::PointerMove(_)
-                | Event::PointerLeave
-                | Event::PointerDown { .. }
-                | Event::PointerUp(_)
-        );
+        let mut hovers = None;
+        // Resolve the point once, but deliver hover changes after the event's own calls.
+        let mut hover = |point| {
+            let (target, current) = self.update_hover(point, root);
+            hovers = Some(current);
+            target
+        };
         let hides_tip = matches!(
             event,
             Event::PointerDown { .. }
@@ -620,11 +614,11 @@ impl Input {
 
         match event {
             Event::PointerMove(point) => {
+                hover(Some(point));
                 self.pointer_move(point, root, effects);
             }
             Event::PointerLeave => {
-                self.pointer = None;
-                self.update_hover(root);
+                hover(None);
                 self.tracking_leave = false;
             }
             Event::PointerDown {
@@ -633,9 +627,11 @@ impl Input {
                 shift,
                 drag_distance,
             } => {
-                self.pointer_down(point, clicks, shift, drag_distance, root, effects);
+                let target = hover(Some(point));
+                self.pointer_down((point, target), clicks, shift, drag_distance, root, effects);
             }
             Event::PointerUp(point) => {
+                hover(Some(point));
                 self.pointer_up(point, root, effects);
             }
             Event::PointerCancel => self.pointer_cancel(root, effects),
@@ -707,8 +703,8 @@ impl Input {
             Event::FocusOut => self.focus_out(root, effects),
         }
 
-        if moves {
-            self.report_hovers(root, &mut effects.calls);
+        if let Some(hovers) = hovers {
+            self.report_hovers(hovers, &mut effects.calls);
         }
         if hides_tip {
             self.tip_hidden = self.tip;
@@ -758,20 +754,28 @@ impl Input {
     /// the topmost popup only closes popups, as a press does. One over a list row first focuses
     /// the list and selects the row, as a press does, so the menu acts on the row.
     fn context_menu(&mut self, point: Option<Vector2>, root: &Tree, effects: &mut Effects) {
-        let target = match point {
+        let path = match point {
             Some(point) => {
                 self.dismiss_outside(Some(point), root, effects);
-                pointer_target(self.layer().iter(), point, root)
+                let hit = self.under(point, root);
+                let row = hit.context_row(point);
+                let path = hit.path;
+                if let Some((node, index, key)) = row {
+                    if node.is_focusable() {
+                        self.set_focus(Some((node.id, 0)));
+                        self.focus_visible = false;
+                    }
+                    self.row_press = None;
+                    effects.rows.push((node.id, index, key, false));
+                }
+                path
             }
-            None => self.focused(),
+            None => self
+                .focused()
+                .and_then(|id| self.input_path(root, id))
+                .map(outward)
+                .unwrap_or_default(),
         };
-        let Some(path) = target.and_then(|id| self.input_path(root, id)) else {
-            return;
-        };
-        let path = outward(path);
-        if let Some(point) = point {
-            self.context_row(point, root, effects);
-        }
         for pair in path.windows(2) {
             let (child, popup) = (pair[0], pair[1]);
             let NodeKind::Popup(state) = &popup.kind else {
@@ -792,36 +796,6 @@ impl Input {
         }
     }
 
-    /// Focuses the list under a context request and selects the row at the point, unless an
-    /// element in the row that takes the pointer is under it. Context regions and listeners in
-    /// the row do not take the pointer, so a row's own context menu acts on that row.
-    fn context_row(&mut self, point: Vector2, root: &Tree, effects: &mut Effects) {
-        let Some(Target {
-            id,
-            kind: TargetKind::List(list),
-            ..
-        }) = self.hit(point, root)
-        else {
-            return;
-        };
-        let id = *id;
-        if list.scrollbar_at(point).is_some() {
-            return;
-        }
-        let Some((index, key)) = list.row_at(point) else {
-            return;
-        };
-        let Some(node) = root.find(id).filter(|node| node.accepts_pointer()) else {
-            return;
-        };
-        if node.is_focusable() {
-            self.set_focus(Some((id, 0)));
-            self.focus_visible = false;
-        }
-        self.row_press = None;
-        effects.rows.push((id, index, key, false));
-    }
-
     /// Performs a request from assistive technology on an element, if it still accepts it.
     /// Elements outside the innermost modal overlay accept none, as they take no other input.
     fn act(&mut self, id: NodeId, action: Action, root: &Tree, effects: &mut Effects) {
@@ -830,6 +804,11 @@ impl Input {
         let Some(node) = self.input_target(root, target) else {
             return;
         };
+        // The modal wrapper bounds routing, but its list-item actions belong to the list
+        // outside the dialog.
+        if node.is_modal() {
+            return;
+        }
         if let Some((label, link)) = link {
             if !matches!(&node.kind, NodeKind::Label { links, .. } if link < links.len()) {
                 return;
@@ -1043,12 +1022,28 @@ fn expanded(root: &Tree, node: &Node) -> Option<bool> {
 
 /// The result of the hit test at a point: the element under it and its containers, innermost
 /// first, and the targets in the topmost layer that hold the point, topmost first.
-struct Hit<'a> {
-    path: Vec<&'a Node>,
+struct Hit<'a, 'tree> {
+    popup: Option<NodeId>,
+    path: Vec<&'tree Node>,
     targets: Vec<&'a Target>,
 }
 
-impl<'a> Hit<'a> {
+impl<'a, 'tree> Hit<'a, 'tree> {
+    /// A context region does not take the pointer, so a row's own menu acts on that row
+    /// unless a control in it takes the press.
+    fn context_row(&self, point: Vector2) -> Option<(&'tree Node, usize, ElementKey)> {
+        let target = self.innermost(TargetKind::takes_pointer)?;
+        let TargetKind::List(list) = &target.kind else {
+            return None;
+        };
+        if list.scrollbar_at(point).is_some() {
+            return None;
+        }
+        let (index, key) = list.row_at(point)?;
+        let node = self.path.iter().find(|node| node.id == target.id)?;
+        node.accepts_pointer().then_some((*node, index, key))
+    }
+
     /// The topmost target of the innermost element on the path that `wanted` accepts.
     fn innermost(&self, wanted: impl Fn(&TargetKind) -> bool) -> Option<&'a Target> {
         self.path

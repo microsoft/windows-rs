@@ -5,6 +5,28 @@
 use super::*;
 
 #[test]
+fn shortcuts_resume_at_the_nearest_declared_ancestor() {
+    let mut ui = popper(|cx| {
+        let panel = cx.responsive(|_, _, cx| button("Old").on_click(cx.message(3)).into());
+        column()
+            .on_key(Shortcut::new(VirtualKey::Enter), cx.message(1))
+            .child(
+                column()
+                    .on_key(Shortcut::new(VirtualKey::Enter), cx.message(2))
+                    .child(panel.height(Length::Fixed(60.0))),
+            )
+            .into()
+    });
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused_label(&ui), "Old");
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(0);
+    ui.update();
+    key(&mut ui, VirtualKey::Enter, false);
+    assert_eq!(ui.component().clicks, [0, 2]);
+}
+
+#[test]
 fn navigation_skips_buttons_waiting_for_rebuild() {
     for (keypress, expected) in [(VirtualKey::Tab, "Next"), (VirtualKey::Right, "Open")] {
         let mut ui = popper(|cx| {
