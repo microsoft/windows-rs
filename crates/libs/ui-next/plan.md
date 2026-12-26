@@ -1,49 +1,36 @@
 # windows-ui-next working plan
 
-Prove a simpler implementation alongside `windows-ui` before replacing anything. Keep the
-component and callback model familiar. Judge simplicity by what the app and library together
-must know and maintain, not by line count or the number of controls ported.
+**Goal:** Prove which parts of `windows-ui` we can simplify and replace independently. Keep the
+component and callback model familiar. Judge alternatives at the same behavior by how few rules
+the app and library together must maintain and how much work they do. This is not a control port.
 
-## Design rules
+## How to judge each change
 
-- Give each rule one owner. A subsystem should be replaceable without changing its callers,
-  peers or behavioral fixtures. Keep the [replacement contracts](readme.md#replacement-contracts)
-  executable so work can proceed in parallel.
-- The app owns model values. Realization owns declarations and identity. Layout computes geometry
-  without calling the app. Input resolves submitted hits against current targets. The driver
-  sequences these operations without implementing their policies.
-- Follow observed Windows behavior. For implementation choices, prefer the fewest concepts.
-  Require a failing example or measured cost before adding machinery.
+1. State the rule and reproduce its failure or measure its cost. Follow observed Windows behavior.
+2. Give the rule one owner. Keep the driver responsible for sequencing, not policy. Stop if the
+   rule changes between a page, panel, list and popup or requires peers to know each other's state.
+3. Run the same [behavioral fixtures](readme.md#replacement-contracts) across implementations.
+   Stress identity, lifetime and skipped submissions. Check work and allocations as the workload
+   grows. Name what got simpler and what still costs more before moving on.
 
-## Implementation
+## Now: settle popup ownership before measurement
 
-- [x] Exercise the same driver through Day list on Windows and a headless harness.
-- [x] Cover keyed identity, callback lifetime, focus, pointer routing and failed submission.
-- [x] Build responsive content and nested virtual lists. Match only the changed subtree and
-  skip rebuilding when scrolling leaves the visible item range unchanged.
-- [x] Stress a scrolled process list through updates, reorder and PID reuse. Work follows visible
-  rows. Keep flat indexing for now: changing row count reindexes later realized rows.
-- [x] Drain bounded callback chains and report pending work to the host. Route wheel input by
-  submitted ancestry and current limits. Clip oversized panel content.
-- [x] Run the same callback and nested wheel cases against both libraries.
-- [x] Compare nested resize, wheel fallback, focus and clicks with an independent model.
-- [x] Use one list mechanism. Test realization without the driver or layout engine, including
-  capture release, identity, builder calls and layout invalidation.
-- [x] Put a controlled popup over a list. Use one layer order for painting, hit testing and
-  focus. Cover nesting, failed submissions, dismissal and anchor replacement.
-- [ ] **Next: measure a wrapped label in a panel** without giving layout a renderer or application
-  state. Check reflow inside a popup as well as on the page.
-- [ ] Move an editor between a panel, list, popup and second window. Test session-owned caret,
-  selection and undo without a holder election. Decide simultaneous editor behavior separately.
+Keep one stack for paint order, input and focus. Separate stack reconciliation from placement.
+Keep depth out of the driver. Turn both failing probes into regressions before changing code:
 
-Stop if a rule depends on where content lives or requires peers to know each other's internals.
-Defer more controls and a Pulse port. Use these experiments to decide what can move back into
-`windows-ui` one subsystem at a time.
+- [ ] Tab after dismissal continues only in the surviving parent. Replacing the parent must leave
+  focus on the replacement's first button, not advance to its second.
+- [ ] Inserting rows above a visible focused button keeps that button visible by identity.
+  Use one rule for focus restoration and reveal without undoing intentional wheel scrolling.
 
-Popup limits: one open child per layer, full client width, button anchors. The shared column
-case agrees with `windows-ui`. In `root_popup_content_stays_in_the_client`, `windows-ui` fills
-the window with the anchor and places the first action below it. Keep that distinction explicit
-when deciding how measured content fits.
+## Next, one experiment at a time
 
-Keep this plan temporary. Update the open work as evidence changes, keep regressions in tests,
-and move lasting decisions into the relevant contracts before removing this file.
+1. Measure a wrapped label in a panel without giving layout a renderer or app state. Check reflow
+   on the page and in a popup. Keep `root_popup_content_stays_in_the_client` as a comparison:
+   in `windows-ui` the root anchor fills the window and the first action lands below it.
+2. Move an editor between a panel, list, popup and second window. Keep caret, selection and undo
+   with the session without electing a holder. Decide simultaneous editing separately.
+
+Defer more controls and Pulse. After each experiment, decide what can move back into `windows-ui`
+independently. Keep open questions here, lasting contracts in the README and regressions in tests.
+Remove this plan when the replacement decisions are made.
