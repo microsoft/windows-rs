@@ -11,8 +11,7 @@ this plan when the architectural questions are settled.
 ## First: what survives list eviction?
 
 Layout requests a range from `ListState::realize_rows`. Reconciliation decides which rows
-survive. Today the range is also the lifetime boundary: `Input::retain` clears focus when the
-node disappears. Do not assume a live identity needs a live subtree.
+survive. The question is which parts of a row need to live longer than its geometry.
 
 Reproduced on `cdb96e7fe2` with `Harness`, a 300 x 200 filling list of 40 DIP rows keyed 1..30,
 each a button with a controlled popup:
@@ -29,14 +28,20 @@ to the following button. Neither Tab nor explicit focus there was undone on retu
 ten items moved button 4 from y=120 to 520 without scrolling or changing focus. Removing them
 returned it to y=120. These observations do not establish popup or deletion behavior.
 
-1. Capture the focus cases in `tests/behavior`. A scroll leaves the model unchanged. After a
-   declaration, how can the list tell a moved key from a deleted one without building hidden
-   rows? Decide the controlled popup contract separately.
-2. Distinguish eviction, deletion and key reuse. Check stale presses and submitted hits,
-   offscreen accessibility, and the first visible claimant of a shared editing session.
-   Keep scroll anchoring separate: moving the viewport can hide a focus failure.
-3. Bound builder calls and retained state as the list grows. Preserve overlapping row reuse.
-   Stop if consumers need their own eviction flags or the app must repair focus.
+The scroll experiment in `tests/behavior/list.rs` keeps one extra row per list for a focused
+button. A key alone cannot route Enter through the button's ancestors. Retaining the row uses
+the existing keyboard path, but keeps the whole subtree and adds a box per list. A partial
+scroll builds three entering rows, not five. The row is absent from hit testing and the
+accessibility snapshot. A captured pointer press ends even if the button returns before release.
+Rows with open popups or shared session declarations and focused editors are outside this case.
+
+1. Check the cost and scope of retaining the subtree. Test submitted hits before the next
+   frame and compare offscreen accessibility with Windows. Do not infer UIA behavior from Tab.
+2. A new declaration ends the pin. The prepend case is still broken: the builder supplies
+   keys only for rows it builds. How can the list distinguish movement from deletion and reuse
+   without building hidden rows? Keep scroll anchoring separate.
+3. Decide the controlled popup contract separately. Stop if consumers need their own eviction
+   flags or the app must repair focus.
 
 ## Boundaries to test next
 

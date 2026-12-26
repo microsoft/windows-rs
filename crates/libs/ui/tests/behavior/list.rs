@@ -2,6 +2,95 @@ use super::*;
 use std::cell::Cell;
 use std::rc::Rc;
 
+#[derive(Default)]
+struct Feed {
+    built: Cell<usize>,
+    clicked: Option<usize>,
+}
+
+impl Component for Feed {
+    type Message = usize;
+
+    fn update(&mut self, row: usize, _: &mut Context<Self>) {
+        self.clicked = Some(row);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .child(
+                cx.list(30, 40.0, |app, index, cx| {
+                    app.built.set(app.built.get() + 1);
+                    let key = index + 1;
+                    popup(button(format!("r{key}")), button("inside"))
+                        .open(false, cx.callback(move |_| key))
+                        .key(key)
+                        .into()
+                })
+                .height(Length::Fixed(200.0))
+                .width(Length::Fill(1.0)),
+            )
+            .child(button("Other"))
+            .into()
+    }
+}
+
+fn away() -> Harness<Feed> {
+    let mut ui = Harness::new(Feed::default()).size(300.0, 240.0);
+    let button = ui.find(Query::name("r2").and(Query::role(Role::Button)));
+    ui.focus(&button);
+    ui.component().built.set(0);
+    ui.wheel(&button, -8.0);
+    assert!(ui.try_find(&button).is_none());
+    assert_eq!(ui.component().built.get(), 5);
+    ui
+}
+
+/// WinUI 2.6.4 ListView keeps the button focused offscreen. Tab leaves the list,
+/// and returning to the first page does not undo an explicit focus change.
+#[test]
+fn scrolling_back_preserves_focus_unless_it_moved() {
+    fn back(mut ui: Harness<Feed>, expected: &str) {
+        let first = row_elements(&ui).remove(0);
+        ui.wheel(&first, 20.0);
+        assert_eq!(focused(&ui), expected);
+    }
+
+    back(away(), "r2");
+    let mut ui = away();
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "Other");
+    back(ui, "Other");
+    let mut ui = away();
+    ui.focus(Query::name("Other"));
+    back(ui, "Other");
+}
+
+#[test]
+fn the_offscreen_button_still_receives_keyboard_input() {
+    let mut ui = away();
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().clicked, Some(2));
+    // The update redeclared the list. The old button cannot handle another key.
+    ui.send(0);
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().clicked, Some(0));
+}
+
+#[test]
+fn focus_survives_partial_scroll_but_a_pointer_press_does_not() {
+    let mut ui = Harness::new(Feed::default()).size(300.0, 240.0);
+    let point = Vector2::new(15.0, 55.0);
+    ui.pointer(Pointer::Down(point, 1));
+    assert_eq!(focused(&ui), "r2");
+    ui.component().built.set(0);
+    ui.wheel(Query::role(Role::List), -1.0);
+    assert_eq!(ui.component().built.get(), 3);
+    ui.wheel(Query::role(Role::List), 1.0);
+    ui.pointer(Pointer::Up(point));
+    assert_eq!(ui.component().clicked, None);
+    assert_eq!(focused(&ui), "r2");
+}
+
 /// `count` rows "Row n", 30 high, in a list filling a 300 by 300 window, which records the
 /// selected row and counts the rows it builds. Rows are labels, or buttons if `buttons`.
 struct Rows {

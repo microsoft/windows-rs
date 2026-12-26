@@ -906,6 +906,7 @@ fn arrange_list(
     realize.built |= list.realize_rows(
         children,
         visible.clone(),
+        realize.focused,
         realize.component,
         realize.ids,
         Scope {

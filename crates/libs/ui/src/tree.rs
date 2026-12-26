@@ -47,7 +47,7 @@ pub(crate) enum NodeKind {
         color: Option<Color>,
         links: Vec<Link>,
     },
-    List(ListState),
+    List(Box<ListState>),
     TextField(Box<FieldState>),
     Scroll(ScrollViewState),
     /// An anchor child, followed by a content child while open.
@@ -237,6 +237,8 @@ pub(crate) struct ListState {
     pub header: bool,
     /// The rows currently built as children, or `None` when they must be rebuilt.
     pub realized: Option<Range<usize>>,
+    /// A focused row outside the viewport follows the visible children.
+    pinned: Option<usize>,
 }
 
 impl ListState {
@@ -246,6 +248,7 @@ impl ListState {
         &mut self,
         children: &mut Vec<Node>,
         visible: Range<usize>,
+        focused: Option<NodeId>,
         component: &dyn Any,
         ids: &mut Ids,
         scope: Scope,
@@ -255,16 +258,46 @@ impl ListState {
                 || node.children.iter().any(declares_session)
         }
 
+        let retired = self.pinned.is_some() && self.pinned_focus(children, focused).is_none();
+        if retired {
+            self.pinned = None;
+            children.pop();
+        }
         if self.realized.as_ref() == Some(&visible) {
-            return false;
+            return retired;
         }
         let header = self.header as usize;
+        let mut old = self.realized.take();
+        let mut pinned = self
+            .pinned
+            .take()
+            .map(|index| (index, children.pop().unwrap()));
+        if let Some(range) = &mut old
+            && pinned.is_none()
+            && let Some(id) = focused
+            && let Some((position, row)) = children[header..].iter().enumerate().find(|(i, row)| {
+                !visible.contains(&(range.start + i))
+                    && row.find(id).is_some_and(Node::is_pressable)
+            })
+            && !declares_session(row)
+            && row.top_popup().is_none()
+        {
+            let index = range.start + position;
+            pinned = Some((index, children.remove(header + position)));
+            // Only the overlap matters. Account for the removed row on its side.
+            if index < visible.start {
+                range.start += 1;
+            } else {
+                range.end -= 1;
+            }
+        }
+        let returning = pinned.take_if(|(index, _)| visible.contains(index));
         let build = |index| {
             let mut element = self.rows.build(component, (index, self.tree_row(index)));
             element.key.get_or_insert(ElementKey::Index(index));
             element
         };
-        if let Some(old) = &self.realized
+        let overlap = if let Some(old) = old
             && old.start < visible.end
             && visible.start < old.end
             && !children[header..].iter().any(declares_session)
@@ -273,15 +306,35 @@ impl ListState {
             let end = old.end.min(visible.end);
             children.truncate(header + (end - old.start));
             children.drain(header..header + (start - old.start));
-            let entering = (visible.start..start)
-                .chain(end..visible.end)
-                .map(build)
-                .collect();
-            rebuild(children, header..children.len(), entering, ids, scope);
-            children[header..header + (end - visible.start)].rotate_right(start - visible.start);
+            start..end
         } else {
-            let elements = visible.clone().map(build).collect();
-            rebuild(children, header..header, elements, ids, scope);
+            visible.start..visible.start
+        };
+        let entering = (visible.start..overlap.start)
+            .chain(overlap.end..visible.end)
+            .map(build)
+            .collect();
+        children.extend(returning.map(|(_, row)| row));
+        rebuild(
+            children,
+            header..header + overlap.len(),
+            entering,
+            ids,
+            scope,
+        );
+        children[header..header + (overlap.end - visible.start)]
+            .rotate_right(overlap.start - visible.start);
+        if let Some((index, row)) = pinned {
+            if let Some(key @ ElementKey::Explicit(_)) = row.key {
+                assert!(
+                    !children[header..]
+                        .iter()
+                        .any(|child| child.key == Some(key)),
+                    "duplicate sibling key: {key:?}"
+                );
+            }
+            self.pinned = Some(index);
+            children.push(row);
         }
         self.realized = Some(visible);
         true
@@ -327,8 +380,18 @@ impl ListState {
         }
     }
 
-    /// The header and the rows among a list's children.
+    fn placed<'a>(&self, children: &'a [Node]) -> &'a [Node] {
+        &children[..children.len() - usize::from(self.pinned.is_some())]
+    }
+
+    pub fn pinned_focus(&self, children: &[Node], focused: Option<NodeId>) -> Option<NodeId> {
+        self.pinned?;
+        focused.filter(|&id| children.last().unwrap().find(id).is_some())
+    }
+
+    /// The header and the visible rows among a list's children.
     pub fn split<'a>(&self, children: &'a [Node]) -> (Option<&'a Node>, &'a [Node]) {
+        let children = self.placed(children);
         match children.split_first() {
             Some((header, rows)) if self.header => (Some(header), rows),
             _ => (None, children),
@@ -339,6 +402,8 @@ impl ListState {
         &self,
         children: &'a mut [Node],
     ) -> (Option<&'a mut Node>, &'a mut [Node]) {
+        let len = self.placed(children).len();
+        let children = &mut children[..len];
         if !self.header || children.is_empty() {
             return (None, children);
         }
@@ -599,7 +664,7 @@ impl Tree {
         found
     }
 
-    /// Unlike a lookup for retained state, an action needs a current declaration.
+    /// Unlike keyboard focus, a pointer or automation action needs a placed target.
     pub fn action_target(&self, id: NodeId) -> Option<&Node> {
         self.locate(id, Node::current_children)
     }
@@ -615,7 +680,7 @@ impl Tree {
     /// The nodes from the root down to `id`, outermost first, or `None` if `id` is not in the
     /// tree.
     pub fn path(&self, id: NodeId) -> Option<Vec<&Node>> {
-        let path = self.trace(id);
+        let path = self.trace(id, |node| &node.children);
         debug_assert_eq!(
             path.as_ref()
                 .map(|path| path.iter().map(|node| node.id).collect::<Vec<_>>()),
@@ -624,13 +689,17 @@ impl Tree {
         path
     }
 
-    fn trace(&self, id: NodeId) -> Option<Vec<&Node>> {
+    pub fn action_path(&self, id: NodeId) -> Option<Vec<&Node>> {
+        self.trace(id, Node::current_children)
+    }
+
+    fn trace(&self, id: NodeId, children: impl Fn(&Node) -> &[Node] + Copy) -> Option<Vec<&Node>> {
         if id == self.root.id {
             return Some(vec![&self.root]);
         }
         let &(parent, position) = self.parents().get(&id)?;
-        let mut path = self.trace(parent)?;
-        path.push(&path.last().unwrap().children[position]);
+        let mut path = self.trace(parent, children)?;
+        path.push(children(path.last()?).get(position)?);
         Some(path)
     }
 }
@@ -811,6 +880,7 @@ impl Node {
                 // Rows are rebuilt during layout, when the viewport is known. Existing rows are
                 // kept so the rebuilt rows can reuse them.
                 list.realized = None;
+                list.pinned = None;
                 let old = list.header.then(|| self.children.remove(0));
                 list.header = data.header.is_some();
                 if let Some(header) = data.header {
@@ -892,7 +962,7 @@ impl NodeKind {
                 color: None,
                 links: Vec::new(),
             },
-            Kind::List(data) => Self::List(ListState {
+            Kind::List(data) => Self::List(Box::new(ListState {
                 count: 0,
                 row_height: 0.0,
                 rows: data.rows.clone(),
@@ -908,7 +978,8 @@ impl NodeKind {
                 },
                 header: false,
                 realized: None,
-            }),
+                pinned: None,
+            })),
             Kind::TextField(_) => Self::TextField(Box::new(FieldState::new())),
             Kind::Scroll(..) => Self::Scroll(ScrollViewState::default()),
             Kind::Popup(_) => Self::Popup(PopupState::default()),
@@ -1211,6 +1282,7 @@ impl Node {
             NodeKind::List(list) if list.realized.is_none() => {
                 &self.children[..list.header as usize]
             }
+            NodeKind::List(list) => list.placed(&self.children),
             NodeKind::Panel(layout) if layout.needs_rebuild() => &[],
             _ => &self.children,
         }

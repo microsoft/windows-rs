@@ -302,7 +302,7 @@ impl Input {
             .filter(|target| contains(&target.bounds, point))
             .collect();
         let path = pointer_target(targets.iter().rev().copied(), point, root)
-            .and_then(|id| root.path(id))
+            .and_then(|id| root.action_path(id))
             .map(outward)
             .unwrap_or_default();
         Hit { path, targets }

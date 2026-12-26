@@ -308,6 +308,8 @@ core can avoid. In each case, show how the change simplifies the app and library
   duplicates them or an app needs multiple selection. Layout chooses the visible range. List
   reconciliation reuses overlapping rows between declarations unless a row declares a
   `TextSession`. Even a field that does not hold its session can become the first claimant.
+  Keyboard focus and placement have different lifetimes. A button kept for keyboard input
+  outside the viewport must not keep its pointer capture or its old hit region.
 - **Semantics:** roles identify controls; declared state supplies toggle, selection and range
   patterns. Keep default roles contextual. Extend only for a concrete missing pattern. Text-only
   cells use their text as the name, unlike Explorer's column name and value. Ctrl+Left/Right and
