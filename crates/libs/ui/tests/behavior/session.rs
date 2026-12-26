@@ -227,6 +227,74 @@ fn switching_sessions_keeps_each_documents_horizontal_scroll() {
 }
 
 #[test]
+fn removing_an_editor_keeps_the_scroll_from_the_same_input_or_request() {
+    struct Page {
+        session: TextSession,
+        shown: bool,
+        hide: bool,
+    }
+    enum Message {
+        Select,
+        Scrolled,
+        Show,
+    }
+    impl Component for Page {
+        type Message = Message;
+        fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+            match message {
+                Message::Select => cx.select_text("editor", 150..150),
+                Message::Scrolled => self.shown = !self.hide,
+                Message::Show => self.shown = true,
+            }
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            if !self.shown {
+                return label("Hidden").into();
+            }
+            let wheel = cx.callback(|()| Message::Scrolled);
+            column()
+                .child(
+                    scroll_view(
+                        text_area("line\n".repeat(40))
+                            .session(&self.session)
+                            .id("editor")
+                            .on_select(cx.callback(|_| Message::Scrolled)),
+                    )
+                    .height(Length::Fixed(80.0)),
+                )
+                .on_wheel(move |_| {
+                    // Queue the switch but leave the wheel to the scroll view.
+                    wheel.call(());
+                    false
+                })
+                .into()
+        }
+    }
+    for action in ["wheel", "page", "select"] {
+        let [visible, restored] = [false, true].map(|hide| {
+            let mut ui = Harness::new(Page {
+                session: TextSession::new(),
+                shown: true,
+                hide,
+            })
+            .size(300.0, 300.0);
+            match action {
+                "wheel" => ui.wheel(Query::id("editor"), -1.0),
+                "page" => ui.key(VirtualKey::PageDown),
+                _ => ui.send(Message::Select),
+            }
+            assert_eq!(ui.component().shown, !hide);
+            if hide {
+                ui.send(Message::Show);
+            }
+            offsets(&ui).1
+        });
+        assert!(visible > 0.0, "{action}");
+        assert_eq!(restored, visible, "{action}");
+    }
+}
+
+#[test]
 fn focusing_a_text_area_keeps_the_part_the_reader_scrolled_to() {
     let long = "line\n".repeat(40);
     let mut harness = docs(&[&long, "short"]);

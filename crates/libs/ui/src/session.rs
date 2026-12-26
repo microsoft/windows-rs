@@ -157,21 +157,23 @@ pub(crate) struct ScrollOffset {
 pub(crate) fn settle_sessions<'a>(roots: impl Iterator<Item = &'a Node>) {
     let mut seen = std::collections::HashSet::new();
     for root in roots {
-        visit(root, ScrollOffset::default(), &mut seen);
+        save_session_offsets(root, |session| {
+            assert!(
+                seen.insert(Rc::as_ptr(&session.0)),
+                "duplicate text session"
+            );
+        });
     }
+}
 
-    fn visit(
-        node: &Node,
-        outer: ScrollOffset,
-        seen: &mut std::collections::HashSet<*const RefCell<Editing>>,
-    ) {
+pub(crate) fn save_session_offsets(root: &Node, mut check: impl FnMut(&TextSession)) {
+    visit(root, ScrollOffset::default(), &mut check);
+
+    fn visit(node: &Node, outer: ScrollOffset, check: &mut impl FnMut(&TextSession)) {
         let outer = match &node.kind {
             NodeKind::TextField(field) => {
                 if !field.private {
-                    assert!(
-                        seen.insert(Rc::as_ptr(&field.session.0)),
-                        "duplicate text session"
-                    );
+                    check(&field.session);
                     field.session.0.borrow_mut().outer = outer;
                 }
                 return;
@@ -192,7 +194,7 @@ pub(crate) fn settle_sessions<'a>(roots: impl Iterator<Item = &'a Node>) {
                 NodeKind::Popup(_) if index == 1 => ScrollOffset::default(),
                 _ => outer,
             };
-            visit(child, offset, seen);
+            visit(child, offset, check);
         }
     }
 }

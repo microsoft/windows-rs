@@ -790,6 +790,15 @@ impl<C: Component> Ui<C> {
                 style: WindowStyle::default(),
             }],
         };
+        // Input can scroll and replace an editor before the next prepare. A text
+        // request can also lay out the new offset without settling sessions.
+        for window in &self.windows {
+            if (window.stale_layout || self.stale_sessions)
+                && let Some(root) = &window.root
+            {
+                save_session_offsets(root, |_| {});
+            }
+        }
         self.ids.view += 1;
         self.stale_sessions = true;
         let mut take = match_siblings(std::mem::take(&mut self.windows), |w| w.key, "window");
