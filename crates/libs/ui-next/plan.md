@@ -26,11 +26,11 @@ must know and maintain, not by line count or the number of controls ported.
 - [x] Drain bounded callback chains and report pending work to the host. Route wheel input by
   submitted ancestry and current limits. Clip oversized panel content.
 - [x] Run the same callback and nested wheel cases against both libraries.
-- [ ] **Next: cover missed mutations and nested model churn.** Check the model against wheel
-  fallback. Investigate differences between libraries rather than copying bugs.
-- [ ] Retire `buttons` in favor of one list mechanism. Isolate realization behind a tested
-  contract for declarations, identity, builder calls and layout invalidation.
-- [ ] Put one popup over a list. Use one layer order for painting, hit testing and focus.
+- [x] Compare nested resize, wheel fallback, focus and clicks with an independent model.
+- [x] Use one list mechanism. Test realization without the driver or layout engine, including
+  capture release, identity, builder calls and layout invalidation.
+- [ ] **Next: put one popup over a list.** Use one layer order for painting, hit testing and
+  focus. Check input across failed submissions, dismissal and replacement.
 - [ ] Measure a wrapped label in a panel without giving layout a renderer or application state.
 - [ ] Move an editor between a panel, list, popup and second window. Test session-owned caret,
   selection and undo without a holder election. Decide simultaneous editor behavior separately.

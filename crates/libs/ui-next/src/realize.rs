@@ -1,18 +1,13 @@
-use super::{
-    Content, Declaration, Element, Id, Key, Kind, Node, Role, Span, Vector2, Viewport, tree,
-};
+use super::{Content, Declaration, Element, Id, Key, Kind, Role, Span, Vector2, Viewport, tree};
 use std::any::Any;
 use std::collections::HashMap;
 use std::ops::Range;
-use std::rc::{Rc, Weak};
 
 #[derive(Default)]
 pub(crate) struct Declarations {
     entries: Vec<Entry>,
     tree: tree::Tree,
     width: i32,
-    #[cfg(test)]
-    pub inspected: usize,
 }
 
 struct Entry {
@@ -30,7 +25,6 @@ enum State {
     List(Id, i32, Viewport),
     Item(i32),
     Row(Role),
-    Buttons(Weak<Vec<u64>>, usize),
 }
 
 impl Entry {
@@ -44,16 +38,12 @@ impl Entry {
                 skip: view.skip(),
             },
             State::Item(height) => Span::Item(*height),
-            State::Row(role) => Span::Rows(*role, 1),
-            State::Buttons(_, count) => Span::Rows(Role::Button, *count),
+            State::Row(role) => Span::Row(*role),
         }
     }
 
     fn end(&self) -> usize {
-        match self.span() {
-            Span::Rows(_, count) => self.start + count,
-            _ => self.start,
-        }
+        self.start + usize::from(matches!(self.state, State::Row(_)))
     }
 
     fn matches(&self, depth: usize, element: &Element) -> bool {
@@ -62,9 +52,6 @@ impl Entry {
         }
         match (&self.state, &element.content) {
             (State::Column, Content::Column(_)) => true,
-            (State::Buttons(old, _), Content::Buttons(keys, ..)) => {
-                old.ptr_eq(&Rc::downgrade(keys))
-            }
             (State::Row(role), Content::Text(new, ..)) => role == new,
             (State::Row(Role::Field), Content::Field(..)) => true,
             _ => false,
@@ -136,6 +123,11 @@ impl Declarations {
     #[cfg(test)]
     pub(crate) fn indexed(&self) -> usize {
         self.tree.indexed
+    }
+
+    #[cfg(test)]
+    pub(crate) fn take_matches(&mut self) -> usize {
+        std::mem::take(&mut self.tree.matched)
     }
 
     pub(crate) fn release(&mut self) {
@@ -245,8 +237,6 @@ impl Declarations {
             },
             next: start,
             entries: Vec::new(),
-            #[cfg(test)]
-            inspected: &mut self.inspected,
         };
         build.visit_all(children);
         build.walk.finish();
@@ -276,10 +266,10 @@ impl Declarations {
     pub(crate) fn row(&self, i: usize) -> Declaration<'_> {
         let index = self.entries.partition_point(|entry| entry.start <= i) - 1;
         let entry = &self.entries[index];
-        let Span::Rows(role, _) = entry.span() else {
+        let State::Row(role) = entry.state else {
             unreachable!()
         };
-        entry.element.as_ref().unwrap().row(role, i - entry.start)
+        entry.element.as_ref().unwrap().row(role)
     }
 }
 
@@ -308,8 +298,6 @@ struct Build<'a> {
     base: usize,
     next: usize,
     entries: Vec<Entry>,
-    #[cfg(test)]
-    inspected: &'a mut usize,
 }
 
 impl Build<'_> {
@@ -320,34 +308,17 @@ impl Build<'_> {
         }
     }
 
-    fn identify(&mut self, node: Node) -> Id {
-        #[cfg(test)]
-        {
-            *self.inspected += 1;
-        }
-        self.walk.push(node)
-    }
-
     fn visit(&mut self, depth: usize, element: Element) {
         let key = element.key;
-        let level = depth - self.base;
+        let mut identify = |kind| self.walk.push((depth - self.base, key, kind));
         let state = match &element.content {
-            Content::Buttons(keys, ..) => {
-                assert!(key.is_none(), "key the containing column, not a sequence");
-                for &k in keys.iter() {
-                    self.identify((level, Some(Key::Explicit(k)), Kind::Row(Role::Button)));
-                }
-                State::Buttons(Rc::downgrade(keys), keys.len())
-            }
             Content::Column(_) => {
-                self.identify((level, key, Kind::Column));
+                identify(Kind::Column);
                 State::Column
             }
-            Content::Panel(height, _) => {
-                State::Panel(self.identify((level, key, Kind::Panel)), *height)
-            }
+            Content::Panel(height, _) => State::Panel(identify(Kind::Panel), *height),
             Content::List(height, list) => {
-                let id = self.identify((level, key, Kind::List));
+                let id = identify(Kind::List);
                 let view = Viewport::new(
                     list.count,
                     list.stride,
@@ -357,15 +328,15 @@ impl Build<'_> {
                 State::List(id, *height, view)
             }
             Content::Item(height) => {
-                self.identify((level, key, Kind::Item));
+                identify(Kind::Item);
                 State::Item(*height)
             }
             Content::Text(role, ..) => {
-                self.identify((level, key, Kind::Row(*role)));
+                identify(Kind::Row(*role));
                 State::Row(*role)
             }
             Content::Field(..) => {
-                self.identify((level, key, Kind::Row(Role::Field)));
+                identify(Kind::Row(Role::Field));
                 State::Row(Role::Field)
             }
         };

@@ -20,7 +20,7 @@ pub(crate) enum Kind {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Span {
     Column,
-    Rows(Role, usize),
+    Row(Role),
     Panel(i32),
     List { id: Id, height: i32, skip: i32 },
     Item(i32),

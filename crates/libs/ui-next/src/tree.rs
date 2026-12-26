@@ -10,6 +10,8 @@ type Children = HashMap<Key, (Id, Kind)>;
 #[derive(Default)]
 pub(crate) struct Tree {
     #[cfg(test)]
+    pub(crate) matched: usize,
+    #[cfg(test)]
     pub(crate) indexed: usize,
     children: HashMap<Id, Children>,
     order: Vec<Id>,
@@ -71,6 +73,10 @@ impl Walk<'_> {
         let key = key.unwrap_or(Key::Position(*next));
         *next += 1;
         let tree = &mut self.tree;
+        #[cfg(test)]
+        {
+            tree.matched += 1;
+        }
         let id = match self.old.get(parent).and_then(|siblings| siblings.get(&key)) {
             Some(&(id, prior)) if prior == kind => id,
             _ => {

@@ -8,11 +8,8 @@ pub(crate) fn usable(width: u32, height: u32) -> bool {
 }
 
 struct Track {
-    first: usize,
-    count: usize,
     top: i32,
     height: i32,
-    bottom: i32,
     viewport: Option<usize>,
 }
 
@@ -90,14 +87,13 @@ impl Layout {
         self.rows.clear();
         self.viewports.clear();
         let mut top = MARGIN;
-        let mut first = 0;
         let mut panels = Vec::<Panel>::new();
         for (depth, span) in rows {
             while panels.last().is_some_and(|panel| panel.depth >= depth) {
                 top = panels.pop().unwrap().resume;
             }
             let mut viewport = panels.last().and_then(|panel| panel.viewport);
-            let (role, count) = match span {
+            let role = match span {
                 Span::Column => continue,
                 Span::Panel(height) | Span::List { height, .. } | Span::Item(height) => {
                     let bottom = top.checked_add(height).unwrap();
@@ -131,33 +127,20 @@ impl Layout {
                     });
                     continue;
                 }
-                Span::Rows(role, count) => (role, count),
+                Span::Row(role) => role,
             };
-            if count == 0 {
-                continue;
-            }
             let height = match role {
                 Role::Label => 28,
                 Role::Heading => 54,
                 Role::Button | Role::Field => 44,
             };
+            let bottom = panels.last().map_or(i32::MAX, |panel| panel.bottom);
             self.rows.push(Track {
-                first,
-                count,
-                top,
-                height,
-                bottom: panels.last().map_or(i32::MAX, |panel| panel.bottom),
+                top: top.min(bottom),
+                height: height.min(bottom.saturating_sub(top).max(0)),
                 viewport,
             });
-            first += count;
-            top = top
-                .checked_add(
-                    i32::try_from(count)
-                        .unwrap()
-                        .checked_mul(height + GAP)
-                        .unwrap(),
-                )
-                .unwrap();
+            top = top.checked_add(height + GAP).unwrap();
         }
         if let Some(panel) = panels.first() {
             top = panel.resume;
@@ -170,7 +153,7 @@ impl Layout {
     }
 
     pub(crate) fn was_visible(&self, index: usize) -> bool {
-        let row = self.at(self.track(index), index);
+        let row = self.at(&self.rows[index]);
         row.end() > 0 && row.start() < self.last_height && row.start() < row.end()
     }
 
@@ -193,8 +176,8 @@ impl Layout {
     }
 
     pub(crate) fn reveal(&mut self, index: usize) -> Vec<(Id, i32)> {
-        let track = self.track(index);
-        let bounds = self.at(track, index);
+        let track = &self.rows[index];
+        let bounds = self.at(track);
         let mut top = bounds.top + self.offset;
         let delta = |top: i32, start: i32, end: i32| {
             if top < start || bounds.height > end - start {
@@ -218,13 +201,8 @@ impl Layout {
         changes
     }
 
-    fn track(&self, index: usize) -> &Track {
-        let n = self.rows.partition_point(|r| r.first <= index);
-        &self.rows[n - 1]
-    }
-
     pub(crate) fn fits(&self, index: usize) -> bool {
-        let track = self.track(index);
+        let track = &self.rows[index];
         let mut parent = track.viewport;
         while let Some(i) = parent {
             let region = &self.viewports[i];
@@ -233,16 +211,15 @@ impl Layout {
             }
             parent = region.parent;
         }
-        self.at(track, index).height > 0
+        track.height > 0
     }
 
-    fn at(&self, row: &Track, index: usize) -> Bounds {
-        let top = (row.top + (index - row.first) as i32 * (row.height + GAP)).min(row.bottom);
+    fn at(&self, row: &Track) -> Bounds {
         Bounds {
             left: MARGIN,
             width: self.width - 2 * MARGIN,
-            top: top - self.offset,
-            height: row.height.min(row.bottom.saturating_sub(top)),
+            top: row.top - self.offset,
+            height: row.height,
             clip: row.viewport.map_or((0, i32::MAX), |i| {
                 let (start, end) = self.viewports[i].clip;
                 (start - self.offset, end - self.offset)
@@ -251,18 +228,12 @@ impl Layout {
     }
 
     pub(crate) fn visible(&self) -> impl Iterator<Item = (usize, Bounds)> {
-        let n = self
-            .rows
-            .partition_point(|r| self.at(r, r.first + r.count - 1).end() <= 0);
-        self.rows[n..]
+        let n = self.rows.partition_point(|r| self.at(r).end() <= 0);
+        self.rows
             .iter()
-            .flat_map(move |row| {
-                let skip =
-                    (self.offset.saturating_sub(row.top).max(0) / (row.height + GAP)) as usize;
-                (row.first + skip..row.first + row.count)
-                    .map(move |i| (i, self.at(row, i)))
-                    .take_while(|(_, b)| b.height > 0)
-            })
+            .enumerate()
+            .skip(n)
+            .map(move |(i, row)| (i, self.at(row)))
             .filter(|(_, b)| b.start() < b.end() && b.end() > 0)
             .take_while(|(_, b)| self.usable() && b.start() < self.height)
     }

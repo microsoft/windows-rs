@@ -35,21 +35,18 @@ impl Component for Processes {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let formatted = self.formatted.clone();
-        let generation = self.generation;
-        let labels = self.sample.clone();
-        let actions = self.sample.clone();
         column()
             .children([
                 heading("Processes").key(0u64),
-                buttons(
-                    &self.order,
-                    move |key| {
-                        formatted.set(formatted.get() + 1);
-                        format!("{}:{generation}", labels[&key])
-                    },
-                    cx.callback(move |key| Message::Select(key, actions[&key], generation)),
-                )
+                cx.list(self.order.len(), 52.0, |app, i, cx| {
+                    let key = app.order[i];
+                    let pid = app.sample[&key];
+                    app.formatted.set(app.formatted.get() + 1);
+                    button(format!("{pid}:{}", app.generation))
+                        .key(key)
+                        .on_click(cx.message(Message::Select(key, pid, app.generation)))
+                })
+                .height(Length::Fixed(156.0))
                 .enabled(self.enabled),
                 button("Refresh")
                     .key(1u64)
@@ -73,30 +70,32 @@ fn processes(size: u32) -> Driver<Processes> {
 }
 
 #[test]
-fn selection_tracks_instance_and_resolves_current_action_without_formatting() {
+fn selection_tracks_instance_and_resolves_current_action_within_the_viewport() {
     let mut ui = processes(100_000);
-    ui.dispatch(Scroll(52 * 50000));
+    ui.render(|_| Ok::<_, ()>(true)).unwrap();
+    ui.component().formatted.set(0);
+    ui.dispatch(Wheel(50, 90, 52 * 49999));
     ui.render(|frame| {
         let rows = frame.rows().collect::<Vec<_>>();
-        assert_eq!(rows.iter().find(|r| r.top == 82).unwrap().text, "50000:0");
-        assert_eq!(frame.component().formatted.get(), rows.len());
+        assert_eq!(rows.iter().find(|r| r.top == 134).unwrap().text, "50000:0");
+        assert_eq!(frame.component().formatted.get(), 3);
         Ok::<_, ()>(true)
     })
     .unwrap();
     ui.component().formatted.set(0);
-    ui.dispatch(Down(50, 90));
+    ui.dispatch(Down(50, 140));
     let mut next = ui.component().order.clone();
     Rc::make_mut(&mut next).remove(0);
     ui.update(Message::Order(next));
     ui.update(Message::Refresh);
     ui.render(|_| Ok::<_, ()>(false)).unwrap();
-    ui.dispatch(Up(50, 90));
+    ui.dispatch(Up(50, 140));
     assert_eq!(ui.component().selected, Some((50002, 50000, 1)));
-    assert_eq!(ui.component().formatted.get(), 0);
+    assert_eq!(ui.component().formatted.get(), 3 * 3);
     let row = ui.rows().find(|r| r.focused).unwrap();
-    assert_eq!((row.top, row.text.as_ref()), (30, "50000:1"));
+    assert_eq!((row.top, row.text), (82, "50000:1"));
     ui.render(|_| Ok::<_, ()>(true)).unwrap();
-    ui.dispatch(Down(50, 35));
+    ui.dispatch(Down(50, 90));
     let mut sample = ui.component().sample.clone();
     Rc::make_mut(&mut sample).insert(300000, 50000);
     ui.update(Message::Sample(sample));
@@ -104,7 +103,7 @@ fn selection_tracks_instance_and_resolves_current_action_without_formatting() {
     Rc::make_mut(&mut next)[49999] = 300000;
     ui.update(Message::Order(next));
     ui.update(Message::Refresh);
-    ui.dispatch(Up(50, 35));
+    ui.dispatch(Up(50, 90));
     assert_eq!(ui.component().selected, Some((50002, 50000, 1)));
     assert!(!ui.rows().any(|r| r.focused || r.pressed));
 }
@@ -135,7 +134,6 @@ fn unchanged_snapshot_does_not_freeze_permissions_or_projections() {
     ui.update(Message::Refresh);
     ui.dispatch(Enter);
     assert_eq!(ui.component().selected, Some((2, 0, 1)));
-    assert_eq!(ui.component().formatted.get(), 0);
     assert_eq!(ui.rows().nth(1).unwrap().text, "0:1");
     ui.update(Message::Order(Rc::default()));
     ui.dispatch(Tab { reverse: true });
@@ -144,9 +142,11 @@ fn unchanged_snapshot_does_not_freeze_permissions_or_projections() {
 
 #[test]
 #[should_panic(expected = "duplicate sibling key")]
-fn offscreen_keys_share_the_column_namespace() {
+fn duplicate_instance_keys_are_rejected_when_they_enter_the_viewport() {
     let mut ui = processes(1000);
+    ui.render(|_| Ok::<_, ()>(true)).unwrap();
     let mut next = ui.component().order.clone();
-    Rc::make_mut(&mut next).push(1);
+    Rc::make_mut(&mut next).push(1001);
     ui.update(Message::Order(next));
+    ui.dispatch(Wheel(50, 90, i32::MAX));
 }

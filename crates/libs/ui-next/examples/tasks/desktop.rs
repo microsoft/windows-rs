@@ -317,7 +317,7 @@ fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Row<'a>>) -
             brush.set_color(color);
             session.with_clip(&text, || {
                 if row.role == Role::Field && row.focused {
-                    let layout = TextLayout::new(&row.text, format, text.width(), text.height());
+                    let layout = TextLayout::new(row.text, format, text.width(), text.height());
                     let width = layout.metrics().width_including_trailing_whitespace;
                     let x = (text.right - width - 2.0).min(text.left);
                     session.draw_text_layout(Vector2::new(x, text.top), &layout, &brush);
@@ -329,7 +329,7 @@ fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Row<'a>>) -
                         2.0,
                     );
                 } else {
-                    session.draw_text(&row.text, format, &text, &brush);
+                    session.draw_text(row.text, format, &text, &brush);
                 }
             });
         };

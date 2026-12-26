@@ -1,6 +1,5 @@
 use super::{Key, Role};
 use std::any::Any;
-use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::{Rc, Weak};
@@ -155,7 +154,6 @@ pub(crate) enum Content {
     Item(i32),
     Text(Role, String, Option<Callback<()>>),
     Field(Rc<String>, Callback<TextEdit>, Callback<()>),
-    Buttons(Rc<Vec<u64>>, Box<dyn Fn(u64) -> String>, Callback<u64>),
 }
 
 impl Element {
@@ -167,12 +165,11 @@ impl Element {
         }
     }
 
-    pub(crate) fn row(&self, role: Role, local: usize) -> Declaration<'_> {
+    pub(crate) fn row(&self, role: Role) -> Declaration<'_> {
         Declaration {
             role,
             enabled: self.enabled,
             content: &self.content,
-            local,
         }
     }
 
@@ -239,20 +236,10 @@ pub fn field(text: &Rc<String>, edit: Callback<TextEdit>, submit: Callback<()>) 
     Element::new(Content::Field(text.clone(), edit, submit))
 }
 
-/// A sequence of sibling buttons. Keys belong to the containing column.
-pub fn buttons(
-    order: &Rc<Vec<u64>>,
-    text: impl Fn(u64) -> String + 'static,
-    activate: Callback<u64>,
-) -> Element {
-    Element::new(Content::Buttons(order.clone(), Box::new(text), activate))
-}
-
 pub(crate) struct Declaration<'a> {
     pub role: Role,
     pub enabled: bool,
     content: &'a Content,
-    local: usize,
 }
 
 impl<'a> Declaration<'a> {
@@ -260,11 +247,10 @@ impl<'a> Declaration<'a> {
         self.enabled && matches!(self.role, Role::Button | Role::Field)
     }
 
-    pub(crate) fn text(&self) -> Cow<'a, str> {
+    pub(crate) fn text(&self) -> &'a str {
         match self.content {
-            Content::Text(_, text, _) => Cow::Borrowed(text),
-            Content::Field(text, ..) => Cow::Borrowed(text),
-            Content::Buttons(keys, text, _) => Cow::Owned(text(keys[self.local])),
+            Content::Text(_, text, _) => text,
+            Content::Field(text, ..) => text,
             Content::Column(_) | Content::Panel(..) | Content::List(..) | Content::Item(..) => {
                 unreachable!()
             }
@@ -274,7 +260,6 @@ impl<'a> Declaration<'a> {
     pub(crate) fn activate(&self) {
         match self.content {
             Content::Text(_, _, Some(action)) | Content::Field(_, _, action) => action.call(()),
-            Content::Buttons(keys, _, action) => action.call(keys[self.local]),
             _ => (),
         }
     }

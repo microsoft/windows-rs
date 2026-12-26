@@ -73,7 +73,7 @@ fn wheel_uses_current_limits_along_the_submitted_path_then_the_page() {
     // The new inner list was never submitted and cannot take this wheel event.
     ui.dispatch(Wheel(30, 30, 10));
     let first = ui.rows().next().unwrap();
-    assert_eq!((first.text.as_ref(), first.top), ("1:0", 10));
+    assert_eq!((first.text, first.top), ("1:0", 10));
     ui.dispatch(Wheel(30, 30, -80));
     assert_eq!(ui.rows().next().unwrap().text, "0:0");
 }
@@ -174,7 +174,7 @@ fn submit(ui: &mut Driver<Page>) {
 }
 
 fn labels(ui: &Driver<Page>) -> Vec<String> {
-    ui.rows().map(|r| r.text.into_owned()).collect()
+    ui.rows().map(|r| r.text.to_owned()).collect()
 }
 
 #[test]
@@ -223,7 +223,7 @@ fn churn_matches_pixel_intersections_in_the_last_submitted_order() {
                 }
             }
         }
-        let actual: Vec<_> = ui.rows().map(|r| (r.text.into_owned(), r.top)).collect();
+        let actual: Vec<_> = ui.rows().map(|r| (r.text.to_owned(), r.top)).collect();
         assert_eq!(actual, expected);
     }
 }

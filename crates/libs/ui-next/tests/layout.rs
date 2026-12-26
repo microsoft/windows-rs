@@ -23,9 +23,9 @@ fn a_partial_item_keeps_its_origin_but_only_the_viewport_accepts_hits() {
             },
         ),
         (1, Span::Item(40)),
-        (2, Span::Rows(Role::Button, 1)),
+        (2, Span::Row(Role::Button)),
         (1, Span::Item(40)),
-        (2, Span::Rows(Role::Button, 1)),
+        (2, Span::Row(Role::Button)),
     ]);
     let mut hits = layout::Hits::default();
     layout.publish(&mut hits, |i| ['a', 'b'][i]);
@@ -45,12 +45,14 @@ fn a_partial_item_keeps_its_origin_but_only_the_viewport_accepts_hits() {
 }
 
 #[test]
-fn a_fixed_parent_clips_groups_and_nested_scroll_regions() {
+fn a_fixed_parent_clips_rows_and_nested_scroll_regions() {
     let mut layout = Layout::default();
     layout.resize(240, 240);
     layout.arrange([
         (0, Span::Panel(60)),
-        (1, Span::Rows(Role::Button, 3)),
+        (1, Span::Row(Role::Button)),
+        (1, Span::Row(Role::Button)),
+        (1, Span::Row(Role::Button)),
         (
             1,
             Span::List {
@@ -60,8 +62,8 @@ fn a_fixed_parent_clips_groups_and_nested_scroll_regions() {
             },
         ),
         (2, Span::Item(40)),
-        (3, Span::Rows(Role::Button, 1)),
-        (0, Span::Rows(Role::Button, 1)),
+        (3, Span::Row(Role::Button)),
+        (0, Span::Row(Role::Button)),
     ]);
     assert_eq!(
         (0..5).map(|i| layout.fits(i)).collect::<Vec<_>>(),
@@ -83,10 +85,10 @@ fn nested_panels_reserve_their_bounds_even_when_empty() {
     layout.arrange([
         (0, Span::Panel(140)),
         (1, Span::Panel(40)),
-        (2, Span::Rows(Role::Field, 1)),
+        (2, Span::Row(Role::Field)),
         (1, Span::Panel(30)),
-        (1, Span::Rows(Role::Label, 1)),
-        (0, Span::Rows(Role::Button, 1)),
+        (1, Span::Row(Role::Label)),
+        (0, Span::Row(Role::Button)),
     ]);
     assert_eq!(
         layout
@@ -102,7 +104,7 @@ fn scroll_moves_paint_before_it_moves_hits() {
     let mut layout = Layout::default();
     layout.resize(300, 120);
     let mut hits = layout::Hits::default();
-    layout.arrange([Role::Button, Role::Field, Role::Button].map(|role| (0, Span::Rows(role, 1))));
+    layout.arrange([Role::Button, Role::Field, Role::Button].map(|role| (0, Span::Row(role))));
     let (_, first) = layout.visible().next().unwrap();
     assert_eq!(hits.hit(first.left, first.top), None);
     layout.publish(&mut hits, |i| ['a', 'b', 'c'][i]);
@@ -123,7 +125,7 @@ fn scroll_moves_paint_before_it_moves_hits() {
 fn reveal_and_shrink_clamp_without_rebuilding_on_scroll() {
     let mut layout = Layout::default();
     layout.resize(240, 96);
-    layout.arrange([(0, Span::Rows(Role::Button, 1000))]);
+    layout.arrange([(0, Span::Row(Role::Button)); 1000]);
     layout.reveal(999);
     let (index, last) = layout.visible().last().unwrap();
     assert_eq!(index, 999);
@@ -137,6 +139,6 @@ fn reveal_and_shrink_clamp_without_rebuilding_on_scroll() {
     assert_eq!(layout.visible().count(), 0);
     layout.resize(240, 96);
     assert_eq!(layout.visible().last().unwrap().0, 999);
-    layout.arrange([(0, Span::Rows(Role::Label, 1))]);
+    layout.arrange([(0, Span::Row(Role::Label))]);
     assert!(layout.visible().next().unwrap().1.top >= 0);
 }

@@ -32,7 +32,7 @@ fn growing_content_stays_inside_the_panel_for_paint_pointer_and_tab() {
     ui.update(4);
     assert_eq!(
         ui.rows()
-            .map(|r| (r.text.into_owned(), r.top, r.height))
+            .map(|r| (r.text.to_owned(), r.top, r.height))
             .collect::<Vec<_>>(),
         [
             ("0".into(), 20, 44),

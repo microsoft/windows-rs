@@ -34,7 +34,7 @@ pub enum Role {
 /// A visible row. Clip drawing to the vertical interval and the client area.
 pub struct Row<'a> {
     pub role: Role,
-    pub text: std::borrow::Cow<'a, str>,
+    pub text: &'a str,
     pub enabled: bool,
     pub focused: bool,
     pub pressed: bool,
