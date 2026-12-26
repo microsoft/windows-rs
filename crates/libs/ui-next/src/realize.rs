@@ -27,17 +27,19 @@ struct Pins {
     relocate: bool,
 }
 
-#[derive(Clone, Copy, Default)]
+type Measure = std::rc::Rc<dyn Fn(&str, i32) -> i32>;
+
+#[derive(Clone, Default)]
 struct Metrics {
     width: i32,
     height: i32,
-    label: Option<fn(&str, i32) -> i32>,
+    label: Option<Measure>,
 }
 
 impl Metrics {
-    fn height(self, role: Role, text: &str) -> i32 {
+    fn height(&self, role: Role, text: &str) -> i32 {
         match role {
-            Role::Label => match self.label {
+            Role::Label => match &self.label {
                 Some(measure) if self.width > 0 => {
                     let height = measure(text, self.width);
                     assert!(height > 0, "label height must be positive");
@@ -52,7 +54,7 @@ impl Metrics {
 
     // Columns share a vertical flow. Each pane or list item starts a new one.
     fn measure(
-        self,
+        &self,
         rows: &mut [(usize, impl BorrowMut<Element>)],
         labels: &HashMap<(i32, &str), i32>,
     ) {
@@ -116,7 +118,7 @@ impl Metrics {
             Self {
                 width,
                 height,
-                ..self
+                ..self.clone()
             }
             .measure(&mut rows[start + 1..end], labels);
             start = end;
@@ -276,12 +278,12 @@ impl Declarations {
             .is_some_and(|i| self.entry(i).last_hidden <= submitted)
     }
 
-    pub(crate) fn with_label_height(label: fn(&str, i32) -> i32) -> Self {
+    pub(crate) fn with_label_height(label: impl Fn(&str, i32) -> i32 + 'static) -> Self {
         Self {
             metrics: Metrics {
                 width: 0,
                 height: 0,
-                label: Some(label),
+                label: Some(std::rc::Rc::new(label)),
             },
             ..Default::default()
         }
@@ -289,7 +291,7 @@ impl Declarations {
 
     pub(crate) fn empty_like(&self) -> Self {
         Self {
-            metrics: self.metrics,
+            metrics: self.metrics.clone(),
             ..Default::default()
         }
     }
@@ -573,7 +575,7 @@ impl Declarations {
             parked: None,
             model,
             pins,
-            metrics: self.metrics,
+            metrics: &self.metrics,
             labels,
             previous,
             walk: self.tree.begin(parent, start..end),
@@ -659,7 +661,7 @@ fn flatten(mut element: Element, depth: usize, enabled: bool, rows: &mut Vec<(us
 struct Build<'a> {
     model: &'a dyn Any,
     pins: &'a Pins,
-    metrics: Metrics,
+    metrics: &'a Metrics,
     labels: HashMap<(i32, &'a str), i32>,
     previous: HashMap<Id, &'a Entry>,
     revision: u64,
@@ -672,18 +674,18 @@ struct Build<'a> {
 
 impl Build<'_> {
     fn visit_all(&mut self, mut children: Vec<(usize, Element)>, (width, height): (i32, i32)) {
-        let metrics = Metrics {
+        let mut metrics = Metrics {
             width,
             height,
-            ..self.metrics
+            ..self.metrics.clone()
         };
         if let Some((depth, first)) = children.first()
             && matches!(first.content, Content::Item(..))
         {
             let depth = *depth;
             for item in children.chunk_by_mut(|_, b| b.0 > depth) {
-                let height = item[0].1.size.1;
-                Metrics { height, ..metrics }.measure(&mut item[1..], &self.labels);
+                metrics.height = item[0].1.size.1;
+                metrics.measure(&mut item[1..], &self.labels);
             }
         } else {
             metrics.measure(&mut children, &self.labels);

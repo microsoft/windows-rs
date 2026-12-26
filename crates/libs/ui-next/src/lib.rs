@@ -66,8 +66,9 @@ impl<C: Component> Driver<C> {
     }
 
     /// Measure labels using the host's font and wrapping rules. The function receives the
-    /// available width in pixels and must return a positive height in pixels.
-    pub fn with_label_height(component: C, measure: fn(&str, i32) -> i32) -> Self {
+    /// available width in pixels and must return a positive height in pixels. The same text
+    /// and width must give the same height for the lifetime of the driver.
+    pub fn with_label_height(component: C, measure: impl Fn(&str, i32) -> i32 + 'static) -> Self {
         Self::build(component, Declarations::with_label_height(measure))
     }
 

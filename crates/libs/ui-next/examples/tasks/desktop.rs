@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use windows_canvas::{ColorF, DrawingSession, GpuDevice, Rect, RoundedRect, SwapChain, Vector2};
 use windows_sys::Win32::UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*};
@@ -50,7 +50,8 @@ impl Input {
 pub(super) fn run<C: Component + 'static>(
     component: C,
 ) -> std::result::Result<(), Box<dyn std::error::Error>> {
-    let mut driver = Driver::with_label_height(component, label_height);
+    let labels = Labels::new();
+    let mut driver = labels.driver(component);
     let events = Rc::new(Input::new(driver.inbox()));
     let resize = events.clone();
     let input = events.clone();
@@ -158,7 +159,8 @@ pub(super) fn run<C: Component + 'static>(
         if size.0 == 0 || size.1 == 0 {
             return Ok(!events.inbox.is_empty());
         }
-        let result = driver.render(|frame| submit(&window, &mut chain, size, frame.paint()));
+        let result =
+            driver.render(|frame| submit(&window, &mut chain, size, frame.paint(), &labels));
         match result {
             Ok(true) => (),
             result => {
@@ -215,6 +217,7 @@ fn submit<'a>(
     chain: &mut Option<SwapChain>,
     (width, height): (u32, u32),
     rows: impl Iterator<Item = Paint<'a>>,
+    labels: &Labels,
 ) -> Result<bool> {
     let chain = match chain {
         Some(chain) => {
@@ -226,20 +229,70 @@ fn submit<'a>(
         None => chain
             .insert(GpuDevice::new_or_warp()?.create_swap_chain_for_window(window, width, height)?),
     };
-    draw(&chain.begin_draw()?, rows)?;
+    draw(&chain.begin_draw()?, rows, labels)?;
     chain.present()
 }
 
-fn label_format() -> TextFormat {
-    TextFormat::new("Segoe UI", 14.0).with_word_wrapping(WordWrapping::Wrap)
+struct Labels {
+    format: TextFormat,
+    layouts: RefCell<Vec<(i32, Rc<TextLayout>)>>,
+    #[cfg(test)]
+    created: Cell<usize>,
+    #[cfg(test)]
+    requests: Cell<usize>,
 }
 
-fn label_height(text: &str, width: i32) -> i32 {
-    let layout = TextLayout::new(text, &label_format(), width as f32, f32::MAX);
-    (layout.metrics().height.ceil() as i32).max(28)
+impl Labels {
+    fn new() -> Rc<Self> {
+        Rc::new(Self {
+            format: TextFormat::new("Segoe UI", 14.0).with_word_wrapping(WordWrapping::Wrap),
+            layouts: RefCell::default(),
+            #[cfg(test)]
+            created: Cell::default(),
+            #[cfg(test)]
+            requests: Cell::default(),
+        })
+    }
+
+    fn driver<C: Component>(self: &Rc<Self>, component: C) -> Driver<C> {
+        let labels = self.clone();
+        Driver::with_label_height(component, move |text, width| {
+            (labels.layout(text, width).metrics().height.ceil() as i32).max(28)
+        })
+    }
+
+    fn layout(&self, text: &str, width: i32) -> Rc<TextLayout> {
+        #[cfg(test)]
+        self.requests.set(self.requests.get() + 1);
+        {
+            let mut layouts = self.layouts.borrow_mut();
+            if let Some(i) = layouts
+                .iter()
+                .position(|(w, layout)| *w == width && layout.text() == text)
+            {
+                let last = layouts.len() - 1;
+                layouts[i..].rotate_left(1);
+                return layouts[last].1.clone();
+            }
+        }
+        #[cfg(test)]
+        self.created.set(self.created.get() + 1);
+        let layout = Rc::new(TextLayout::new(text, &self.format, width as f32, f32::MAX));
+        // Day list has at most five labels, including the confirmation popup.
+        let mut layouts = self.layouts.borrow_mut();
+        if layouts.len() == 5 {
+            layouts.remove(0);
+        }
+        layouts.push((width, layout.clone()));
+        layout
+    }
 }
 
-fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Paint<'a>>) -> Result<()> {
+fn draw<'a>(
+    session: &DrawingSession<'_>,
+    rows: impl Iterator<Item = Paint<'a>>,
+    labels: &Labels,
+) -> Result<()> {
     const INK: ColorF = ColorF::from_rgb8(23, 46, 55);
     const TEAL: ColorF = ColorF::from_rgb8(0, 107, 97);
     const MUTED: ColorF = ColorF::from_rgb8(77, 102, 109);
@@ -250,7 +303,6 @@ fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Paint<'a>>)
             .with_paragraph_alignment(ParagraphAlignment::Center)
     };
     let heading = font(30.0, FontWeight::BOLD).with_trimming(Trimming::Character);
-    let label = label_format();
     let button = font(16.0, FontWeight::SEMI_BOLD).with_trimming(Trimming::Character);
     let field = font(16.0, FontWeight::NORMAL);
     session.clear(ColorF::from_rgb8(242, 247, 246));
@@ -286,7 +338,7 @@ fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Paint<'a>>)
                     text.left += 16.0;
                     (&heading, INK)
                 }
-                Role::Label => (&label, MUTED),
+                Role::Label => (&labels.format, MUTED),
                 Role::Button | Role::Field => {
                     let shape = RoundedRect::uniform(bounds, 9.0);
                     let fill = match row.role {
@@ -340,7 +392,10 @@ fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Paint<'a>>)
             }
             brush.set_color(color);
             session.with_clip(&text, || {
-                if row.role == Role::Field && row.focused {
+                if row.role == Role::Label {
+                    let layout = labels.layout(row.text, row.width);
+                    session.draw_text_layout(Vector2::new(text.left, text.top), &layout, &brush);
+                } else if row.role == Role::Field && row.focused {
                     let layout = TextLayout::new(row.text, format, text.width(), text.height());
                     let width = layout.metrics().width_including_trailing_whitespace;
                     let x = (text.right - width - 2.0).min(text.left);
@@ -376,7 +431,7 @@ fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Paint<'a>>)
 
 #[test]
 fn interruption_delivers_the_prefix_cancels_capture_and_resumes_at_current_size() {
-    let mut ui = Driver::with_label_height(super::Day::example(), label_height);
+    let mut ui = Labels::new().driver(super::Day::example());
     ui.dispatch(Event::Resize(480, 640));
     ui.render(|_| Ok::<_, ()>(true)).unwrap();
     let y = ui.rows().find(|r| r.text.contains("Pack")).unwrap().top + 10;
@@ -451,11 +506,12 @@ fn fixed_panel_paints_a_slice_of_the_full_button_on_warp() -> Result<()> {
     }
     let target = GpuDevice::new_warp()?.create_render_target(180, 100)?;
     let mut ui = Driver::new(Panel(44.0));
+    let labels = Labels::new();
     ui.dispatch(Event::Resize(180, 100));
-    target.draw(|session| draw(session, ui.paint()))?;
+    target.draw(|session| draw(session, ui.paint(), &labels))?;
     let full = target.read_pixels()?;
     ui.update(22.0);
-    target.draw(|session| draw(session, ui.paint()))?;
+    target.draw(|session| draw(session, ui.paint(), &labels))?;
     let clipped = target.read_pixels()?;
     let end = (20 + 22) * 180 * 4;
     assert!(full[..end] == clipped[..end]);
@@ -473,14 +529,20 @@ fn wrapped_labels_paint_below_the_first_line_on_warp() -> Result<()> {
             label("One two three four five six seven eight nine ten eleven twelve")
         }
     }
-    let mut ui = Driver::with_label_height(Page, label_height);
+    let labels = Labels::new();
+    let mut ui = labels.driver(Page);
     ui.dispatch(Event::Resize(640, 240));
     let single = ui.rows().next().unwrap().height;
     ui.dispatch(Event::Resize(140, 240));
     let row = ui.rows().next().unwrap();
     assert!(row.height > single * 2);
     let target = GpuDevice::new_warp()?.create_render_target(140, 240)?;
-    target.draw(|session| draw(session, ui.paint()))?;
+    assert_eq!(labels.created.get(), 2);
+    for _ in 0..2 {
+        target.draw(|session| draw(session, ui.paint(), &labels))?;
+    }
+    assert_eq!(labels.requests.get(), 4);
+    assert_eq!(labels.created.get(), 2);
     let pixels = target.read_pixels()?;
     let line = |y: i32| (y * 140 * 4) as usize;
     let ink = |a, b| {
@@ -495,18 +557,36 @@ fn wrapped_labels_paint_below_the_first_line_on_warp() -> Result<()> {
 }
 
 #[test]
+fn changing_one_count_shapes_only_that_label_including_paint() -> Result<()> {
+    let labels = Labels::new();
+    let mut ui = labels.driver(super::Day::example());
+    let target = GpuDevice::new_warp()?.create_render_target(480, 960)?;
+    ui.dispatch(Event::Resize(480, 960));
+    target.draw(|session| draw(session, ui.paint(), &labels))?;
+    assert_eq!(labels.created.get(), 3);
+    for id in [1, 3, 4, 5, 6, 7] {
+        let before = labels.created.get();
+        ui.update(super::Message::Toggle(id));
+        target.draw(|session| draw(session, ui.paint(), &labels))?;
+        assert_eq!(labels.created.get() - before, 1, "toggling task {id}");
+    }
+    Ok(())
+}
+
+#[test]
 fn typing_changes_the_focused_field_on_warp() -> Result<()> {
     let target = GpuDevice::new_warp()?.create_render_target(480, 640)?;
-    let mut ui = Driver::with_label_height(super::Day::example(), label_height);
+    let labels = Labels::new();
+    let mut ui = labels.driver(super::Day::example());
     ui.dispatch(Event::Resize(480, 640));
     ui.dispatch(Event::Tab { reverse: false });
     let field = ui.rows().find(|r| r.focused).unwrap();
     let start = field.top as usize * 480 * 4;
     let end = start + field.height as usize * 480 * 4;
-    target.draw(|session| draw(session, ui.paint()))?;
+    target.draw(|session| draw(session, ui.paint(), &labels))?;
     let before = target.read_pixels()?;
     ui.dispatch(Event::Text('A'));
-    target.draw(|session| draw(session, ui.paint()))?;
+    target.draw(|session| draw(session, ui.paint(), &labels))?;
     let after = target.read_pixels()?;
     assert!(before[start..end] != after[start..end]);
     Ok(())
@@ -539,10 +619,11 @@ fn popup_background_covers_list_pixels_between_actions() -> Result<()> {
     let mut ui = Driver::new(Page(false));
     ui.dispatch(Event::Resize(240, 260));
     let target = GpuDevice::new_warp()?.create_render_target(240, 260)?;
-    target.draw(|session| draw(session, ui.paint()))?;
+    let labels = Labels::new();
+    target.draw(|session| draw(session, ui.paint(), &labels))?;
     let before = target.read_pixels()?;
     ui.update(true);
-    target.draw(|session| draw(session, ui.paint()))?;
+    target.draw(|session| draw(session, ui.paint(), &labels))?;
     let after = target.read_pixels()?;
     let pixel = |x, y| {
         let start = (y * 240usize + x) * 4;
@@ -573,9 +654,10 @@ fn list_paint_is_clipped_at_both_viewport_edges() -> Result<()> {
     ui.render(|_| Ok::<_, ()>(true)).unwrap();
     ui.dispatch(Event::Wheel(30, 30, 20));
     let target = GpuDevice::new_warp()?.create_render_target(180, 120)?;
-    target.draw(|session| draw(session, std::iter::empty()))?;
+    let labels = Labels::new();
+    target.draw(|session| draw(session, std::iter::empty(), &labels))?;
     let blank = target.read_pixels()?;
-    target.draw(|session| draw(session, ui.paint()))?;
+    target.draw(|session| draw(session, ui.paint(), &labels))?;
     let painted = target.read_pixels()?;
     for y in 0..120 {
         let range = y * 180 * 4..(y + 1) * 180 * 4;
@@ -591,6 +673,7 @@ fn list_paint_is_clipped_at_both_viewport_edges() -> Result<()> {
 #[test]
 fn button_focus_and_press_are_visible() -> Result<()> {
     let target = GpuDevice::new_warp()?.create_render_target(180, 60)?;
+    let labels = Labels::new();
     let render = |focused, pressed| {
         let row = Row {
             role: Role::Button,
@@ -604,7 +687,7 @@ fn button_focus_and_press_are_visible() -> Result<()> {
             height: 44,
             clip: (0, i32::MAX),
         };
-        target.draw(|session| draw(session, std::iter::once(Paint::Row(row))))?;
+        target.draw(|session| draw(session, std::iter::once(Paint::Row(row)), &labels))?;
         target.read_pixels()
     };
     let focused = render(true, false)?;

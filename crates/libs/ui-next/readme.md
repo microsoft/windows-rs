@@ -57,7 +57,7 @@ requiring `Clone`. A callback targets its component's queue, not the lifetime of
 `field` proposes an append or deletion. The model accepts, transforms or rejects the edit.
 
 `Driver::new` gives labels a fixed height of 28 pixels. `Driver::with_label_height` takes a
-function of text and available width. Day list uses the same DirectWrite format for measurement
+function of text and available width. Day list shares DirectWrite layouts between measurement
 and drawing. A label can move later rows but cannot grow a fixed panel or list item. A matched
 label reuses its height when text and width match, even when its siblings change.
 

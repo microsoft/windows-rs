@@ -15,6 +15,15 @@ the app and library together must maintain and how much work they do. This is no
 
 ## Open questions
 
+The unchanged samples pass on `windows-ui`. None compile here. All three need the host,
+spacing and test APIs. `counter` also needs a horizontal row, title styling and scaled input.
+`hello` and `converter` need a controlled text field with selection and undo. Do not add
+compatibility stubs or compare timings for different behavior.
+
+Day list can draw measured labels without calling Canvas from layout. Its five-entry cache
+needs a second text lookup and eviction policy. `windows-ui` paints the line held by the node.
+Keep the WARP cost case, not the sample's cache policy, as the requirement for a replacement.
+
 `layout_seam.rs` bounds row builds and label measurements for a wrapped title, two panes and
 a footer. The app supplies no viewport arithmetic. The library still walks static declarations
 on resize and indexes text on rebuild. A split adds two pane entries and a break in vertical
@@ -32,11 +41,11 @@ after reflow, sorting and Tab in a popup without stops against Windows before ex
 
 ## Next, one experiment at a time
 
-1. Try `counter`, `hello` and `converter` unchanged. Compare work including Canvas drawing.
-   Check whether measured text can be reused for paint without making layout call the renderer.
-2. Move an editor across containers and windows. Evaluate reuse of `windows-ui` text and host
-   code before rewriting it. Keep selection and undo in the session. Test native hosting and
-   accessibility separately.
+1. Check whether `windows-ui` can supply text and host behavior without duplicating its state.
+   Use `counter` to separate layout and host costs from editing. Retry the unchanged samples
+   before claiming a simpler implementation.
+2. Move an editor across containers and windows. Keep selection and undo in the session.
+   Test native hosting and accessibility separately.
 
 Keep measurement bounded to labels at a known width. Do not infer popup parity from reflow:
 in `root_popup_content_stays_in_the_client`, `windows-ui` fills the window with the anchor
