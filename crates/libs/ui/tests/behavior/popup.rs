@@ -301,6 +301,37 @@ fn an_unchanged_popup_respects_focus_moved_by_its_key_handler() {
 }
 
 #[test]
+fn disabling_a_page_button_only_enters_a_popup_that_gains_its_first_stop() {
+    struct Page {
+        a: bool,
+        item: bool,
+    }
+    impl Component for Page {
+        type Message = ();
+        fn update(&mut self, _: (), _: &mut Context<Self>) {
+            self.a = false;
+            self.item = true;
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let item = button("Item").enabled(self.item);
+            column()
+                .child(button("A").enabled(self.a))
+                .child(button("B"))
+                .child(popup(anchor(), item).open(true, cx.callback(|_| ())))
+                .into()
+        }
+    }
+    for (item, expected) in [(true, "B"), (false, "Item")] {
+        let mut ui = Harness::new(Page { a: true, item });
+        ui.focus(Query::name("A"));
+        assert_eq!(focused(&ui), "A");
+        ui.send(());
+        assert_eq!(open(&ui), ["Open"]);
+        assert_eq!(focused(&ui), expected);
+    }
+}
+
+#[test]
 fn changes_to_an_open_popup_keep_enter_in_its_content() {
     struct Page(u8, Vec<u8>);
     impl Component for Page {
