@@ -669,8 +669,7 @@ fn paint_list(
     let hovered = input
         .hovered_row
         .and_then(|(row_list, row)| (row_list == id).then_some(row));
-    let realized = list.realized.clone().unwrap_or_default();
-    let (header, rows) = list.split(children);
+    let (header, _) = list.split(children);
 
     if let Some(header) = header {
         let band = list.header_band(bounds);
@@ -678,7 +677,7 @@ fn paint_list(
     }
     painter.clipped(list.scroll.viewport, &mut || {
         let styles = &list.row_styles;
-        for (index, row) in realized.clone().zip(rows) {
+        for (index, row) in list.rows(children) {
             let selected = list.selected == Some(index);
             let interaction = if hovered == Some(index) {
                 Interaction::Hover

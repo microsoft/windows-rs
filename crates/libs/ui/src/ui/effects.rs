@@ -153,25 +153,7 @@ impl<C: Component> Ui<C> {
         let NodeKind::List(state) = &node.kind else {
             return None;
         };
-        if let Some(range) = &state.realized {
-            let (_, rows) = state.split(&node.children);
-            if range.contains(&index) && rows[index - range.start].key == Some(key) {
-                return Some(index);
-            }
-            if let Some(position) = rows.iter().position(|row| row.key == Some(key)) {
-                return Some(range.start + position);
-            }
-            if range.contains(&index) {
-                return None;
-            }
-        }
-        // The submitted index may have scrolled out of view. Check only that index.
-        if index >= state.count {
-            return None;
-        }
-        let component: &dyn Any = self.component.as_ref()?;
-        let row = state.rows.build(component, (index, state.tree_row(index)));
-        (row.key.unwrap_or(ElementKey::Index(index)) == key).then_some(index)
+        state.resolve_row(&node.children, self.component.as_ref()?, index, key)
     }
 
     pub fn has_requests(&self) -> bool {

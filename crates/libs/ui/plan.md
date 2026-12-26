@@ -28,20 +28,27 @@ to the following button. Neither Tab nor explicit focus there was undone on retu
 ten items moved button 4 from y=120 to 520 without scrolling or changing focus. Removing them
 returned it to y=120. These observations do not establish popup or deletion behavior.
 
-The scroll experiment in `tests/behavior/list.rs` keeps one extra row per list for a focused
-button. A key alone cannot route Enter through the button's ancestors. Retaining the row uses
-the existing keyboard path, but keeps the whole subtree and adds a box per list. A partial
-scroll builds three entering rows, not five. The row is absent from hit testing and the
-accessibility snapshot. A captured pointer press ends even if the button returns before release.
-Rows with open popups or shared session declarations and focused editors are outside this case.
+`ListState` supplies the indices of built rows in order. Focus and open popups can keep rows
+outside the viewport. A declaration checks the old index and reconciles matching keys, including
+the new handlers. In `tests/behavior/list.rs` a three-row scroll builds three rows and the
+return builds two. Updating the five-row viewport with focus away builds six. Typing brings
+the editor back. `src/tests/list.rs` checks clicks on either side of submission.
 
-1. Check the cost and scope of retaining the subtree. Test submitted hits before the next
-   frame and compare offscreen accessibility with Windows. Do not infer UIA behavior from Tab.
-2. A new declaration ends the pin. The prepend case is still broken: the builder supplies
-   keys only for rows it builds. How can the list distinguish movement from deletion and reuse
-   without building hidden rows? Keep scroll anchoring separate.
-3. Decide the controlled popup contract separately. Stop if consumers need their own eviction
-   flags or the app must repair focus.
+1. The prepend case is still broken. In `Feed`, focus 4,
+   prepend 100..109 and either keep 4 or replace it with 99. Both declarations give the list
+   count 40 and five builder calls for keys 100..104. Restore the original 30 rows. Neither
+   case has focus. Remembering key 4 would restore both, including the replacement. The builder
+   alone cannot distinguish the cases. Use Workbench as the next test: its rows have Sync
+   buttons and it already scans projects by id for selection. Check whether one lookup can
+   serve both without adding another scan or keeping an index in the app. A lookup alone
+   does not refresh a hidden button's enabled state or callback. Keep scroll anchoring separate.
+2. Check live UIA focus and offscreen state against the headless snapshot. Compare a press,
+   scroll away and back, then release against WinUI before deciding whether to cancel it.
+   Check popup position during scrolling, multiple anchors and deletion separately. A popup
+   fitting inside the window after resize does not prove it stays in place.
+3. Rows declaring `TextSession` still yield to visible claimants. Check a session introduced
+   by a new declaration and an editor sharing a row with a popup. Do not change ownership to
+   make the kept-row tests pass. Measure editable-list scroll cost before judging speed.
 
 ## Boundaries to test next
 

@@ -5,24 +5,41 @@ use std::rc::Rc;
 #[derive(Default)]
 struct Feed {
     built: Cell<usize>,
-    clicked: Option<usize>,
+    clicks: Vec<usize>,
+    appended: bool,
+    replace: bool,
+}
+
+enum FeedMessage {
+    Click(usize),
+    Append,
+    Replace,
 }
 
 impl Component for Feed {
-    type Message = usize;
+    type Message = FeedMessage;
 
-    fn update(&mut self, row: usize, _: &mut Context<Self>) {
-        self.clicked = Some(row);
+    fn update(&mut self, message: FeedMessage, _: &mut Context<Self>) {
+        match message {
+            FeedMessage::Click(row) => self.clicks.push(row),
+            FeedMessage::Append => self.appended = true,
+            FeedMessage::Replace => self.replace = true,
+        }
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         column()
             .child(
-                cx.list(30, 40.0, |app, index, cx| {
+                cx.list(30 + usize::from(self.appended), 40.0, |app, index, cx| {
                     app.built.set(app.built.get() + 1);
-                    let key = index + 1;
+                    let key = if index == 1 && app.replace {
+                        99
+                    } else {
+                        index + 1
+                    };
+                    let message = key + app.clicks.len() * 100;
                     popup(button(format!("r{key}")), button("inside"))
-                        .open(false, cx.callback(move |_| key))
+                        .open(false, cx.callback(move |_| FeedMessage::Click(message)))
                         .key(key)
                         .into()
                 })
@@ -40,7 +57,8 @@ fn away() -> Harness<Feed> {
     ui.focus(&button);
     ui.component().built.set(0);
     ui.wheel(&button, -8.0);
-    assert!(ui.try_find(&button).is_none());
+    assert!(!ui.find(&button).is_visible());
+    assert_eq!(focused(&ui), "r2");
     assert_eq!(ui.component().built.get(), 5);
     ui
 }
@@ -50,8 +68,7 @@ fn away() -> Harness<Feed> {
 #[test]
 fn scrolling_back_preserves_focus_unless_it_moved() {
     fn back(mut ui: Harness<Feed>, expected: &str) {
-        let first = row_elements(&ui).remove(0);
-        ui.wheel(&first, 20.0);
+        ui.wheel(Query::role(Role::List), 20.0);
         assert_eq!(focused(&ui), expected);
     }
 
@@ -66,28 +83,42 @@ fn scrolling_back_preserves_focus_unless_it_moved() {
 }
 
 #[test]
-fn the_offscreen_button_still_receives_keyboard_input() {
+fn tab_does_not_return_to_an_offscreen_button() {
     let mut ui = away();
-    ui.key(VirtualKey::Enter);
-    assert_eq!(ui.component().clicked, Some(2));
-    // The update redeclared the list. The old button cannot handle another key.
-    ui.send(0);
-    ui.key(VirtualKey::Enter);
-    assert_eq!(ui.component().clicked, Some(0));
+    ui.key(VirtualKey::Tab);
+    ui.key(VirtualKey::Tab);
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "r25");
 }
 
 #[test]
-fn focus_survives_partial_scroll_but_a_pointer_press_does_not() {
+fn the_offscreen_button_still_receives_keyboard_input() {
+    let mut ui = away();
+    ui.component().built.set(0);
+    ui.key(VirtualKey::Space);
+    ui.key(VirtualKey::Space);
+    assert_eq!(ui.component().clicks, [2, 102]);
+    assert_eq!(ui.component().built.get(), 12);
+    ui.send(FeedMessage::Append);
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().clicks, [2, 102, 202]);
+    // A replacement at the same index must not inherit the old button's focus.
+    ui.send(FeedMessage::Replace);
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().clicks, [2, 102, 202]);
+}
+
+#[test]
+fn focus_survives_partial_scroll_without_rebuilding_the_returning_button() {
     let mut ui = Harness::new(Feed::default()).size(300.0, 240.0);
-    let point = Vector2::new(15.0, 55.0);
-    ui.pointer(Pointer::Down(point, 1));
+    ui.focus(Query::name("r2").and(Query::role(Role::Button)));
     assert_eq!(focused(&ui), "r2");
     ui.component().built.set(0);
     ui.wheel(Query::role(Role::List), -1.0);
     assert_eq!(ui.component().built.get(), 3);
     ui.wheel(Query::role(Role::List), 1.0);
-    ui.pointer(Pointer::Up(point));
-    assert_eq!(ui.component().clicked, None);
+    // The two overlapping buttons and the focused one already exist.
+    assert_eq!(ui.component().built.get(), 5);
     assert_eq!(focused(&ui), "r2");
 }
 
@@ -240,20 +271,49 @@ fn a_song_moves_to_the_top_only_when_loaded() {
 }
 
 #[test]
+fn shrinking_the_list_keeps_the_open_popup_inside_the_window() {
+    struct Menu;
+    impl Component for Menu {
+        type Message = ();
+        fn update(&mut self, (): (), _: &mut Context<Self>) {}
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            cx.list(30, 40.0, |_, index, cx| {
+                popup(button(format!("r{index}")), button("Menu"))
+                    .open(index == 4, cx.callback(|_| ()))
+                    .into()
+            })
+            .height(Length::Fill(1.0))
+            .into()
+        }
+    }
+    let ui = Harness::new(Menu).size(300.0, 240.0);
+    assert!(ui.find(Query::name("Menu")).is_visible());
+    let ui = ui.size(300.0, 80.0);
+    let menu = ui.find(Query::name("Menu"));
+    assert!(menu.is_visible());
+    assert!(menu.bounds().bottom <= 80.0);
+}
+
+#[test]
 fn scrolling_reuses_fields_without_shared_sessions() {
-    struct Fields(Cell<usize>);
+    struct Fields(Cell<usize>, String);
 
     impl Component for Fields {
-        type Message = ();
+        type Message = String;
 
-        fn update(&mut self, (): (), _: &mut Context<Self>) {}
+        fn update(&mut self, text: String, _: &mut Context<Self>) {
+            self.1 = text;
+        }
 
         fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-            cx.list(10_000, 40.0, |this, index, _| {
+            cx.list(10_000, 40.0, |this, index, cx| {
                 this.0.set(this.0.get() + 1);
-                row()
-                    .child(text_field("same").name(format!("Field {index}")))
-                    .into()
+                let field = if index == 3 {
+                    text_field(this.1.clone()).on_change(cx.callback(|text: String| text))
+                } else {
+                    text_field("same")
+                };
+                row().child(field.name(format!("Field {index}"))).into()
             })
             .width(Length::Fill(1.0))
             .height(Length::Fill(1.0))
@@ -261,7 +321,7 @@ fn scrolling_reuses_fields_without_shared_sessions() {
         }
     }
 
-    let mut ui = Harness::new(Fields(Cell::new(0))).size(300.0, 200.0);
+    let mut ui = Harness::new(Fields(Cell::new(0), "same".into())).size(300.0, 200.0);
     let field = ui.find(Query::name("Field 3"));
     ui.focus(&field);
     ui.key(VirtualKey::Home);
@@ -272,6 +332,11 @@ fn scrolling_reuses_fields_without_shared_sessions() {
     assert_eq!(ui.find(&field).selection(), Some(1..1));
     assert_eq!(focused(&ui), "Field 3");
     assert_eq!(ui.component().0.get(), 3);
+    ui.wheel(&field, -4.0);
+    assert!(!ui.find(&field).is_visible());
+    ui.type_text("x");
+    assert_eq!(ui.find(&field).text(), Some("sxame"));
+    assert!(ui.find(&field).is_visible());
 }
 
 #[test]

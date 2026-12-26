@@ -289,9 +289,8 @@ impl<D: Default> Arrange<'_, '_, D> {
         );
         self.rebuilt = true;
         let elements = children.into_iter().collect();
-        rebuild(
-            self.children,
-            0..0,
+        *self.children = reconcile_children(
+            release_children(std::mem::take(self.children)),
             elements,
             self.realize.ids,
             Scope {

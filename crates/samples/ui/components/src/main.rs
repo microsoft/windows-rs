@@ -217,13 +217,18 @@ mod tests {
             ui.click(Query::name("Add timer"));
         }
         let first = ui.find(Query::name("Start timer 1"));
+        let second = ui.find(Query::name("Start timer 2"));
+        ui.click(&second);
         ui.click(&first);
         ui.wheel(&first, -10.0);
-        assert!(ui.try_find(&first).is_none());
+        // The focused button stays in the accessibility tree. The other row is evicted.
+        assert!(!ui.find(&first).is_visible());
+        assert!(ui.try_find(&second).is_none());
         ui.advance(Duration::from_secs(3));
         ui.wheel(Query::name("Start timer 12"), 10.0);
-        ui.find(Query::name("Start timer 1"));
-        ui.find(Query::name("Done"));
+        assert!(ui.find(Query::name("Start timer 1")).is_visible());
+        assert!(ui.find(Query::name("Start timer 2")).is_visible());
+        assert_eq!(ui.find_all(&Query::name("Done")).len(), 2);
     }
 
     #[test]

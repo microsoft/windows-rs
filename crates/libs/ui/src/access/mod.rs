@@ -538,8 +538,7 @@ impl AccessTree {
         };
         match &node.kind {
             NodeKind::List(list) => {
-                let start = list.realized.clone().unwrap_or_default().start;
-                let (header, rows) = list.split(&node.children);
+                let (header, _) = list.split(&node.children);
                 let first = self.nodes.len();
                 if let Some(header) = header {
                     let band = list.header_band(visible);
@@ -553,7 +552,7 @@ impl AccessTree {
                     self.nodes[parent].grid = Some((list.count, columns));
                 }
                 let visible = intersect(list.scroll.viewport, visible);
-                for (index, child) in (start..).zip(rows) {
+                for (index, child) in list.rows(&node.children) {
                     let selected = list.selected == Some(index);
                     if selected {
                         self.nodes[parent].selected_key = child.key;
@@ -1075,7 +1074,8 @@ pub(crate) fn list_row(root: &Node, id: NodeId) -> Option<(NodeId, usize)> {
     let NodeKind::List(list) = &parent.kind else {
         return None;
     };
-    let (_, rows) = list.split(&parent.children);
-    let position = rows.iter().position(|child| child.id == id)?;
-    Some((parent.id, list.realized.clone()?.start + position))
+    let (index, _) = list
+        .rows(&parent.children)
+        .find(|(_, child)| child.id == id)?;
+    Some((parent.id, index))
 }

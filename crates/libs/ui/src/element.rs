@@ -1918,8 +1918,10 @@ impl<C: Component> ViewContext<C> {
     /// `row_height`, such as text enlarged by the system text size, is cut off rather than
     /// overlapping the next row.
     ///
-    /// Layout calls `row` with the component and the row index for visible rows. Between view
-    /// declarations it may reuse rows that stay visible, so do not rely on a call per scroll.
+    /// Layout calls `row` for visible rows and can keep rows with focus or open popups outside
+    /// the viewport. A new declaration can call `row` at the old index to check the key and
+    /// refresh handlers. It does not search offscreen rows for a moved key. Between declarations
+    /// it can reuse built rows, so do not rely on a call per scroll.
     /// Rows without a key are identified by index, separate from explicit keys. Give rows stable,
     /// unique keys if items can move. Duplicate keys panic when the rows are realized together,
     /// which can happen during scrolling. In a [`List::tree`], the context passed to `row` has

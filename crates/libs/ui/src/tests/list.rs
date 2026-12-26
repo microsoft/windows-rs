@@ -42,7 +42,7 @@ pub(super) fn list(ui: &Ui<Rows>) -> &ScrollState {
     ui.root(MAIN).scroll().unwrap().0
 }
 
-pub(super) fn wheel(ui: &mut Ui<Rows>, amount: WheelAmount) {
+pub(super) fn wheel(ui: &mut Ui<impl Component>, amount: WheelAmount) {
     send(
         ui,
         Event::Wheel {
@@ -53,6 +53,44 @@ pub(super) fn wheel(ui: &mut Ui<Rows>, amount: WheelAmount) {
             ctrl: false,
         },
     );
+}
+
+#[test]
+fn a_button_still_on_screen_receives_a_click_before_the_scrolled_frame() {
+    struct Buttons(Vec<usize>);
+
+    impl Component for Buttons {
+        type Message = usize;
+
+        fn update(&mut self, index: usize, _: &mut Context<Self>) {
+            self.0.push(index);
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            cx.list(100, 40.0, |_, index, cx| {
+                button(format!("Row {index}"))
+                    .on_click(cx.message(index))
+                    .into()
+            })
+            .height(Length::Fill(1.0))
+            .into()
+        }
+    }
+
+    let mut ui = new_ui(Buttons(Vec::new()));
+    ui.resize(MAIN, Vector2::new(300.0, 200.0));
+    present(&mut ui);
+    let point = Vector2::new(15.0, 15.0);
+    let button = ui.root(MAIN).children[0].id;
+    ui.window_mut(MAIN).input.focus_stop((button, 0));
+    wheel(&mut ui, WheelAmount::Lines(-8.0));
+    ui.prepare();
+    assert_eq!(ui.window(MAIN).input.focused(), Some(button));
+    click_at(&mut ui, point);
+    assert_eq!(ui.component().0, [0]);
+    present(&mut ui);
+    click_at(&mut ui, point);
+    assert_eq!(ui.component().0, [0, 8]);
 }
 
 #[test]

@@ -633,7 +633,7 @@ fn scroll_session(visible: usize, recipient: usize) {
     let NodeKind::List(list) = &ui.root(MAIN).children[0].kind else {
         panic!()
     };
-    assert_eq!(list.realized, Some(1..visible + 1));
+    assert!(list.indices().eq(1..visible + 1));
     click_at(
         &mut ui,
         Vector2::new(2.0, 2.0 + 40.0 * (recipient - 1) as f32),

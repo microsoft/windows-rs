@@ -815,12 +815,13 @@ pub(crate) fn place(anchor: Rect, content: &Node, window: Rect, gap: f32) -> Rec
     .min(window.width());
     let start = (anchor.bottom + gap).max(window.top);
     let below = (window.bottom - start).max(0.0);
-    let above = (anchor.top - window.top - gap).max(0.0);
+    let end = (anchor.top - gap).min(window.bottom);
+    let above = (end - window.top).max(0.0);
     let (top, height) = if desired.y <= below || below >= above {
         (start, desired.y.min(below))
     } else {
         let height = desired.y.min(above);
-        (anchor.top - gap - height, height)
+        (end - height, height)
     };
     let left = anchor.left.min(window.right - width).max(window.left);
     Rect::from_xywh(left, top, width, height)
@@ -905,7 +906,7 @@ fn arrange_list(
     let visible = list.visible();
     realize.built |= list.realize_rows(
         children,
-        visible.clone(),
+        visible,
         realize.focused,
         realize.component,
         realize.ids,
@@ -918,13 +919,11 @@ fn arrange_list(
     let (_, rows) = list.split_mut(children);
     let seen = realize.visible;
     realize.visible = intersect(seen, viewport);
-    // Share each edge so adjacent rows snap to the same device pixel.
-    let mut top = viewport.top + list.row_top(visible.start);
-    for (index, child) in visible.zip(rows.iter_mut()) {
+    for (index, child) in list.indices().zip(rows.iter_mut()) {
         measure(child, width, &realize.fit);
+        let top = viewport.top + list.row_top(index);
         let bottom = viewport.top + list.row_top(index + 1);
         let slot = Rect::new(left, top, left + width, bottom);
-        top = bottom;
         arrange(child, slot, realize);
         // As in a grid cell, a row whose content overflows its slot is clipped to it.
         let fit = realize.fit;

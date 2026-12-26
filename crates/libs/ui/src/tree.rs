@@ -47,7 +47,7 @@ pub(crate) enum NodeKind {
         color: Option<Color>,
         links: Vec<Link>,
     },
-    List(Box<ListState>),
+    List(ListState),
     TextField(Box<FieldState>),
     Scroll(ScrollViewState),
     /// An anchor child, followed by a content child while open.
@@ -225,7 +225,7 @@ pub(crate) fn scrollbar(track: Rect, axis: Axis, content: f64, offset: f64) -> O
 pub(crate) struct ListState {
     pub count: usize,
     pub row_height: f32,
-    pub rows: RowBuilder,
+    builder: RowBuilder,
     pub selected: Option<usize>,
     pub on_select: Option<Callback<usize>>,
     pub on_invoke: Option<Callback<usize>>,
@@ -235,13 +235,38 @@ pub(crate) struct ListState {
     pub scroll: ScrollState,
     /// Whether the first child is the header rather than a row.
     pub header: bool,
-    /// The rows currently built as children, or `None` when they must be rebuilt.
-    pub realized: Option<Range<usize>>,
-    /// A focused row outside the viewport follows the visible children.
-    pinned: Option<usize>,
+    /// One index per row child, in list order, even across gaps.
+    realized: Vec<usize>,
+    current: bool,
 }
 
 impl ListState {
+    fn build(&self, component: &dyn Any, index: usize) -> Element {
+        let mut row = self.builder.build(component, (index, self.tree_row(index)));
+        row.key.get_or_insert(ElementKey::Index(index));
+        row
+    }
+
+    /// A submitted row can move within the built rows or scroll out of view. In the
+    /// latter case check only its submitted index, never search by building rows.
+    pub fn resolve_row(
+        &self,
+        children: &[Node],
+        component: &dyn Any,
+        index: usize,
+        key: ElementKey,
+    ) -> Option<usize> {
+        let mut built = false;
+        for (current, row) in self.rows(children) {
+            if row.key == Some(key) {
+                return Some(current);
+            }
+            built |= current == index;
+        }
+        (!built && index < self.count && self.build(component, index).key == Some(key))
+            .then_some(index)
+    }
+
     /// Between declarations a scroll changes positions but not row data. A session can
     /// change owners even when its field stays visible, so reconcile claimants in order.
     pub fn realize_rows(
@@ -258,85 +283,58 @@ impl ListState {
                 || node.children.iter().any(declares_session)
         }
 
-        let retired = self.pinned.is_some() && self.pinned_focus(children, focused).is_none();
-        if retired {
-            self.pinned = None;
-            children.pop();
+        if self.current && self.indices().eq(visible.clone()) {
+            return false;
         }
-        if self.realized.as_ref() == Some(&visible) {
-            return retired;
-        }
-        let header = self.header as usize;
-        let mut old = self.realized.take();
-        let mut pinned = self
-            .pinned
-            .take()
-            .map(|index| (index, children.pop().unwrap()));
-        if let Some(range) = &mut old
-            && pinned.is_none()
-            && let Some(id) = focused
-            && let Some((position, row)) = children[header..].iter().enumerate().find(|(i, row)| {
-                !visible.contains(&(range.start + i))
-                    && row.find(id).is_some_and(Node::is_pressable)
-            })
-            && !declares_session(row)
-            && row.top_popup().is_none()
-        {
-            let index = range.start + position;
-            pinned = Some((index, children.remove(header + position)));
-            // Only the overlap matters. Account for the removed row on its side.
-            if index < visible.start {
-                range.start += 1;
-            } else {
-                range.end -= 1;
+        let mut wanted: Vec<_> = visible.clone().collect();
+        let mut checked = Vec::new();
+        for (index, row) in self.realized.iter().copied().zip(self.split(children).1) {
+            if visible.contains(&index) || index >= self.count || declares_session(row) {
+                continue;
             }
+            if !focused.is_some_and(|id| row.find(id).is_some()) && row.top_popup().is_none() {
+                continue;
+            }
+            // A new declaration can replace this item or change its handlers. Check the
+            // old index once. A move into the viewport is handled by keyed reconciliation.
+            if !self.current {
+                let element = self.build(component, index);
+                if element.key != row.key {
+                    continue;
+                }
+                checked.push((index, element));
+            }
+            wanted.insert(wanted.partition_point(|&i| i < index), index);
         }
-        let returning = pinned.take_if(|(index, _)| visible.contains(index));
-        let build = |index| {
-            let mut element = self.rows.build(component, (index, self.tree_row(index)));
-            element.key.get_or_insert(ElementKey::Index(index));
-            element
-        };
-        let overlap = if let Some(old) = old
-            && old.start < visible.end
-            && visible.start < old.end
-            && !children[header..].iter().any(declares_session)
-        {
-            let start = old.start.max(visible.start);
-            let end = old.end.min(visible.end);
-            children.truncate(header + (end - old.start));
-            children.drain(header..header + (start - old.start));
-            start..end
+        if self.current && self.realized == wanted {
+            return false;
+        }
+        let old = children.split_off(self.header as usize);
+        let (retained, rebuild) = if self.current && !old.iter().any(declares_session) {
+            (old, Vec::new())
         } else {
-            visible.start..visible.start
+            (Vec::new(), old)
         };
-        let entering = (visible.start..overlap.start)
-            .chain(overlap.end..visible.end)
-            .map(build)
-            .collect();
-        children.extend(returning.map(|(_, row)| row));
-        rebuild(
-            children,
-            header..header + overlap.len(),
-            entering,
-            ids,
-            scope,
-        );
-        children[header..header + (overlap.end - visible.start)]
-            .rotate_right(overlap.start - visible.start);
-        if let Some((index, row)) = pinned {
-            if let Some(key @ ElementKey::Explicit(_)) = row.key {
-                assert!(
-                    !children[header..]
-                        .iter()
-                        .any(|child| child.key == Some(key)),
-                    "duplicate sibling key: {key:?}"
-                );
-            }
-            self.pinned = Some(index);
+        let mut take = match_siblings(release_children(rebuild), |node| node.key, "sibling");
+        let mut retained = self.realized.iter().copied().zip(retained).peekable();
+        let mut checked = checked.into_iter().peekable();
+        for &index in &wanted {
+            while retained.next_if(|&(i, _)| i < index).is_some() {}
+            let row = if let Some((_, row)) = retained.next_if(|&(i, _)| i == index) {
+                if matches!(row.key, Some(ElementKey::Explicit(_))) {
+                    take(row.key);
+                }
+                row
+            } else {
+                let element = checked
+                    .next_if(|&(i, _)| i == index)
+                    .map_or_else(|| self.build(component, index), |(_, element)| element);
+                reconcile(take(element.key), element, ids, scope)
+            };
             children.push(row);
         }
-        self.realized = Some(visible);
+        self.realized = wanted;
+        self.current = true;
         true
     }
 
@@ -380,18 +378,32 @@ impl ListState {
         }
     }
 
-    fn placed<'a>(&self, children: &'a [Node]) -> &'a [Node] {
-        &children[..children.len() - usize::from(self.pinned.is_some())]
+    pub fn indices(&self) -> impl Iterator<Item = usize> + '_ {
+        let indices = if self.current {
+            self.realized.as_slice()
+        } else {
+            &[]
+        };
+        indices.iter().copied()
     }
 
-    pub fn pinned_focus(&self, children: &[Node], focused: Option<NodeId>) -> Option<NodeId> {
-        self.pinned?;
-        focused.filter(|&id| children.last().unwrap().find(id).is_some())
+    pub fn rows<'a>(&'a self, children: &'a [Node]) -> impl Iterator<Item = (usize, &'a Node)> {
+        self.indices().zip(&children[self.header as usize..])
     }
 
-    /// The header and the visible rows among a list's children.
+    pub fn row_index(&self, position: usize) -> Option<usize> {
+        self.indices()
+            .nth(position.checked_sub(self.header as usize)?)
+    }
+
+    pub fn visible_positions(&self) -> Range<usize> {
+        let visible = self.visible();
+        self.realized.partition_point(|&i| i < visible.start)
+            ..self.realized.partition_point(|&i| i < visible.end)
+    }
+
+    /// The header and the rows among a list's children.
     pub fn split<'a>(&self, children: &'a [Node]) -> (Option<&'a Node>, &'a [Node]) {
-        let children = self.placed(children);
         match children.split_first() {
             Some((header, rows)) if self.header => (Some(header), rows),
             _ => (None, children),
@@ -402,8 +414,6 @@ impl ListState {
         &self,
         children: &'a mut [Node],
     ) -> (Option<&'a mut Node>, &'a mut [Node]) {
-        let len = self.placed(children).len();
-        let children = &mut children[..len];
         if !self.header || children.is_empty() {
             return (None, children);
         }
@@ -664,7 +674,7 @@ impl Tree {
         found
     }
 
-    /// Unlike keyboard focus, a pointer or automation action needs a placed target.
+    /// Unlike a lookup for retained state, an action needs a current declaration.
     pub fn action_target(&self, id: NodeId) -> Option<&Node> {
         self.locate(id, Node::current_children)
     }
@@ -680,7 +690,7 @@ impl Tree {
     /// The nodes from the root down to `id`, outermost first, or `None` if `id` is not in the
     /// tree.
     pub fn path(&self, id: NodeId) -> Option<Vec<&Node>> {
-        let path = self.trace(id, |node| &node.children);
+        let path = self.trace(id);
         debug_assert_eq!(
             path.as_ref()
                 .map(|path| path.iter().map(|node| node.id).collect::<Vec<_>>()),
@@ -689,17 +699,13 @@ impl Tree {
         path
     }
 
-    pub fn action_path(&self, id: NodeId) -> Option<Vec<&Node>> {
-        self.trace(id, Node::current_children)
-    }
-
-    fn trace(&self, id: NodeId, children: impl Fn(&Node) -> &[Node] + Copy) -> Option<Vec<&Node>> {
+    fn trace(&self, id: NodeId) -> Option<Vec<&Node>> {
         if id == self.root.id {
             return Some(vec![&self.root]);
         }
         let &(parent, position) = self.parents().get(&id)?;
-        let mut path = self.trace(parent, children)?;
-        path.push(children(path.last()?).get(position)?);
+        let mut path = self.trace(parent)?;
+        path.push(&path.last().unwrap().children[position]);
         Some(path)
     }
 }
@@ -842,7 +848,7 @@ impl Node {
                 };
                 props.styles.corner_radius = metrics.resolve(data.corner_radius);
                 let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, &[], data.children, ids, scope);
+                self.children = reconcile_children(old, data.children, ids, scope);
             }
             (Kind::Panel(data), NodeKind::Panel(layout)) => {
                 update_layout(layout, data.layout);
@@ -850,7 +856,7 @@ impl Node {
                 // known. The existing children are kept so the new ones can reuse them.
                 if !layout.builds() {
                     let old = std::mem::take(&mut self.children);
-                    self.children = reconcile_children(old, &[], data.children, ids, scope);
+                    self.children = reconcile_children(old, data.children, ids, scope);
                 }
             }
             (Kind::Label(data), NodeKind::Label { text, color, links }) => {
@@ -870,7 +876,7 @@ impl Node {
             (Kind::List(data), NodeKind::List(list)) => {
                 list.count = data.count;
                 list.row_height = metrics.resolve(data.row_height);
-                list.rows = data.rows;
+                list.builder = data.rows;
                 list.selected = data.selected;
                 list.on_select = data.on_select;
                 list.on_invoke = data.on_invoke;
@@ -879,8 +885,7 @@ impl Node {
                 list.row_styles = data.row_styles;
                 // Rows are rebuilt during layout, when the viewport is known. Existing rows are
                 // kept so the rebuilt rows can reuse them.
-                list.realized = None;
-                list.pinned = None;
+                list.current = false;
                 let old = list.header.then(|| self.children.remove(0));
                 list.header = data.header.is_some();
                 if let Some(header) = data.header {
@@ -891,7 +896,7 @@ impl Node {
             (Kind::Scroll(child, horizontal), NodeKind::Scroll(view)) => {
                 view.horizontal = horizontal;
                 let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, &[], vec![*child], ids, scope);
+                self.children = reconcile_children(old, vec![*child], ids, scope);
                 if let Some(offset) = restored_offset(&mut self.children) {
                     let scroll = &mut view.scroll;
                     scroll.offset = offset.y;
@@ -925,7 +930,7 @@ impl Node {
                     elements.push(content());
                 }
                 let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, &[], elements, ids, scope);
+                self.children = reconcile_children(old, elements, ids, scope);
             }
             (Kind::TextField(data), NodeKind::TextField(field)) => {
                 field.declare(data, scope.metrics);
@@ -962,10 +967,10 @@ impl NodeKind {
                 color: None,
                 links: Vec::new(),
             },
-            Kind::List(data) => Self::List(Box::new(ListState {
+            Kind::List(data) => Self::List(ListState {
                 count: 0,
                 row_height: 0.0,
-                rows: data.rows.clone(),
+                builder: data.rows.clone(),
                 selected: None,
                 on_select: None,
                 on_invoke: None,
@@ -977,9 +982,9 @@ impl NodeKind {
                     ..Default::default()
                 },
                 header: false,
-                realized: None,
-                pinned: None,
-            })),
+                realized: Vec::new(),
+                current: false,
+            }),
             Kind::TextField(_) => Self::TextField(Box::new(FieldState::new())),
             Kind::Scroll(..) => Self::Scroll(ScrollViewState::default()),
             Kind::Popup(_) => Self::Popup(PopupState::default()),
@@ -1031,45 +1036,25 @@ pub(crate) fn match_siblings<T, K: Copy + Eq + std::hash::Hash + std::fmt::Debug
 }
 
 /// Matches keyed children by key and unkeyed children by their order among unkeyed siblings.
-fn reconcile_children(
+pub(crate) fn reconcile_children(
     old: Vec<Node>,
-    retained: &[Node],
     elements: Vec<Element>,
     ids: &mut Ids,
     scope: Scope,
 ) -> Vec<Node> {
     let mut take = match_siblings(old, |node| node.key, "sibling");
-    for node in retained {
-        if let Some(ElementKey::Explicit(_)) = node.key {
-            take(node.key);
-        }
-    }
     elements
         .into_iter()
         .map(|element| reconcile(take(element.key), element, ids, scope))
         .collect()
 }
 
-/// Retained children share keys with entering rows, but the header has its own scope.
 /// Release sessions before the new declarations claim them.
-pub(crate) fn rebuild(
-    children: &mut Vec<Node>,
-    keep: Range<usize>,
-    elements: Vec<Element>,
-    ids: &mut Ids,
-    scope: Scope,
-) {
-    let mut old = children.split_off(keep.end);
+pub(crate) fn release_children(mut old: Vec<Node>) -> Vec<Node> {
     for child in &mut old {
         release_sessions(child, None);
     }
-    children.extend(reconcile_children(
-        old,
-        &children[keep],
-        elements,
-        ids,
-        scope,
-    ));
+    old
 }
 
 impl Node {
@@ -1279,10 +1264,7 @@ impl Node {
     /// only the children declared by the view itself, such as a list header, can take actions.
     fn current_children(&self) -> &[Self] {
         match &self.kind {
-            NodeKind::List(list) if list.realized.is_none() => {
-                &self.children[..list.header as usize]
-            }
-            NodeKind::List(list) => list.placed(&self.children),
+            NodeKind::List(list) if !list.current => &self.children[..list.header as usize],
             NodeKind::Panel(layout) if layout.needs_rebuild() => &[],
             _ => &self.children,
         }

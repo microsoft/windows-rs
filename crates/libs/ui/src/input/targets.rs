@@ -33,12 +33,12 @@ pub(crate) struct ListTarget {
     row_height: f32,
     scrollbar: Option<Scrollbar>,
     scrollbar_x: Option<Scrollbar>,
-    first: usize,
     rows: Rc<[RowTarget]>,
 }
 
 #[derive(Debug)]
 struct RowTarget {
+    index: usize,
     key: ElementKey,
     top: f32,
     bottom: f32,
@@ -52,7 +52,7 @@ impl ListTarget {
         }
         let index = self.rows.partition_point(|row| row.bottom <= point.y);
         let row = self.rows.get(index)?;
-        (row.top <= point.y).then_some((self.first + index, row.key))
+        (row.top <= point.y).then_some((row.index, row.key))
     }
 
     /// The scrollbar under a point.
@@ -206,13 +206,12 @@ fn visit_layer<'a>(
             |child, clip, row| visit_layer(child, clip, pointer.as_deref_mut(), row, keys);
         match &node.kind {
             NodeKind::List(list) => {
-                let (header, rows) = list.split(&node.children);
+                let (header, _) = list.split(&node.children);
                 if let Some(header) = header {
                     visit(header, list.header_band(bounds), row);
                 }
                 let shown = intersect(list.scroll.viewport, bounds);
-                let first = list.realized.as_ref().map_or(0, |range| range.start);
-                for (index, child) in (first..).zip(rows) {
+                for (index, child) in list.rows(&node.children) {
                     visit(child, shown, Some((node.id, index)));
                 }
             }
@@ -432,16 +431,15 @@ impl ListTarget {
         vertical: ScrollTarget,
         horizontal: ScrollTarget,
     ) -> Self {
-        let (_, rows) = list.split(children);
         Self {
             viewport: list.scroll.viewport,
             row_height: list.row_height,
             scrollbar: vertical.scrollbar,
             scrollbar_x: horizontal.scrollbar,
-            first: list.realized.clone().unwrap_or_default().start,
-            rows: rows
-                .iter()
-                .map(|row| RowTarget {
+            rows: list
+                .rows(children)
+                .map(|(index, row)| RowTarget {
+                    index,
                     key: row.key.unwrap(),
                     top: row.bounds.top,
                     bottom: row.bounds.bottom,

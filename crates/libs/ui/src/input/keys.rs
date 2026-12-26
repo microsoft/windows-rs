@@ -647,22 +647,29 @@ fn roving_stops(
         return;
     }
     // A list's header comes before the rows, which the list's own stop stands for.
-    let mut rows = node.children.as_slice();
+    let mut children = node.children.as_slice();
     if let NodeKind::List(list) = &node.kind {
-        let (header, visible) = list.split(rows);
+        let (header, rows) = list.split(children);
         if let Some(header) = header {
             roving_stops(header, focused, roving, stops);
         }
-        if let Some(id) = list.pinned_focus(rows, focused) {
+        // WinUI leaves the list when Tab starts in a row outside the viewport.
+        let visible = list.visible_positions();
+        if let Some(id) = focused
+            && rows[..visible.start]
+                .iter()
+                .chain(&rows[visible.end..])
+                .any(|row| row.find(id).is_some())
+        {
             stops.push(id);
             return;
         }
-        rows = visible;
+        children = &rows[visible];
     }
     if node.is_focusable() {
         stops.push(node.id);
     }
-    for child in rows {
+    for child in children {
         roving_stops(child, focused, roving, stops);
     }
 }
