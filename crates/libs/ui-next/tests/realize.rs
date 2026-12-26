@@ -24,6 +24,23 @@ use viewport::Viewport;
 use windows_ui_next::Role;
 
 #[test]
+fn a_popup_is_not_part_of_its_anchors_flow_or_identity() {
+    let mut rows = Declarations::default();
+    let view =
+        |open| View(popup(button("anchor"), button("inside")).open(open, Callback::new(|_| ())));
+    assert!(rows.update(view(false), &(), 200));
+    let anchor = rows.id(0);
+    assert!(!rows.update(view(true), &(), 200));
+    assert_eq!(rows.id(0), anchor);
+    assert_eq!(rows.len(), 1);
+    assert!(matches!(rows.popup(), Some((0, Some(_), _))));
+    assert!(!rows.update(Resize, &(), 300));
+    assert!(matches!(rows.popup(), Some((0, None, _))));
+    assert!(!rows.update(view(false), &(), 300));
+    assert!(rows.popup().is_none());
+}
+
+#[test]
 fn replacing_values_releases_captures_without_matching_or_arranging() {
     let mut rows = Declarations::default();
     let value = Rc::new(Cell::new(0));

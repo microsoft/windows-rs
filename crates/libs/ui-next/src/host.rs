@@ -19,6 +19,7 @@ pub enum Event {
         reverse: bool,
     },
     Enter,
+    Escape,
     Backspace,
     Text(char),
 }
@@ -45,13 +46,30 @@ pub struct Row<'a> {
     pub clip: (i32, i32),
 }
 
+/// Draw in order. A popup covers the full client width, including gaps between rows.
+pub enum Paint<'a> {
+    Popup { top: i32, height: i32, width: i32 },
+    Row(Row<'a>),
+}
+
 #[derive(PartialEq)]
 pub(crate) enum Hit {
-    Row(Option<Id>),
-    Wheel(Vec<Id>),
+    None,
+    Row(u64, Option<Id>),
+    Outside(u64),
+    Wheel(u64, Vec<Id>),
+}
+
+#[derive(Default)]
+pub(crate) struct Surface {
+    pub generation: u64,
+    pub top: i32,
+    pub height: i32,
+    pub popup: bool,
 }
 
 struct State {
+    surface: Surface,
     has_messages: Box<dyn Fn() -> bool>,
     hits: Hits,
     pending: VecDeque<(Event, Hit)>,
@@ -60,10 +78,22 @@ struct State {
 
 impl State {
     fn resolve(&self, event: Event) -> (Event, Hit) {
+        let surface = &self.surface;
+        let generation = surface.generation;
         let hit = match event {
-            Event::Down(x, y) | Event::Up(x, y) => Hit::Row(self.hits.hit(x, y)),
-            Event::Wheel(x, y, _) => Hit::Wheel(self.hits.viewports(x, y)),
-            _ => Hit::Row(None),
+            Event::Down(_, y)
+                if surface.popup && !(surface.top..surface.top + surface.height).contains(&y) =>
+            {
+                Hit::Outside(generation)
+            }
+            Event::Down(x, y) | Event::Up(x, y) => {
+                Hit::Row(generation, self.hits.hit(x, y.saturating_sub(surface.top)))
+            }
+            Event::Wheel(x, y, _) => Hit::Wheel(
+                generation,
+                self.hits.viewports(x, y.saturating_sub(surface.top)),
+            ),
+            _ => Hit::None,
         };
         (event, hit)
     }
@@ -127,6 +157,7 @@ pub(crate) struct Queue(Rc<RefCell<State>>);
 impl Queue {
     pub(crate) fn new(has_messages: impl Fn() -> bool + 'static) -> Self {
         Self(Rc::new(RefCell::new(State {
+            surface: Surface::default(),
             has_messages: Box::new(has_messages),
             hits: Hits::default(),
             pending: VecDeque::new(),
@@ -152,7 +183,14 @@ impl Queue {
             .chain(extra)
     }
 
-    pub(crate) fn publish(&self, layout: &super::layout::Layout, id: impl Fn(usize) -> Id) {
-        layout.publish(&mut self.0.borrow_mut().hits, id);
+    pub(crate) fn publish(
+        &self,
+        surface: Surface,
+        layout: &super::layout::Layout,
+        id: impl Fn(usize) -> Id,
+    ) {
+        let mut state = self.0.borrow_mut();
+        state.surface = surface;
+        layout.publish(&mut state.hits, id);
     }
 }

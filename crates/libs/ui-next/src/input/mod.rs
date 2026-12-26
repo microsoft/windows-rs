@@ -24,11 +24,29 @@ pub(crate) enum Effect {
     Scroll(i32),
     ScrollAt(Id, i32),
     Reveal,
+    Dismiss,
     Activate { index: usize, reveal: bool },
     Edit(usize, TextEdit),
 }
 
 impl Input {
+    pub(crate) fn suspend(&mut self, anchor: Id) {
+        self.pointer.down(None);
+        self.focus = Some(anchor);
+    }
+
+    pub(crate) fn enter(&mut self, rows: &impl Targets) {
+        if self.focus.is_none() {
+            self.tab(false, rows);
+        }
+    }
+
+    pub(crate) fn tab(&mut self, reverse: bool, rows: &impl Targets) {
+        let current = self.focus.and_then(|id| rows.index(id));
+        self.focus = focus::step(current, rows.len(), reverse, |i| rows.target(i).is_some())
+            .map(|i| rows.id(i));
+    }
+
     pub(crate) fn focus(&self) -> Option<Id> {
         self.focus
     }
@@ -64,6 +82,10 @@ impl Input {
                 };
             }
             Event::Cancel => self.pointer.down(None),
+            Event::Escape => {
+                self.pointer.down(None);
+                return Effect::Dismiss;
+            }
             Event::Down(..) => {
                 let role = hit
                     .and_then(|id| rows.index(id))
@@ -80,11 +102,12 @@ impl Input {
                 }
             }
             Event::Tab { reverse } => {
-                let current = self.focus.and_then(|id| rows.index(id));
-                self.focus =
-                    focus::step(current, rows.len(), reverse, |i| rows.target(i).is_some())
-                        .map(|i| rows.id(i));
-                return Effect::Reveal;
+                self.tab(reverse, rows);
+                return if self.focus.is_some() {
+                    Effect::Reveal
+                } else {
+                    Effect::Dismiss
+                };
             }
             Event::Enter => {
                 if let Some(id) = self.focus {

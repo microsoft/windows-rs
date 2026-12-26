@@ -24,6 +24,20 @@ impl Targets for [(Id, Option<Role>); 2] {
 }
 
 #[test]
+fn suspension_cancels_the_press_and_entry_does_not_steal_existing_focus() {
+    let rows = [('a', Some(Role::Button)), ('b', Some(Role::Button))];
+    let mut input = Input::default();
+    input.enter(&rows);
+    assert_eq!(input.focus(), Some('a'));
+    input.route(Event::Down(0, 0), Some('a'), &rows);
+    input.suspend('b');
+    input.enter(&rows);
+    assert_eq!(input.focus(), Some('b'));
+    assert_eq!(input.route(Event::Up(0, 0), Some('a'), &rows), Effect::None);
+    assert_eq!(input.route(Event::Escape, None, &rows), Effect::Dismiss);
+}
+
+#[test]
 fn retained_id_resolves_the_current_target_after_reorder() {
     let mut input = Input::default();
     let old = [('a', Some(Role::Button)), ('b', None)];

@@ -100,6 +100,17 @@ pub(crate) enum Change<'a> {
 }
 
 impl Declarations {
+    pub(crate) fn popup(&mut self) -> Option<(usize, Option<Element>, super::Callback<bool>)> {
+        let mut open = self.entries.iter_mut().filter_map(|entry| {
+            let element = entry.element.as_mut()?;
+            let overlay = element.overlay.as_mut()?;
+            element.enabled.then_some((entry.start, overlay))
+        });
+        let (index, overlay) = open.next()?;
+        assert!(open.next().is_none(), "multiple open popups in one layer");
+        Some((index, overlay.content.take(), overlay.request.clone()))
+    }
+
     pub(crate) fn len(&self) -> usize {
         self.tree.len()
     }

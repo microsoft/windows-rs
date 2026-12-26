@@ -67,6 +67,24 @@ pub(crate) struct Layout {
 }
 
 impl Layout {
+    pub(crate) fn anchor(&self, index: usize) -> (i32, i32) {
+        let bounds = self.at(&self.rows[index]);
+        (bounds.start(), bounds.end())
+    }
+
+    pub(crate) fn place(&mut self, (start, end): (i32, i32), window: i32) -> i32 {
+        self.height = self.extent.min(window);
+        self.last_height = self.height;
+        self.scroll(0);
+        let below = window - end;
+        let top = if below < self.height && start > below {
+            start - self.height
+        } else {
+            end
+        };
+        top.clamp(0, window - self.height)
+    }
+
     pub(crate) fn size(&self) -> (u32, u32) {
         (self.width as u32, self.height as u32)
     }

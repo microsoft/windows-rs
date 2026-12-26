@@ -71,3 +71,71 @@ fn wheel_moves_the_outer_list_when_the_inner_one_cannot_scroll() {
     h.click(Query::name("2:0"));
     assert_eq!(h.component().0, [(2, 0)]);
 }
+
+#[derive(Default)]
+struct Flyout {
+    root: bool,
+    open: bool,
+    picks: usize,
+}
+
+#[derive(Clone)]
+enum Action {
+    Open(bool),
+    Pick,
+}
+
+impl Component for Flyout {
+    type Message = Action;
+    fn update(&mut self, message: Action, _: &mut Context<Self>) {
+        match message {
+            Action::Open(open) => self.open = open,
+            Action::Pick => self.picks += 1,
+        }
+    }
+
+    #[allow(
+        clippy::useless_conversion,
+        reason = "windows-ui returns Popup, ui-next returns Element"
+    )]
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let flyout = popup(
+            button("Open"),
+            column()
+                .child(button("Pick").on_click(cx.message(Action::Pick)))
+                .child(button("Close").on_click(cx.message(Action::Open(false)))),
+        )
+        .open(self.open, cx.callback(Action::Open));
+        if self.root {
+            flyout.into()
+        } else {
+            column().child(flyout).into()
+        }
+    }
+}
+
+#[test]
+fn invoking_controlled_content_does_not_implicitly_close_it() {
+    exercise_flyout(false);
+}
+
+#[test]
+fn root_popup_content_stays_in_the_client() {
+    exercise_flyout(true);
+}
+
+fn exercise_flyout(root: bool) {
+    let mut h = Harness::new(Flyout {
+        root,
+        ..Default::default()
+    })
+    .size(320.0, 300.0);
+    for count in 1..=10 {
+        h.click(Query::name("Open"));
+        h.click(Query::name("Pick"));
+        assert!(h.component().open);
+        assert_eq!(h.component().picks, count);
+        h.click(Query::name("Close"));
+        assert!(!h.component().open);
+    }
+}

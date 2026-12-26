@@ -60,25 +60,25 @@ fn list_scroll_matches_only_its_children_and_keeps_sibling_positions_current() {
     let mut ui = Driver::new(Page(None));
     ui.dispatch(Event::Resize(320, 240));
     ui.render(|_| Ok::<_, ()>(true)).unwrap();
-    let first = ui.elements.id(2);
-    let last = ui.elements.id(100_001);
-    let retired = ui.elements.id(0);
+    let first = ui.layers.active().elements.id(2);
+    let last = ui.layers.active().elements.id(100_001);
+    let retired = ui.layers.active().elements.id(0);
     ui.dispatch(Event::Down(30, 120));
     for (delta, start) in [(40, 2), (10, 3), (1, 3), (29, 2)] {
-        ui.elements.take_matches();
-        ui.arranged = 0;
-        let before = ui.elements.indexed();
+        ui.layers.active_mut().elements.take_matches();
+        ui.layers.active_mut().arranged = 0;
+        let before = ui.layers.active().elements.indexed();
         REQUESTS.set((0, 0));
         ui.dispatch(Event::Wheel(30, 30, delta));
         let (calls, bytes) = REQUESTS.get();
-        let indexed = ui.elements.indexed() - before;
-        let matches = ui.elements.take_matches();
+        let indexed = ui.layers.active().elements.indexed() - before;
+        let matches = ui.layers.active_mut().elements.take_matches();
         println!(
             "{delta}px: {matches} matches, {indexed} indexed, {} spans, {calls} allocations ({bytes} bytes)",
-            ui.arranged
+            ui.layers.active().arranged
         );
         if delta == 40 {
-            assert_eq!(ui.arranged, 0);
+            assert_eq!(ui.layers.active().arranged, 0);
         }
         assert!(calls < 64 && bytes < 32 * 1024);
         if delta == 40 || delta == 1 {
@@ -88,10 +88,13 @@ fn list_scroll_matches_only_its_children_and_keeps_sibling_positions_current() {
             ui.rows()
                 .any(|row| row.focused && row.pressed && row.text == "0")
         );
-        assert_eq!(ui.elements.index(first), Some(start));
-        assert_eq!(ui.elements.index(last), Some(start + 99_999));
-        assert_eq!(ui.elements.id(start), first);
-        assert_eq!(ui.elements.index(retired), None);
+        assert_eq!(ui.layers.active().elements.index(first), Some(start));
+        assert_eq!(
+            ui.layers.active().elements.index(last),
+            Some(start + 99_999)
+        );
+        assert_eq!(ui.layers.active().elements.id(start), first);
+        assert_eq!(ui.layers.active().elements.index(retired), None);
         assert!(matches <= 2 * start, "{matches} matches");
     }
     ui.dispatch(Event::Up(30, 120));
@@ -160,12 +163,12 @@ fn process_list_churn_keeps_only_visible_instances_and_the_current_sample() {
             let old = Rc::downgrade(&ui.component().sample);
             let key = ui.component().order[index];
             ui.component().built.set(0);
-            ui.elements.take_matches();
-            ui.arranged = 0;
+            ui.layers.active_mut().elements.take_matches();
+            ui.layers.active_mut().arranged = 0;
             REQUESTS.set((0, 0));
             ui.update(Change::Tick(index));
             let (calls, bytes) = REQUESTS.get();
-            let matches = ui.elements.take_matches();
+            let matches = ui.layers.active_mut().elements.take_matches();
             if tick == 1 {
                 println!(
                     "{count} processes: {calls} allocations ({bytes} bytes), {matches} matches"
@@ -175,7 +178,7 @@ fn process_list_churn_keeps_only_visible_instances_and_the_current_sample() {
             assert!(old.upgrade().is_none());
             assert_eq!(ui.component().built.get(), 20);
             assert!(matches <= 41);
-            assert_eq!(ui.arranged, 0);
+            assert_eq!(ui.layers.active().arranged, 0);
             ui.dispatch(Event::Up(30, 30));
             if tick % 3 != 0 {
                 selected = Some((key, tick));
@@ -251,30 +254,34 @@ fn sections() -> Driver<Sections> {
 #[test]
 fn projection_releases_the_vector_before_update() {
     let mut ui = sections();
-    ui.elements.take_matches();
+    ui.layers.active_mut().elements.take_matches();
     let buffer = ui.component().large.as_ptr();
     ui.update(42);
     assert_eq!(buffer, ui.component().large.as_ptr());
     assert_eq!(ui.rows().nth(2).unwrap().text, "42");
     ui.update(3);
     assert_eq!(ui.rows().nth(2).unwrap().text, "10");
-    ui.elements.row(2).activate();
+    ui.layers.active().elements.row(2).activate();
     assert_eq!(ui.messages.borrow_mut().pop_front(), Some(10));
-    assert!(ui.elements.take_matches() <= 16);
+    assert!(ui.layers.active_mut().elements.take_matches() <= 16);
 }
 
 #[test]
 fn sibling_changes_preserve_identity_and_arrange_only_tracks() {
     let mut ui = sections();
-    let last = ui.elements.id(3);
+    let last = ui.layers.active().elements.id(3);
     for (message, index) in [(0, 4), (1, 4), (0, 3)] {
-        ui.elements.take_matches();
-        ui.arranged = 0;
+        ui.layers.active_mut().elements.take_matches();
+        ui.layers.active_mut().arranged = 0;
         ui.update(message);
-        assert_eq!(ui.elements.index(last), Some(index));
-        assert_eq!(ui.elements.id(index), last);
-        assert!(ui.elements.take_matches() <= 9);
-        assert!(ui.arranged <= 9, "{}", ui.arranged);
+        assert_eq!(ui.layers.active().elements.index(last), Some(index));
+        assert_eq!(ui.layers.active().elements.id(index), last);
+        assert!(ui.layers.active_mut().elements.take_matches() <= 9);
+        assert!(
+            ui.layers.active().arranged <= 9,
+            "{}",
+            ui.layers.active().arranged
+        );
     }
 
     assert_eq!(ui.rows().next().unwrap().text, "2");
@@ -283,20 +290,20 @@ fn sibling_changes_preserve_identity_and_arrange_only_tracks() {
 #[test]
 fn reorder_reuses_storage_without_arranging_tracks() {
     let mut ui = sections();
-    let first = ui.elements.id(0);
-    ui.arranged = 0;
+    let first = ui.layers.active().elements.id(0);
+    ui.layers.active_mut().arranged = 0;
     for i in 0..32 {
         ui.update(1);
-        assert_eq!(ui.elements.index(first), Some(1 - i % 2));
+        assert_eq!(ui.layers.active().elements.index(first), Some(1 - i % 2));
     }
     let order_buffer = ui.component().order.as_ptr();
     for _ in 0..8 {
-        let process = ui.elements.id(2);
+        let process = ui.layers.active().elements.id(2);
         ui.update(2);
         assert_eq!(ui.component().order.as_ptr(), order_buffer);
-        assert_eq!(ui.elements.index(process), None);
+        assert_eq!(ui.layers.active().elements.index(process), None);
         assert_eq!(
-            ui.elements.row(2).text(),
+            ui.layers.active().elements.row(2).text(),
             ui.component().order[0].to_string()
         );
     }
@@ -304,7 +311,7 @@ fn reorder_reuses_storage_without_arranging_tracks() {
         ui.update(4);
         assert_eq!(ui.component().order.as_ptr(), order_buffer);
     }
-    assert_eq!(ui.arranged, 0);
+    assert_eq!(ui.layers.active().arranged, 0);
 }
 
 #[test]
@@ -409,8 +416,8 @@ fn column(count: usize) -> Driver<Column> {
     ui.dispatch(Event::Tab { reverse: false });
     ui.component().declared.set(0);
     ui.component().formatted.set(0);
-    ui.arranged = 0;
-    ui.elements.take_matches();
+    ui.layers.active_mut().arranged = 0;
+    ui.layers.active_mut().elements.take_matches();
     ui
 }
 
@@ -439,20 +446,20 @@ fn redraw_after_every_edit_is_bounded_by_the_viewport() {
             })
             .unwrap();
         }
-        let matches = ui.elements.take_matches();
+        let matches = ui.layers.active_mut().elements.take_matches();
         let model = ui.component();
         println!(
             "{count} rows, 32 edits with traversal: {} declarations, {} labels formatted, {} keys inspected, {} arranged",
             model.declared.get(),
             model.formatted.get(),
             matches,
-            ui.arranged
+            ui.layers.active().arranged
         );
         assert!(model.declared.get() <= 64);
         assert_eq!(model.formatted.get(), 32 * 11);
         assert_eq!(model.activated.get(), 0);
         assert!(matches <= 32 * 25);
-        assert_eq!(ui.arranged, 0);
+        assert_eq!(ui.layers.active().arranged, 0);
     }
 }
 
@@ -463,20 +470,20 @@ fn work_per_edit_and_scroll() {
         ui.dispatch(Event::Text('x'));
     }
     assert_eq!(ui.component().draft.len(), 32);
-    assert_eq!(ui.arranged, 0);
+    assert_eq!(ui.layers.active().arranged, 0);
     assert!(
         ui.component().declared.get() <= 64,
         "{} declarations",
         ui.component().declared.get()
     );
     assert_eq!(ui.component().formatted.get(), 32 * 11);
-    let matches = ui.elements.take_matches();
+    let matches = ui.layers.active_mut().elements.take_matches();
     assert!(matches <= 32 * 25);
     println!(
         "32 edits: {} declarations, {} keys inspected, {} rows arranged",
         ui.component().declared.get(),
         matches,
-        ui.arranged
+        ui.layers.active().arranged
     );
     ui.component().declared.set(0);
     ui.render(|_| Ok::<_, ()>(true)).unwrap();
@@ -493,12 +500,12 @@ fn work_per_edit_and_scroll() {
     }
     assert_eq!(ui.rows().nth(1).unwrap().text, "1001");
     assert_eq!(ui.component().declared.get(), 0);
-    assert_eq!(ui.arranged, 0);
+    assert_eq!(ui.layers.active().arranged, 0);
     assert_eq!(ui.component().activated.get(), 0);
-    assert_eq!(ui.elements.take_matches(), 1000 * 22);
+    assert_eq!(ui.layers.active_mut().elements.take_matches(), 1000 * 22);
     ui.dispatch(Event::Down(50, 90));
     ui.dispatch(Event::Up(50, 90));
     assert_eq!(ui.component().draft.as_str(), "1001");
     assert_eq!(ui.component().activated.get(), 1);
-    assert!(ui.elements.take_matches() <= 25);
+    assert!(ui.layers.active_mut().elements.take_matches() <= 25);
 }

@@ -145,6 +145,38 @@ pub struct Element {
     pub(crate) key: Option<Key>,
     pub(crate) enabled: bool,
     pub(crate) content: Content,
+    pub(crate) overlay: Option<Box<Overlay>>,
+}
+
+pub(crate) struct Overlay {
+    pub content: Option<Element>,
+    pub request: Callback<bool>,
+}
+
+/// Anchors one controlled popup to a button. Only one anchor per layer may be open.
+pub fn popup(anchor: Element, content: impl Into<Element>) -> Popup {
+    Popup(anchor, content.into())
+}
+
+pub struct Popup(Element, Element);
+
+impl Popup {
+    /// The application owns visibility. Invoking the anchor requests opening; Escape and
+    /// a press outside request dismissal. Invoking content does not close it automatically.
+    pub fn open(self, open: bool, request: Callback<bool>) -> Element {
+        let Self(mut anchor, content) = self;
+        assert!(
+            matches!(anchor.content, Content::Text(Role::Button, _, None)),
+            "popup requires a button without a click handler"
+        );
+        if open {
+            anchor.overlay = Some(Box::new(Overlay {
+                content: Some(content),
+                request: request.clone(),
+            }));
+        }
+        anchor.on_click(Callback::new(move |()| request.call(!open)))
+    }
 }
 
 pub(crate) enum Content {
@@ -162,6 +194,7 @@ impl Element {
             key: None,
             enabled: true,
             content,
+            overlay: None,
         }
     }
 

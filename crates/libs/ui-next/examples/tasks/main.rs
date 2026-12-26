@@ -11,6 +11,7 @@ struct Day {
     done: Vec<(u64, String)>,
     next: u64,
     hide_done: bool,
+    confirming: bool,
 }
 
 #[derive(Clone)]
@@ -19,6 +20,7 @@ enum Message {
     Add,
     Toggle(u64),
     Filter,
+    Confirm(bool),
     Clear,
 }
 
@@ -78,7 +80,11 @@ impl Component for Day {
             }
             Message::Toggle(id) => self.toggle(id),
             Message::Filter => self.hide_done = !self.hide_done,
-            Message::Clear => self.done.clear(),
+            Message::Confirm(open) => self.confirming = open,
+            Message::Clear => {
+                self.confirming = false;
+                self.done.clear();
+            }
         }
     }
 
@@ -120,7 +126,16 @@ impl Component for Day {
             rows = rows
                 .child(label("Completed   /   Select to reopen"))
                 .children(self.done.iter().map(|item| task("Done", item)))
-                .child(button("Clear completed").on_click(cx.message(Message::Clear)));
+                .child(
+                    popup(
+                        button("Clear completed"),
+                        column()
+                            .child(label("Remove all completed tasks?"))
+                            .child(button("Cancel").on_click(cx.message(Message::Confirm(false))))
+                            .child(button("Remove all").on_click(cx.message(Message::Clear))),
+                    )
+                    .open(self.confirming, cx.callback(Message::Confirm)),
+                );
         }
         rows.into()
     }

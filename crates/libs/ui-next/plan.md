@@ -29,15 +29,21 @@ must know and maintain, not by line count or the number of controls ported.
 - [x] Compare nested resize, wheel fallback, focus and clicks with an independent model.
 - [x] Use one list mechanism. Test realization without the driver or layout engine, including
   capture release, identity, builder calls and layout invalidation.
-- [ ] **Next: put one popup over a list.** Use one layer order for painting, hit testing and
-  focus. Check input across failed submissions, dismissal and replacement.
-- [ ] Measure a wrapped label in a panel without giving layout a renderer or application state.
+- [x] Put a controlled popup over a list. Use one layer order for painting, hit testing and
+  focus. Cover nesting, failed submissions, dismissal and anchor replacement.
+- [ ] **Next: measure a wrapped label in a panel** without giving layout a renderer or application
+  state. Check reflow inside a popup as well as on the page.
 - [ ] Move an editor between a panel, list, popup and second window. Test session-owned caret,
   selection and undo without a holder election. Decide simultaneous editor behavior separately.
 
 Stop if a rule depends on where content lives or requires peers to know each other's internals.
 Defer more controls and a Pulse port. Use these experiments to decide what can move back into
 `windows-ui` one subsystem at a time.
+
+Popup limits: one open child per layer, full client width, button anchors. The shared column
+case agrees with `windows-ui`. In `root_popup_content_stays_in_the_client`, `windows-ui` fills
+the window with the anchor and places the first action below it. Keep that distinction explicit
+when deciding how measured content fits.
 
 Keep this plan temporary. Update the open work as evidence changes, keep regressions in tests,
 and move lasting decisions into the relevant contracts before removing this file.

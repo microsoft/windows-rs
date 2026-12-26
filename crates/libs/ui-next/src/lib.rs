@@ -3,6 +3,7 @@
 mod component;
 mod host;
 mod input;
+mod layers;
 mod layout;
 mod realize;
 mod shape;
@@ -49,14 +50,10 @@ impl Targets for Snapshot<'_> {
 
 /// Serializes updates. No application code runs while the host queue is borrowed.
 pub struct Driver<C: Component> {
-    #[cfg(test)]
-    arranged: usize,
     queue: Queue,
     component: C,
     messages: Rc<RefCell<VecDeque<C::Message>>>,
-    elements: Declarations,
-    layout: layout::Layout,
-    input: Input,
+    layers: layers::Layers,
 }
 
 impl<C: Component> Driver<C> {
@@ -64,14 +61,10 @@ impl<C: Component> Driver<C> {
         let messages = Rc::new(RefCell::new(VecDeque::new()));
         let pending = messages.clone();
         let mut driver = Self {
-            #[cfg(test)]
-            arranged: 0,
             queue: Queue::new(move || !pending.borrow().is_empty()),
             component,
             messages,
-            elements: Declarations::default(),
-            layout: layout::Layout::default(),
-            input: Input::default(),
+            layers: layers::Layers::default(),
         };
         driver.prepare();
         driver
@@ -89,7 +82,7 @@ impl<C: Component> Driver<C> {
     }
 
     fn apply(&mut self, message: C::Message) {
-        self.elements.release();
+        self.layers.release();
         self.component
             .update(message, &mut Context(std::marker::PhantomData));
         self.prepare();
@@ -100,20 +93,7 @@ impl<C: Component> Driver<C> {
             queue: Rc::downgrade(&self.messages),
         };
         let root = self.component.view(&mut cx);
-        self.realize(Change::View(root));
-    }
-
-    fn realize(&mut self, change: Change) {
-        if self
-            .elements
-            .update(change, &self.component, self.layout.content_width())
-        {
-            let tracks = self.elements.tracks();
-            #[cfg(test)]
-            let tracks = tracks.inspect(|_| self.arranged += 1);
-            self.layout.arrange(tracks);
-        }
-        self.input.retain(&Snapshot(&self.elements, &self.layout));
+        self.layers.update(Change::View(root), &self.component);
     }
 
     fn flush(&mut self) {
@@ -131,7 +111,7 @@ impl<C: Component> Driver<C> {
     }
 
     pub fn size(&self) -> (u32, u32) {
-        self.layout.size()
+        self.layers.size()
     }
 
     pub fn dispatch(&mut self, event: Event) {
@@ -147,90 +127,47 @@ impl<C: Component> Driver<C> {
         let batch = self.queue.batch(extra);
         self.flush();
         for (event, hit) in batch {
-            let hit = match hit {
-                Hit::Row(id) => id,
-                Hit::Wheel(path) => {
-                    let Event::Wheel(_, _, delta) = event else {
-                        unreachable!()
-                    };
-                    self.elements.scroll_target(&path, delta)
-                }
-            };
-            let event = match event {
-                Event::Down(x, y) | Event::Up(x, y) if !self.layout.contains(x, y) => Event::Cancel,
-                _ => event,
-            };
-            match self
-                .input
-                .route(event, hit, &Snapshot(&self.elements, &self.layout))
-            {
+            match self.layers.route(event, hit) {
                 Effect::None => (),
-                Effect::Resize(w, h) => {
-                    let follow = self.focused().is_some_and(|i| self.layout.was_visible(i));
-                    self.layout.resize(w, h);
-                    if !self.layout.usable() {
-                        self.input.route(
-                            Event::Cancel,
-                            None,
-                            &Snapshot(&self.elements, &self.layout),
-                        );
-                    } else {
-                        self.realize(Change::Resize);
-                        if follow {
-                            self.reveal_focus();
-                        }
+                Effect::Resize(w, h) => self.layers.resize(w, h, &self.component),
+                Effect::Dismiss => {
+                    let depth = self.layers.dismiss();
+                    self.flush();
+                    if let Event::Tab { reverse } = event {
+                        self.layers.continue_tab(depth, reverse, &self.component);
                     }
                 }
-                Effect::Scroll(delta) => self.layout.scroll(delta),
+                Effect::Scroll(delta) => self.layers.scroll(delta),
                 Effect::ScrollAt(id, delta) => {
-                    self.realize(Change::Scroll(&[(id, delta)]));
+                    self.layers
+                        .update(Change::Scroll(&[(id, delta)]), &self.component);
                 }
-                Effect::Reveal => self.reveal_focus(),
+                Effect::Reveal => self.layers.reveal(&self.component),
                 Effect::Edit(index, edit) => {
-                    self.elements.row(index).editor().unwrap().1.call(edit);
+                    self.layers.row(index).editor().unwrap().1.call(edit);
                     self.flush();
-                    self.reveal_focus();
+                    self.layers.reveal(&self.component);
                 }
                 Effect::Activate { index, reveal } => {
-                    self.elements.row(index).activate();
+                    self.layers.row(index).activate();
                     self.flush();
                     if reveal {
-                        self.reveal_focus();
+                        self.layers.reveal(&self.component);
                     }
                 }
             }
         }
     }
 
-    fn focused(&self) -> Option<usize> {
-        self.input.focus().and_then(|id| self.elements.index(id))
-    }
-
-    fn reveal_focus(&mut self) {
-        if let Some(i) = self.focused() {
-            let moves = self.layout.reveal(i);
-            if !moves.is_empty() {
-                self.realize(Change::Scroll(&moves));
-            }
-        }
+    /// Paint back to front, including the opaque background of each popup.
+    pub fn paint(&self) -> impl Iterator<Item = Paint<'_>> {
+        self.layers.paint()
     }
 
     pub fn rows(&self) -> impl Iterator<Item = Row<'_>> {
-        self.layout.visible().map(|(i, b)| {
-            let e = self.elements.row(i);
-            let id = self.elements.id(i);
-            Row {
-                role: e.role,
-                text: e.text(),
-                enabled: e.enabled,
-                focused: self.input.focus() == Some(id),
-                pressed: self.input.pressed(id),
-                left: b.left,
-                top: b.top,
-                width: b.width,
-                height: b.height,
-                clip: b.clip,
-            }
+        self.paint().filter_map(|item| match item {
+            Paint::Row(row) => Some(row),
+            Paint::Popup { .. } => None,
         })
     }
 
@@ -238,7 +175,7 @@ impl<C: Component> Driver<C> {
     pub fn render<E>(&mut self, submit: impl FnOnce(&Self) -> Result<bool, E>) -> Result<bool, E> {
         let submitted = submit(self)?;
         if submitted {
-            self.queue.publish(&self.layout, |i| self.elements.id(i));
+            self.layers.publish(&self.queue);
         }
         Ok(submitted)
     }

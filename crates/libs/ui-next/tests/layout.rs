@@ -10,6 +10,22 @@ use windows_ui_next::Role;
 type Id = char;
 
 #[test]
+fn placement_tracks_the_scrolled_anchor_and_caps_oversized_content() {
+    let mut page = Layout::default();
+    page.resize(240, 200);
+    page.arrange([(0, Span::Row(Role::Button)); 8]);
+    let mut child = Layout::default();
+    child.resize(240, 200);
+    child.arrange([(0, Span::Row(Role::Button))]);
+    assert_eq!(child.place(page.anchor(2), 200), 40);
+    page.scroll(104);
+    assert_eq!(child.place(page.anchor(2), 200), 64);
+    child.arrange([(0, Span::Row(Role::Button)); 10]);
+    assert_eq!(child.place(page.anchor(2), 200), 0);
+    assert_eq!(child.size(), (240, 200));
+}
+
+#[test]
 fn a_partial_item_keeps_its_origin_but_only_the_viewport_accepts_hits() {
     let mut layout = Layout::default();
     layout.resize(240, 120);

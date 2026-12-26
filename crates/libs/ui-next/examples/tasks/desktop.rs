@@ -79,6 +79,9 @@ pub(super) fn run<C: Component + 'static>(
                 WM_CAPTURECHANGED | WM_CANCELMODE | WM_KILLFOCUS => {
                     input.high.set(None);
                     send(Event::Cancel);
+                    if message == WM_KILLFOCUS {
+                        send(Event::Escape);
+                    }
                     unsafe {
                         if message != WM_CAPTURECHANGED && GetCapture() == hwnd {
                             ReleaseCapture();
@@ -108,6 +111,7 @@ pub(super) fn run<C: Component + 'static>(
                         reverse: unsafe { GetKeyState(VK_SHIFT.into()) < 0 },
                     }),
                     VK_RETURN => send(Event::Enter),
+                    VK_ESCAPE => send(Event::Escape),
                     VK_BACK => send(Event::Backspace),
                     _ => return None,
                 },
@@ -154,7 +158,7 @@ pub(super) fn run<C: Component + 'static>(
         if size.0 == 0 || size.1 == 0 {
             return Ok(!events.inbox.is_empty());
         }
-        let result = driver.render(|frame| submit(&window, &mut chain, size, frame.rows()));
+        let result = driver.render(|frame| submit(&window, &mut chain, size, frame.paint()));
         match result {
             Ok(true) => (),
             result => {
@@ -210,7 +214,7 @@ fn submit<'a>(
     window: &Window,
     chain: &mut Option<SwapChain>,
     (width, height): (u32, u32),
-    rows: impl Iterator<Item = Row<'a>>,
+    rows: impl Iterator<Item = Paint<'a>>,
 ) -> Result<bool> {
     let chain = match chain {
         Some(chain) => {
@@ -226,7 +230,7 @@ fn submit<'a>(
     chain.present()
 }
 
-fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Row<'a>>) -> Result<()> {
+fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Paint<'a>>) -> Result<()> {
     const INK: ColorF = ColorF::from_rgb8(23, 46, 55);
     const TEAL: ColorF = ColorF::from_rgb8(0, 107, 97);
     const MUTED: ColorF = ColorF::from_rgb8(77, 102, 109);
@@ -242,7 +246,18 @@ fn draw<'a>(session: &DrawingSession<'_>, rows: impl Iterator<Item = Row<'a>>) -
     let field = font(16.0, FontWeight::NORMAL);
     session.clear(ColorF::from_rgb8(242, 247, 246));
     let brush = session.create_solid_brush(INK)?;
-    for row in rows {
+    for item in rows {
+        let row = match item {
+            Paint::Popup { top, width, height } => {
+                brush.set_color(ColorF::WHITE);
+                session.fill_rect(
+                    &Rect::from_xywh(0.0, top as f32, width as f32, height as f32),
+                    &brush,
+                );
+                continue;
+            }
+            Paint::Row(row) => row,
+        };
         let bounds = Rect::from_xywh(
             row.left as f32,
             row.top as f32,
@@ -421,12 +436,56 @@ fn typing_changes_the_focused_field_on_warp() -> Result<()> {
     let field = ui.rows().find(|r| r.focused).unwrap();
     let start = field.top as usize * 480 * 4;
     let end = start + field.height as usize * 480 * 4;
-    target.draw(|session| draw(session, ui.rows()))?;
+    target.draw(|session| draw(session, ui.paint()))?;
     let before = target.read_pixels()?;
     ui.dispatch(Event::Text('A'));
-    target.draw(|session| draw(session, ui.rows()))?;
+    target.draw(|session| draw(session, ui.paint()))?;
     let after = target.read_pixels()?;
     assert!(before[start..end] != after[start..end]);
+    Ok(())
+}
+
+#[test]
+fn popup_background_covers_list_pixels_between_actions() -> Result<()> {
+    struct Page(bool);
+    impl Component for Page {
+        type Message = bool;
+        fn update(&mut self, open: bool, _: &mut Context<Self>) {
+            self.0 = open;
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            column()
+                .child(
+                    popup(
+                        button("Open"),
+                        column().child(button("A")).child(button("B")),
+                    )
+                    .open(self.0, cx.callback(|open| open)),
+                )
+                .child(
+                    cx.list(10, 40.0, |_, _, _| button("beneath"))
+                        .height(Length::Fixed(160.0)),
+                )
+                .into()
+        }
+    }
+    let mut ui = Driver::new(Page(false));
+    ui.dispatch(Event::Resize(240, 260));
+    let target = GpuDevice::new_warp()?.create_render_target(240, 260)?;
+    target.draw(|session| draw(session, ui.paint()))?;
+    let before = target.read_pixels()?;
+    ui.update(true);
+    target.draw(|session| draw(session, ui.paint()))?;
+    let after = target.read_pixels()?;
+    let pixel = |x, y| {
+        let start = (y * 240usize + x) * 4;
+        start..start + 4
+    };
+    // A ends at 128; B starts at 136. The popup ends at 200.
+    assert_ne!(before[pixel(120, 132)], after[pixel(120, 132)]);
+    assert_eq!(after[pixel(120, 132)], [255; 4]);
+    assert_ne!(after[pixel(120, 145)], [255; 4]);
+    assert_eq!(before[pixel(120, 210)], after[pixel(120, 210)]);
     Ok(())
 }
 
@@ -449,7 +508,7 @@ fn list_paint_is_clipped_at_both_viewport_edges() -> Result<()> {
     let target = GpuDevice::new_warp()?.create_render_target(180, 120)?;
     target.draw(|session| draw(session, std::iter::empty()))?;
     let blank = target.read_pixels()?;
-    target.draw(|session| draw(session, ui.rows()))?;
+    target.draw(|session| draw(session, ui.paint()))?;
     let painted = target.read_pixels()?;
     for y in 0..120 {
         let range = y * 180 * 4..(y + 1) * 180 * 4;
@@ -478,7 +537,7 @@ fn button_focus_and_press_are_visible() -> Result<()> {
             height: 44,
             clip: (0, i32::MAX),
         };
-        target.draw(|session| draw(session, std::iter::once(row)))?;
+        target.draw(|session| draw(session, std::iter::once(Paint::Row(row))))?;
         target.read_pixels()
     };
     let focused = render(true, false)?;
