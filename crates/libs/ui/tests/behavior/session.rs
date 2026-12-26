@@ -667,12 +667,14 @@ fn a_session_in_a_removed_list_row_returns_to_it() {
 
 struct Moves {
     docs: [(Rope, TextSession); 2],
+    slots: [usize; 2],
     step: usize,
     view: fn(&Self, &mut ViewContext<Self>) -> Element,
 }
 
 enum MovesMessage {
     Edit(usize, Rope),
+    Place([usize; 2]),
     Step(usize),
     MoveAndReplace,
 }
@@ -683,6 +685,7 @@ impl Component for Moves {
     fn update(&mut self, message: MovesMessage, cx: &mut Context<Self>) {
         match message {
             MovesMessage::Edit(doc, text) => self.docs[doc].0 = text,
+            MovesMessage::Place(slots) => self.slots = slots,
             MovesMessage::Step(step) => self.step = step,
             MovesMessage::MoveAndReplace => {
                 self.step = 1;
@@ -720,6 +723,7 @@ impl Moves {
 fn moves(view: fn(&Moves, &mut ViewContext<Moves>) -> Element) -> Harness<Moves> {
     Harness::new(Moves {
         docs: ["abc", "xyz"].map(|text| (Rope::from(text.to_string()), TextSession::new())),
+        slots: [0, 1],
         step: 0,
         view,
     })
@@ -742,6 +746,120 @@ fn assert_kept(harness: &mut Harness<Moves>, id: &'static str, doc: usize, origi
     harness.key(ctrl(VirtualKey::Letter(b'Z')));
     harness.key(ctrl(VirtualKey::Letter(b'Z')));
     assert_eq!(harness.component().docs[doc].0, original);
+}
+
+#[test]
+fn document_carets_and_undo_follow_mixed_moves() {
+    const IDS: [&str; 2] = ["first", "second"];
+
+    fn editor(page: &Moves, cx: &ViewContext<Moves>, slot: usize) -> Element {
+        match page.slots.iter().position(|&s| s == slot) {
+            Some(doc) => page.editor(cx, IDS[doc], doc),
+            None => row().into(),
+        }
+    }
+
+    fn view(page: &Moves, cx: &mut ViewContext<Moves>) -> Element {
+        let panel = |slot| {
+            cx.responsive(move |page, _, cx| editor(page, cx, slot))
+                .height(Length::Fixed(40.0))
+        };
+        let list = cx
+            .list(8, 40.0, |page, i, cx| {
+                if i < 2 {
+                    row().child(editor(page, cx, i + 3)).into()
+                } else {
+                    label("row").into()
+                }
+            })
+            .height(Length::Fixed(100.0));
+        let mut body = column()
+            .child(editor(page, cx, 0))
+            .child(panel(1))
+            .child(panel(2))
+            .child(list)
+            .child(popup(button("Open"), editor(page, cx, 5)).open(
+                page.slots.contains(&5),
+                cx.callback(|_| MovesMessage::Step(0)),
+            ));
+        if page.slots.contains(&6) {
+            body = body.child(modal(editor(page, cx, 6)));
+        }
+        windows([window(body).key(0u64), window(panel(7)).key(1u64)])
+    }
+
+    for seed in 1..=32u64 {
+        let mut state = seed.wrapping_mul(0x9e3779b97f4a7c15);
+        let mut pick = |n: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 20) as usize % n
+        };
+        let mut ui = moves(view).size(400.0, 500.0);
+        let mut history = ["abc", "xyz"].map(|text| vec![text.to_string()]);
+        let mut caret = [None; 2];
+        for step in 0..40 {
+            let [a, b] = ui.component().slots;
+            match pick(8) {
+                0..=2 => {
+                    let x = pick(8);
+                    let y = pick(8);
+                    let y = if x == y { (y + 1) % 8 } else { y };
+                    let slots = if pick(4) == 0 { [b, a] } else { [x, y] };
+                    ui.send(MovesMessage::Place(slots));
+                }
+                3 => ui.send(MovesMessage::Place([a, b])),
+                4 => {
+                    ui.window(0u64);
+                    ui = ui.size(0.0, 0.0);
+                    let x = pick(8);
+                    let y = (x + 1 + pick(7)) % 8;
+                    ui.send(MovesMessage::Place([x, y]));
+                    if pick(2) == 0 {
+                        ui.send(MovesMessage::Place([y, x]));
+                    }
+                    ui = ui.size(400.0, 500.0);
+                }
+                _ => {
+                    let doc = pick(2);
+                    let slots = ui.component().slots;
+                    let other_window = slots[doc] == 7;
+                    if other_window || slots[1 - doc] != 6 {
+                        ui.window(u64::from(other_window));
+                        ui.focus(Query::id(IDS[doc]));
+                        let edits = &mut history[doc];
+                        if pick(3) == 0 && edits.len() > 1 {
+                            ui.key(ctrl(VirtualKey::Letter(b'Z')));
+                            edits.pop();
+                            caret[doc] = None;
+                        } else {
+                            let ch = char::from(b'A' + pick(26) as u8);
+                            let at = caret[doc].get_or_insert_with(|| {
+                                ui.key(VirtualKey::Home);
+                                0
+                            });
+                            let mut text = edits.last().unwrap().clone();
+                            text.insert(*at, ch);
+                            ui.type_text(&ch.to_string());
+                            // End the undo group without moving the insertion point.
+                            ui.key(VirtualKey::Left);
+                            ui.key(VirtualKey::Right);
+                            *at += 1;
+                            edits.push(text);
+                        }
+                    }
+                }
+            }
+            for (doc, edits) in history.iter().enumerate() {
+                assert_eq!(
+                    ui.component().docs[doc].0,
+                    edits.last().unwrap().as_str(),
+                    "seed {seed}, step {step}, doc {doc}"
+                );
+            }
+        }
+    }
 }
 
 #[test]
