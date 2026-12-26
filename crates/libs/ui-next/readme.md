@@ -42,6 +42,8 @@ anchor reopens before another frame is submitted.
 | `pointer.rs` | Only release over the same surviving button activates it. |
 | `compat.rs` | Rebuild responsive content on width change without calling the root view. |
 | `viewport.rs` | Match the list before building its rows. Route the wheel by submitted ID. |
+| `pins.rs` | Keep focus and popup anchors across eviction, but expire submitted hits. |
+| `popup_wheel.rs` | Scrolling past focus has the same effect on the page and in a popup. |
 | `nesting.rs` | Resize nested siblings, reveal focus and preserve wheel direction changes. |
 | `nested_model.rs` | Compare geometry, focus and clicks with a model across skipped submissions. |
 | `interaction.rs` | Settle each input before the next. Retain old hits on failed submission. |
@@ -60,22 +62,29 @@ update reuses the height when text and width match. Rebuilt subtrees measure the
 
 Keys are local to siblings. An unkeyed child's position includes keyed siblings. Duplicate keys
 panic, including across roles. Changing a container's kind retires its whole subtree. Resize
-follows visible focus by ID. A model update reveals a surviving focused row if it moved out of
-view, but does not undo a wheel scroll that already put it out of view.
+follows visible focus by ID. A page reflow reveals previously visible focus without undoing a
+wheel scroll. List position follows the viewport rules below, independently of focus.
 
 `cx.responsive` takes the available column width and a fixed height in client pixels. Content is
 clipped to that height without resizing the rows. Fully clipped panel rows are not focusable.
 Minimize retains the last usable size. The driver publishes visible bounds and IDs on `Ok(true)`,
 not actions. Submission does not establish physical display.
 
-`cx.list(count, row_height, build).height(Length::Fixed(height))` builds the rows intersecting
-the list's own viewport. Unkeyed rows use their absolute indices. Use explicit keys for rows that
-move. Rows leaving the viewport retire, even if they return before the next submission. Independent
-scroll offsets follow surviving lists. Pointer hits and drawing use the same vertical clips.
-Keyboard reveal moves enclosing viewports from the inside out.
+`cx.list(count, row_height, build).height(Length::Fixed(height))` builds visible items plus
+items containing focus or an open popup anchor. Offscreen items occupy no layout space. Their
+presses and submitted hits expire even if they return before the next submission. Enter can
+activate and reveal a retained button. Tab visits the items in the viewport.
+
+Unkeyed items use absolute indices. For moving items, give each item an explicit key and call
+`.find(|app, key| app.position(key))` before `.height(...)`. Return the current index or `None`
+for a deleted key. A scrolled list follows the first visible key and partial offset; at the top,
+new items appear first. Without lookup, the offset stays put and an offscreen key can only be
+found at its previous index. Change the list's own key to reset it.
 
 `popup(button("Open"), content).open(open, cx.callback(Message::Open))` asks the app to
 change visibility. Escape and an outside press request dismissal without activating the page.
+Moving an anchor offscreen keeps the popup open. When deleting the anchor, clear the model's
+open state in the same update. Removing a declaration does not call its old callback.
 Opening preserves the parent's focus, falling back to the anchor if nothing had focus. Clearing
 focus inside a popup survives a refresh. Tab in a popup without tab stops requests dismissal
 and continues only if the same parent becomes active. Use `Driver::paint` to draw backgrounds and
@@ -102,8 +111,8 @@ the same item range skips builders. A row count change reindexes later rows. A g
 still arranges all spans. `src/tests.rs` counts tree matches, position writes, spans and allocation
 requests, not elapsed time.
 
-Tab visits realized controls only. The slice does not retain an evicted editor or skip building a
-list just because an ancestor clips it. Popups are full-width, controlled by the app and anchored
-to buttons. They can nest, but only one anchor per layer may be open. There is one window and no
+The slice does not skip building a list just because an ancestor clips it. Popups are full-width,
+controlled by the app and anchored to buttons. They can nest, but only one anchor per layer may
+be open. There is one window and no
 automatic panel sizing, session transfer, selection, undo or IME. The sample does not establish
 redraw during a modal resize drag. These are not stable APIs.

@@ -1,6 +1,7 @@
 use std::ops::Range;
 
 pub(crate) struct Viewport {
+    pub(crate) first: Option<u64>,
     stride: u64,
     height: u64,
     extent: u64,
@@ -8,6 +9,16 @@ pub(crate) struct Viewport {
 }
 
 impl Viewport {
+    pub(crate) fn scrolled(&self) -> bool {
+        self.offset != 0
+    }
+
+    pub(crate) fn align(&mut self, index: usize, skip: i32) {
+        let start = index as u64 * self.stride;
+        self.offset = (start + (skip as u64).min(self.stride - 1))
+            .min(self.extent.saturating_sub(self.height));
+    }
+
     pub(crate) fn new(count: usize, stride: i32, height: i32, previous: Option<&Self>) -> Self {
         let stride = u64::try_from(stride).unwrap();
         let height = u64::try_from(height).unwrap();
@@ -16,6 +27,7 @@ impl Viewport {
             .map_or(0, |old| old.offset)
             .min(extent.saturating_sub(height));
         Self {
+            first: None,
             stride,
             height,
             extent,

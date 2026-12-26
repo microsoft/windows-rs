@@ -10,6 +10,41 @@ use windows_ui_next::Role;
 type Id = char;
 
 #[test]
+fn retained_items_have_no_extent_or_hits() {
+    let mut layout = Layout::default();
+    layout.resize(240, 160);
+    layout.arrange([
+        (
+            0,
+            Span::List {
+                id: 'v',
+                height: 40,
+                skip: 0,
+            },
+        ),
+        (1, Span::Parked { before: true }),
+        (2, Span::Row(44)),
+        (1, Span::Item(40)),
+        (2, Span::Row(44)),
+        (1, Span::Parked { before: false }),
+        (2, Span::Row(44)),
+        (0, Span::Row(44)),
+    ]);
+    assert!(layout.parked(0) && layout.parked(2));
+    assert_eq!(
+        layout
+            .visible()
+            .map(|(i, b)| (i, b.top))
+            .collect::<Vec<_>>(),
+        [(1, 20), (3, 68)]
+    );
+    let mut hits = layout::Hits::default();
+    layout.publish(&mut hits, |i| ['a', 'b', 'c', 'd'][i]);
+    assert_eq!(hits.hit(30, 30), Some('b'));
+    assert_eq!(hits.hit(30, 60), None);
+}
+
+#[test]
 fn placement_tracks_the_scrolled_anchor_and_caps_oversized_content() {
     let mut page = Layout::default();
     page.resize(240, 200);

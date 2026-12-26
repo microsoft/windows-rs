@@ -26,6 +26,10 @@ use viewport::Viewport;
 struct Snapshot<'a>(&'a Declarations, &'a layout::Layout);
 
 impl Targets for Snapshot<'_> {
+    fn parked(&self, index: usize) -> bool {
+        self.1.parked(index)
+    }
+
     fn len(&self) -> usize {
         self.0.len()
     }

@@ -1,4 +1,4 @@
-use super::{Key, Role};
+use super::{Key, Role, Span};
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -54,20 +54,24 @@ impl<C: Component + ?Sized> ViewContext<C> {
 }
 
 impl<C: Component> ViewContext<C> {
-    /// Builds the rows intersecting the list's fixed-height viewport.
+    /// Builds visible items and items containing focus or an open popup anchor.
     pub fn list(
         &self,
         count: usize,
         row_height: f32,
         row: impl Fn(&C, usize, &Self) -> Element + 'static,
-    ) -> List {
+    ) -> List<C> {
         let cx = Self {
             queue: self.queue.clone(),
         };
         List {
-            count,
-            stride: pixels(row_height),
-            build: Box::new(move |root, index| row(root.downcast_ref().unwrap(), index, &cx)),
+            rows: Rows {
+                count,
+                stride: pixels(row_height),
+                build: Box::new(move |root, index| row(root.downcast_ref().unwrap(), index, &cx)),
+                find: None,
+            },
+            component: std::marker::PhantomData,
         }
     }
 
@@ -105,15 +109,32 @@ fn pixels(height: f32) -> i32 {
 
 type BuildRow = Box<dyn Fn(&dyn Any, usize) -> Element>;
 
-pub struct List {
+type FindRow = Box<dyn Fn(&dyn Any, u64) -> Option<usize>>;
+
+pub(crate) struct Rows {
     pub(crate) count: usize,
     pub(crate) stride: i32,
     pub(crate) build: BuildRow,
+    pub(crate) find: Option<FindRow>,
 }
 
-impl List {
+pub struct List<C> {
+    rows: Rows,
+    component: std::marker::PhantomData<fn(&C)>,
+}
+
+impl<C: Component> List<C> {
+    /// Locate an explicit item key in the current model without building intervening rows.
+    /// Return `None` for a removed item. Changing the list's own key resets its position.
+    pub fn find(mut self, find: impl Fn(&C, u64) -> Option<usize> + 'static) -> Self {
+        self.rows.find = Some(Box::new(move |model, key| {
+            find(model.downcast_ref().unwrap(), key)
+        }));
+        self
+    }
+
     pub fn height(self, Length::Fixed(height): Length) -> Element {
-        Element::new(Content::List(pixels(height), self))
+        Element::new(Content::List(pixels(height), self.rows))
     }
 }
 
@@ -182,8 +203,8 @@ impl Popup {
 pub(crate) enum Content {
     Column(Vec<Element>),
     Panel(i32, Build),
-    List(i32, List),
-    Item(i32),
+    List(i32, Rows),
+    Item(usize, Span),
     Text(Role, String, Option<Callback<()>>),
     Field(Rc<String>, Callback<TextEdit>, Callback<()>),
 }

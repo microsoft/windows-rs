@@ -179,6 +179,15 @@ fn random_nested_trees_match_the_model() {
             let ctx = format!("seed {seed} step {step}");
             let mut y = rnd(260) as i32;
             let action = rnd(12).min(9);
+            // This list has no key lookup. An offscreen item can only be recognized at
+            // its last index. Submitted hits still expire when it leaves the viewport.
+            let position = |p: &Page, (k, id, _): Life| {
+                p.order
+                    .contains(&k)
+                    .then(|| p.ids.iter().take(p.counts[&k]).position(|&i| i == id))
+                    .flatten()
+            };
+            let prior = focus.and_then(|f| position(ui.component(), f));
             let follow = focus.filter(|f| {
                 matches!(action, 5..=7)
                     && m.frame(ui.component()).0.iter().any(|r| r.0 == (f.0, f.1))
@@ -297,8 +306,17 @@ fn random_nested_trees_match_the_model() {
             }
             let realized = sync(&mut m, ui.component(), &mut lives, &mut next);
             press = press.filter(|p| lives.get(&(p.0, p.1)) == Some(&p.2));
-            focus = focus.filter(|p| lives.get(&(p.0, p.1)) == Some(&p.2));
-            if let Some((k, id, _)) = follow.filter(|f| Some(*f) == focus) {
+            focus = focus.and_then(|p| {
+                let life = lives.get(&(p.0, p.1)).copied();
+                if life.is_some() || (prior.is_some() && position(ui.component(), p) == prior) {
+                    Some((p.0, p.1, life.unwrap_or(p.2)))
+                } else {
+                    None
+                }
+            });
+            if let Some((k, id, _)) =
+                follow.filter(|f| Some(*f) == focus && lives.contains_key(&(f.0, f.1)))
+            {
                 let (_, mut top, mut bottom) =
                     realized.into_iter().find(|r| r.0 == (k, id)).unwrap();
                 if bottom <= m.page as i32 || top >= m.page as i32 + m.height {

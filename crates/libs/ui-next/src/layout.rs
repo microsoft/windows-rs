@@ -8,6 +8,7 @@ pub(crate) fn usable(width: u32, height: u32) -> bool {
 }
 
 struct Track {
+    parked: bool,
     top: i32,
     height: i32,
     bottom: i32,
@@ -108,13 +109,35 @@ impl Layout {
         self.viewports.clear();
         let mut top = MARGIN;
         let mut panels = Vec::<Panel>::new();
+        let mut parked = None;
         for (depth, span) in rows {
+            if let Some((parent, edge)) = parked
+                && depth > parent
+            {
+                if matches!(span, Span::Row(_)) {
+                    self.rows.push(Track {
+                        parked: true,
+                        top: edge,
+                        height: 0,
+                        bottom: edge,
+                        viewport: None,
+                    });
+                }
+                continue;
+            }
+            parked = None;
             while panels.last().is_some_and(|panel| panel.depth >= depth) {
                 top = panels.pop().unwrap().resume;
             }
             let mut viewport = panels.last().and_then(|panel| panel.viewport);
             let height = match span {
                 Span::Column => continue,
+                Span::Parked { before } => {
+                    // A retained subtree has identity but takes no space in the viewport.
+                    let (start, end) = self.viewports[viewport.unwrap()].clip;
+                    parked = Some((depth, if before { start } else { end }));
+                    continue;
+                }
                 Span::Panel(height) | Span::List { height, .. } | Span::Item(height) => {
                     let bottom = top.checked_add(height).unwrap();
                     let item = matches!(span, Span::Item(_));
@@ -161,6 +184,7 @@ impl Layout {
                 None => (top, height, i32::MAX),
             };
             self.rows.push(Track {
+                parked: false,
                 top: row_top,
                 height: row_height,
                 bottom,
@@ -227,8 +251,15 @@ impl Layout {
         changes
     }
 
+    pub(crate) fn parked(&self, index: usize) -> bool {
+        self.rows[index].parked
+    }
+
     pub(crate) fn fits(&self, index: usize) -> bool {
         let track = &self.rows[index];
+        if track.parked {
+            return true;
+        }
         let mut parent = track.viewport;
         while let Some(i) = parent {
             let region = &self.viewports[i];

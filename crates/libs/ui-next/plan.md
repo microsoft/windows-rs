@@ -13,24 +13,26 @@ the app and library together must maintain and how much work they do. This is no
    Stress identity, lifetime and skipped submissions. Check work and allocations as the workload
    grows. Name what got simpler and what still costs more before moving on.
 
-## Paused for design review before editing
+## Open questions
 
-1. List position and logical focus. Inserting above a scrolled list moves the first visible
-   item. At offset zero new items should appear, but pushing focus out of view loses it even
-   when the item returns. Decide how to locate keys without building offscreen rows, what a
-   sort should preserve and how to distinguish eviction from deletion. Test partial rows,
-   removal and key reuse. Never revive a retired press or submitted hit.
-2. Popup anchor retirement. A popup disappears when its anchor leaves the list and reopens
-   on return if the model still requests it. Decide who owns dismissal without keeping old
-   callback captures across model updates or closing a replacement.
+Review the cost of keeping focus and a popup anchor built offscreen. The extra work includes
+their subtrees. Decide how Tab should leave an offscreen item and where to place an offscreen
+anchor's popup. Deletion is distinct from eviction: the model must clear a deleted anchor.
+The external `open.rs` case changes keys 100..149 to 50..99 but keeps 101 open. Its expectation
+of a dismissal callback conflicts with that ownership rule. Keep this distinction under review.
 
 Agreement with `windows-ui` is not proof. Check wheel chaining at a list boundary, page scrolling
-after reflow and Tab in a popup without stops against Windows before extending those policies.
+after reflow, sorting and Tab in a popup without stops against Windows before extending policy.
 
-## Later: editor ownership
+## Next, one experiment at a time
 
-Move an editor between a panel, list, popup and second window. Keep caret, selection and undo
-with the session without electing a holder. Decide simultaneous editing separately.
+1. Prove layout can assign remaining space before list realization. A wrapped title above a
+   fixed sidebar and filling list must leave a bottom-aligned footer at both widths. Bound row
+   builds and sibling remeasurement. Stop if passes need shared flags or layout calls the renderer.
+2. Try `counter`, `hello` and `converter` unchanged. Compare work including Canvas drawing.
+3. Move an editor across containers and windows. Evaluate reuse of `windows-ui` text and host
+   code before rewriting it. Keep selection and undo in the session. Test native hosting and
+   accessibility separately.
 
 Keep the measurement experiment bounded to labels at a known width. Rebuilt subtrees still
 measure every realized label. Do not infer general sizing or popup parity from reflow:

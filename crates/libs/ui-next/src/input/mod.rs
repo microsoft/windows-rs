@@ -4,6 +4,9 @@ mod pointer;
 use super::{Event, Id, Role, TextEdit};
 
 pub(crate) trait Targets {
+    fn parked(&self, _index: usize) -> bool {
+        false
+    }
     fn len(&self) -> usize;
     fn target(&self, index: usize) -> Option<Role>;
     fn text(&self, index: usize) -> Option<&str>;
@@ -43,8 +46,10 @@ impl Input {
 
     pub(crate) fn tab(&mut self, reverse: bool, rows: &impl Targets) {
         let current = self.focus.and_then(|id| rows.index(id));
-        self.focus = focus::step(current, rows.len(), reverse, |i| rows.target(i).is_some())
-            .map(|i| rows.id(i));
+        self.focus = focus::step(current, rows.len(), reverse, |i| {
+            !rows.parked(i) && rows.target(i).is_some()
+        })
+        .map(|i| rows.id(i));
     }
 
     pub(crate) fn focus(&self) -> Option<Id> {
@@ -56,9 +61,10 @@ impl Input {
     }
 
     pub(crate) fn retain(&mut self, rows: &impl Targets) {
-        let eligible = |id| rows.index(id).and_then(|i| rows.target(i)).is_some();
-        self.focus = self.focus.filter(|&id| eligible(id));
-        self.pointer.retain(eligible);
+        let eligible = |id| rows.index(id).filter(|&i| rows.target(i).is_some());
+        self.focus = self.focus.filter(|&id| eligible(id).is_some());
+        self.pointer
+            .retain(|id| eligible(id).is_some_and(|i| !rows.parked(i)));
     }
 
     pub(crate) fn route(&mut self, event: Event, hit: Option<Id>, rows: &impl Targets) -> Effect {
@@ -89,6 +95,7 @@ impl Input {
             Event::Down(..) => {
                 let role = hit
                     .and_then(|id| rows.index(id))
+                    .filter(|&i| !rows.parked(i))
                     .and_then(|i| rows.target(i));
                 if hit.is_none() || role.is_some() {
                     self.focus = hit;

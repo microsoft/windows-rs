@@ -18,6 +18,7 @@ pub(crate) struct Layer {
 
 impl Layer {
     fn update(&mut self, change: Change, model: &dyn Any) {
+        self.elements.focus = self.input.focus();
         if self
             .elements
             .update(change, model, self.layout.content_width())
@@ -28,11 +29,7 @@ impl Layer {
             self.layout.arrange(tracks);
         }
         let targets = Snapshot(&self.elements, &self.layout);
-        let focused = self.input.focus().is_some();
         self.input.retain(&targets);
-        if focused && self.input.focus().is_none() && self.anchor.is_some() {
-            self.needs_entry = true;
-        }
     }
 
     fn place(
@@ -141,6 +138,10 @@ impl Layers {
     }
 
     pub fn reveal(&mut self, model: &dyn Any) {
+        let layer = self.active();
+        if layer.focused().is_some_and(|i| layer.layout.parked(i)) {
+            self.update(Change::Show, model);
+        }
         let moves = self.active_mut().reveal();
         if !moves.is_empty() {
             self.update(Change::Scroll(&moves), model);
@@ -186,19 +187,22 @@ impl Layers {
         if !layer.layout.usable() {
             return;
         }
-        let enter = std::mem::take(&mut layer.needs_entry);
+        let enter = std::mem::take(&mut layer.needs_entry)
+            || (follow && layer.anchor.is_some() && layer.input.focus().is_none());
         if enter {
             layer.input.enter(&Snapshot(&layer.elements, &layer.layout));
         }
         // A refresh must not snap a partially scrolled row back into place.
-        let reveal_after_layout = follow && (resize || !layer.focus_visible());
+        let reveal_after_layout = follow
+            && (resize || !layer.focus_visible())
+            && !layer.focused().is_some_and(|i| layer.layout.parked(i));
         if enter || layer.born != previous || reveal_after_layout {
             self.reveal(model);
         }
     }
 
     fn reconcile(&mut self, change: Change, model: &dyn Any) {
-        let mut depth = if matches!(change, Change::Scroll(_)) {
+        let mut depth = if matches!(change, Change::Scroll(_) | Change::Show) {
             self.ordered.len() - 1
         } else {
             0
@@ -253,17 +257,20 @@ impl Layers {
         let layer = self.active_mut();
         let (event, target) = match hit {
             Hit::None => (event, None),
-            Hit::Row(g, _) | Hit::Outside(g) | Hit::Wheel(g, _) if g != generation => {
+            Hit::Row(g, ..) | Hit::Outside(g) | Hit::Wheel(g, ..) if g != generation => {
                 return Effect::None;
             }
             _ if outside => (Event::Cancel, None),
             Hit::Outside(_) => (Event::Escape, None),
-            Hit::Row(_, id) => (event, id),
-            Hit::Wheel(_, path) => {
+            Hit::Row(_, revision, Some(id)) if !layer.elements.current(id, revision) => {
+                (Event::Cancel, None)
+            }
+            Hit::Row(_, _, id) => (event, id),
+            Hit::Wheel(_, revision, path) => {
                 let Event::Wheel(_, _, delta) = event else {
                     unreachable!()
                 };
-                (event, layer.elements.scroll_target(&path, delta))
+                (event, layer.elements.scroll_target(&path, delta, revision))
             }
         };
         layer
@@ -302,6 +309,7 @@ impl Layers {
         queue.publish(
             Surface {
                 generation: self.generation,
+                revision: layer.elements.revision,
                 top: layer.top,
                 height: layer.layout.size().1 as i32,
                 popup: layer.anchor.is_some(),

@@ -124,13 +124,23 @@ fn building_items_and_invalidating_geometry_are_independent() {
     let Some((0, Span::List { id, .. })) = rows.tracks().next() else {
         panic!()
     };
-    assert_eq!(rows.scroll_target(&[id], -1), None);
-    assert_eq!(rows.scroll_target(&[id], 1), Some(id));
+    assert_eq!(rows.scroll_target(&[id], -1, rows.revision), None);
+    assert_eq!(rows.scroll_target(&[id], 1, rows.revision), Some(id));
     let second = rows.id(1);
+    let submitted = rows.revision;
     assert!(rows.update(Scroll(&[(id, 1)]), &page, 200));
     assert_eq!(page.0.get(), 2);
     assert!(!rows.update(Scroll(&[(id, 40)]), &page, 200));
     assert_eq!(page.0.get(), 4);
     assert_eq!(rows.index(second), Some(0));
     assert_eq!(rows.row(0).text(), "1");
+    rows.focus = Some(second);
+    assert!(rows.update(Scroll(&[(id, 400)]), &page, 200));
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows.id(0), second);
+    assert!(rows.update(Show, &page, 200));
+    assert!(!rows.current(second, submitted));
+    assert!(rows.current(second, rows.revision));
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows.id(0), second);
 }

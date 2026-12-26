@@ -24,4 +24,5 @@ pub(crate) enum Span {
     Panel(i32),
     List { id: Id, height: i32, skip: i32 },
     Item(i32),
+    Parked { before: bool },
 }

@@ -55,14 +55,15 @@ pub enum Paint<'a> {
 #[derive(PartialEq)]
 pub(crate) enum Hit {
     None,
-    Row(u64, Option<Id>),
+    Row(u64, u64, Option<Id>),
     Outside(u64),
-    Wheel(u64, Vec<Id>),
+    Wheel(u64, u64, Vec<Id>),
 }
 
 #[derive(Default)]
 pub(crate) struct Surface {
     pub generation: u64,
+    pub revision: u64,
     pub top: i32,
     pub height: i32,
     pub popup: bool,
@@ -86,11 +87,14 @@ impl State {
             {
                 Hit::Outside(generation)
             }
-            Event::Down(x, y) | Event::Up(x, y) => {
-                Hit::Row(generation, self.hits.hit(x, y.saturating_sub(surface.top)))
-            }
+            Event::Down(x, y) | Event::Up(x, y) => Hit::Row(
+                generation,
+                surface.revision,
+                self.hits.hit(x, y.saturating_sub(surface.top)),
+            ),
             Event::Wheel(x, y, _) => Hit::Wheel(
                 generation,
+                surface.revision,
                 self.hits.viewports(x, y.saturating_sub(surface.top)),
             ),
             _ => Hit::None,

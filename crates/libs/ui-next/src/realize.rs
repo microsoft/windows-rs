@@ -8,6 +8,21 @@ pub(crate) struct Declarations {
     entries: Vec<Entry>,
     tree: tree::Tree,
     metrics: Metrics,
+    pub(crate) focus: Option<Id>,
+    anchor: Option<Id>,
+    pub(crate) revision: u64,
+}
+
+struct Pin {
+    list: Id,
+    entry: usize,
+    key: Key,
+    index: usize,
+}
+
+struct Pins {
+    items: Vec<Pin>,
+    relocate: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -36,6 +51,7 @@ impl Metrics {
 struct Entry {
     depth: usize,
     start: usize,
+    last_hidden: u64,
     key: Option<Key>,
     state: State,
     // Release application values before update without losing the identity of the old view.
@@ -46,7 +62,7 @@ enum State {
     Column,
     Panel(Id, i32),
     List(Id, i32, Viewport),
-    Item(i32),
+    Item(usize, Span),
     Row(Role, i32),
 }
 
@@ -60,7 +76,7 @@ impl Entry {
                 height: *height,
                 skip: view.skip(),
             },
-            State::Item(height) => Span::Item(*height),
+            State::Item(_, span) => *span,
             State::Row(_, height) => Span::Row(*height),
         }
     }
@@ -93,14 +109,14 @@ impl Entry {
         }
     }
 
-    fn children(&self, model: &dyn Any, width: i32) -> Vec<(usize, Element)> {
+    fn children(&mut self, model: &dyn Any, width: i32, pins: &Pins) -> Vec<(usize, Element)> {
         let mut children = Vec::new();
         if width == 0 {
             return children;
         }
         let parent = self.element.as_ref().unwrap();
         let depth = self.depth + 1;
-        match (&self.state, &parent.content) {
+        match (&mut self.state, &parent.content) {
             (State::Panel(_, height), Content::Panel(_, build)) => {
                 let child = build(
                     model,
@@ -111,13 +127,53 @@ impl Entry {
                 );
                 flatten(child, depth, parent.enabled, &mut children);
             }
-            (State::List(_, _, view), Content::List(_, list)) => {
+            (State::List(id, _, view), Content::List(_, list)) => {
                 let visible = view.visible();
                 children.reserve(2 * visible.len());
-                for index in visible {
+                let mut extra = Vec::new();
+                for pin in pins.items.iter().filter(|p| p.list == *id) {
+                    let index = match (pin.key, &list.find) {
+                        (Key::Explicit(key), Some(find)) if pins.relocate => {
+                            let Some(i) = find(model, key) else { continue };
+                            assert!(i < list.count, "list lookup returned an invalid index");
+                            i
+                        }
+                        _ => pin.index,
+                    };
+                    if index < list.count && !visible.contains(&index) {
+                        extra.push((index, pin.key));
+                    }
+                }
+                extra.sort_unstable_by_key(|p| p.0);
+                view.first = None;
+                let split = extra.partition_point(|p| p.0 < visible.start);
+                let retained = |&(i, key): &(usize, Key)| (i, Some(key));
+                for (index, expected) in extra[..split]
+                    .iter()
+                    .map(retained)
+                    .chain(visible.clone().map(|i| (i, None)))
+                    .chain(extra[split..].iter().map(retained))
+                {
                     let child = (list.build)(model, index);
-                    let mut item = Element::new(Content::Item(list.stride));
-                    item.key = Some(child.key.unwrap_or(Key::Position(index)));
+                    let key = child.key.unwrap_or(Key::Position(index));
+                    if expected.is_some_and(|old| old != key) {
+                        assert!(list.find.is_none(), "list lookup returned a different key");
+                        continue;
+                    }
+                    if index == visible.start
+                        && let Key::Explicit(key) = key
+                    {
+                        view.first = Some(key);
+                    }
+                    let span = if expected.is_some() {
+                        Span::Parked {
+                            before: index < visible.start,
+                        }
+                    } else {
+                        Span::Item(list.stride)
+                    };
+                    let mut item = Element::new(Content::Item(index, span));
+                    item.key = Some(key);
                     children.push((depth, item));
                     flatten(child, depth + 1, parent.enabled, &mut children);
                 }
@@ -132,9 +188,15 @@ pub(crate) enum Change<'a> {
     View(Element),
     Resize,
     Scroll(&'a [(Id, i32)]),
+    Show,
 }
 
 impl Declarations {
+    pub(crate) fn current(&self, id: Id, submitted: u64) -> bool {
+        self.index(id)
+            .is_some_and(|i| self.entry(i).last_hidden <= submitted)
+    }
+
     pub(crate) fn with_label_height(label: fn(&str, i32) -> i32) -> Self {
         Self {
             metrics: Metrics {
@@ -153,6 +215,7 @@ impl Declarations {
     }
 
     pub(crate) fn popup(&mut self) -> Option<(usize, Option<Element>, super::Callback<bool>)> {
+        self.anchor = None;
         let mut open = self.entries.iter_mut().filter_map(|entry| {
             let element = entry.element.as_mut()?;
             let overlay = element.overlay.as_mut()?;
@@ -160,6 +223,7 @@ impl Declarations {
         });
         let (index, overlay) = open.next()?;
         assert!(open.next().is_none(), "multiple open popups in one layer");
+        self.anchor = Some(self.tree.id(index));
         Some((index, overlay.content.take(), overlay.request.clone()))
     }
 
@@ -175,10 +239,10 @@ impl Declarations {
         self.tree.id(index)
     }
 
-    pub(crate) fn scroll_target(&self, path: &[Id], delta: i32) -> Option<Id> {
+    pub(crate) fn scroll_target(&self, path: &[Id], delta: i32, submitted: u64) -> Option<Id> {
         path.iter().copied().find(|target| {
             self.entries.iter().any(|entry| {
-                matches!(&entry.state, State::List(id, _, view) if id == target && view.can_scroll(delta))
+                entry.last_hidden <= submitted && matches!(&entry.state, State::List(id, _, view) if id == target && view.can_scroll(delta))
             })
         })
     }
@@ -202,9 +266,48 @@ impl Declarations {
         }
     }
 
+    fn pins(&self, relocate: bool) -> Pins {
+        let mut pins = Vec::new();
+        for id in [self.focus, self.anchor].into_iter().flatten() {
+            let Some(row) = self.index(id) else { continue };
+            let end = self.entries.partition_point(|e| e.start <= row);
+            let mut depth = self.entries[end - 1].depth;
+            let mut item = None;
+            for (entry, e) in self.entries[..end - 1].iter().enumerate().rev() {
+                if e.depth >= depth {
+                    continue;
+                }
+                depth = e.depth;
+                match e.state {
+                    State::Item(index, _) => item = Some((index, e.key.unwrap())),
+                    State::List(list, ..) => {
+                        let (index, key) = item.take().unwrap();
+                        if !pins.iter().any(|p: &Pin| p.list == list && p.key == key) {
+                            pins.push(Pin {
+                                list,
+                                entry,
+                                index,
+                                key,
+                            });
+                        }
+                    }
+                    _ => (),
+                }
+                if depth == 0 {
+                    break;
+                }
+            }
+        }
+        Pins {
+            items: pins,
+            relocate,
+        }
+    }
+
     pub(crate) fn update(&mut self, change: Change, model: &dyn Any, width: i32) -> bool {
         let mut arrange = false;
         let mut targets = Vec::new();
+        let relocate = matches!(change, Change::View(_) | Change::Resize);
         match change {
             Change::View(root) => {
                 let resized = self.metrics.width != width;
@@ -227,7 +330,13 @@ impl Declarations {
                     }
                     return arrange;
                 }
-                return self.replace(0..self.entries.len(), Id::default(), rows, model);
+                return self.replace(
+                    0..self.entries.len(),
+                    Id::default(),
+                    rows,
+                    model,
+                    &self.pins(relocate),
+                );
             }
             Change::Resize => {
                 if width == self.metrics.width {
@@ -248,6 +357,17 @@ impl Declarations {
                         arrange |= entry.remeasure(self.metrics, None);
                     }
                 }
+            }
+            Change::Show => {
+                for pin in self.pins(false).items {
+                    if let State::List(id, _, view) = &mut self.entries[pin.entry].state
+                        && !view.visible().contains(&pin.index)
+                    {
+                        view.align(pin.index, 0);
+                        targets.push((pin.entry, *id));
+                    }
+                }
+                targets.sort_unstable_by_key(|t| t.0);
             }
             Change::Scroll(moves) => {
                 for (i, entry) in self.entries.iter_mut().enumerate() {
@@ -281,9 +401,13 @@ impl Declarations {
             }
             ranges.push((i..end, id));
         }
+        if ranges.is_empty() {
+            return arrange;
+        }
+        let pins = self.pins(relocate);
         for (range, id) in ranges.into_iter().rev() {
-            let children = self.entries[range.start].children(model, width);
-            arrange |= self.replace(range.start + 1..range.end, id, children, model);
+            let children = self.entries[range.start].children(model, width, &pins);
+            arrange |= self.replace(range.start + 1..range.end, id, children, model, &pins);
         }
         arrange
     }
@@ -294,6 +418,7 @@ impl Declarations {
         parent: Id,
         children: Vec<(usize, Element)>,
         model: &dyn Any,
+        pins: &Pins,
     ) -> bool {
         let start = self.position(range.start);
         let end = self.position(range.end);
@@ -301,12 +426,19 @@ impl Declarations {
         let previous = old
             .iter()
             .filter_map(|entry| match &entry.state {
-                State::List(id, _, view) => Some((*id, view)),
+                State::List(id, ..) => Some((*id, entry)),
+                State::Row(..) if entry.last_hidden != 0 => {
+                    Some((self.tree.id(entry.start), entry))
+                }
                 _ => None,
             })
             .collect();
+        self.revision = self.revision.checked_add(1).unwrap();
         let mut build = Build {
+            revision: self.revision,
+            parked: None,
             model,
+            pins,
             metrics: self.metrics,
             previous,
             walk: self.tree.begin(parent, start..end),
@@ -343,9 +475,13 @@ impl Declarations {
         tracks(&self.entries)
     }
 
-    pub(crate) fn row(&self, i: usize) -> Declaration<'_> {
+    fn entry(&self, i: usize) -> &Entry {
         let index = self.entries.partition_point(|entry| entry.start <= i) - 1;
-        let entry = &self.entries[index];
+        &self.entries[index]
+    }
+
+    pub(crate) fn row(&self, i: usize) -> Declaration<'_> {
+        let entry = self.entry(i);
         let State::Row(role, _) = entry.state else {
             unreachable!()
         };
@@ -372,8 +508,11 @@ fn flatten(mut element: Element, depth: usize, enabled: bool, rows: &mut Vec<(us
 
 struct Build<'a> {
     model: &'a dyn Any,
+    pins: &'a Pins,
     metrics: Metrics,
-    previous: HashMap<Id, &'a Viewport>,
+    previous: HashMap<Id, &'a Entry>,
+    revision: u64,
+    parked: Option<usize>,
     walk: tree::Walk<'a>,
     base: usize,
     next: usize,
@@ -390,7 +529,20 @@ impl Build<'_> {
 
     fn visit(&mut self, depth: usize, element: Element) {
         let key = element.key;
-        let mut identify = |kind| self.walk.push((depth - self.base, key, kind));
+        // A retained subtree keeps its logical identity, not its submitted input targets.
+        if self.parked.is_some_and(|parent| depth <= parent) {
+            self.parked = None;
+        }
+        let mut last_hidden = 0;
+        let mut identify = |kind| {
+            let id = self.walk.push((depth - self.base, key, kind));
+            if self.parked.is_some() {
+                last_hidden = self.revision;
+            } else if let Some(old) = self.previous.get(&id) {
+                last_hidden = old.last_hidden;
+            }
+            id
+        };
         let state = match &element.content {
             Content::Column(_) => {
                 identify(Kind::Column);
@@ -399,17 +551,31 @@ impl Build<'_> {
             Content::Panel(height, _) => State::Panel(identify(Kind::Panel), *height),
             Content::List(height, list) => {
                 let id = identify(Kind::List);
-                let view = Viewport::new(
-                    list.count,
-                    list.stride,
-                    *height,
-                    self.previous.get(&id).copied(),
-                );
+                let old = self.previous.get(&id).map(|entry| {
+                    let State::List(_, _, view) = &entry.state else {
+                        unreachable!()
+                    };
+                    view
+                });
+                let mut view = Viewport::new(list.count, list.stride, *height, old);
+                if self.pins.relocate
+                    && let Some(old) = old
+                    && old.scrolled()
+                    && let Some(key) = old.first
+                    && let Some(find) = &list.find
+                    && let Some(index) = find(self.model, key)
+                {
+                    assert!(index < list.count, "list lookup returned an invalid index");
+                    view.align(index, old.skip());
+                }
                 State::List(id, *height, view)
             }
-            Content::Item(height) => {
+            Content::Item(index, span) => {
                 identify(Kind::Item);
-                State::Item(*height)
+                if matches!(span, Span::Parked { .. }) && self.parked.is_none() {
+                    self.parked = Some(depth);
+                }
+                State::Item(*index, *span)
             }
             Content::Text(role, text, _) => {
                 identify(Kind::Row(*role));
@@ -420,7 +586,8 @@ impl Build<'_> {
                 State::Row(Role::Field, self.metrics.height(Role::Field, ""))
             }
         };
-        let entry = Entry {
+        let mut entry = Entry {
+            last_hidden,
             depth,
             start: self.next,
             key,
@@ -428,7 +595,7 @@ impl Build<'_> {
             element: Some(element),
         };
         self.next = entry.end();
-        let children = entry.children(self.model, self.metrics.width);
+        let children = entry.children(self.model, self.metrics.width, self.pins);
         self.entries.push(entry);
         self.visit_all(children);
     }
