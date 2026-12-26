@@ -146,14 +146,16 @@ impl Input {
         size: Vector2,
         effects: &mut Effects,
     ) {
-        let repeat = self.held.is_some_and(|(key, _)| key == stroke.key);
-        if !repeat {
-            self.held = Some((stroke.key, self.focused()));
-        } else if stroke.key == VirtualKey::Enter && self.held != Some((stroke.key, self.focused()))
-        {
+        let held = self.held.iter().find(|(key, _)| *key == stroke.key);
+        let repeat = held.is_some();
+        if let Some((_, owner)) = held {
             // Removing a button must not turn its Enter repeats into another action.
-            self.bound_key = true;
-            return;
+            if stroke.key == VirtualKey::Enter && *owner != self.focused() {
+                self.bound_key = true;
+                return;
+            }
+        } else {
+            self.held.push((stroke.key, self.focused()));
         }
         self.bound_key = false;
         // As in WinUI, Ctrl+Alt presses do nothing. AltGr reports Ctrl+Alt, and its character

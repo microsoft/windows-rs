@@ -436,7 +436,10 @@ fn holding_enter_on_delete_does_not_activate_the_next_button_or_selection() {
     for selected in [None, Some(3)] {
         let mut ui = Harness::new(Items((1..=10).collect(), selected)).size(300.0, 280.0);
         ui.focus(Query::name("Delete 4").and(Query::role(Role::Button)));
-        for _ in 0..5 {
+        for repeat in 0..5 {
+            if repeat == 2 {
+                ui.key(VirtualKey::Modifier);
+            }
             ui.keyboard(Keyboard::Down(VirtualKey::Enter.into()));
         }
         ui.keyboard(Keyboard::Up(VirtualKey::Enter));

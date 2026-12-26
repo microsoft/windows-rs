@@ -208,8 +208,8 @@ pub(crate) struct Input {
     /// Whether Alt is held and nothing else was pressed since, so its release toggles
     /// `access_mode`.
     alt_alone: bool,
-    /// The key last pressed and the focus where its repeats started.
-    held: Option<(VirtualKey, Option<NodeId>)>,
+    /// Each held key and the focus where its repeats started.
+    held: Vec<(VirtualKey, Option<NodeId>)>,
     /// The stacks with hover handlers last told the pointer is over them, what they were told,
     /// and their latest handlers, which are told when the pointer leaves even if the stack or
     /// its handler is gone by then.
@@ -699,9 +699,7 @@ impl Input {
         self.bound_key = false;
         // A key that sends only its release, such as Print Screen, ends an Alt tap.
         self.alt_alone = false;
-        if self.held.is_some_and(|(held, _)| held == key) {
-            self.held = None;
-        }
+        self.held.retain(|&(held, _)| held != key);
         if key == VirtualKey::Space
             && let Some(Press::Keyboard(id)) = self.pressed
         {
@@ -717,7 +715,7 @@ impl Input {
         self.window_focused = false;
         self.access_mode = false;
         self.alt_alone = false;
-        self.held = None;
+        self.held.clear();
         for id in root.open_popups().into_iter().rev() {
             effects.popups.push((id, false));
         }
