@@ -269,90 +269,72 @@ impl ListState {
             .then_some(index)
     }
 
-    /// Between declarations a scroll changes positions but not row data. A session can
-    /// change owners even when its field stays visible, so reconcile claimants in order.
+    /// Between declarations a scroll changes positions but not row data.
     pub fn realize_rows(
         &mut self,
         children: &mut Vec<Node>,
-        previous: Rect,
-        focused: &mut Option<NodeId>,
+        list: NodeId,
+        changes: &mut ContentChanges,
         component: &dyn Any,
         ids: &mut Ids,
         scope: Scope,
-    ) -> bool {
-        fn declares_session(node: &Node) -> bool {
-            matches!(&node.kind, NodeKind::TextField(field) if field.declares_session())
-                || node.children.iter().any(declares_session)
-        }
-
+    ) {
         let visible = self.visible();
         if self.current && self.indices().eq(visible.clone()) {
-            return false;
+            return;
         }
         let mut wanted: Vec<_> = visible.clone().collect();
-        let mut checked = Vec::new();
+        let mut checked = HashMap::new();
         let mut focused_row = None;
-        let find = self.source.find.as_ref().filter(|_| !self.current);
-        for (mut index, row) in self.realized.iter().copied().zip(self.split(children).1) {
+        for (index, row) in self.realized.iter().copied().zip(self.split(children).1) {
             if self.current && visible.contains(&index) {
                 continue;
             }
-            let has_focus = focused.is_some_and(|id| row.find(id).is_some());
-            if has_focus
-                && visible.contains(&index)
-                && row.bounds.bottom > previous.top
-                && row.bounds.top < previous.bottom
-            {
-                focused_row = Some((index, row.key));
+            if changes.focused.is_some_and(|id| row.find(id).is_some()) {
+                focused_row = row.key;
+            } else if row.top_popup().is_none() {
+                continue;
             }
-            let lookup = match (find, row.key) {
-                (Some(find), Some(ElementKey::Explicit(key))) => Some((find, key)),
-                _ => None,
+            let mut matches = |i| {
+                checked
+                    .entry(i)
+                    .or_insert_with(|| self.build(component, i))
+                    .key
+                    == row.key
             };
-            if lookup.is_none() && (visible.contains(&index) || index >= self.count) {
+            let index = if self.current || index < self.count && matches(index) {
+                index
+            } else if let Some(find) = &self.source.find
+                && let Some(ElementKey::Explicit(key)) = row.key
+                && let Some(found) = find.build(component, key)
+            {
+                assert!(
+                    found < self.count,
+                    "list lookup for {key:?} returned index {found} outside the list"
+                );
+                assert!(
+                    matches(found),
+                    "list lookup returned the wrong row at index {found}"
+                );
+                found
+            } else {
                 continue;
-            }
-            if (!has_focus && row.top_popup().is_none()) || declares_session(row) {
-                continue;
-            }
-            if !self.current {
-                if let Some((find, key)) = lookup {
-                    let Some(found) = find.build(component, key) else {
-                        continue;
-                    };
-                    assert!(
-                        found < self.count,
-                        "list lookup for {key:?} returned index {found} outside the list"
-                    );
-                    index = found;
-                }
-                let element = self.build(component, index);
-                if element.key != row.key {
-                    assert!(
-                        lookup.is_none(),
-                        "list lookup returned the wrong row at index {index}"
-                    );
-                    continue;
-                }
-                checked.push((index, element));
-            }
+            };
             if !visible.contains(&index) {
                 wanted.insert(wanted.partition_point(|&i| i < index), index);
             }
         }
         if self.current && self.realized == wanted {
-            return false;
+            return;
         }
         let old = children.split_off(self.header as usize);
-        let (retained, rebuild) = if self.current && !old.iter().any(declares_session) {
+        let (retained, rebuild) = if self.current {
             (old, Vec::new())
         } else {
             (Vec::new(), old)
         };
-        let mut take = match_siblings(release_children(rebuild), |node| node.key, "sibling");
+        let mut take = match_siblings(rebuild, |node| node.key, "sibling");
         let mut retained = self.realized.iter().copied().zip(retained).peekable();
-        checked.sort_unstable_by_key(|&(index, _)| index);
-        let mut checked = checked.into_iter().peekable();
         for &index in &wanted {
             while retained.next_if(|&(i, _)| i < index).is_some() {}
             let row = if let Some((_, row)) = retained.next_if(|&(i, _)| i == index) {
@@ -362,24 +344,21 @@ impl ListState {
                 row
             } else {
                 let element = checked
-                    .next_if(|&(i, _)| i == index)
-                    .map_or_else(|| self.build(component, index), |(_, element)| element);
+                    .remove(&index)
+                    .unwrap_or_else(|| self.build(component, index));
                 reconcile(take(element.key), element, ids, scope)
             };
+            if row.key == focused_row {
+                focused_row = None;
+            }
             children.push(row);
         }
         self.realized = wanted;
         self.current = true;
-        // A move preserves the row's own focus. Only a missing row leaves its position
-        // to the successor, never its node identity or editing state.
-        if let Some((index, key)) = focused_row
-            && !self.rows(children).any(|(_, row)| row.key == key)
-            && let Some((_, row)) = self.rows(children).find(|&(i, _)| i == index)
-            && let Some(&id) = row.focusables().first()
-        {
-            *focused = Some(id);
+        changes.built = true;
+        if focused_row.is_some() {
+            changes.removed_row = Some(list);
         }
-        true
     }
 
     /// Where the row at `index` sits in the tree, if the list is one.
@@ -438,12 +417,6 @@ impl ListState {
     pub fn row_index(&self, position: usize) -> Option<usize> {
         self.indices()
             .nth(position.checked_sub(self.header as usize)?)
-    }
-
-    pub fn visible_positions(&self) -> Range<usize> {
-        let visible = self.visible();
-        self.realized.partition_point(|&i| i < visible.start)
-            ..self.realized.partition_point(|&i| i < visible.end)
     }
 
     /// The header and the rows among a list's children.
@@ -771,12 +744,15 @@ impl std::ops::DerefMut for Tree {
 
 /// Allocates node identities that are never reused within a window.
 #[derive(Default)]
-pub(crate) struct Ids(u64);
+pub(crate) struct Ids {
+    node: u64,
+    pub view: u64,
+}
 
 impl Ids {
     fn next(&mut self) -> NodeId {
-        self.0 += 1;
-        NodeId(self.0)
+        self.node += 1;
+        NodeId(self.node)
     }
 }
 
@@ -976,7 +952,7 @@ impl Node {
                 self.children = reconcile_children(old, elements, ids, scope);
             }
             (Kind::TextField(data), NodeKind::TextField(field)) => {
-                field.declare(data, scope.metrics);
+                field.declare(data, scope.metrics, ids.view);
                 self.children.clear();
             }
             (
@@ -1091,12 +1067,12 @@ pub(crate) fn reconcile_children(
         .collect()
 }
 
-/// Release sessions before the new declarations claim them.
-pub(crate) fn release_children(mut old: Vec<Node>) -> Vec<Node> {
-    for child in &mut old {
-        release_sessions(child, None);
-    }
-    old
+#[derive(Default)]
+pub(crate) struct ContentChanges {
+    pub focused: Option<NodeId>,
+    pub built: bool,
+    /// The list that lost the row containing focus, not just a control inside that row.
+    pub removed_row: Option<NodeId>,
 }
 
 impl Node {
@@ -1304,7 +1280,7 @@ impl Node {
 
     /// Layout can keep children from the previous view for reuse. Until it rebuilds them,
     /// only the children declared by the view itself, such as a list header, can take actions.
-    fn current_children(&self) -> &[Self] {
+    pub fn current_children(&self) -> &[Self] {
         match &self.kind {
             NodeKind::List(list) if !list.current => &self.children[..list.header as usize],
             NodeKind::Panel(layout) if layout.needs_rebuild() => &[],
@@ -1441,18 +1417,18 @@ impl Node {
             .find_map(|child| child.field_marked(mark))
     }
 
-    /// The text field holding `session`'s state.
-    pub fn field_holding(&self, session: &TextSession) -> Option<NodeId> {
-        let mut found = None;
-        self.visit(&mut |node| {
-            if found.is_none()
-                && let NodeKind::TextField(field) = &node.kind
-                && field.holds_session(session)
-            {
-                found = Some(node.id);
-            }
-        });
-        found
+    pub fn session_field(&self, session: &TextSession, current: bool) -> Option<NodeId> {
+        if let NodeKind::TextField(field) = &self.kind {
+            return field.session.same(session).then_some(self.id);
+        }
+        let children = if current {
+            self.current_children()
+        } else {
+            &self.children
+        };
+        children
+            .iter()
+            .find_map(|child| child.session_field(session, current))
     }
 
     /// The first focusable node after `id` in tree order, or else the last one before it.

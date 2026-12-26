@@ -37,7 +37,7 @@ impl WindowState {
                 // The header and rows scroll horizontally together.
                 let content = node.children[position].bounds;
                 self.stale_layout |= reveal_x(&mut list.scroll, content, &mut rect);
-                let Some(index) = list.row_index(position) else {
+                if list.header && position == 0 {
                     // The list does not scroll its header down, so only the part in the band
                     // above the rows, where it is painted, can be shown; the band if none is.
                     let band = list.header_band(node.bounds);
@@ -49,7 +49,8 @@ impl WindowState {
                         Rect::new(rect.left, band.top, rect.right, band.bottom)
                     };
                     continue;
-                };
+                }
+                let index = list.row_index(position).unwrap();
                 // Rows are placed from their index, so the target is found in content
                 // coordinates rather than from rounded bounds.
                 let top = index as f64 * list.row_height as f64 + (rect.top - content.top) as f64;

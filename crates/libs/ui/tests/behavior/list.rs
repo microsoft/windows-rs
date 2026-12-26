@@ -63,8 +63,8 @@ fn away() -> Harness<Feed> {
     ui
 }
 
-/// WinUI 2.6.4 ListView keeps the button focused offscreen. Tab leaves the list,
-/// and returning to the first page does not undo an explicit focus change.
+/// WinUI 2.6.4 ListView keeps the button focused offscreen. Returning to the first
+/// page does not undo an explicit focus change.
 #[test]
 fn scrolling_back_preserves_focus_unless_it_moved() {
     fn back(mut ui: Harness<Feed>, expected: &str) {
@@ -74,19 +74,13 @@ fn scrolling_back_preserves_focus_unless_it_moved() {
 
     back(away(), "r2");
     let mut ui = away();
-    ui.key(VirtualKey::Tab);
-    assert_eq!(focused(&ui), "Other");
-    back(ui, "Other");
-    let mut ui = away();
     ui.focus(Query::name("Other"));
     back(ui, "Other");
 }
 
 #[test]
-fn tab_does_not_return_to_an_offscreen_button() {
+fn tab_follows_tree_order_from_an_offscreen_button() {
     let mut ui = away();
-    ui.key(VirtualKey::Tab);
-    ui.key(VirtualKey::Tab);
     ui.key(VirtualKey::Tab);
     assert_eq!(focused(&ui), "r25");
 }
@@ -394,25 +388,74 @@ fn project_index(rows: &[usize], key: Key) -> Option<usize> {
     rows.iter().position(|&id| Key::from(id) == key)
 }
 
-/// WinUI 2.6.4 ListView moves focus to the next item when the focused item is removed.
 #[test]
-fn deleting_a_visible_row_focuses_its_successor() {
+fn deleting_a_row_focuses_the_list_not_another_action() {
     for lookup in [None, Some(project_index as ProjectLookup)] {
         let mut ui = projects(lookup);
         ui.send((1..=30).filter(|&id| id != 4).collect());
-        assert_eq!(focused(&ui), "Project 5");
+        assert!(ui.find(Query::role(Role::List)).is_focused());
         ui.key(VirtualKey::Tab);
-        assert_eq!(focused(&ui), "Project 6");
+        assert_eq!(focused(&ui), "Project 1");
+        ui.send(vec![]);
+        assert!(ui.find(Query::role(Role::List)).is_focused());
     }
 }
 
 #[test]
-fn clamping_the_scroll_after_deletion_does_not_make_the_old_row_visible() {
+fn deleting_an_offscreen_row_focuses_the_list() {
     let mut ui = projects(Some(project_index));
     ui.wheel(project_button(), -8.0);
     assert!(!ui.find(project_button()).is_visible());
     ui.send(vec![1, 2, 3, 5, 6]);
-    assert!(ui.focused().is_none());
+    assert!(ui.find(Query::role(Role::List)).is_focused());
+}
+
+#[test]
+fn holding_enter_on_delete_does_not_activate_the_next_button_or_selection() {
+    struct Items(Vec<usize>, Option<usize>);
+    impl Component for Items {
+        type Message = usize;
+        fn update(&mut self, index: usize, _: &mut Context<Self>) {
+            self.0.remove(index);
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            cx.list(self.0.len(), 40.0, |app, index, cx| {
+                let id = app.0[index];
+                row()
+                    .key(id)
+                    .child(button(format!("Delete {id}")).on_click(cx.message(index)))
+                    .into()
+            })
+            .selected(self.1)
+            .on_invoke(cx.callback(|index| index))
+            .height(Length::Fill(1.0))
+            .width(Length::Fill(1.0))
+            .into()
+        }
+    }
+    for selected in [None, Some(3)] {
+        let mut ui = Harness::new(Items((1..=10).collect(), selected)).size(300.0, 280.0);
+        ui.focus(Query::name("Delete 4").and(Query::role(Role::Button)));
+        for _ in 0..5 {
+            ui.keyboard(Keyboard::Down(VirtualKey::Enter.into()));
+        }
+        ui.keyboard(Keyboard::Up(VirtualKey::Enter));
+        assert_eq!(ui.component().0, [1, 2, 3, 5, 6, 7, 8, 9, 10]);
+        if selected.is_some() {
+            assert_eq!(ui.focused().unwrap().role(), Some(Role::ListItem));
+            ui.key(VirtualKey::Enter);
+            assert_eq!(ui.component().0, [1, 2, 3, 6, 7, 8, 9, 10]);
+        } else {
+            assert!(ui.find(Query::role(Role::List)).is_focused());
+        }
+    }
+}
+
+#[test]
+fn an_unchanged_row_does_not_search_the_model() {
+    let mut ui = projects(Some(|_, _| panic!("unexpected lookup")));
+    ui.send((1..=30).collect());
+    assert_eq!(focused(&ui), "Project 4");
 }
 
 /// WinUI 2.6.4 ListView keeps focus through inserts above the button without scrolling.
@@ -437,13 +480,13 @@ fn a_moved_button_keeps_focus_but_a_reinserted_button_does_not() {
 #[test]
 #[should_panic(expected = "outside the list")]
 fn a_lookup_cannot_return_the_end_of_the_list() {
-    projects(Some(|rows, _| Some(rows.len()))).send((1..=30).collect());
+    projects(Some(|rows, _| Some(rows.len()))).send((1..=30).rev().collect());
 }
 
 #[test]
 #[should_panic(expected = "list lookup returned the wrong row")]
 fn a_lookup_cannot_return_another_rows_index() {
-    projects(Some(|_, _| Some(0))).send((1..=30).collect());
+    projects(Some(|_, _| Some(0))).send((1..=30).rev().collect());
 }
 
 #[test]

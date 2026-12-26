@@ -800,7 +800,7 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
         .unwrap();
 
     let document = field.document().unwrap();
-    let origin = field.origin(bounds, document);
+    let origin = field.origin(bounds, &document);
     // Text stays inside the outline when the field has one.
     let inset = if to.1.stroke.is_some() { 1.0 } else { 0.0 };
     let inner = Rect::new(
@@ -818,8 +818,8 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
     let runs = field_runs(painter, field, &paragraphs);
 
     surface.clip(inner, &mut || {
-        if field.editing.text.is_empty() && field.composition.is_none() {
-            let placeholder_origin = Vector2::new(origin.x + field.editing.scroll, origin.y);
+        if field.editing().text.is_empty() && field.composition.is_none() {
+            let placeholder_origin = Vector2::new(origin.x + field.editing().scroll, origin.y);
             surface.text(
                 placeholder_origin,
                 field.placeholder.built().unwrap(),
@@ -838,7 +838,7 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
             surface.text(origin, layout, color, &runs.colors);
         }
 
-        let selection = field.projection().show_range(field.editing.selection());
+        let selection = field.projection().show_range(field.editing().selection());
         let selection = selection.start.get()..selection.end.get();
         // Without focus the selection stays visible in a muted color, as it does while another
         // element searches the field.
@@ -867,7 +867,7 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
         }
 
         if active && (selection.is_empty() || field.composition.is_some()) {
-            let caret = field.caret_in(document).offset(origin.x, origin.y);
+            let caret = field.caret_in(&document).offset(origin.x, origin.y);
             let rect = Rect::new(caret.left, caret.top, caret.left + 1.0, caret.bottom);
             let clipped = intersect(rect, visible);
             if clipped.width() > 0.0 && clipped.height() > 0.0 {
@@ -912,7 +912,7 @@ fn field_runs(
     }
     let projection = field.projection();
     let shown = Shown::new(first.0.start)..Shown::new(last.0.start + last.1.text().len());
-    let len = field.editing.text.len();
+    let len = field.editing().text.len();
     let composed = projection.composed();
     for run in runs.build(component, projection.covering(shown)) {
         let range = run.range.start.min(len)..run.range.end.min(len);

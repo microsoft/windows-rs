@@ -8,53 +8,26 @@ Work inside `windows-ui`. Use the `ui-next` branch for counterexamples and tests
 second implementation to complete. Keep lasting decisions in [design.md](design.md). Remove
 this plan when the architectural questions are settled.
 
-## First: what survives list eviction?
+## Ownership experiments
 
-Layout supplies the viewport. `ListState::realize_rows` decides which rows survive.
-The question is which parts of a row need to live longer than its geometry.
+1. Settle focus and layers together. Row removal reports the list to the window for focus
+   repair. Input and popup restoration still check the tree independently. A removal report
+   alone cannot replace checks for disabled controls, changes in layer order or a live editor
+   losing focus with a composition.
+2. Before changing public `Layout`, agree on how builders get their size. Try building before
+   placement, then requesting missing content. Remove `current`, `current_children` and the
+   component and ids in `Realize`. Stop for a measurable scroll regression or if common frames
+   need more than one extra pass.
 
-Reproduced on `cdb96e7fe2` with `Harness`, a 300 x 200 filling list of 40 DIP rows keyed 1..30,
-each a button with a controlled popup:
+Release measurements at 144 DPI, ranges of three run medians. The headless 100,000-row
+workload includes harness invariant checks only in the sessions column. The 10,000-row
+`ui-compare` table uses ten wheel inputs per run and DWM presentation, not physical display.
 
-| Action | Observed |
-| --- | --- |
-| Focus 2, wheel -8 notches, then +20 | No focus when 2 returns |
-| Focus 4, prepend 100..109, then remove them | No focus when 4 returns |
-| Open 4, prepend 100..109 | Popup disappears, model still says open |
-
-WinUI 2.6.4 `ListView` at 150% scale, with a button per item and another after the list:
-the same button kept keyboard focus at offset 640 and back at 0. Tab while away moved focus
-to the following button. Neither Tab nor explicit focus there was undone on return. Prepending
-ten items moved button 4 from y=120 to 520 without scrolling or changing focus. Removing them
-returned it to y=120. These observations do not establish popup or deletion behavior.
-
-`ListState` supplies the indices of built rows in order. Focus and open popups can keep rows
-outside the viewport. A declaration checks the old index and reconciles matching keys, including
-the new handlers. In `tests/behavior/list.rs` a three-row scroll builds three rows and the
-return builds two. Updating the five-row viewport with focus away builds six. Typing brings
-the editor back. `src/tests/list.rs` checks clicks on either side of submission.
-
-The visible builder calls cannot distinguish a move beyond the viewport from deletion.
-`List::find` lets Workbench reuse its project lookup without maintaining another index.
-Selection and status share one scan. A focused Sync button can require a separate scan on
-declaration, not on scroll. Reversing 32 projects keeps Sync on `windows` with `windows-core`
-selected. The 399-seed model kept focus through 40 steps per seed with at most 18 builds
-per step, including the new declaration. This bounds builder calls, not lookup time.
-
-Removing visible button 4 focuses 5 as in WinUI 2.6.4 ListView, with or without lookup.
-Tab continues to 6. Test visibility before the scroll offset clamps: shrinking the list
-can bring an offscreen index back into view. Without lookup a move beyond the built rows
-still looks like removal. Keep scroll anchoring separate.
-
-1. Check `TextSession` ownership. Rows declaring a session still yield to visible claimants.
-   Check a session introduced by a new declaration and an editor sharing a row with a popup.
-   Do not change ownership to make the kept-row tests pass.
-2. Check live UIA focus and offscreen state against the headless snapshot. Compare a press,
-   scroll away and back, then release against WinUI before deciding whether to cancel it.
-   WinUI keeps the popup in place when its anchor moves. Moving row 4 below the viewport
-   here puts the popup against the window bottom. Check scrolling and multiple anchors.
-3. Measure editable-list scroll and declaration costs. Checking which visible row held focus
-   can walk its siblings' subtrees on a new declaration even without a lookup.
+| Workload | 71f3f6372f | List changes | Sessions |
+| --- | --- | --- | --- |
+| Scroll list | 735-817 us | 707-757 us | 730-813 us |
+| Scroll editable list | 1081-1303 us | 1058-1107 us | 1054-1161 us |
+| Table wheel response | 14.9-20.6 ms | 9.9-19.4 ms | 14.9-17.9 ms |
 
 ## Boundaries to test next
 

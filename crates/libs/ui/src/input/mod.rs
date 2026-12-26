@@ -208,8 +208,8 @@ pub(crate) struct Input {
     /// Whether Alt is held and nothing else was pressed since, so its release toggles
     /// `access_mode`.
     alt_alone: bool,
-    /// The key last pressed and not yet released, which repeats while held.
-    held: Option<VirtualKey>,
+    /// The key last pressed and the focus where its repeats started.
+    held: Option<(VirtualKey, Option<NodeId>)>,
     /// The stacks with hover handlers last told the pointer is over them, what they were told,
     /// and their latest handlers, which are told when the pointer leaves even if the stack or
     /// its handler is gone by then.
@@ -234,6 +234,19 @@ impl Input {
     /// The focused node.
     pub fn focused(&self) -> Option<NodeId> {
         self.focus.map(|(id, _)| id)
+    }
+
+    #[cfg(all(feature = "testing", windows))]
+    pub fn check_targets(&self, root: &Tree, bounds: Rect) {
+        let mut expected = Vec::new();
+        collect_targets(root, bounds, &mut expected, self.access_mode);
+        let geometry = |t: &Target| (t.id, t.bounds, t.row, std::mem::discriminant(&t.kind));
+        assert!(
+            self.submitted
+                .iter()
+                .map(geometry)
+                .eq(expected.iter().map(geometry))
+        );
     }
 
     /// The focused link when a label with links is focused, and zero otherwise.
@@ -693,7 +706,7 @@ impl Input {
         self.bound_key = false;
         // A key that sends only its release, such as Print Screen, ends an Alt tap.
         self.alt_alone = false;
-        if self.held == Some(key) {
+        if self.held.is_some_and(|(held, _)| held == key) {
             self.held = None;
         }
         if key == VirtualKey::Space

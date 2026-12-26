@@ -73,7 +73,7 @@ fn text(harness: &Harness<Docs>, index: usize) -> String {
 
 /// How far the only scroll view is scrolled, horizontally and vertically, from where its content
 /// starts at the editor's top left.
-fn offsets(harness: &Harness<Docs>) -> (f32, f32) {
+fn offsets(harness: &Harness<impl Component>) -> (f32, f32) {
     let view = harness.find(Query::role(Role::ScrollView)).bounds();
     let editor = harness.find(Query::id("editor")).bounds();
     (view.left - editor.left, view.top - editor.top)
@@ -81,6 +81,130 @@ fn offsets(harness: &Harness<Docs>) -> (f32, f32) {
 
 fn ctrl(key: VirtualKey) -> Shortcut {
     Shortcut::new(key).ctrl()
+}
+
+#[test]
+fn document_history_and_row_identity_survive_mixed_updates() {
+    struct Page {
+        order: Vec<usize>,
+        session: TextSession,
+        text: Rope,
+        open: bool,
+    }
+
+    enum Message {
+        Edit(Rope),
+        Reverse,
+        Remove(usize),
+        Open(bool),
+    }
+
+    impl Component for Page {
+        type Message = Message;
+
+        fn update(&mut self, message: Message, _: &mut Context<Self>) {
+            match message {
+                Message::Edit(text) => self.text = text,
+                Message::Reverse => self.order.reverse(),
+                Message::Remove(index) => {
+                    self.order.remove(index);
+                }
+                Message::Open(open) => self.open = open,
+            }
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let editor = text_field(self.text.clone())
+                .id("edit")
+                .session(&self.session)
+                .on_change(cx.callback(Message::Edit));
+            let list = cx
+                .list(self.order.len(), 40.0, |page, index, _| {
+                    let key = page.order[index];
+                    row()
+                        .key(key)
+                        .name(format!("Row {key}"))
+                        .child(button(format!("Open {key}")))
+                        .into()
+                })
+                .find(
+                    cx.builder(|page, key, _| {
+                        page.order.iter().position(|&id| Key::from(id) == key)
+                    }),
+                )
+                .height(Length::Fill(1.0))
+                .width(Length::Fill(1.0));
+            column()
+                .child(popup(button("Edit"), editor).open(self.open, cx.callback(Message::Open)))
+                .child(list)
+                .into()
+        }
+    }
+
+    for seed in 1..=12u64 {
+        let mut state = seed;
+        let mut ui = Harness::new(Page {
+            order: (0..40).collect(),
+            session: TextSession::new(),
+            text: "a".to_string().into(),
+            open: false,
+        })
+        .size(300.0, 240.0);
+        let mut history = vec!["a".to_string()];
+        for step in 0..48 {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            match state % 10 {
+                0..=2 => {
+                    ui.send(Message::Open(true));
+                    ui.focus(Query::id("edit"));
+                    if state % 10 == 0 && history.len() > 1 {
+                        ui.key(ctrl(VirtualKey::Letter(b'Z')));
+                        history.pop();
+                    } else {
+                        ui.key(ctrl(VirtualKey::Letter(b'A')));
+                        let text = (step + 1).to_string();
+                        ui.type_text(&text);
+                        history.push(text);
+                    }
+                }
+                3 => ui.send(Message::Open(false)),
+                4 => ui.send(Message::Reverse),
+                5 => {
+                    let count = ui.component().order.len();
+                    ui.send(Message::Remove(state as usize % count));
+                }
+                6 => ui.key(VirtualKey::Tab),
+                7 => ui = ui.size(0.0, 0.0).size(300.0, 240.0),
+                8 => ui = ui.size(300.0, 180.0 + (state % 120) as f32),
+                _ => {
+                    ui.send(Message::Open(false));
+                    ui.wheel(
+                        Query::role(Role::List),
+                        if state & 16 == 0 { -2.0 } else { 2.0 },
+                    );
+                }
+            }
+            let page = ui.component();
+            assert_eq!(page.text, history.last().unwrap().as_str(), "{seed} {step}");
+            for row in ui.find_all(&Query::role(Role::ListItem)) {
+                let (position, count) = row.position().unwrap();
+                assert_eq!(count, page.order.len());
+                assert_eq!(
+                    row.name(),
+                    format!("Row {}", page.order[position - 1]),
+                    "{seed} {step}"
+                );
+            }
+        }
+        ui.send(Message::Open(true));
+        ui.focus(Query::id("edit"));
+        for expected in history.iter().rev().skip(1) {
+            ui.key(ctrl(VirtualKey::Letter(b'Z')));
+            assert_eq!(ui.component().text, expected.as_str(), "seed {seed}");
+        }
+    }
 }
 
 #[test]
@@ -335,6 +459,48 @@ fn focusing_a_text_area_whose_caret_its_list_header_clips_shows_the_header() {
     assert!(offset <= area.top, "{offset}");
 }
 
+#[test]
+fn a_dialog_closing_a_popup_preserves_its_editors_scroll_position() {
+    #[derive(Default)]
+    struct Page {
+        session: TextSession,
+        dialog: bool,
+    }
+
+    impl Component for Page {
+        type Message = bool;
+
+        fn update(&mut self, dialog: bool, _: &mut Context<Self>) {
+            self.dialog = dialog;
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let editor = scroll_view(
+                text_area("line\n".repeat(40))
+                    .id("editor")
+                    .session(&self.session),
+            )
+            .width(Length::Fixed(180.0))
+            .height(Length::Fixed(80.0));
+            let mut page =
+                column().child(popup(button("Open"), editor).open(true, cx.callback(|_| false)));
+            if self.dialog {
+                page = page.child(modal(button("Done")));
+            }
+            page.into()
+        }
+    }
+
+    let mut ui = Harness::new(Page::default()).size(300.0, 300.0);
+    ui.wheel(Query::role(Role::ScrollView), -2.0);
+    let scrolled = offsets(&ui);
+    assert!(scrolled.1 > 0.0);
+    ui.send(true);
+    assert!(ui.try_find(Query::id("editor")).is_none());
+    ui.send(false);
+    assert_eq!(offsets(&ui), scrolled);
+}
+
 /// A text field in a popup over a scroll view, showing one of two sessions. The button before the
 /// view takes focus at the start.
 struct Pop {
@@ -497,4 +663,356 @@ fn a_session_in_a_removed_list_row_returns_to_it() {
     harness.click(list_row());
     harness.key(ctrl(VirtualKey::Letter(b'Z')));
     assert_eq!(harness.component().text, "row");
+}
+
+struct Moves {
+    docs: [(Rope, TextSession); 2],
+    step: usize,
+    view: fn(&Self, &mut ViewContext<Self>) -> Element,
+}
+
+enum MovesMessage {
+    Edit(usize, Rope),
+    Step(usize),
+    MoveAndReplace,
+}
+
+impl Component for Moves {
+    type Message = MovesMessage;
+
+    fn update(&mut self, message: MovesMessage, cx: &mut Context<Self>) {
+        match message {
+            MovesMessage::Edit(doc, text) => self.docs[doc].0 = text,
+            MovesMessage::Step(step) => self.step = step,
+            MovesMessage::MoveAndReplace => {
+                self.step = 1;
+                cx.replace_text(&self.docs[0].1, std::iter::once(0..1), "XX");
+            }
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        (self.view)(self, cx)
+    }
+}
+
+impl Moves {
+    fn editor(&self, cx: &ViewContext<Self>, id: &'static str, doc: usize) -> Element {
+        let (text, session) = &self.docs[doc];
+        text_field(text.clone())
+            .session(session)
+            .id(id)
+            .on_change(cx.callback(move |text| MovesMessage::Edit(doc, text)))
+            .into()
+    }
+
+    /// An editor built during layout, or an empty panel.
+    fn fitted(cx: &ViewContext<Self>, id: &'static str, doc: Option<usize>) -> Element {
+        cx.responsive(move |page, _, cx| match doc {
+            Some(doc) => page.editor(cx, id, doc),
+            None => row().into(),
+        })
+        .height(Length::Fixed(40.0))
+        .into()
+    }
+}
+
+fn moves(view: fn(&Moves, &mut ViewContext<Moves>) -> Element) -> Harness<Moves> {
+    Harness::new(Moves {
+        docs: ["abc", "xyz"].map(|text| (Rope::from(text.to_string()), TextSession::new())),
+        step: 0,
+        view,
+    })
+    .size(300.0, 300.0)
+}
+
+/// Types at the start of an editor, so that both its caret and its undo history are distinct.
+fn type_in(harness: &mut Harness<Moves>, id: &'static str) {
+    harness.click(Query::id(id));
+    harness.key(VirtualKey::Home);
+    harness.type_text("1");
+}
+
+/// Checks that an editor has the state `type_in` left, by typing at its caret and undoing all.
+fn assert_kept(harness: &mut Harness<Moves>, id: &'static str, doc: usize, original: &str) {
+    harness.focus(Query::id(id));
+    harness.type_text("2");
+    let typed = harness.component().docs[doc].0.to_string();
+    assert_eq!(typed, format!("12{original}"));
+    harness.key(ctrl(VirtualKey::Letter(b'Z')));
+    harness.key(ctrl(VirtualKey::Letter(b'Z')));
+    assert_eq!(harness.component().docs[doc].0, original);
+}
+
+#[test]
+fn an_editor_keeps_its_state_when_it_moves_to_an_earlier_panel() {
+    for (from, to) in [("first", "second"), ("second", "first")] {
+        let mut harness = moves(|page, cx| {
+            let first = page.step == 0;
+            column()
+                .child(Moves::fitted(cx, "first", first.then_some(0)))
+                .child(Moves::fitted(cx, "second", (!first).then_some(0)))
+                .into()
+        });
+        let step = |id| usize::from(id == "second");
+        harness.send(MovesMessage::Step(step(from)));
+        type_in(&mut harness, from);
+        harness.send(MovesMessage::Step(step(to)));
+        assert_kept(&mut harness, to, 0, "abc");
+    }
+}
+
+#[test]
+#[should_panic(expected = "duplicate text session")]
+fn a_session_cannot_appear_in_two_built_panels() {
+    moves(|_, cx| {
+        column()
+            .child(Moves::fitted(cx, "first", Some(0)))
+            .child(Moves::fitted(cx, "second", Some(0)))
+            .into()
+    });
+}
+
+#[test]
+#[should_panic(expected = "duplicate text session")]
+fn a_session_cannot_appear_in_two_windows() {
+    moves(|page, cx| {
+        windows([
+            window(page.editor(cx, "a", 0)),
+            window(page.editor(cx, "b", 0)),
+        ])
+    });
+}
+
+#[test]
+fn a_request_follows_the_session_out_of_a_minimized_panel() {
+    let mut ui = moves(|page, cx| {
+        windows([
+            window(Moves::fitted(cx, "old", (page.step == 0).then_some(0))).key(0u64),
+            window(Moves::fitted(cx, "new", (page.step == 1).then_some(0))).key(1u64),
+        ])
+    });
+    ui.window(0u64);
+    let mut ui = ui.size(0.0, 0.0);
+    ui.send(MovesMessage::MoveAndReplace);
+    assert_eq!(ui.component().docs[0].0, "XXbc");
+
+    let mut ui = moves(|page, cx| {
+        let mut root = column().child(Moves::fitted(cx, "old", (page.step == 0).then_some(0)));
+        if page.step == 1 {
+            root = root.child(page.editor(cx, "new", 0));
+        }
+        root.into()
+    })
+    .size(0.0, 0.0);
+    ui.send(MovesMessage::MoveAndReplace);
+    assert_eq!(ui.component().docs[0].0, "XXbc");
+}
+
+#[test]
+fn editors_in_panels_keep_their_documents_state_when_they_swap() {
+    let mut harness = moves(|page, cx| {
+        column()
+            .child(Moves::fitted(cx, "first", Some(page.step)))
+            .child(Moves::fitted(cx, "second", Some(1 - page.step)))
+            .into()
+    });
+    type_in(&mut harness, "first");
+    type_in(&mut harness, "second");
+    harness.send(MovesMessage::Step(1));
+    assert_kept(&mut harness, "first", 1, "xyz");
+    assert_kept(&mut harness, "second", 0, "abc");
+}
+
+#[test]
+fn a_dialog_takes_the_state_of_an_editor_in_the_popup_it_closes() {
+    let mut harness = moves(|page, cx| {
+        // The application keeps the popup open, so the dialog closes it on every layout.
+        let content = page.editor(cx, "popup", 0);
+        let mut column = column().child(
+            popup(button("Open"), content).open(true, cx.callback(|_| MovesMessage::Step(1))),
+        );
+        if page.step == 1 {
+            column = column.child(modal(page.editor(cx, "dialog", 0)));
+        }
+        column.into()
+    });
+    type_in(&mut harness, "popup");
+    harness.send(MovesMessage::Step(1));
+    assert_kept(&mut harness, "dialog", 0, "abc");
+}
+
+#[test]
+fn an_editor_keeps_its_state_when_it_moves_while_minimized() {
+    let mut harness = moves(|page, cx| {
+        let first = page.step == 0;
+        column()
+            .child(Moves::fitted(cx, "first", (!first).then_some(0)))
+            .child(Moves::fitted(cx, "second", first.then_some(0)))
+            .into()
+    });
+    type_in(&mut harness, "second");
+    let mut harness = harness.size(0.0, 0.0);
+    harness.send(MovesMessage::Step(1));
+    let mut harness = harness.size(300.0, 300.0);
+    assert_kept(&mut harness, "first", 0, "abc");
+}
+
+/// Stacks an editor and a tall text area, building both again whenever it is arranged.
+struct Rebuilt {
+    /// Builds each child, given whether the panel is scrolled.
+    build: Builder<(usize, bool)>,
+}
+
+impl Layout for Rebuilt {
+    type Child = ();
+    const BUILDS: bool = true;
+
+    fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+        Vector2::new(200.0, 640.0)
+    }
+
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+        let scrolled = children.visible().top > 0.0;
+        let built = [0, 1].map(|index| children.build(&self.build, (index, scrolled)));
+        children.rebuild(built);
+        for (index, top, height) in [(0, 0.0, 40.0), (1, 40.0, 600.0)] {
+            children.measure(index, size.x);
+            children.place(index, Rect::from_xywh(0.0, top, size.x, height));
+        }
+    }
+}
+
+/// An editor whose changes the application records and accepts, and requests to make of it.
+struct Batch {
+    text: Rope,
+    session: TextSession,
+    changes: Vec<String>,
+    accept: bool,
+    asked: bool,
+    requests: fn(&mut Context<Self>),
+    view: fn(&Self, &mut ViewContext<Self>) -> Element,
+}
+
+impl Component for Batch {
+    type Message = Option<Rope>;
+
+    fn update(&mut self, message: Option<Rope>, cx: &mut Context<Self>) {
+        if let Some(text) = message {
+            self.changes.push(text.to_string());
+            if self.accept {
+                self.text = text;
+            }
+        } else {
+            self.asked = true;
+            (self.requests)(cx);
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        (self.view)(self, cx)
+    }
+}
+
+impl Batch {
+    fn editor(&self, text: Rope, cx: &ViewContext<Self>) -> Element {
+        text_field(text)
+            .id("editor")
+            .session(&self.session)
+            .on_change(cx.callback(Some))
+            .height(Length::Fixed(40.0))
+            .into()
+    }
+
+    /// The editor in a panel that builds it on every layout.
+    fn panel(&self, cx: &mut ViewContext<Self>) -> Element {
+        let build = cx.builder(|page: &Self, (index, _), cx| match index {
+            0 => page.editor(page.text.clone(), cx),
+            _ => text_area("line\n".repeat(20)).id("below").into(),
+        });
+        scroll_view(panel(Rebuilt { build })).into()
+    }
+
+    /// The editor in a partly shown row, so that revealing it changes the rows the list builds.
+    fn list(&self, cx: &mut ViewContext<Self>) -> Element {
+        cx.list(6, 40.0, |page: &Self, index, cx| match index {
+            4 => page.editor(page.text.clone(), cx),
+            _ => label("row").into(),
+        })
+        .id("list")
+        .height(Length::Fixed(105.0))
+        .into()
+    }
+
+    fn new(
+        accept: bool,
+        view: fn(&Self, &mut ViewContext<Self>) -> Element,
+        requests: fn(&mut Context<Self>),
+    ) -> Harness<Self> {
+        Harness::new(Self {
+            text: "abc".to_string().into(),
+            session: TextSession::new(),
+            changes: Vec::new(),
+            accept,
+            asked: false,
+            requests,
+            view,
+        })
+        .size(300.0, 200.0)
+    }
+}
+
+#[test]
+fn building_an_editor_again_does_not_answer_its_edit() {
+    let views: [fn(&Batch, &mut ViewContext<Batch>) -> Element; 2] = [Batch::panel, Batch::list];
+    for view in views {
+        for accept in [true, false] {
+            let mut harness = Batch::new(accept, view, |cx| {
+                cx.replace_text("editor", std::iter::once(0..1), "XX");
+                cx.select_text("editor", 1..2);
+                cx.replace_text("editor", std::iter::once(2..3), "Y");
+            });
+            if harness.try_find(Query::id("list")).is_some() {
+                harness.wheel(Query::id("list"), -0.6);
+            }
+            harness.send(None);
+            assert_eq!(harness.component().changes, ["XXbc", "XXYc"]);
+            let text = if accept { "XXYc" } else { "abc" };
+            assert_eq!(harness.component().text, text);
+            if accept {
+                harness.click(Query::id("editor"));
+                for undone in ["XXbc", "abc"] {
+                    harness.key(ctrl(VirtualKey::Letter(b'Z')));
+                    assert_eq!(harness.component().text, undone);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_different_value_built_before_the_answer_starts_new_history() {
+    let mut harness = Batch::new(
+        true,
+        |_, cx| {
+            let build = cx.builder(|page: &Batch, (index, scrolled), cx| match index {
+                0 if scrolled && page.text == "abc" => page.editor("Kabc".to_string().into(), cx),
+                0 => page.editor(page.text.clone(), cx),
+                _ => text_area("line\n".repeat(20)).id("below").into(),
+            });
+            scroll_view(panel(Rebuilt { build })).into()
+        },
+        |cx| {
+            cx.replace_text("editor", std::iter::once(0..0), "K");
+            cx.select_text("below", 90..90);
+            cx.replace_text("editor", std::iter::once(1..2), "Z");
+        },
+    );
+    harness.send(None);
+    assert_eq!(harness.component().changes, ["Kabc", "KZbc"]);
+    harness.focus(Query::id("editor"));
+    for _ in 0..2 {
+        harness.key(ctrl(VirtualKey::Letter(b'Z')));
+        assert_eq!(harness.component().text, "Kabc");
+    }
 }

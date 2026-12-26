@@ -146,7 +146,15 @@ impl Input {
         size: Vector2,
         effects: &mut Effects,
     ) {
-        let repeat = self.held.replace(stroke.key) == Some(stroke.key);
+        let repeat = self.held.is_some_and(|(key, _)| key == stroke.key);
+        if !repeat {
+            self.held = Some((stroke.key, self.focused()));
+        } else if stroke.key == VirtualKey::Enter && self.held != Some((stroke.key, self.focused()))
+        {
+            // Removing a button must not turn its Enter repeats into another action.
+            self.bound_key = true;
+            return;
+        }
         self.bound_key = false;
         // As in WinUI, Ctrl+Alt presses do nothing. AltGr reports Ctrl+Alt, and its character
         // arrives on its own.
@@ -653,18 +661,7 @@ fn roving_stops(
         if let Some(header) = header {
             roving_stops(header, focused, roving, stops);
         }
-        // WinUI leaves the list when Tab starts in a row outside the viewport.
-        let visible = list.visible_positions();
-        if let Some(id) = focused
-            && rows[..visible.start]
-                .iter()
-                .chain(&rows[visible.end..])
-                .any(|row| row.find(id).is_some())
-        {
-            stops.push(id);
-            return;
-        }
-        children = &rows[visible];
+        children = rows;
     }
     if node.is_focusable() {
         stops.push(node.id);

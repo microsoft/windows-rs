@@ -2153,7 +2153,8 @@ impl TextField {
 
     /// Keeps the field's editing state in `session` rather than in the field, so it lasts while
     /// the field shows another session or is not declared. Declaring a different session switches
-    /// the field to that session's state; see [`TextSession`].
+    /// the field to that session's state; see [`TextSession`]. Showing the same session in
+    /// two fields at once panics.
     pub fn session(mut self, session: &TextSession) -> Self {
         self.data.session = Some(session.clone());
         self

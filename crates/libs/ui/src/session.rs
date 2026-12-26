@@ -1,11 +1,6 @@
 //! Text sessions, text request targets, and focus handles.
 //!
-//! A session's kept layout is reused unless it showed a composition or was laid out for the
-//! other of single- and multi-line. Whenever a list reconciles its rows (after a view, a restore,
-//! or a scroll), its old rows release their sessions first, so each session goes to the first row
-//! declaring it. A scroll reconciles only that list, so a row it brings into view takes a session
-//! only if no field still shown holds it, and scrolling never moves editing state away from a
-//! visible field. Focusing a text area taller than a list or scroll view around it leaves the
+//! Focusing a text area taller than a list or scroll view around it leaves the
 //! scroll where it is if part of the area shows through all of them, and otherwise reveals its
 //! caret line, so focus after a switch keeps the restored offset. Switching state cancels the
 //! composition and changes the field's generation, which the host reads to cancel the IME's.
@@ -14,29 +9,16 @@
 
 use super::*;
 
-/// The editing state of one document, kept by the application while no field shows it.
+/// The editing state of one document.
 ///
-/// A [`TextField`] declared with [`session`](TextField::session) takes the session's undo
-/// history, selection, caret, horizontal scroll, laid-out text, and the vertical offset of its
-/// nearest enclosing [`scroll_view`], and returns them to the session when it is removed or
-/// declared with another session. Keep a session beside each document in the model and declare
-/// one field with the shown document's session: switching documents then keeps each document's
-/// state without keeping hidden fields.
+/// Keep a session beside each document in the model and pass it to [`TextField::session`].
+/// The session keeps undo history, selection, caret, laid-out text and scroll position even
+/// when no field shows the document. An IME composition belongs to the field and is canceled
+/// when the field goes away or switches sessions.
 ///
-/// A session is shown by one field at a time. When several fields declare it, the first in
-/// declaration order shows it and the others start with empty state, discarding any composition. An
-/// IME composition is not kept: switching sessions cancels it. Dropping the last clone of a session
-/// discards its state.
+/// A session can move between fields and windows. Showing it in two fields at once panics.
 #[derive(Clone, Default)]
-pub struct TextSession(Rc<RefCell<SessionSlot>>);
-
-#[derive(Default)]
-enum SessionSlot {
-    #[default]
-    New,
-    Held,
-    Saved(Box<SavedEditing>),
-}
+pub struct TextSession(pub(crate) Rc<RefCell<Editing>>);
 
 impl TextSession {
     /// Creates a session for a document no field has shown.
@@ -44,24 +26,8 @@ impl TextSession {
         Self::default()
     }
 
-    pub(crate) fn take(&self) -> Option<SavedEditing> {
-        match self.0.replace(SessionSlot::Held) {
-            SessionSlot::New => Some(SavedEditing::default()),
-            SessionSlot::Held => None,
-            SessionSlot::Saved(saved) => Some(*saved),
-        }
-    }
-
-    pub(crate) fn save(&self, saved: SavedEditing) {
-        *self.0.borrow_mut() = SessionSlot::Saved(Box::new(saved));
-    }
-
-    pub(crate) fn same(a: Option<&Self>, b: Option<&Self>) -> bool {
-        match (a, b) {
-            (Some(a), Some(b)) => Rc::ptr_eq(&a.0, &b.0),
-            (None, None) => true,
-            _ => false,
-        }
+    pub(crate) fn same(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
     }
 }
 
@@ -175,9 +141,7 @@ impl From<&TextSession> for TextTarget {
 
 impl std::fmt::Debug for TextSession {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("TextSession")
-            .field("held", &matches!(*self.0.borrow(), SessionSlot::Held))
-            .finish()
+        f.debug_struct("TextSession").finish_non_exhaustive()
     }
 }
 
@@ -188,59 +152,48 @@ pub(crate) struct ScrollOffset {
     pub y: f64,
 }
 
-/// Returns the state of every field holding a session in `node` to its session, recording the
-/// offset of each field's nearest enclosing scroll view. Called before a view is reconciled, so
-/// fields adopt sessions in declaration order whatever order the old tree had. A list's rows are
-/// released too: reconciling the list makes the next layout declare every visible row again,
-/// after the header and the rest of the view, so a row reclaims its state only if nothing
-/// declared before it took the session.
-pub(crate) fn release_sessions(node: &mut Node, outer: Option<ScrollOffset>) {
-    let outer = match &mut node.kind {
-        NodeKind::TextField(field) => {
-            field.release(outer);
-            return;
-        }
-        // The header scrolls with the enclosing view; rows scroll with the list.
-        NodeKind::List(list) => {
-            let header = list.header as usize;
-            for (index, child) in node.children.iter_mut().enumerate() {
-                release_sessions(child, if index < header { outer } else { None });
-            }
-            return;
-        }
-        NodeKind::Scroll(view) => {
-            let scroll = &view.scroll;
-            let target = |offset: f64, glide: &Option<Glide>| glide.map_or(offset, |g| g.to);
-            Some(ScrollOffset {
-                x: target(scroll.offset_x, &scroll.glide_x),
-                y: target(scroll.offset, &scroll.glide),
-            })
-        }
-        // Popup content is placed over the window, so scroll views around the popup do not
-        // move it.
-        NodeKind::Popup(_) => {
-            for (index, child) in node.children.iter_mut().enumerate() {
-                release_sessions(child, if index == 1 { None } else { outer });
-            }
-            return;
-        }
-        _ => outer,
-    };
-    for child in &mut node.children {
-        release_sessions(child, outer);
+/// Only settled content counts. In particular a minimized panel can still contain the old
+/// field after the document has moved to another window.
+pub(crate) fn settle_sessions<'a>(roots: impl Iterator<Item = &'a Node>) {
+    let mut seen = std::collections::HashSet::new();
+    for root in roots {
+        visit(root, ScrollOffset::default(), &mut seen);
     }
-}
 
-/// Gives the fields the view released and did not declare again their own state back unless a
-/// declared field took the session. Called before layout, so children a layout kept without
-/// rebuilding them are measured with their state; layout releases the list rows and rebuilt
-/// children it replaces again before declaring them.
-pub(crate) fn reclaim_sessions(node: &mut Node) {
-    if let NodeKind::TextField(field) = &mut node.kind {
-        field.reclaim();
-    }
-    for child in &mut node.children {
-        reclaim_sessions(child);
+    fn visit(
+        node: &Node,
+        outer: ScrollOffset,
+        seen: &mut std::collections::HashSet<*const RefCell<Editing>>,
+    ) {
+        let outer = match &node.kind {
+            NodeKind::TextField(field) => {
+                if !field.private {
+                    assert!(
+                        seen.insert(Rc::as_ptr(&field.session.0)),
+                        "duplicate text session"
+                    );
+                    field.session.0.borrow_mut().outer = outer;
+                }
+                return;
+            }
+            NodeKind::Scroll(view) => {
+                let scroll = &view.scroll;
+                let target = |offset: f64, glide: &Option<Glide>| glide.map_or(offset, |g| g.to);
+                ScrollOffset {
+                    x: target(scroll.offset_x, &scroll.glide_x),
+                    y: target(scroll.offset, &scroll.glide),
+                }
+            }
+            _ => outer,
+        };
+        for (index, child) in node.current_children().iter().enumerate() {
+            let offset = match &node.kind {
+                NodeKind::List(list) if index >= list.header as usize => ScrollOffset::default(),
+                NodeKind::Popup(_) if index == 1 => ScrollOffset::default(),
+                _ => outer,
+            };
+            visit(child, offset, seen);
+        }
     }
 }
 

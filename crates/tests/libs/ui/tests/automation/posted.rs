@@ -104,6 +104,16 @@ fn wheel_rotation_scrolls_the_view_under_the_pointer() {
     }
     fixture.sync();
     assert_eq!(percents().last(), Some(&50.0));
+    // UIA SetScrollPercent focuses the list before scrolling. The wheel leaves focus
+    // on the button, which UIA should still report when it goes offscreen.
+    let button = fixture.find("row-action");
+    unsafe {
+        button.SetFocus().ok().unwrap();
+        wait_until("row button focused", &|| {
+            button.CurrentHasKeyboardFocus().unwrap().as_bool()
+        });
+        assert!(!button.CurrentIsOffscreen().unwrap().as_bool());
+    }
     fixture.log.clear();
 
     // Shift turns rotation sideways and tilting is sideways, and the list scrolls only
@@ -141,6 +151,18 @@ fn wheel_rotation_scrolls_the_view_under_the_pointer() {
                         && *property == UIA_ScrollVerticalScrollPercentPropertyId
                         && (value.parse::<f64>().unwrap() - percent).abs() < 1e-4)
             });
+    }
+    if distance >= 40.0 {
+        unsafe {
+            assert!(
+                fixture
+                    .find("row-action")
+                    .CurrentIsOffscreen()
+                    .unwrap()
+                    .as_bool()
+            );
+            assert!(button.CurrentHasKeyboardFocus().unwrap().as_bool());
+        }
     }
     // A glide still under way publishes its next value with the later click, so a notch that
     // moved the list the wrong way or too far shows outside the range.

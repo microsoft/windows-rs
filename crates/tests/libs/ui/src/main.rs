@@ -284,6 +284,12 @@ impl Controls {
             )
             .child(
                 cx.list(30, 20.0, |_: &Self, index, _| {
+                    if index == 13 {
+                        return row()
+                            .name("Row 13")
+                            .child(button("Action").id("row-action"))
+                            .into();
+                    }
                     label(format!("Row {index}")).into()
                 })
                 .id("rows")

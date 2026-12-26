@@ -145,7 +145,7 @@ impl AccessText {
             let caret = field.display_caret().get();
             caret..caret
         } else {
-            let selection = projection.show_range(field.editing.selection());
+            let selection = projection.show_range(field.editing().selection());
             selection.start.get()..selection.end.get()
         };
         let read_only = !enabled || field.on_change.is_none();
@@ -163,16 +163,16 @@ impl AccessText {
             };
         };
         let mut cache = field.access.borrow_mut();
-        cache.update(document);
+        cache.update(&document);
         let TextCache { lines, stops, .. } = &mut *cache;
-        let origin = field.origin(bounds, document);
+        let origin = field.origin(bounds, &document);
         let first = lines.partition_point(|line| line.top + line.height <= visible.top - origin.y);
         let last = lines.partition_point(|line| line.top < visible.bottom - origin.y);
         let stops = (first..last.max(first))
             .map(|index| {
                 let line = stops
                     .entry(index)
-                    .or_insert_with(|| line_stops(document, lines, index));
+                    .or_insert_with(|| line_stops(&document, lines, index));
                 (index, Arc::clone(line))
             })
             .collect();

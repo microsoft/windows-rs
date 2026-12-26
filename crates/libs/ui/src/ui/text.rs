@@ -12,10 +12,10 @@ impl WindowState {
     pub(super) fn reveal_after_rewrap(&mut self, realize: &layout::Realize) {
         if let Some((before, after)) = realize.wrap_widths
             && realize.fit.exceeds((before - after).abs(), 0.0)
-            && (self.input.window_focused || self.focus_reveal == realize.focused)
-            && self.input.focused() == realize.focused
+            && (self.input.window_focused || self.focus_reveal == realize.changes.focused)
+            && self.input.focused() == realize.changes.focused
         {
-            self.caret_reveal = realize.focused;
+            self.caret_reveal = realize.changes.focused;
         }
     }
 }
@@ -107,10 +107,10 @@ impl<C: Component> Ui<C> {
             .composition
             .as_ref()
             .map(|composition| composition.cursor);
-        (field.editing.selection().is_empty() || composing.is_some()).then_some((
+        (field.editing().selection().is_empty() || composing.is_some()).then_some((
             id,
-            field.editing.caret,
-            field.editing.upstream,
+            field.editing().caret,
+            field.editing().upstream,
             composing,
         ))
     }
@@ -226,7 +226,7 @@ impl<C: Component> Ui<C> {
         };
         if outcome.changed {
             if let Some(callback) = field.on_change.clone() {
-                let text = field.editing.text.clone();
+                let text = field.editing().text.clone();
                 effects.calls.push(Box::new(move || callback.call(text)));
             }
             // The next declaration decides the text, whether or not the application handles it.
@@ -330,7 +330,7 @@ fn measure_visible(node: &Node, clip: Rect, window: Rect, pending: &mut usize) -
     {
         let visible = intersect(node.bounds, clip);
         if visible.width() > 0.0 && visible.height() > 0.0 {
-            document.measure_to(visible.bottom - field.origin(node.bounds, document).y);
+            document.measure_to(visible.bottom - field.origin(node.bounds, &document).y);
         }
         if !document.pending() {
             return true;

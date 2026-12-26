@@ -346,9 +346,7 @@ pub(crate) struct Realize<'a> {
     pub ids: &'a mut Ids,
     pub metrics: &'a Metrics,
     pub fit: Fit<'a>,
-    /// Whether content was built, whose declarations the window then follows.
-    pub built: bool,
-    pub focused: Option<NodeId>,
+    pub changes: ContentChanges,
     /// Widths before the first and after the last placement of the focused wrapping text area.
     pub wrap_widths: Option<(f32, f32)>,
     /// The window's clock, for layouts that animate.
@@ -375,7 +373,7 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
         bounds.right = bounds.left + widest;
     }
     let bounds = realize.fit.snap(bounds);
-    if realize.focused == Some(node.id)
+    if realize.changes.focused == Some(node.id)
         && let NodeKind::TextField(field) = &node.kind
         && field.multiline
         && field.wraps
@@ -538,7 +536,14 @@ fn union(a: Rect, b: Rect) -> Rect {
 fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     match &mut node.kind {
         NodeKind::List(list) => {
-            arrange_list(list, &mut node.children, bounds, node.enabled, realize);
+            arrange_list(
+                node.id,
+                list,
+                &mut node.children,
+                bounds,
+                node.enabled,
+                realize,
+            );
         }
 
         NodeKind::Scroll(scroll) => arrange_scroll(scroll, &mut node.children[0], bounds, realize),
@@ -872,6 +877,7 @@ fn cross_axis(axis: Axis) -> Axis {
 }
 
 fn arrange_list(
+    id: NodeId,
     list: &mut ListState,
     children: &mut Vec<Node>,
     bounds: Rect,
@@ -894,7 +900,6 @@ fn arrange_list(
     };
     let (viewport, width) = ScrollState::fit_width(rows, width, &realize.fit);
     let viewport = realize.fit.snap(viewport);
-    let previous = list.scroll.viewport;
     list.scroll.arrange(viewport, width, &realize.fit);
     list.scroll.clamp_y(list.extent());
     let left = bounds.left - list.scroll.offset_x as f32;
@@ -904,10 +909,10 @@ fn arrange_list(
         arrange(header, place, realize);
     }
 
-    realize.built |= list.realize_rows(
+    list.realize_rows(
         children,
-        previous,
-        &mut realize.focused,
+        id,
+        &mut realize.changes,
         realize.component,
         realize.ids,
         Scope {

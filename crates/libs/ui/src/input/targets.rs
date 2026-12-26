@@ -290,7 +290,7 @@ fn collect_pointer(
             push(bounds, TargetKind::Disabled);
         }
         NodeKind::TextField(field) => {
-            let layout = Rc::clone(field.document().unwrap());
+            let layout = field.document().unwrap();
             let origin = field.origin(node.bounds, &layout);
             let projection = field.projection();
             push(

@@ -10,8 +10,8 @@ struct Docs {
     shown: Option<usize>,
     /// Places the editor in another parent, so its node is replaced.
     moved: bool,
-    /// Declares a second text area with the shown document's session before the editor.
-    twin: bool,
+    /// Shows the document in a single-line field instead.
+    single: bool,
 }
 
 #[derive(Clone)]
@@ -20,7 +20,7 @@ enum DocsMessage {
     Show(Option<usize>),
     Set(usize, &'static str),
     Move,
-    Twin(bool),
+    Single(bool),
     Forget(usize),
     Focus,
 }
@@ -35,7 +35,7 @@ impl Component for Docs {
             DocsMessage::Show(shown) => self.shown = shown,
             DocsMessage::Set(index, text) => self.docs[index].0 = text.into(),
             DocsMessage::Move => self.moved = !self.moved,
-            DocsMessage::Twin(twin) => self.twin = twin,
+            DocsMessage::Single(single) => self.single = single,
             DocsMessage::Forget(index) => self.docs[index].1 = TextSession::new(),
         }
     }
@@ -44,9 +44,9 @@ impl Component for Docs {
         let mut root = column();
         if let Some(shown) = self.shown {
             let (text, session) = &self.docs[shown];
-            if self.twin {
-                let twin = text_field(text.clone()).session(session).id("twin");
-                root = root.child(twin.key(Key(1)));
+            if self.single {
+                let single = text_field(text.clone()).session(session).id("single");
+                return single.key(Key(1)).into();
             }
             let editor = scroll_view(
                 text_area(text.clone())
@@ -73,7 +73,7 @@ fn docs(texts: &[&str]) -> Ui<Docs> {
             .collect(),
         shown: Some(0),
         moved: false,
-        twin: false,
+        single: false,
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
@@ -163,12 +163,12 @@ fn switching_sessions_keeps_each_documents_history_selection_and_scroll() {
     type_text(&mut ui, "x");
     let scrolled = offset(&ui);
     assert!(scrolled > 0.0);
-    let painted = field(&ui, "editor").document().unwrap().clone();
+    let painted = field(&ui, "editor").document().unwrap();
 
     // The other document starts at its own state, in the same field, which keeps focus.
     message(&mut ui, DocsMessage::Show(Some(1)));
     assert_eq!(ui.window(MAIN).input.focused(), editor);
-    assert_eq!(field(&ui, "editor").editing.selection(), 0..0);
+    assert_eq!(field(&ui, "editor").editing().selection(), 0..0);
     assert_eq!(offset(&ui), 0.0);
     ctrl(&mut ui, VirtualKey::End);
     type_text(&mut ui, "y");
@@ -177,10 +177,10 @@ fn switching_sessions_keeps_each_documents_history_selection_and_scroll() {
     // Back again: selection, scroll, undo, and the laid-out text are the first document's.
     message(&mut ui, DocsMessage::Show(Some(0)));
     let end = long.len() + 1;
-    assert_eq!(field(&ui, "editor").editing.selection(), end..end);
+    assert_eq!(field(&ui, "editor").editing().selection(), end..end);
     assert_eq!(offset(&ui), scrolled);
     assert!(Rc::ptr_eq(
-        field(&ui, "editor").document().unwrap(),
+        &field(&ui, "editor").document().unwrap(),
         &painted
     ));
     ctrl(&mut ui, VirtualKey::Letter(b'Z'));
@@ -204,16 +204,16 @@ fn a_session_outlives_its_field_and_follows_it_to_another_node() {
     let mut ui = docs(&["one"]);
     focus(&mut ui, "editor");
     type_text(&mut ui, "a");
-    let painted = field(&ui, "editor").document().unwrap().clone();
+    let painted = field(&ui, "editor").document().unwrap();
 
     // Not declared, then declared in another parent: a new node takes the same state and the
     // same laid-out text.
     message(&mut ui, DocsMessage::Show(None));
     message(&mut ui, DocsMessage::Show(Some(0)));
     message(&mut ui, DocsMessage::Move);
-    assert_eq!(field(&ui, "editor").editing.selection(), 1..1);
+    assert_eq!(field(&ui, "editor").editing().selection(), 1..1);
     assert!(Rc::ptr_eq(
-        field(&ui, "editor").document().unwrap(),
+        &field(&ui, "editor").document().unwrap(),
         &painted
     ));
     focus(&mut ui, "editor");
@@ -226,7 +226,7 @@ fn a_session_outlives_its_field_and_follows_it_to_another_node() {
     message(&mut ui, DocsMessage::Show(None));
     message(&mut ui, DocsMessage::Set(0, "n"));
     message(&mut ui, DocsMessage::Show(Some(0)));
-    assert_eq!(field(&ui, "editor").editing.selection(), 1..1);
+    assert_eq!(field(&ui, "editor").editing().selection(), 1..1);
     focus(&mut ui, "editor");
     ctrl(&mut ui, VirtualKey::Letter(b'Z'));
     assert_eq!(text(&ui, 0), "n");
@@ -239,58 +239,12 @@ fn a_session_outlives_its_field_and_follows_it_to_another_node() {
 }
 
 #[test]
-fn a_session_declared_twice_is_held_by_the_first_field() {
-    let mut ui = docs(&["one"]);
-    focus(&mut ui, "editor");
-    ctrl(&mut ui, VirtualKey::End);
-    type_text(&mut ui, "a");
-
-    // The twin is declared first, so it takes the history and the editor starts again,
-    // discarding the composition that belonged to the history. The editor's node is kept, since
-    // the twin is keyed.
-    send(
-        &mut ui,
-        Event::Compose {
-            text: "x".to_string(),
-            cursor: 1,
-        },
-    );
-    let before = ui.text_input(MAIN).unwrap().editor;
-    message(&mut ui, DocsMessage::Twin(true));
-    assert_eq!(field(&ui, "twin").editing.selection(), 4..4);
-    assert_eq!(field(&ui, "editor").editing.selection(), 0..0);
-    assert!(field(&ui, "editor").composition.is_none());
-    assert_ne!(ui.text_input(MAIN).unwrap().editor, before);
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    assert_eq!(text(&ui, 0), "onea");
-    message(&mut ui, DocsMessage::Twin(true));
-    assert_eq!(field(&ui, "editor").editing.selection(), 0..0);
-
-    // Once the twin is gone, the editor is the first field and takes the session's state,
-    // discarding the composition it had in its own.
-    send(
-        &mut ui,
-        Event::Compose {
-            text: "x".to_string(),
-            cursor: 1,
-        },
-    );
-    let before = ui.text_input(MAIN).unwrap().editor;
-    message(&mut ui, DocsMessage::Twin(false));
-    assert!(field(&ui, "editor").composition.is_none());
-    assert_ne!(ui.text_input(MAIN).unwrap().editor, before);
-    assert_eq!(field(&ui, "editor").editing.selection(), 4..4);
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    assert_eq!(text(&ui, 0), "one");
-}
-
-#[test]
 fn a_single_line_field_does_not_show_the_wrapped_layout_of_a_session() {
     let long = "word ".repeat(30);
     let mut ui = docs(&[&long]);
     assert!(field(&ui, "editor").document().unwrap().lines().len() > 1);
-    message(&mut ui, DocsMessage::Twin(true));
-    assert_eq!(field(&ui, "twin").document().unwrap().lines().len(), 1);
+    message(&mut ui, DocsMessage::Single(true));
+    assert_eq!(field(&ui, "single").document().unwrap().lines().len(), 1);
 }
 
 #[test]
@@ -347,7 +301,7 @@ fn switching_sessions_discards_a_composition() {
     present(&mut ui);
     message(&mut ui, DocsMessage::Show(Some(0)));
     message(&mut ui, DocsMessage::Show(Some(1)));
-    let display = field(&ui, "editor").document().unwrap().clone();
+    let display = field(&ui, "editor").document().unwrap();
     assert_eq!(display.text().to_string(), "two");
 }
 
@@ -357,16 +311,13 @@ struct Rows {
     sessions: Vec<TextSession>,
     selections: Vec<usize>,
     count: usize,
-    /// A field in the list's header, which is reconciled with the view, and whether a field
-    /// before the list also declares its session.
-    header: Option<(TextSession, bool)>,
+    header: Option<TextSession>,
 }
 
 #[derive(Clone)]
 enum RowsMessage {
     Edit(usize, Rope),
     Count(usize),
-    Before(bool),
     /// Removes the rows and shows the first row's text and session in the header.
     Promote,
     /// Selects the first character of a row's text through its session.
@@ -389,19 +340,11 @@ impl Component for Rows {
                 self.texts.swap(0, 1);
                 self.sessions.swap(0, 1);
             }
-            // Rows sharing a session show the same text.
-            RowsMessage::Edit(index, text) => {
-                for row in 0..self.texts.len() {
-                    if TextSession::same(Some(&self.sessions[row]), Some(&self.sessions[index])) {
-                        self.texts[row] = text.clone();
-                    }
-                }
-            }
+            RowsMessage::Edit(index, text) => self.texts[index] = text,
             RowsMessage::Count(count) => self.count = count,
-            RowsMessage::Before(before) => self.header.as_mut().unwrap().1 = before,
             RowsMessage::Promote => {
                 self.count = 0;
-                self.header = Some((self.sessions[0].clone(), false));
+                self.header = Some(self.sessions[0].clone());
             }
         }
     }
@@ -417,20 +360,14 @@ impl Component for Rows {
             })
             .id("rows")
             .height(Length::Fill(1.0));
-        let mut root = column();
-        if let Some((session, before)) = &self.header {
-            if *before {
-                root = root.child(text_field("header").session(session).id("before"));
-            }
-            let text = match self.sessions.first() {
-                Some(first) if TextSession::same(Some(first), Some(session)) => {
-                    self.texts[0].clone()
-                }
-                _ => "header".into(),
-            };
-            list = list.header(text_field(text).session(session).id("header"));
+        if let Some(session) = &self.header {
+            list = list.header(
+                text_field(self.texts[0].clone())
+                    .session(session)
+                    .id("header"),
+            );
         }
-        root.child(list).into()
+        column().child(list).into()
     }
 }
 
@@ -459,7 +396,7 @@ fn a_session_in_a_removed_list_row_goes_to_the_header() {
     let NodeKind::TextField(field) = &header.kind else {
         panic!()
     };
-    assert_eq!(field.editing.selection(), 1..1);
+    assert_eq!(field.editing().selection(), 1..1);
 }
 
 #[test]
@@ -529,7 +466,7 @@ fn a_list_row_keeps_its_session_in_a_window_without_area() {
     let mut selection = None;
     ui.root(MAIN).visit(&mut |node| {
         if let NodeKind::TextField(field) = &node.kind {
-            selection = Some(field.editing.selection());
+            selection = Some(field.editing().selection());
         }
     });
     assert_eq!(selection, Some(1..1));
@@ -540,7 +477,7 @@ fn a_list_row_keeps_its_session_in_a_window_without_area() {
     let mut selection = None;
     ui.root(MAIN).visit(&mut |node| {
         if let NodeKind::TextField(field) = &node.kind {
-            selection = Some(field.editing.selection());
+            selection = Some(field.editing().selection());
         }
     });
     assert_eq!(selection, Some(0..1));
@@ -577,8 +514,7 @@ fn list_rows_take_sessions_in_their_order_once_a_window_has_area_again() {
     present(&mut ui);
     assert_eq!(ui.component().texts[1], "atwo");
 
-    // While minimized, each row takes back the session it held; restored, the first row
-    // declares the edited session.
+    // The restored view declares the edited session in the first row.
     ui.resize(MAIN, Vector2::new(0.0, 0.0));
     ui.queue(RowsMessage::Swap);
     ui.update();
@@ -592,97 +528,11 @@ fn list_rows_take_sessions_in_their_order_once_a_window_has_area_again() {
             let mut selection = None;
             row.visit(&mut |node| {
                 if let NodeKind::TextField(field) = &node.kind {
-                    selection = Some(field.editing.selection());
+                    selection = Some(field.editing().selection());
                 }
             });
             selection.unwrap()
         })
         .collect();
     assert_eq!(selections, [1..1, 0..0]);
-}
-
-#[test]
-fn the_first_visible_row_declaring_a_session_takes_it_when_its_owner_scrolls_out() {
-    scroll_session(1, 1);
-    scroll_session(2, 2);
-    scroll_session(2, 1);
-}
-
-fn scroll_session(visible: usize, recipient: usize) {
-    let mut sessions: Vec<_> = (0..=visible).map(|_| TextSession::new()).collect();
-    sessions[recipient] = sessions[0].clone();
-    let mut ui = new_ui(Rows {
-        texts: vec![Rope::from("one".to_string()); sessions.len()],
-        count: sessions.len(),
-        sessions,
-        selections: Vec::new(),
-        header: None,
-    });
-    ui.resize(MAIN, Vector2::new(300.0, 40.0 * visible as f32));
-    present(&mut ui);
-    click_at(&mut ui, Vector2::new(2.0, 2.0));
-    send(&mut ui, Event::Char('a'));
-    present(&mut ui);
-    assert_eq!(ui.component().texts[0], "aone");
-    assert_eq!(ui.component().texts[recipient], "aone");
-
-    // The first row leaves and the last enters. With two visible rows the middle row stays.
-    wheel_at(&mut ui, Vector2::new(100.0, 20.0), -1.0);
-    ui.tick(base() + Duration::from_secs(1));
-    present(&mut ui);
-    let NodeKind::List(list) = &ui.root(MAIN).children[0].kind else {
-        panic!()
-    };
-    assert!(list.indices().eq(1..visible + 1));
-    click_at(
-        &mut ui,
-        Vector2::new(2.0, 2.0 + 40.0 * (recipient - 1) as f32),
-    );
-    send(
-        &mut ui,
-        Event::KeyDown {
-            key: VirtualKey::Letter(b'Z'),
-            shift: false,
-            ctrl: true,
-            alt: false,
-        },
-    );
-    present(&mut ui);
-    assert_eq!(ui.component().texts, vec!["one"; visible + 1]);
-}
-
-#[test]
-fn a_session_in_a_list_header_goes_to_an_earlier_field() {
-    let mut ui = new_ui(Rows {
-        texts: Vec::new(),
-        sessions: Vec::new(),
-        selections: Vec::new(),
-        count: 0,
-        header: Some((TextSession::new(), false)),
-    });
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
-    fn tagged<'a>(ui: &'a Ui<Rows>, tag: &str) -> &'a Node {
-        let mut found = None;
-        ui.root(MAIN).visit(&mut |node| {
-            if node.tag == Some(tag) {
-                found = Some(node.id);
-            }
-        });
-        ui.root(MAIN).find(found.unwrap()).unwrap()
-    }
-    let bounds = tagged(&ui, "header").bounds;
-    click_at(&mut ui, Vector2::new(bounds.right - 2.0, bounds.top + 2.0));
-    present(&mut ui);
-    let selection = |ui: &Ui<Rows>, tag: &str| match &tagged(ui, tag).kind {
-        NodeKind::TextField(field) => field.editing.selection(),
-        _ => panic!(),
-    };
-    assert_eq!(selection(&ui, "header"), 6..6);
-
-    ui.queue(RowsMessage::Before(true));
-    ui.update();
-    present(&mut ui);
-    assert_eq!(selection(&ui, "before"), 6..6);
-    assert_eq!(selection(&ui, "header"), 0..0);
 }
