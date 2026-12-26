@@ -4,6 +4,43 @@
 
 use super::*;
 
+#[test]
+fn navigation_skips_buttons_waiting_for_rebuild() {
+    for (keypress, expected) in [(VirtualKey::Tab, "Next"), (VirtualKey::Right, "Open")] {
+        let mut ui = popper(|cx| {
+            let pending = || -> Element {
+                cx.responsive(|_, _, cx| {
+                    column()
+                        .on_focus(cx.callback(|_| 1))
+                        .child(button("Old").on_click(cx.message(2)))
+                        .into()
+                })
+                .width(Length::Fixed(80.0))
+                .height(Length::Fixed(40.0))
+                .into()
+            };
+            column()
+                .child(
+                    row()
+                        .roving(Roving::Select)
+                        .child(anchor())
+                        .child(pending()),
+                )
+                .child(pending())
+                .child(button("Next"))
+                .into()
+        });
+        key(&mut ui, VirtualKey::Tab, false);
+        assert_eq!(focused_label(&ui), "Open");
+        ui.resize(MAIN, Vector2::zero());
+        ui.queue(0);
+        ui.update();
+        key(&mut ui, keypress, false);
+        assert_eq!(ui.component().clicks, [0], "{keypress:?}");
+        assert_eq!(focused_label(&ui), expected);
+    }
+}
+
 struct Focuser {
     value: String,
     task: Option<Task>,

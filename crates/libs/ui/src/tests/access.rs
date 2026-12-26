@@ -153,6 +153,8 @@ fn actions_skip_children_waiting_for_layout_but_not_the_list_header() {
     // buttons, but the last submitted snapshot still exposes them.
     act(&mut ui, "panel", Action::Click);
     assert_eq!(ui.component().clicks, [1]);
+    click_at(&mut ui, Vector2::new(10.0, 10.0));
+    assert_eq!(ui.component().clicks, [1]);
     for id in ["panel", "row", "header"] {
         act(&mut ui, id, Action::Click);
     }

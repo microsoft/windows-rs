@@ -523,6 +523,14 @@ impl Tree {
         &self.root
     }
 
+    /// A popup request changes state, not children, so the parent index stays valid.
+    pub fn popup_mut(&mut self, id: NodeId) -> Option<&mut PopupState> {
+        match &mut self.root.find_mut(id)?.kind {
+            NodeKind::Popup(state) => Some(state),
+            _ => None,
+        }
+    }
+
     pub fn into_root(self) -> Node {
         self.root
     }
@@ -544,7 +552,7 @@ impl Tree {
     }
 
     pub fn find(&self, id: NodeId) -> Option<&Node> {
-        let found = self.locate(id, |node| &node.children);
+        let found = self.locate(id, |node| &node.children, &mut |_| {});
         debug_assert_eq!(
             found.map(|node| node.id),
             self.root.find(id).map(|node| node.id)
@@ -554,37 +562,54 @@ impl Tree {
 
     /// Unlike a lookup for retained state, an action needs a current declaration.
     pub fn action_target(&self, id: NodeId) -> Option<&Node> {
-        self.locate(id, Node::current_children)
+        self.locate(id, Node::current_children, &mut |_| {})
     }
 
-    fn locate(&self, id: NodeId, children: impl Fn(&Node) -> &[Node] + Copy) -> Option<&Node> {
-        if id == self.root.id {
-            return Some(&self.root);
-        }
-        let &(parent, position) = self.parents().get(&id)?;
-        children(self.locate(parent, children)?).get(position)
+    fn locate<'a>(
+        &'a self,
+        id: NodeId,
+        children: impl Fn(&Node) -> &[Node] + Copy,
+        visit: &mut impl FnMut(&'a Node),
+    ) -> Option<&'a Node> {
+        let node = if id == self.root.id {
+            &self.root
+        } else {
+            let &(parent, position) = self.parents().get(&id)?;
+            children(self.locate(parent, children, visit)?).get(position)?
+        };
+        visit(node);
+        Some(node)
+    }
+
+    /// Resolve the target and its route in the same walk. A submitted hit or saved focus
+    /// cannot reach a retained child awaiting declaration or a node outside the active modal.
+    pub fn input_target<'a>(
+        &'a self,
+        id: NodeId,
+        modal: Option<NodeId>,
+        mut visit: impl FnMut(&'a Node),
+    ) -> Option<&'a Node> {
+        let mut inside = modal.is_none();
+        let target = self.locate(id, Node::current_children, &mut |node| {
+            inside |= Some(node.id) == modal;
+            visit(node);
+        })?;
+        inside.then_some(target)
     }
 
     /// The nodes from the root down to `id`, outermost first, or `None` if `id` is not in the
     /// tree.
     pub fn path(&self, id: NodeId) -> Option<Vec<&Node>> {
-        let path = self.trace(id);
+        let mut path = Vec::new();
+        let path = self
+            .locate(id, |node| &node.children, &mut |node| path.push(node))
+            .map(|_| path);
         debug_assert_eq!(
             path.as_ref()
                 .map(|path| path.iter().map(|node| node.id).collect::<Vec<_>>()),
             (self.root.path(id)).map(|path| path.iter().map(|node| node.id).collect())
         );
         path
-    }
-
-    fn trace(&self, id: NodeId) -> Option<Vec<&Node>> {
-        if id == self.root.id {
-            return Some(vec![&self.root]);
-        }
-        let &(parent, position) = self.parents().get(&id)?;
-        let mut path = self.trace(parent)?;
-        path.push(&path.last().unwrap().children[position]);
-        Some(path)
     }
 }
 
@@ -1137,7 +1162,7 @@ impl Node {
 
     /// Layout can keep children from the previous view for reuse. Until it rebuilds them,
     /// only the children declared by the view itself, such as a list header, can take actions.
-    fn current_children(&self) -> &[Self] {
+    pub fn current_children(&self) -> &[Self] {
         match &self.kind {
             NodeKind::List(list) if list.realized.is_none() => {
                 &self.children[..list.header as usize]
@@ -1168,6 +1193,7 @@ impl Node {
     }
 
     /// Open modal overlays in tree order.
+    #[cfg(test)]
     pub fn modals(&self) -> Vec<NodeId> {
         let mut result = Vec::new();
         self.visit(&mut |node| {
@@ -1220,15 +1246,14 @@ impl Node {
         roving_group(self.path(id)?.into_iter().rev())
     }
 
-    /// Returns focusable node identities in tree order.
-    pub fn focusables(&self) -> Vec<NodeId> {
-        let mut result = Vec::new();
-        self.visit(&mut |node| {
-            if node.is_focusable() {
-                result.push(node.id);
-            }
-        });
-        result
+    /// The first currently declared focusable node in tree order that matches `accept`.
+    pub fn find_focusable(&self, accept: impl Fn(&Self) -> bool + Copy) -> Option<NodeId> {
+        if self.is_focusable() && accept(self) {
+            return Some(self.id);
+        }
+        self.current_children()
+            .iter()
+            .find_map(|child| child.find_focusable(accept))
     }
 
     fn marked(&self, mark: &Mark) -> bool {
@@ -1238,21 +1263,19 @@ impl Node {
         }
     }
 
-    /// The first focusable node within this one that is marked as the selected item of a set.
-    pub fn selected_focusable(&self) -> Option<NodeId> {
-        self.focusables()
-            .into_iter()
-            .find(|&id| self.find(id).is_some_and(Self::is_selected))
-    }
-
     /// The first focusable node, in tree order, that has `mark` or is inside such a node.
+    /// An explicit request can name retained content for when its window is restored.
     pub fn focusable_marked(&self, mark: &Mark) -> Option<NodeId> {
-        if self.marked(mark) {
-            return self.focusables().first().copied();
+        fn find(node: &Node, mark: &Mark, inside: bool) -> Option<NodeId> {
+            let inside = inside || node.marked(mark);
+            if inside && node.is_focusable() {
+                return Some(node.id);
+            }
+            node.children
+                .iter()
+                .find_map(|child| find(child, mark, inside))
         }
-        self.children
-            .iter()
-            .find_map(|child| child.focusable_marked(mark))
+        find(self, mark, false)
     }
 
     /// The first node, in tree order, that has `mark`.

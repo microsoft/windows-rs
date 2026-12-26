@@ -92,7 +92,7 @@ impl<E> Routed<'_, E> {
 
     /// The number of children.
     pub fn child_count(&self) -> usize {
-        self.node.children.len()
+        self.node.current_children().len()
     }
 
     /// Whether the element's popup is open, or `None` if it is not a [`Popup`].
@@ -102,7 +102,7 @@ impl<E> Routed<'_, E> {
 
     /// Whether a child's popup is open, or `None` if the child is not a [`Popup`].
     pub fn is_child_open(&self, child: usize) -> Option<bool> {
-        popup_open(self.node.children.get(child)?)
+        popup_open(self.node.current_children().get(child)?)
     }
 
     /// Opens or closes the element's popup, as invoking its anchor or pressing Escape would.
@@ -114,7 +114,7 @@ impl<E> Routed<'_, E> {
 
     /// Opens or closes a child's popup.
     pub fn set_child_open(&mut self, child: usize, open: bool) {
-        if let Some(node) = self.node.children.get(child)
+        if let Some(node) = self.node.current_children().get(child)
             && popup_open(node).is_some()
         {
             self.requests.push(Request::Popup(node.id, open));
@@ -124,15 +124,16 @@ impl<E> Routed<'_, E> {
     /// Whether a child is or holds an element that can take focus.
     pub fn child_takes_focus(&self, child: usize) -> bool {
         self.node
-            .children
+            .current_children()
             .get(child)
-            .is_some_and(|node| !node.focusables().is_empty())
+            .and_then(|node| node.find_focusable(|_| true))
+            .is_some()
     }
 
     /// Moves focus to a child, or to the first focusable element inside it.
     pub fn focus_child(&mut self, child: usize) {
-        if let Some(node) = self.node.children.get(child)
-            && let Some(&id) = node.focusables().first()
+        if let Some(node) = self.node.current_children().get(child)
+            && let Some(id) = node.find_focusable(|_| true)
         {
             self.requests.push(Request::Focus(id));
         }

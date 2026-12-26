@@ -137,43 +137,105 @@ fn restoring_a_window_enters_layout_built_content_unless_focus_was_requested() {
 }
 
 #[test]
+fn a_frame_press_cannot_close_a_popup_waiting_for_rebuild() {
+    let mut ui = popper(|cx| {
+        cx.responsive(|page, _, cx| {
+            popup(anchor(), button("Action"))
+                .open(page.clicks.is_empty(), cx.callback(|_| 1))
+                .into()
+        })
+        .width(Length::Fixed(180.0))
+        .height(Length::Fixed(60.0))
+        .into()
+    });
+    assert_eq!(open_popups(&ui), 1);
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(0);
+    ui.update();
+    send(&mut ui, Event::FramePress);
+    assert_eq!(ui.component().clicks, [0]);
+}
+
+#[test]
 fn a_minimized_dialog_keeps_its_focus_scope_until_layout_rebuilds_it() {
-    struct Page(bool);
+    struct Page {
+        open: bool,
+        handler: Option<&'static str>,
+        log: Rc<RefCell<Vec<(&'static str, bool)>>>,
+    }
+    impl Page {
+        fn track(&self, name: &'static str) -> Callback<bool> {
+            let log = self.log.clone();
+            Callback::new(move |inside| log.borrow_mut().push((name, inside)))
+        }
+    }
     impl Component for Page {
-        type Message = ();
-        fn update(&mut self, _: (), cx: &mut Context<Self>) {
-            self.0 = true;
+        type Message = Option<&'static str>;
+        fn update(&mut self, handler: Self::Message, cx: &mut Context<Self>) {
+            self.open = true;
+            self.handler = handler;
             cx.focus("last");
         }
         fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-            column()
-                .child(
-                    cx.responsive(|_, _, _| {
-                        modal(
-                            column()
-                                .child(button("First"))
-                                .child(button("Last").id("last")),
-                        )
-                        .into()
-                    })
-                    .width(Length::Fixed(180.0))
-                    .height(Length::Fixed(60.0)),
-                )
-                .child(popup(anchor(), button("Outside")).open(self.0, cx.callback(|_| ())))
-                .into()
+            let mut page = column();
+            if let Some(name) = self.handler {
+                page = page.on_focus(self.track(name));
+            }
+            page.child(
+                cx.responsive(|page, _, _| {
+                    modal(
+                        column()
+                            .on_focus(page.track("dialog"))
+                            .child(
+                                column()
+                                    .on_focus(page.track("first"))
+                                    .child(button("First")),
+                            )
+                            .child(
+                                column()
+                                    .on_focus(page.track("last"))
+                                    .child(button("Last").id("last")),
+                            ),
+                    )
+                    .into()
+                })
+                .width(Length::Fixed(180.0))
+                .height(Length::Fixed(60.0)),
+            )
+            .child(popup(anchor(), button("Outside")).open(self.open, cx.callback(|_| None)))
+            .into()
         }
     }
-    let mut ui = new_ui(Page(false));
+    let mut ui = new_ui(Page {
+        open: false,
+        handler: Some("page"),
+        log: Default::default(),
+    });
+    let changes = |ui: &mut Ui<Page>| {
+        for call in ui.resolve_requests().unwrap().calls {
+            call();
+        }
+        ui.component().log.take()
+    };
     let size = Vector2::new(300.0, 300.0);
     ui.resize(MAIN, size);
     present(&mut ui);
+    assert_eq!(
+        changes(&mut ui),
+        [("page", true), ("dialog", true), ("first", true)]
+    );
     ui.resize(MAIN, Vector2::zero());
-    ui.queue(());
+    ui.queue(Some("replacement"));
     ui.update();
     ui.prepare();
-    ui.resolve_requests().unwrap();
+    // The page and dialog keep focus. Last cannot enter until layout rebuilds it.
+    assert_eq!(changes(&mut ui), [("first", false)]);
+    ui.queue(None);
+    ui.update();
+    assert_eq!(changes(&mut ui), [("replacement", false)]);
     ui.resize(MAIN, size);
     present(&mut ui);
+    assert_eq!(changes(&mut ui), [("last", true)]);
     let last = ui.root(MAIN).find_marked(&Mark::Id("last")).unwrap();
     assert_eq!(ui.window(MAIN).input.focused(), Some(last));
 }

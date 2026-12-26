@@ -171,6 +171,8 @@ impl Press {
 
 #[derive(Default)]
 pub(crate) struct Input {
+    /// The active modal can change before its layer is submitted or focus moves into it.
+    modal: Option<NodeId>,
     pub hovered: Option<NodeId>,
     pub hovered_row: Option<(NodeId, usize)>,
     /// The hovered link and its label.
@@ -302,7 +304,7 @@ impl Input {
             .filter(|target| contains(&target.bounds, point))
             .collect();
         let path = pointer_target(targets.iter().rev().copied(), point, root)
-            .and_then(|id| root.path(id))
+            .and_then(|id| self.input_path(root, id))
             .map(outward)
             .unwrap_or_default();
         Hit { path, targets }
@@ -363,11 +365,16 @@ impl Input {
     /// them, and those that held it that it left them, innermost first. A stack that was
     /// removed or lost its handler while holding focus is told with its last handler.
     pub fn report_focus(&mut self, root: &Tree, calls: &mut Vec<Box<dyn FnOnce()>>) {
-        let path = self.focused().and_then(|id| root.path(id));
-        let current: Vec<_> = path
+        let path = self.focused().and_then(|id| self.input_path(root, id));
+        // Explicit focus can name retained content while minimized. Only entry waits for
+        // a current target. Shared stacks can still replace or remove their handlers.
+        let can_enter = path.is_some();
+        let current = path
+            .or_else(|| self.focused().and_then(|id| root.path(id)))
             .unwrap_or_default()
             .into_iter()
             .filter_map(|node| Some((node.id, node.on_focus()?.clone())))
+            .filter(|(id, _)| can_enter || self.focus_within.iter().any(|(old, _)| old == id))
             .collect();
         let previous = std::mem::replace(&mut self.focus_within, current);
         let mut report = |callback: &Callback<bool>, inside: bool| {
@@ -492,16 +499,24 @@ impl Input {
         before != self.visual_state()
     }
 
-    /// A captured press bypasses hit testing. Its owner must still handle the gesture
-    /// in the active scope, even when a minimized window defers layout.
-    pub fn retain_press(&mut self, root: &Tree, scope: &Node) {
+    fn input_path<'a>(&self, root: &'a Tree, id: NodeId) -> Option<Vec<&'a Node>> {
+        let mut path = Vec::new();
+        root.input_target(id, self.modal, |node| path.push(node))?;
+        Some(path)
+    }
+
+    pub fn input_target<'a>(&self, root: &'a Tree, id: NodeId) -> Option<&'a Node> {
+        root.input_target(id, self.modal, |_| {})
+    }
+
+    /// Set the input boundary after reconciliation or layout. Captured presses bypass hit
+    /// testing, so check their owners here even when a minimized window defers layout.
+    pub fn set_modal(&mut self, root: &Tree, modal: Option<NodeId>) {
+        self.modal = modal;
         self.pressed = self.pressed.filter(|press| {
-            let Some(node) = root.action_target(press.id()) else {
+            let Some(node) = self.input_target(root, press.id()) else {
                 return false;
             };
-            if scope.id != root.id && scope.find(node.id).is_none() {
-                return false;
-            }
             match *press {
                 Press::Drag { .. } => node.enabled && node.on_drag().is_some(),
                 Press::Link { index, .. } => {
@@ -735,7 +750,7 @@ impl Input {
             }
             None => self.focused(),
         };
-        let Some(path) = target.and_then(|id| root.path(id)) else {
+        let Some(path) = target.and_then(|id| self.input_path(root, id)) else {
             return;
         };
         let path = outward(path);
@@ -797,15 +812,9 @@ impl Input {
     fn act(&mut self, id: NodeId, action: Action, root: &Tree, effects: &mut Effects) {
         let link = split_link(id);
         let target = link.map_or(id, |(label, _)| label);
-        let Some(node) = root.action_target(target) else {
+        let Some(node) = self.input_target(root, target) else {
             return;
         };
-        if let Some(&modal) = root.modals().last() {
-            let content = root.find(modal).and_then(Node::popup_content);
-            if content.is_none_or(|content| content.find(target).is_none()) {
-                return;
-            }
-        }
         if let Some((label, link)) = link {
             if !matches!(&node.kind, NodeKind::Label { links, .. } if link < links.len()) {
                 return;
@@ -979,7 +988,7 @@ impl Input {
             && let Some(Node {
                 kind: NodeKind::TextField(_),
                 ..
-            }) = root.find(id)
+            }) = self.input_target(root, id)
         {
             effects.edits.push((id, edit));
         }

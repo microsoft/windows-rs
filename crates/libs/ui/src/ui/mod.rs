@@ -838,9 +838,6 @@ impl<C: Component> Ui<C> {
         }
         let root = reconcile(old, content, &mut self.ids, scope);
         window.root = Some(Tree::new(root, style.title_bar));
-        if !window.has_area() {
-            window.sync_modal_scope();
-        }
         window.stale_layout = true;
     }
 
@@ -864,9 +861,13 @@ impl<C: Component> Ui<C> {
         {
             reclaim_sessions(root);
         }
-        // A window without area, such as a minimized one, shows nothing, and laying text out at
-        // zero width would wrap every word. It is laid out once it has a size again.
+        // The host can minimize between view and layout. Apply the input boundary even
+        // without geometry. A resize requests layout again when the window has area.
         if !window.has_area() {
+            if window.stale_layout && window.root.is_some() {
+                window.sync_modal_scope();
+                window.stale_layout = false;
+            }
             return;
         }
         if window.stale_layout {

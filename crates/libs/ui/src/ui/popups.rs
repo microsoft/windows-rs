@@ -10,11 +10,13 @@ impl WindowState {
         at: Option<Rect>,
         calls: &mut Vec<Box<dyn FnOnce()>>,
     ) -> bool {
-        let Some(Node {
-            kind: NodeKind::Popup(state),
-            ..
-        }) = self.root.as_mut().and_then(|root| root.find_mut(id))
-        else {
+        let Some(root) = &mut self.root else {
+            return false;
+        };
+        if self.input.input_target(root, id).is_none() {
+            return false;
+        }
+        let Some(state) = root.popup_mut(id) else {
             return false;
         };
         if state.modal || state.open == open {
@@ -75,10 +77,12 @@ impl WindowState {
 
         let root = self.root.as_mut().unwrap();
         let mut scope = root.root();
+        let mut active = None;
         while let Some((modal, _)) = dialog(scope) {
+            active = Some(modal.id);
             scope = modal.popup_content().unwrap();
         }
-        self.input.retain_press(root, scope);
+        self.input.set_modal(root, active);
         let id = scope.id;
         if id != root.id {
             suppress(root, id);

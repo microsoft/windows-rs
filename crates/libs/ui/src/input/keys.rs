@@ -134,7 +134,7 @@ impl Input {
     /// editing keys, key bindings and handlers from focus outward, F10, defaults from
     /// focus outward (declared, then each element's own keys), and finally Tab.
     ///
-    /// Bindings and defaults walk one path (`Node::path`) from the focused node, or without focus
+    /// Bindings and defaults walk one path from the focused node, or without focus
     /// from the topmost popup or modal, to the innermost modal. As in the DOM, every listener
     /// precedes every default action, so an application takes a control's key by binding it
     /// anywhere around the control, and an inner default comes before an outer one, so a default
@@ -232,13 +232,14 @@ impl Input {
         else {
             return false;
         };
-        match root.find(id).map(|node| &node.kind) {
+        match self.input_target(root, id).map(|node| &node.kind) {
             Some(NodeKind::Popup(state)) if state.modal => {
                 if let Some(callback) = state.on_dismiss.clone() {
                     effects.calls.push(Box::new(move || callback.call(())));
                 }
             }
-            _ => effects.popups.push((id, false)),
+            Some(_) => effects.popups.push((id, false)),
+            None => {}
         }
         true
     }
@@ -249,12 +250,13 @@ impl Input {
             key, shift, ctrl, ..
         } = stroke;
         if let Some(Node {
+            id,
             kind: NodeKind::TextField(field),
             ..
-        }) = self.focused().and_then(|id| root.find(id))
+        }) = self.focused().and_then(|id| self.input_target(root, id))
             && field.uses(key, ctrl)
         {
-            self.edit(root, effects, Edit::Key { key, shift, ctrl });
+            effects.edits.push((*id, Edit::Key { key, shift, ctrl }));
             return true;
         }
         false
@@ -263,12 +265,13 @@ impl Input {
     /// The nodes a key passes from the focused node outward, or without focus from the topmost
     /// popup or modal overlay or the root, ending at the innermost modal overlay.
     fn key_path<'a>(&self, root: &'a Tree) -> Vec<&'a Node> {
-        outward(
-            self.focused()
-                .or_else(|| root.top_popup().map(|(id, _)| id))
-                .and_then(|id| root.path(id))
-                .unwrap_or_else(|| vec![root.content()]),
-        )
+        if let Some(path) = self.focused().and_then(|id| self.input_path(root, id)) {
+            return outward(path);
+        }
+        if let Some((id, _)) = root.top_popup() {
+            return self.input_path(root, id).map(outward).unwrap_or_default();
+        }
+        vec![root.content()]
     }
 
     /// Records that a binding or default used the key, so its text is not typed. The user is
@@ -554,11 +557,7 @@ impl Input {
     /// opens it; a key on another container only moves focus. Access keys stay shown when it opens
     /// a popup, for the popup's content.
     fn invoke_access(&mut self, node: &Node, root: &Tree, effects: &mut Effects) {
-        let stop = if node.is_focusable() {
-            Some(node.id)
-        } else {
-            node.focusables().first().copied()
-        };
+        let stop = node.find_focusable(|_| true);
         if let Some(stop) = stop {
             self.focus_stop((stop, 0));
             self.focus_visible = true;
@@ -632,17 +631,16 @@ fn roving_stops(
     stops: &mut Vec<NodeId>,
 ) {
     if node.roving().is_some() && node.enabled {
-        let items = node.focusables();
         let last = roving
             .iter()
             .find(|(group, _)| *group == node.id)
             .map(|(_, id)| *id);
-        let selected = node.selected_focusable();
-        let entry = [focused, selected, last]
-            .into_iter()
-            .flatten()
-            .find(|id| items.contains(id))
-            .or(items.first().copied());
+        let item = |id| node.find_focusable(|item| item.id == id);
+        let entry = focused
+            .and_then(item)
+            .or_else(|| node.find_focusable(Node::is_selected))
+            .or_else(|| last.and_then(item))
+            .or_else(|| node.find_focusable(|_| true));
         stops.extend(entry);
         return;
     }
@@ -651,13 +649,14 @@ fn roving_stops(
         NodeKind::List(list) => list.header as usize,
         _ => 0,
     };
-    for child in &node.children[..header] {
+    let (before, after) = node.current_children().split_at(header);
+    for child in before {
         roving_stops(child, focused, roving, stops);
     }
     if node.is_focusable() {
         stops.push(node.id);
     }
-    for child in &node.children[header..] {
+    for child in after {
         roving_stops(child, focused, roving, stops);
     }
 }
@@ -666,6 +665,9 @@ impl Input {
     /// The focus order within `node`: each focusable node, except within stacks with roving
     /// focus, with each link of a label a stop of its own.
     pub(super) fn stops(&self, root: &Tree, node: &Node) -> Vec<(NodeId, usize)> {
+        if self.input_target(root, node.id).is_none() {
+            return Vec::new();
+        }
         let mut ids = Vec::new();
         roving_stops(node, self.focused(), &self.roving, &mut ids);
         stops(root, ids)
@@ -675,7 +677,7 @@ impl Input {
     /// item, entered where Tab would enter it.
     fn group_stops(&self, group: &Node) -> Vec<NodeId> {
         let mut ids = Vec::new();
-        for child in &group.children {
+        for child in group.current_children() {
             roving_stops(child, self.focused(), &self.roving, &mut ids);
         }
         ids

@@ -389,7 +389,7 @@ impl Input {
             Some(press) => Some(press.id()),
             None => pointer_target(self.submitted.iter(), point, root),
         };
-        let Some(path) = target.and_then(|id| root.path(id)) else {
+        let Some(path) = target.and_then(|id| self.input_path(root, id)) else {
             return;
         };
         let owners = root.top_popup().and_then(|(top, content)| {
@@ -433,7 +433,7 @@ impl Input {
         effects: &mut Effects,
     ) {
         let target = pointer_target(self.layer().iter(), point, root);
-        let Some(mut path) = target.and_then(|id| root.path(id)) else {
+        let Some(mut path) = target.and_then(|id| self.input_path(root, id)) else {
             return;
         };
         if let Some((_, content)) = root.top_popup()
