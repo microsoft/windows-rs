@@ -676,7 +676,7 @@ fn paint_list(
         painter.clipped(band, &mut || paint_node(painter, header, inherited));
     }
     painter.clipped(list.scroll.viewport, &mut || {
-        let styles = &list.row_styles;
+        let styles = &list.source.styles;
         for (index, row) in list.rows(children) {
             let selected = list.selected == Some(index);
             let interaction = if hovered == Some(index) {

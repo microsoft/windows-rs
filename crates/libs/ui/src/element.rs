@@ -356,20 +356,23 @@ impl<T, R> Builder<T, R> {
     }
 }
 
-/// Builds the row at an index, given its place if the list is a tree.
-pub(crate) type RowBuilder = Builder<(usize, Option<TreeRow>)>;
+#[derive(Clone)]
+pub(crate) struct ListRows {
+    pub builder: Builder<(usize, Option<TreeRow>)>,
+    pub find: Option<Builder<Key, Option<usize>>>,
+    pub styles: RowStyles,
+}
 
 pub(crate) struct ListData {
     pub count: usize,
     pub row_height: Metric,
-    pub rows: RowBuilder,
+    pub rows: Box<ListRows>,
     pub selected: Option<usize>,
     pub on_select: Option<Callback<usize>>,
     pub on_invoke: Option<Callback<usize>>,
     pub tree: Option<TreeBuilder>,
     pub on_expand: Option<Callback<(usize, bool)>>,
     pub header: Option<Box<Element>>,
-    pub row_styles: Box<RowStyles>,
 }
 
 /// Describes the item at a row index of a list shown as a tree.
@@ -1783,8 +1786,8 @@ impl From<Window> for Element {
 
 /// A vertically scrolling list of uniform-height rows. Created with [`ViewContext::list`].
 ///
-/// Only the rows within the viewport are built and laid out, so cost follows the visible area
-/// rather than the row count. Give the list a `Fill` or `Fixed` size; it has no content size.
+/// The list builds the visible rows and can keep rows with keyboard focus or open popups.
+/// Give the list a `Fill` or `Fixed` size; it has no content size.
 /// A list with a [`header`](Self::header) also scrolls horizontally when the header is wider
 /// than the list.
 pub struct List {
@@ -1795,6 +1798,21 @@ pub struct List {
 framed!(List);
 
 impl List {
+    /// Finds the current index of a row by its explicit key, or `None` if it was removed.
+    /// Use [`ViewContext::builder`] to look up the key in the component's current data.
+    ///
+    /// This lets focus and open popups follow an item that moves outside the viewport.
+    /// Without a lookup the list checks the visible rows and the old index. Rows without
+    /// an explicit key always follow their index.
+    ///
+    /// # Panics
+    ///
+    /// A returned index must be in range and the row at that index must have the given key.
+    pub fn find(mut self, find: Builder<Key, Option<usize>>) -> Self {
+        self.data.rows.find = Some(find);
+        self
+    }
+
     /// Sets the selected row, which is highlighted and is the starting point for keyboard
     /// navigation. An index outside the list means no selection.
     pub fn selected(mut self, index: Option<usize>) -> Self {
@@ -1866,14 +1884,14 @@ impl List {
     /// Row styles paint behind the row, inset by 2 pixels with the theme's corner radius, and
     /// their foreground colors the row's text that does not set its own.
     pub fn row_hover(mut self, style: Style) -> Self {
-        self.data.row_styles.row.hover = style;
+        self.data.rows.styles.row.hover = style;
         self
     }
 
     /// Sets the style of the selected row, as WinUI's `SelectedBackground`. By default it is
     /// filled with [`Color::SubtleFillSelected`].
     pub fn selected_row(mut self, style: Style) -> Self {
-        self.data.row_styles.selected.rest = style;
+        self.data.rows.styles.selected.rest = style;
         self
     }
 
@@ -1882,14 +1900,14 @@ impl List {
     /// [`selected_row`](Self::selected_row) style. By default it is filled with
     /// [`Color::SubtleFillSelectedHover`].
     pub fn selected_row_hover(mut self, style: Style) -> Self {
-        self.data.row_styles.selected.hover = style;
+        self.data.rows.styles.selected.hover = style;
         self
     }
 
     /// Sets the color of the pill at the leading edge of the selected row, or `None` for no pill,
     /// as WinUI's `SelectionIndicatorBrush`. By default it is [`Color::Accent`].
     pub fn selection_indicator(mut self, color: Option<Color>) -> Self {
-        self.data.row_styles.indicator = color;
+        self.data.rows.styles.indicator = color;
         self
     }
 }
@@ -1920,7 +1938,7 @@ impl<C: Component> ViewContext<C> {
     ///
     /// Layout calls `row` for visible rows and can keep rows with focus or open popups outside
     /// the viewport. A new declaration can call `row` at the old index to check the key and
-    /// refresh handlers. It does not search offscreen rows for a moved key. Between declarations
+    /// refresh handlers. Use [`List::find`] to locate a moved key offscreen. Between declarations
     /// it can reuse built rows, so do not rely on a call per scroll.
     /// Rows without a key are identified by index, separate from explicit keys. Give rows stable,
     /// unique keys if items can move. Duplicate keys panic when the rows are realized together,
@@ -1938,24 +1956,27 @@ impl<C: Component> ViewContext<C> {
             data: ListData {
                 count,
                 row_height: row_height.into(),
-                rows,
                 selected: None,
                 on_select: None,
                 on_invoke: None,
                 tree: None,
                 on_expand: None,
                 header: None,
-                row_styles: Box::new(RowStyles {
-                    row: Styles {
-                        hover: Style::new().fill(Color::SubtleFillHover),
-                        ..Styles::default()
+                rows: Box::new(ListRows {
+                    builder: rows,
+                    find: None,
+                    styles: RowStyles {
+                        row: Styles {
+                            hover: Style::new().fill(Color::SubtleFillHover),
+                            ..Styles::default()
+                        },
+                        selected: Styles {
+                            rest: Style::new().fill(Color::SubtleFillSelected),
+                            hover: Style::new().fill(Color::SubtleFillSelectedHover),
+                            ..Styles::default()
+                        },
+                        indicator: Some(Color::Accent),
                     },
-                    selected: Styles {
-                        rest: Style::new().fill(Color::SubtleFillSelected),
-                        hover: Style::new().fill(Color::SubtleFillSelectedHover),
-                        ..Styles::default()
-                    },
-                    indicator: Some(Color::Accent),
                 }),
             },
         }

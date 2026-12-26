@@ -339,6 +339,78 @@ fn scrolling_reuses_fields_without_shared_sessions() {
     assert!(ui.find(&field).is_visible());
 }
 
+struct Projects {
+    order: Vec<usize>,
+    lookup: fn(&[usize], Key) -> Option<usize>,
+}
+
+impl Component for Projects {
+    type Message = Vec<usize>;
+
+    fn update(&mut self, order: Self::Message, _: &mut Context<Self>) {
+        self.order = order;
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        cx.list(self.order.len(), 40.0, |app, index, _| {
+            let key = app.order[index];
+            row()
+                .key(key)
+                .child(button(format!("Project {key}")))
+                .into()
+        })
+        .find(cx.builder(|app, key, _| (app.lookup)(&app.order, key)))
+        .width(Length::Fill(1.0))
+        .height(Length::Fill(1.0))
+        .into()
+    }
+}
+
+fn projects(lookup: fn(&[usize], Key) -> Option<usize>) -> Harness<Projects> {
+    let mut ui = Harness::new(Projects {
+        order: (1..=30).collect(),
+        lookup,
+    })
+    .size(300.0, 200.0);
+    ui.focus(project_button());
+    ui
+}
+
+fn project_button() -> Query {
+    Query::name("Project 4").and(Query::role(Role::Button))
+}
+
+/// WinUI 2.6.4 ListView keeps focus through inserts above the button without scrolling.
+#[test]
+fn a_moved_button_keeps_focus_but_a_reinserted_button_does_not() {
+    let mut ui = projects(|rows, key| rows.iter().position(|&id| Key::from(id) == key));
+    let original = ui.component().order.clone();
+    let mut rows: Vec<_> = (100..110).chain(1..=30).collect();
+    ui.send(rows.clone());
+    assert_eq!(focused(&ui), "Project 4");
+    assert!(!ui.find(project_button()).is_visible());
+    ui.send(original.clone());
+    assert_eq!(focused(&ui), "Project 4");
+    assert!(ui.find(project_button()).is_visible());
+    ui.send(rows.clone());
+    rows[13] = 99;
+    ui.send(rows);
+    ui.send(original);
+    assert!(!ui.find(project_button()).is_focused());
+}
+
+#[test]
+#[should_panic(expected = "outside the list")]
+fn a_lookup_cannot_return_the_end_of_the_list() {
+    projects(|rows, _| Some(rows.len())).send((1..=30).collect());
+}
+
+#[test]
+#[should_panic(expected = "list lookup returned the wrong row")]
+fn a_lookup_cannot_return_another_rows_index() {
+    projects(|_, _| Some(0)).send((1..=30).collect());
+}
+
 #[test]
 fn an_edit_follows_its_key_through_churn_in_a_scrolled_list() {
     struct Fields(Vec<usize>);

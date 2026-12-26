@@ -294,8 +294,11 @@ core can avoid. In each case, show how the change simplifies the app and library
   to key the view. An index locates state only within the current view. Ignore messages for
   removed children and do not reuse ids while messages can still arrive. Key a separate editor
   when its owner changes, even if the text is identical. The core rejects duplicate keys among
-  siblings, windows and realized rows. Implicit row indices cannot alias explicit keys. Do not
-  build offscreen rows to check keys. On a double press, selection can reorder the list before
+  siblings, windows and realized rows. Implicit row indices cannot alias explicit keys.
+  Keep focused rows and popup anchors in index order with the visible rows. Check their old
+  index or use `List::find` on a new declaration. Do not scan by building offscreen rows.
+  Removing a popup's row removes its declaration, not a request to change the app's open state.
+  On a double press, selection can reorder the list before
   the invocation message runs. Map both indices to ids in the callbacks using the declared rows.
   Pulse and Explorer can share those rows. In Contacts, sharing the mutable filter results
   would copy them when an edit removes a match. Revisit state-aware callbacks only if they can

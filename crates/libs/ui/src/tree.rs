@@ -225,13 +225,12 @@ pub(crate) fn scrollbar(track: Rect, axis: Axis, content: f64, offset: f64) -> O
 pub(crate) struct ListState {
     pub count: usize,
     pub row_height: f32,
-    builder: RowBuilder,
+    pub source: Box<ListRows>,
     pub selected: Option<usize>,
     pub on_select: Option<Callback<usize>>,
     pub on_invoke: Option<Callback<usize>>,
     pub tree: Option<TreeBuilder>,
     pub on_expand: Option<Callback<(usize, bool)>>,
-    pub row_styles: Box<RowStyles>,
     pub scroll: ScrollState,
     /// Whether the first child is the header rather than a row.
     pub header: bool,
@@ -242,7 +241,10 @@ pub(crate) struct ListState {
 
 impl ListState {
     fn build(&self, component: &dyn Any, index: usize) -> Element {
-        let mut row = self.builder.build(component, (index, self.tree_row(index)));
+        let mut row = self
+            .source
+            .builder
+            .build(component, (index, self.tree_row(index)));
         row.key.get_or_insert(ElementKey::Index(index));
         row
     }
@@ -288,23 +290,44 @@ impl ListState {
         }
         let mut wanted: Vec<_> = visible.clone().collect();
         let mut checked = Vec::new();
-        for (index, row) in self.realized.iter().copied().zip(self.split(children).1) {
-            if visible.contains(&index) || index >= self.count || declares_session(row) {
+        let find = self.source.find.as_ref().filter(|_| !self.current);
+        for (mut index, row) in self.realized.iter().copied().zip(self.split(children).1) {
+            let lookup = match (find, row.key) {
+                (Some(find), Some(ElementKey::Explicit(key))) => Some((find, key)),
+                _ => None,
+            };
+            if lookup.is_none() && (visible.contains(&index) || index >= self.count) {
                 continue;
             }
-            if !focused.is_some_and(|id| row.find(id).is_some()) && row.top_popup().is_none() {
+            if (!focused.is_some_and(|id| row.find(id).is_some()) && row.top_popup().is_none())
+                || declares_session(row)
+            {
                 continue;
             }
-            // A new declaration can replace this item or change its handlers. Check the
-            // old index once. A move into the viewport is handled by keyed reconciliation.
             if !self.current {
+                if let Some((find, key)) = lookup {
+                    let Some(found) = find.build(component, key) else {
+                        continue;
+                    };
+                    assert!(
+                        found < self.count,
+                        "list lookup for {key:?} returned index {found} outside the list"
+                    );
+                    index = found;
+                }
                 let element = self.build(component, index);
                 if element.key != row.key {
+                    assert!(
+                        lookup.is_none(),
+                        "list lookup returned the wrong row at index {index}"
+                    );
                     continue;
                 }
                 checked.push((index, element));
             }
-            wanted.insert(wanted.partition_point(|&i| i < index), index);
+            if !visible.contains(&index) {
+                wanted.insert(wanted.partition_point(|&i| i < index), index);
+            }
         }
         if self.current && self.realized == wanted {
             return false;
@@ -317,6 +340,7 @@ impl ListState {
         };
         let mut take = match_siblings(release_children(rebuild), |node| node.key, "sibling");
         let mut retained = self.realized.iter().copied().zip(retained).peekable();
+        checked.sort_unstable_by_key(|&(index, _)| index);
         let mut checked = checked.into_iter().peekable();
         for &index in &wanted {
             while retained.next_if(|&(i, _)| i < index).is_some() {}
@@ -876,13 +900,12 @@ impl Node {
             (Kind::List(data), NodeKind::List(list)) => {
                 list.count = data.count;
                 list.row_height = metrics.resolve(data.row_height);
-                list.builder = data.rows;
+                list.source = data.rows;
                 list.selected = data.selected;
                 list.on_select = data.on_select;
                 list.on_invoke = data.on_invoke;
                 list.tree = data.tree;
                 list.on_expand = data.on_expand;
-                list.row_styles = data.row_styles;
                 // Rows are rebuilt during layout, when the viewport is known. Existing rows are
                 // kept so the rebuilt rows can reuse them.
                 list.current = false;
@@ -970,13 +993,12 @@ impl NodeKind {
             Kind::List(data) => Self::List(ListState {
                 count: 0,
                 row_height: 0.0,
-                builder: data.rows.clone(),
+                source: data.rows.clone(),
                 selected: None,
                 on_select: None,
                 on_invoke: None,
                 tree: None,
                 on_expand: None,
-                row_styles: Box::default(),
                 scroll: ScrollState {
                     scale: 1.0,
                     ..Default::default()
