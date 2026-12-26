@@ -243,6 +243,9 @@ impl<C: Component> Ui<C> {
         self.layout(w);
         let window = &mut self.windows[w];
         let id = window.input.focused()?;
+        if !window.has_area() {
+            window.root.as_ref()?.action_target(id)?;
+        }
         let (field, bounds) = field_at(window.root.as_mut()?, id)?;
         // Password fields turn the IME off, as WinUI's does.
         if field.password {

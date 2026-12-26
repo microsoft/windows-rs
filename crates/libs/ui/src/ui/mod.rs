@@ -851,6 +851,15 @@ impl<C: Component> Ui<C> {
         window.root = Some(Tree::new(root, style.title_bar));
         if !window.has_area() {
             window.sync_modal_scope();
+            // Layout cannot replace retained children yet. Retire their IME state before
+            // another window lays out the same session.
+            let root = window.root.as_mut().unwrap();
+            if let Some(id) = window.input.focused()
+                && root.action_target(id).is_none()
+                && let Some((field, _)) = field_at(root, id)
+            {
+                field.discard_composition();
+            }
         }
         window.stale_layout = true;
     }

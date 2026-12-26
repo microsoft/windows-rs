@@ -983,7 +983,7 @@ impl Input {
             && let Some(Node {
                 kind: NodeKind::TextField(_),
                 ..
-            }) = root.find(id)
+            }) = root.action_target(id)
         {
             effects.edits.push((id, edit));
         }

@@ -248,6 +248,75 @@ fn a_single_line_field_does_not_show_the_wrapped_layout_of_a_session() {
 }
 
 #[test]
+fn a_minimized_panel_cannot_reshape_a_session_in_another_window() {
+    struct Page(TextSession, bool);
+    impl Component for Page {
+        type Message = ();
+        fn update(&mut self, _: (), _: &mut Context<Self>) {
+            self.1 = true;
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let panel = cx.responsive(|page: &Self, _, _| {
+                if page.1 {
+                    row().into()
+                } else {
+                    text_field("word ".repeat(30)).session(&page.0).into()
+                }
+            });
+            let mut other = column().child(button("Focus"));
+            if self.1 {
+                other = other.child(
+                    text_area("word ".repeat(30))
+                        .session(&self.0)
+                        .id("destination"),
+                );
+            }
+            windows([window(panel), window(other)])
+        }
+    }
+    let mut ui = new_ui(Page(TextSession::new(), false));
+    let other = WindowId(1);
+    let size = Vector2::new(300.0, 300.0);
+    ui.resize(MAIN, size);
+    ui.resize(other, size);
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    send(
+        &mut ui,
+        Event::Compose {
+            text: "x".into(),
+            cursor: 1,
+        },
+    );
+    let id = ui.text_input(MAIN).unwrap().editor.0;
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(());
+    ui.update();
+    ui.prepare();
+    let input = ui.text_input(MAIN);
+    let root = ui.root(other);
+    let destination = root.find_marked(&Mark::Id("destination")).unwrap();
+    assert_ne!(ui.window(other).input.focused(), Some(destination));
+    let NodeKind::TextField(field) = &root.find(destination).unwrap().kind else {
+        panic!()
+    };
+    let document = field.document().unwrap();
+    assert!(document.wraps() && !document.composing());
+    assert!(input.is_none());
+    send(
+        &mut ui,
+        Event::Compose {
+            text: "y".into(),
+            cursor: 1,
+        },
+    );
+    let NodeKind::TextField(old) = &ui.root(MAIN).find(id).unwrap().kind else {
+        panic!()
+    };
+    assert!(old.composition.is_none());
+}
+
+#[test]
 fn a_session_rebuilds_the_display_when_the_next_field_changes_masking() {
     let session = TextSession::new();
     let mut ids = Ids::default();
