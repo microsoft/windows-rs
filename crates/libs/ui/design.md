@@ -14,6 +14,9 @@ in rustdoc, not a change log here.
 
 ## Plan
 
+Use the [core working plan](plan.md) for the current experiments in separating implementation
+responsibilities. Keep the public behavior and the review criteria here.
+
 Keep the API in preview. Before adding more desktop features, establish what applications can
 rely on and what ordinary updates cost. Keep the programming model: the app owns its state,
 handles messages and describes the view. The framework owns the retained tree and the native
