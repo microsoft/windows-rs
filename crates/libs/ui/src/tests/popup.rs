@@ -136,8 +136,91 @@ fn restoring_a_window_enters_layout_built_content_unless_focus_was_requested() {
     }
 }
 
+fn popup_panel(cx: &ViewContext<Popper>) -> Element {
+    cx.responsive(|_, _, cx| {
+        popup(anchor(), button("Old"))
+            .open(true, cx.callback(|_| 1))
+            .into()
+    })
+    .width(Length::Fixed(180.0))
+    .height(Length::Fixed(60.0))
+    .into()
+}
+
+fn defer_panel(ui: &mut Ui<Popper>) {
+    assert_eq!(focused_label(ui), "Old");
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(0);
+    ui.update();
+}
+
 #[test]
-fn a_frame_press_cannot_close_a_popup_waiting_for_rebuild() {
+fn a_retained_popup_does_not_take_escape_from_the_dialog() {
+    let mut ui = popper(|cx| modal(popup_panel(cx)).on_dismiss(cx.message(2)).into());
+    defer_panel(&mut ui);
+    key(&mut ui, VirtualKey::Escape, false);
+    assert_eq!(ui.component().clicks, [0, 2]);
+}
+
+#[test]
+fn a_retained_popup_does_not_block_page_shortcuts() {
+    let mut ui = popper(|cx| {
+        column()
+            .on_key(Shortcut::new(VirtualKey::Enter), cx.message(2))
+            .child(popup_panel(cx))
+            .into()
+    });
+    defer_panel(&mut ui);
+    key(&mut ui, VirtualKey::Enter, false);
+    assert_eq!(ui.component().clicks, [0, 2]);
+}
+
+#[test]
+fn tab_closes_the_current_popup_below_a_retained_popup() {
+    let mut ui = popper(|cx| {
+        column()
+            .child(popup(anchor(), label("Tip")).open(true, cx.callback(|_| 2)))
+            .child(popup_panel(cx))
+            .into()
+    });
+    defer_panel(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.component().clicks, [0, 2]);
+}
+
+#[test]
+fn deactivation_closes_the_popup_containing_a_dialog() {
+    let mut ui = popper(|cx| {
+        let content = cx.responsive(|page, _, _| {
+            if page.clicks.is_empty() {
+                button("Before").into()
+            } else {
+                modal(button("OK")).into()
+            }
+        });
+        popup(
+            anchor(),
+            content
+                .width(Length::Fixed(180.0))
+                .height(Length::Fixed(60.0)),
+        )
+        .open(true, cx.callback(u32::from))
+        .into()
+    });
+    assert_eq!(open_popups(&ui), 1);
+    ui.queue(2);
+    ui.update();
+    ui.prepare();
+    assert_eq!(open_popups(&ui), 2);
+    // The submitted frame still offers the containing popup for light dismissal.
+    send(&mut ui, Event::FramePress);
+    assert_eq!(ui.component().clicks, [2]);
+    send(&mut ui, Event::FocusOut);
+    assert_eq!(ui.component().clicks, [2, 0]);
+}
+
+#[test]
+fn neither_a_frame_press_nor_deactivation_closes_a_popup_waiting_for_rebuild() {
     let mut ui = popper(|cx| {
         cx.responsive(|page, _, cx| {
             popup(anchor(), button("Action"))
@@ -153,6 +236,7 @@ fn a_frame_press_cannot_close_a_popup_waiting_for_rebuild() {
     ui.queue(0);
     ui.update();
     send(&mut ui, Event::FramePress);
+    send(&mut ui, Event::FocusOut);
     assert_eq!(ui.component().clicks, [0]);
 }
 

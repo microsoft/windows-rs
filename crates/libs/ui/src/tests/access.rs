@@ -162,6 +162,75 @@ fn actions_skip_children_waiting_for_layout_but_not_the_list_header() {
 }
 
 #[test]
+fn a_retained_field_can_end_but_not_start_or_commit_a_composition() {
+    struct Page;
+    impl Component for Page {
+        type Message = bool;
+        fn update(&mut self, focus: bool, cx: &mut Context<Self>) {
+            if focus {
+                cx.focus("next");
+            }
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let editor = cx.responsive(|_, _, _| {
+                text_field("")
+                    .id("editor")
+                    .on_change(Callback::new(|_: Rope| panic!("stale commit")))
+                    .into()
+            });
+            scroll_view(
+                column()
+                    .child(
+                        editor
+                            .width(Length::Fixed(160.0))
+                            .height(Length::Fixed(40.0)),
+                    )
+                    .child(label("Gap").height(Length::Fixed(400.0)))
+                    .child(button("Next").id("next")),
+            )
+            .into()
+        }
+    }
+    let mut ui = new_ui(Page);
+    let size = Vector2::new(300.0, 300.0);
+    ui.resize(MAIN, size);
+    present(&mut ui);
+    act(&mut ui, "editor", Action::Focus);
+    let id = ui.window(MAIN).input.focused().unwrap();
+    let composing = |ui: &Ui<Page>| {
+        let NodeKind::TextField(field) = &ui.root(MAIN).find(id).unwrap().kind else {
+            panic!()
+        };
+        field.composition.is_some()
+    };
+    let compose = |text: &str| Event::Compose {
+        text: text.into(),
+        cursor: text.len(),
+    };
+    send(&mut ui, compose("a"));
+    present(&mut ui);
+    assert!(composing(&ui));
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(false);
+    ui.update();
+    send(&mut ui, compose(""));
+    assert!(!composing(&ui));
+    send(&mut ui, compose("b"));
+    assert!(!composing(&ui));
+    send(&mut ui, Event::Commit("c".into()));
+    ui.queue(true);
+    ui.update();
+    ui.resolve_requests().unwrap();
+    ui.resize(MAIN, size);
+    present(&mut ui);
+    assert!(!composing(&ui));
+    let root = ui.root(MAIN);
+    let next = root.find_marked(&Mark::Id("next")).unwrap();
+    assert_eq!(ui.window(MAIN).input.focused(), Some(next));
+    assert!(root.find(next).unwrap().bounds.bottom <= size.y);
+}
+
+#[test]
 fn moving_focus_does_not_commit_to_a_field_waiting_for_rebuild() {
     let mut ui = popper(|cx| {
         let editor = cx

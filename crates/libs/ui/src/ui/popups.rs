@@ -13,7 +13,9 @@ impl WindowState {
         let Some(root) = &mut self.root else {
             return false;
         };
-        if self.input.input_target(root, id).is_none() {
+        // Routed input respects the modal boundary. Window deactivation can also close
+        // its ancestors, but neither can call a popup awaiting declaration.
+        if root.action_target(id).is_none() {
             return false;
         }
         let Some(state) = root.popup_mut(id) else {

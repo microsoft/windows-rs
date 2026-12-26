@@ -509,7 +509,7 @@ impl Input {
         self.update_hover(root);
         self.access_mode = false;
         self.alt_alone = false;
-        self.dismiss_outside(Some(point), effects);
+        self.dismiss_outside(Some(point), root, effects);
         let target = self.hit(point, root).cloned();
         if let Some(Target {
             id,

@@ -319,13 +319,15 @@ impl Input {
     /// the topmost popup's targets, so it does nothing else outside them. A modal overlay's layer
     /// covers the window, so nothing beneath it closes, even for a press on the frame, which has
     /// no point.
-    fn dismiss_outside(&self, point: Option<Vector2>, effects: &mut Effects) {
+    fn dismiss_outside(&self, point: Option<Vector2>, root: &Tree, effects: &mut Effects) {
         for target in self.submitted.iter().rev() {
             if let TargetKind::Layer { modal } = target.kind {
                 if modal.is_some() || point.is_some_and(|point| contains(&target.bounds, point)) {
                     break;
                 }
-                effects.popups.push((target.id, false));
+                if self.input_target(root, target.id).is_some() {
+                    effects.popups.push((target.id, false));
+                }
             }
         }
     }
@@ -509,6 +511,14 @@ impl Input {
         root.input_target(id, self.modal, |_| {})
     }
 
+    /// Choose the top layer after excluding popups retained for a later layout.
+    fn input_popups<'a>(&self, root: &'a Tree) -> impl Iterator<Item = &'a Node> {
+        root.open_popups()
+            .into_iter()
+            .rev()
+            .filter_map(move |id| self.input_target(root, id))
+    }
+
     /// Set the input boundary after reconciliation or layout. Captured presses bypass hit
     /// testing, so check their owners here even when a minimized window defers layout.
     pub fn set_modal(&mut self, root: &Tree, modal: Option<NodeId>) {
@@ -665,13 +675,13 @@ impl Input {
                 }
             }
             Event::Char(_) if self.bound_key => {}
-            Event::Char(ch) => self.edit(root, effects, Edit::Insert(ch.to_string())),
+            Event::Char(ch) => self.edit(effects, Edit::Insert(ch.to_string())),
             Event::Compose { text, cursor } => {
-                self.edit(root, effects, Edit::Compose { text, cursor });
+                self.edit(effects, Edit::Compose { text, cursor });
             }
-            Event::Commit(text) => self.edit(root, effects, Edit::Commit(text)),
+            Event::Commit(text) => self.edit(effects, Edit::Commit(text)),
             Event::FramePress => {
-                self.dismiss_outside(None, effects);
+                self.dismiss_outside(None, root, effects);
                 self.access_mode = false;
                 self.alt_alone = false;
             }
@@ -683,7 +693,11 @@ impl Input {
                 // As in WinUI, a window activated with nothing focused focuses its first Tab
                 // stop, so a screen reader reads more than the title.
                 if self.focus().is_none() {
-                    let scope = root.top_popup().map_or(root.root(), |(_, content)| content);
+                    let scope = self
+                        .input_popups(root)
+                        .next()
+                        .and_then(Node::popup_content)
+                        .unwrap_or(root.root());
                     if let Some(&first) = self.stops(root, scope).first() {
                         self.focus_stop(first);
                         effects.shows.push(first.0);
@@ -727,6 +741,7 @@ impl Input {
         self.access_mode = false;
         self.alt_alone = false;
         self.held = None;
+        // Deactivation closes declared popups even when a modal blocks their input.
         for id in root.open_popups().into_iter().rev() {
             effects.popups.push((id, false));
         }
@@ -745,7 +760,7 @@ impl Input {
     fn context_menu(&mut self, point: Option<Vector2>, root: &Tree, effects: &mut Effects) {
         let target = match point {
             Some(point) => {
-                self.dismiss_outside(Some(point), effects);
+                self.dismiss_outside(Some(point), root, effects);
                 pointer_target(self.layer().iter(), point, root)
             }
             None => self.focused(),
@@ -982,14 +997,8 @@ impl Input {
         }
     }
 
-    /// Sends an edit to the focused text field, if any.
-    fn edit(&self, root: &Tree, effects: &mut Effects, edit: Edit) {
-        if let Some(id) = self.focused()
-            && let Some(Node {
-                kind: NodeKind::TextField(_),
-                ..
-            }) = self.input_target(root, id)
-        {
+    fn edit(&self, effects: &mut Effects, edit: Edit) {
+        if let Some(id) = self.focused() {
             effects.edits.push((id, edit));
         }
     }

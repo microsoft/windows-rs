@@ -202,7 +202,7 @@ impl Input {
         } else if key == VirtualKey::Escape {
             // Escape closes the topmost popup, staying in the mode for the layer beneath,
             // and leaves the mode once none is open.
-            if root.top_popup().is_none() {
+            if self.input_popups(root).next().is_none() {
                 self.access_mode = false;
                 return true;
             }
@@ -226,20 +226,20 @@ impl Input {
     /// Escape closes the topmost popup, or asks a modal overlay's owner to dismiss it; the view
     /// decides.
     fn dismiss(&mut self, stroke: KeyPress, root: &Tree, effects: &mut Effects) -> bool {
-        let Some((id, _)) = root
-            .top_popup()
-            .filter(|_| stroke.key == VirtualKey::Escape)
-        else {
+        if stroke.key != VirtualKey::Escape {
+            return false;
+        }
+        let Some(popup) = self.input_popups(root).next() else {
             return false;
         };
-        match self.input_target(root, id).map(|node| &node.kind) {
-            Some(NodeKind::Popup(state)) if state.modal => {
-                if let Some(callback) = state.on_dismiss.clone() {
-                    effects.calls.push(Box::new(move || callback.call(())));
-                }
+        if let NodeKind::Popup(state) = &popup.kind
+            && state.modal
+        {
+            if let Some(callback) = state.on_dismiss.clone() {
+                effects.calls.push(Box::new(move || callback.call(())));
             }
-            Some(_) => effects.popups.push((id, false)),
-            None => {}
+        } else {
+            effects.popups.push((popup.id, false));
         }
         true
     }
@@ -268,10 +268,14 @@ impl Input {
         if let Some(path) = self.focused().and_then(|id| self.input_path(root, id)) {
             return outward(path);
         }
-        if let Some((id, _)) = root.top_popup() {
-            return self.input_path(root, id).map(outward).unwrap_or_default();
+        if let Some(popup) = self.input_popups(root).next() {
+            return outward(root.path(popup.id).unwrap());
         }
-        vec![root.content()]
+        if self.modal.is_some() {
+            Vec::new()
+        } else {
+            vec![root.content()]
+        }
     }
 
     /// Records that a binding or default used the key, so its text is not typed. The user is
@@ -499,14 +503,13 @@ impl Input {
     /// As in WinUI's AutoSuggestBox, Tab can leave a popup that kept focus in the field.
     /// Only the top layer gets a close request. A modal always bounds traversal.
     fn tab_order(&self, root: &Tree, effects: &mut Effects) -> Vec<(NodeId, usize)> {
-        for (depth, id) in root.open_popups().into_iter().rev().enumerate() {
-            let popup = root.find(id).unwrap();
+        for (depth, popup) in self.input_popups(root).enumerate() {
             let order = self.stops(root, popup.popup_content().unwrap());
             if popup.is_modal() || !order.is_empty() {
                 return order;
             }
             if depth == 0 {
-                effects.popups.push((id, false));
+                effects.popups.push((popup.id, false));
             }
         }
         self.stops(root, root.root())

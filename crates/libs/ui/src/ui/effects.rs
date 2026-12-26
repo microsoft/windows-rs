@@ -48,7 +48,19 @@ impl<C: Component> Ui<C> {
             self.windows[w].scroll(id, axis, scroll, self.animate);
         }
         for (id, edit) in std::mem::take(&mut effects.edits) {
-            self.edit(w, id, Some(edit), &mut effects);
+            let window = &mut self.windows[w];
+            let root = window.root.as_mut().unwrap();
+            if let Some(NodeKind::TextField(_)) =
+                window.input.input_target(root, id).map(|node| &node.kind)
+            {
+                self.edit(w, id, Some(edit), &mut effects);
+            } else if matches!(edit, Edit::Compose { text, .. } if text.is_empty())
+                && let Some((field, _)) = field_at(root, id)
+            {
+                // The IME ended a retained composition. Clear it without revealing the
+                // old caret or sending an edit to a field awaiting declaration.
+                window.stale_layout |= field.discard_composition();
+            }
         }
         for (id, open) in std::mem::take(&mut effects.popups) {
             self.stale_view |= self.windows[w].request_popup(id, open, None, &mut effects.calls);
