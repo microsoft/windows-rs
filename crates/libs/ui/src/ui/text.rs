@@ -175,7 +175,7 @@ impl<C: Component> Ui<C> {
         // change handler cannot accept a commit on behalf of the new view.
         if edit.is_none() && root.action_target(id).is_none() {
             if let Some((field, _)) = field_at(root, id)
-                && field.discard_composition()
+                && field.composition.take().is_some()
             {
                 effects.cancel.push((window.id, (id, field.generation)));
             }
@@ -243,10 +243,14 @@ impl<C: Component> Ui<C> {
         self.layout(w);
         let window = &mut self.windows[w];
         let id = window.input.focused()?;
-        if !window.has_area() {
-            window.root.as_ref()?.action_target(id)?;
-        }
+        let retained = !window.has_area() && window.root.as_ref()?.action_target(id).is_none();
         let (field, bounds) = field_at(window.root.as_mut()?, id)?;
+        if retained {
+            // Returning None detaches the IME. The display may already belong to a
+            // different field, so discard only this field's composition.
+            field.composition = None;
+            return None;
+        }
         // Password fields turn the IME off, as WinUI's does.
         if field.password {
             return None;
