@@ -132,7 +132,7 @@ fn a_fixed_parent_clips_rows_and_nested_scroll_regions() {
 fn nested_panels_reserve_their_bounds_even_when_empty() {
     let mut layout = Layout::default();
     layout.resize(240, 300);
-    assert_eq!(layout.content_width(), 200);
+    assert_eq!(layout.content_size(), (200, 260));
     layout.arrange([
         (0, Span::Panel(140)),
         (1, Span::Panel(40)),

@@ -21,7 +21,7 @@ impl Layer {
         self.elements.focus = self.input.focus();
         if self
             .elements
-            .update(change, model, self.layout.content_width())
+            .update(change, model, self.layout.content_size())
         {
             let tracks = self.elements.tracks();
             #[cfg(test)]

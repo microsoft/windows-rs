@@ -15,6 +15,11 @@ the app and library together must maintain and how much work they do. This is no
 
 ## Open questions
 
+`layout_seam.rs` bounds row builds and label measurements for a wrapped title, two panes and
+a footer. The app supplies no viewport arithmetic. The library still walks static declarations
+on resize and indexes text on rebuild. A split adds two pane entries and a break in vertical
+search order. Judge that cost before generalizing to arbitrary rows or multiple fills.
+
 Offscreen focus and popup anchors retain their item subtrees. Nested lists build only the
 retained paths, but ordinary children still build. Decide how Tab should leave an offscreen
 item and where to place an offscreen anchor's popup. Deletion is distinct from eviction:
@@ -27,16 +32,13 @@ after reflow, sorting and Tab in a popup without stops against Windows before ex
 
 ## Next, one experiment at a time
 
-1. Prove layout can assign remaining space before list realization. A wrapped title above a
-   fixed sidebar and filling list must leave a bottom-aligned footer at both widths. Bound row
-   builds and sibling remeasurement. Stop if passes need shared flags or layout calls the renderer.
-2. Try `counter`, `hello` and `converter` unchanged. Compare work including Canvas drawing.
-3. Move an editor across containers and windows. Evaluate reuse of `windows-ui` text and host
+1. Try `counter`, `hello` and `converter` unchanged. Compare work including Canvas drawing.
+   Check whether measured text can be reused for paint without making layout call the renderer.
+2. Move an editor across containers and windows. Evaluate reuse of `windows-ui` text and host
    code before rewriting it. Keep selection and undo in the session. Test native hosting and
    accessibility separately.
 
-Keep measurement bounded to labels at a known width. Rebuilds reuse matched measurements but
-still index the measured labels. Do not infer general sizing or popup parity from reflow:
+Keep measurement bounded to labels at a known width. Do not infer popup parity from reflow:
 in `root_popup_content_stays_in_the_client`, `windows-ui` fills the window with the anchor
 and places the first action below it.
 

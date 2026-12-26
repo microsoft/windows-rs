@@ -96,6 +96,17 @@ pub struct Vector2 {
 
 pub enum Length {
     Fixed(f32),
+    /// Take the space left by the other children of the column.
+    Fill,
+}
+
+impl Length {
+    fn fixed(self) -> Option<i32> {
+        match self {
+            Self::Fixed(value) => Some(pixels(value)),
+            Self::Fill => None,
+        }
+    }
 }
 
 pub(crate) type Build = Box<dyn Fn(&dyn Any, Vector2) -> Element>;
@@ -133,14 +144,14 @@ impl<C: Component> List<C> {
         self
     }
 
-    pub fn height(self, Length::Fixed(height): Length) -> Element {
-        Element::new(Content::List(pixels(height), self.rows))
+    pub fn height(self, height: Length) -> Element {
+        Element::new(Content::List(height.fixed(), self.rows))
     }
 }
 
 impl Responsive {
-    pub fn height(self, Length::Fixed(height): Length) -> Element {
-        Element::new(Content::Panel(pixels(height), self.0))
+    pub fn height(self, height: Length) -> Element {
+        Element::new(Content::Panel(height.fixed(), self.0))
     }
 }
 
@@ -163,6 +174,7 @@ impl TextEdit {
 }
 
 pub struct Element {
+    pub(crate) size: (i32, i32),
     pub(crate) key: Option<Key>,
     pub(crate) enabled: bool,
     pub(crate) content: Content,
@@ -202,8 +214,10 @@ impl Popup {
 
 pub(crate) enum Content {
     Column(Vec<Element>),
-    Panel(i32, Build),
-    List(i32, Rows),
+    Split(i32, Option<Box<[Element; 2]>>),
+    Pane(bool),
+    Panel(Option<i32>, Build),
+    List(Option<i32>, Rows),
     Item(usize, Span),
     Text(Role, String, Option<Callback<()>>),
     Field(Rc<String>, Callback<TextEdit>, Callback<()>),
@@ -212,6 +226,7 @@ pub(crate) enum Content {
 impl Element {
     pub(crate) fn new(content: Content) -> Self {
         Self {
+            size: (0, 0),
             key: None,
             enabled: true,
             content,
@@ -247,6 +262,14 @@ impl Element {
 }
 
 pub struct Column(Vec<Element>);
+
+/// Fill the remaining height with two columns. The left column has a fixed width.
+pub fn split(width: f32, left: impl Into<Element>, right: impl Into<Element>) -> Element {
+    Element::new(Content::Split(
+        pixels(width),
+        Some(Box::new([left.into(), right.into()])),
+    ))
+}
 
 pub fn column() -> Column {
     Column(Vec::new())
@@ -305,7 +328,12 @@ impl<'a> Declaration<'a> {
         match self.content {
             Content::Text(_, text, _) => text,
             Content::Field(text, ..) => text,
-            Content::Column(_) | Content::Panel(..) | Content::List(..) | Content::Item(..) => {
+            Content::Column(_)
+            | Content::Split(..)
+            | Content::Pane(..)
+            | Content::Panel(..)
+            | Content::List(..)
+            | Content::Item(..) => {
                 unreachable!()
             }
         }

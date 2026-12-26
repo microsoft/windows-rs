@@ -1,5 +1,7 @@
+use super::shape::GAP;
 use super::{Content, Declaration, Element, Id, Key, Kind, Role, Span, Vector2, Viewport, tree};
 use std::any::Any;
+use std::borrow::BorrowMut;
 use std::collections::HashMap;
 use std::ops::Range;
 
@@ -28,21 +30,15 @@ struct Pins {
 #[derive(Clone, Copy, Default)]
 struct Metrics {
     width: i32,
+    height: i32,
     label: Option<fn(&str, i32) -> i32>,
 }
 
 impl Metrics {
-    fn row(self, role: Role, text: &str, previous: Option<&Entry>) -> State {
-        let height = match role {
+    fn height(self, role: Role, text: &str) -> i32 {
+        match role {
             Role::Label => match self.label {
                 Some(measure) if self.width > 0 => {
-                    if let Some(old) = previous
-                        && let State::Row(_, height, width) = old.state
-                        && width == self.width
-                        && old.element.as_ref().unwrap().row(role).text() == text
-                    {
-                        return State::Row(role, height, width);
-                    }
                     let height = measure(text, self.width);
                     assert!(height > 0, "label height must be positive");
                     height
@@ -51,8 +47,80 @@ impl Metrics {
             },
             Role::Heading => 54,
             Role::Button | Role::Field => 44,
+        }
+    }
+
+    // Columns share a vertical flow. Each pane or list item starts a new one.
+    fn measure(
+        self,
+        rows: &mut [(usize, impl BorrowMut<Element>)],
+        labels: &HashMap<(i32, &str), i32>,
+    ) {
+        let mut remaining = self.height;
+        let mut fill = None;
+        let mut index = 0;
+        while index < rows.len() {
+            let (depth, element) = &mut rows[index];
+            let element = element.borrow_mut();
+            let height = match &element.content {
+                Content::Column(_) => {
+                    index += 1;
+                    continue;
+                }
+                Content::Item(_, _) | Content::Pane(..) => unreachable!(),
+                Content::Text(Role::Label, _, _)
+                    if element.size.0 == self.width && element.size.1 > 0 =>
+                {
+                    Some(element.size.1)
+                }
+                Content::Text(Role::Label, text, _) => Some(
+                    labels
+                        .get(&(self.width, text.as_str()))
+                        .copied()
+                        .unwrap_or_else(|| self.height(Role::Label, text)),
+                ),
+                Content::Text(role, text, _) => Some(self.height(*role, text)),
+                Content::Field(..) => Some(self.height(Role::Field, "")),
+                Content::Panel(fixed, _) | Content::List(fixed, _) => *fixed,
+                Content::Split(..) => None,
+            };
+            let depth = *depth;
+            element.size = (self.width, height.unwrap_or_default());
+            if let Some(height) = height {
+                remaining = remaining.saturating_sub(height).saturating_sub(GAP);
+            } else {
+                assert!(fill.replace(index).is_none(), "only one fill per column");
+            }
+            index += 1;
+            while index < rows.len() && rows[index].0 > depth {
+                index += 1;
+            }
+        }
+        let Some(index) = fill else { return };
+        let height = remaining.max(0);
+        let element = rows[index].1.borrow_mut();
+        element.size.1 = height;
+        let Content::Split(left, _) = element.content else {
+            return;
         };
-        State::Row(role, height, self.width)
+        let left = left.min(self.width);
+        let right = (self.width - left - GAP).max(0);
+        let mut start = index + 1;
+        for width in [left, right] {
+            rows[start].1.borrow_mut().size = (width, height);
+            let depth = rows[start].0;
+            let mut end = start + 1;
+            while end < rows.len() && rows[end].0 > depth {
+                end += 1;
+            }
+            Self {
+                width,
+                height,
+                ..self
+            }
+            .measure(&mut rows[start + 1..end], labels);
+            start = end;
+        }
     }
 }
 
@@ -68,16 +136,22 @@ struct Entry {
 
 enum State {
     Column,
+    Pane(bool, i32, i32),
     Panel(Id, i32),
     List(Id, i32, Viewport),
     Item(usize, Span),
-    Row(Role, i32, i32),
+    Row(Role, i32),
 }
 
 impl Entry {
     fn span(&self) -> Span {
         match &self.state {
             State::Column => Span::Column,
+            State::Pane(right, width, height) => Span::Pane {
+                right: *right,
+                width: *width,
+                height: *height,
+            },
             State::Panel(_, height) => Span::Panel(*height),
             State::List(id, height, view) => Span::List {
                 id: *id,
@@ -85,7 +159,7 @@ impl Entry {
                 skip: view.skip(),
             },
             State::Item(_, span) => *span,
-            State::Row(_, height, _) => Span::Row(*height),
+            State::Row(_, height) => Span::Row(*height),
         }
     }
 
@@ -105,32 +179,31 @@ impl Entry {
         }
     }
 
-    fn children(
-        &mut self,
-        model: &dyn Any,
-        width: i32,
-        pins: &Pins,
-        parked: bool,
-    ) -> Vec<(usize, Element)> {
+    fn children(&mut self, model: &dyn Any, pins: &Pins, parked: bool) -> Vec<(usize, Element)> {
         let mut children = Vec::new();
+        let parent = self.element.as_ref().unwrap();
+        let (width, height) = parent.size;
         if width == 0 {
             return children;
         }
-        let parent = self.element.as_ref().unwrap();
         let depth = self.depth + 1;
         match (&mut self.state, &parent.content) {
-            (State::Panel(_, height), Content::Panel(_, build)) => {
+            (State::Panel(_, _), Content::Panel(_, build)) if height > 0 => {
                 let child = build(
                     model,
                     Vector2 {
                         x: width as f32,
-                        y: *height as f32,
+                        y: height as f32,
                     },
                 );
                 flatten(child, depth, parent.enabled, &mut children);
             }
             (State::List(id, _, view), Content::List(_, list)) => {
-                let visible = if parked { 0..0 } else { view.visible() };
+                let visible = if parked || height == 0 {
+                    0..0
+                } else {
+                    view.visible()
+                };
                 children.reserve(2 * visible.len());
                 let mut extra = Vec::new();
                 for pin in pins.items.iter().filter(|p| p.list == *id) {
@@ -178,6 +251,7 @@ impl Entry {
                         Span::Item(list.stride)
                     };
                     let mut item = Element::new(Content::Item(index, span));
+                    item.size = (width, list.stride);
                     item.key = Some(key);
                     children.push((depth, item));
                     flatten(child, depth + 1, parent.enabled, &mut children);
@@ -206,6 +280,7 @@ impl Declarations {
         Self {
             metrics: Metrics {
                 width: 0,
+                height: 0,
                 label: Some(label),
             },
             ..Default::default()
@@ -309,13 +384,19 @@ impl Declarations {
         }
     }
 
-    pub(crate) fn update(&mut self, change: Change, model: &dyn Any, width: i32) -> bool {
+    pub(crate) fn update(
+        &mut self,
+        change: Change,
+        model: &dyn Any,
+        (width, height): (i32, i32),
+    ) -> bool {
         let mut arrange = false;
         let mut targets = Vec::new();
         let relocate = matches!(change, Change::View(_) | Change::Resize);
         match change {
             Change::View(root) => {
                 self.metrics.width = width;
+                self.metrics.height = height;
                 let mut rows = Vec::new();
                 flatten(root, 0, true, &mut rows);
                 if rows.len() == self.entries.len()
@@ -325,11 +406,20 @@ impl Declarations {
                         .zip(&rows)
                         .all(|(entry, (depth, element))| entry.matches(*depth, element))
                 {
-                    for (entry, (_, element)) in self.entries.iter_mut().zip(rows) {
+                    for (entry, (_, mut element)) in self.entries.iter_mut().zip(rows) {
                         if let Content::Text(Role::Label, text, _) = &element.content {
-                            let old = entry.span();
-                            entry.state = self.metrics.row(Role::Label, text, Some(entry));
-                            arrange |= old != entry.span();
+                            let height = match &entry.element {
+                                Some(old)
+                                    if old.size.0 == width
+                                        && old.row(Role::Label).text() == text =>
+                                {
+                                    old.size.1
+                                }
+                                _ => self.metrics.height(Role::Label, text),
+                            };
+                            element.size = (width, height);
+                            arrange |= entry.span() != Span::Row(height);
+                            entry.state = State::Row(Role::Label, height);
                         }
                         entry.element = Some(element);
                     }
@@ -344,28 +434,52 @@ impl Declarations {
                 );
             }
             Change::Resize => {
-                if width == self.metrics.width {
+                if width == self.metrics.width && height == self.metrics.height {
                     return false;
                 }
                 self.metrics.width = width;
-                // A builder measures its new children, not the ones it replaces.
-                let mut rebuilding = None;
+                self.metrics.height = height;
+                let mut rows = Vec::new();
+                let mut roots = Vec::new();
+                let mut builder = None;
                 for (i, entry) in self.entries.iter_mut().enumerate() {
-                    if rebuilding.is_some_and(|depth| entry.depth > depth) {
+                    if builder.is_some_and(|depth| entry.depth > depth) {
                         continue;
                     }
-                    if let State::Panel(id, _) | State::List(id, ..) = entry.state {
-                        targets.push((i, id));
-                        rebuilding = Some(entry.depth);
-                    } else {
-                        rebuilding = None;
-                        if let State::Row(Role::Label, ..) = entry.state {
-                            let old = entry.span();
-                            let text = entry.element.as_ref().unwrap().row(Role::Label).text();
-                            entry.state = self.metrics.row(Role::Label, text, None);
-                            arrange |= old != entry.span();
-                        }
+                    builder = matches!(entry.state, State::Panel(..) | State::List(..))
+                        .then_some(entry.depth);
+                    let element = entry.element.as_mut().unwrap();
+                    roots.push((i, element.size));
+                    rows.push((entry.depth, element));
+                }
+                self.metrics.measure(&mut rows, &HashMap::new());
+                for (i, old) in roots {
+                    let entry = &mut self.entries[i];
+                    let element = entry.element.as_ref().unwrap();
+                    let (w, h) = element.size;
+                    if old == (w, h) {
+                        continue;
                     }
+                    let span = entry.span();
+                    match &mut entry.state {
+                        State::Pane(_, width, height) => (*width, *height) = (w, h),
+                        State::Row(_, height) => *height = h,
+                        State::Panel(id, height) => {
+                            *height = h;
+                            targets.push((i, *id));
+                        }
+                        State::List(id, height, view) => {
+                            let Content::List(_, list) = &element.content else {
+                                unreachable!()
+                            };
+                            *height = h;
+                            *view = Viewport::new(list.count, list.stride, h, Some(view));
+                            targets.push((i, *id));
+                        }
+                        State::Column => (),
+                        State::Item(..) => unreachable!(),
+                    }
+                    arrange |= span != entry.span();
                 }
             }
             Change::Show => {
@@ -416,7 +530,7 @@ impl Declarations {
         }
         let pins = self.pins(relocate);
         for (range, id) in ranges.into_iter().rev() {
-            let children = self.entries[range.start].children(model, width, &pins, false);
+            let children = self.entries[range.start].children(model, &pins, false);
             arrange |= self.replace(range.start + 1..range.end, id, children, model, &pins);
         }
         arrange
@@ -433,14 +547,21 @@ impl Declarations {
         let start = self.position(range.start);
         let end = self.position(range.end);
         let old = &self.entries[range.clone()];
+        let labels = old
+            .iter()
+            .filter_map(|entry| {
+                let element = entry.element.as_ref()?;
+                let Content::Text(Role::Label, text, _) = &element.content else {
+                    return None;
+                };
+                Some(((element.size.0, text.as_str()), element.size.1))
+            })
+            .collect();
         let previous = old
             .iter()
             .filter_map(|entry| match &entry.state {
                 State::List(id, ..) => Some((*id, entry)),
-                State::Row(role, ..)
-                    if entry.last_hidden != 0
-                        || (*role == Role::Label && self.metrics.label.is_some()) =>
-                {
+                State::Row(..) if entry.last_hidden != 0 => {
                     Some((self.tree.id(entry.start), entry))
                 }
                 _ => None,
@@ -453,6 +574,7 @@ impl Declarations {
             model,
             pins,
             metrics: self.metrics,
+            labels,
             previous,
             walk: self.tree.begin(parent, start..end),
             base: if range.start == 0 {
@@ -463,7 +585,12 @@ impl Declarations {
             next: start,
             entries: Vec::new(),
         };
-        build.visit_all(children);
+        let size = if range.start == 0 {
+            (self.metrics.width, self.metrics.height)
+        } else {
+            self.entries[range.start - 1].element.as_ref().unwrap().size
+        };
+        build.visit_all(children, size);
         build.walk.finish();
         let arrange = tracks(old).ne(tracks(&build.entries));
         let next = build.next;
@@ -510,6 +637,16 @@ fn flatten(mut element: Element, depth: usize, enabled: bool, rows: &mut Vec<(us
     element.enabled &= enabled;
     let children = match &mut element.content {
         Content::Column(items) => std::mem::take(items),
+        Content::Split(_, panes) => {
+            let panes = *panes.take().unwrap();
+            let enabled = element.enabled;
+            rows.push((depth, element));
+            for (i, pane) in panes.into_iter().enumerate() {
+                rows.push((depth + 1, Element::new(Content::Pane(i == 1))));
+                flatten(pane, depth + 2, enabled, rows);
+            }
+            return;
+        }
         _ => Vec::new(),
     };
     let enabled = element.enabled;
@@ -523,6 +660,7 @@ struct Build<'a> {
     model: &'a dyn Any,
     pins: &'a Pins,
     metrics: Metrics,
+    labels: HashMap<(i32, &'a str), i32>,
     previous: HashMap<Id, &'a Entry>,
     revision: u64,
     parked: Option<usize>,
@@ -533,7 +671,23 @@ struct Build<'a> {
 }
 
 impl Build<'_> {
-    fn visit_all(&mut self, children: Vec<(usize, Element)>) {
+    fn visit_all(&mut self, mut children: Vec<(usize, Element)>, (width, height): (i32, i32)) {
+        let metrics = Metrics {
+            width,
+            height,
+            ..self.metrics
+        };
+        if let Some((depth, first)) = children.first()
+            && matches!(first.content, Content::Item(..))
+        {
+            let depth = *depth;
+            for item in children.chunk_by_mut(|_, b| b.0 > depth) {
+                let height = item[0].1.size.1;
+                Metrics { height, ..metrics }.measure(&mut item[1..], &self.labels);
+            }
+        } else {
+            metrics.measure(&mut children, &self.labels);
+        }
         self.entries.reserve(children.len());
         for (depth, child) in children {
             self.visit(depth, child);
@@ -557,8 +711,16 @@ impl Build<'_> {
                 identify(Kind::Column);
                 State::Column
             }
-            Content::Panel(height, _) => State::Panel(identify(Kind::Panel), *height),
-            Content::List(height, list) => {
+            Content::Split(..) => {
+                identify(Kind::Split);
+                State::Column
+            }
+            Content::Pane(right) => {
+                identify(Kind::Pane);
+                State::Pane(*right, element.size.0, element.size.1)
+            }
+            Content::Panel(..) => State::Panel(identify(Kind::Panel), element.size.1),
+            Content::List(_, list) => {
                 let id = identify(Kind::List);
                 let old = previous.map(|entry| {
                     let State::List(_, _, view) = &entry.state else {
@@ -566,7 +728,8 @@ impl Build<'_> {
                     };
                     view
                 });
-                let mut view = Viewport::new(list.count, list.stride, *height, old);
+                let height = element.size.1;
+                let mut view = Viewport::new(list.count, list.stride, height, old);
                 view.first = old.and_then(|view| view.first);
                 if self.pins.relocate
                     && let Some(old) = old
@@ -578,7 +741,7 @@ impl Build<'_> {
                     assert!(index < list.count, "list lookup returned an invalid index");
                     view.align(index, old.skip());
                 }
-                State::List(id, *height, view)
+                State::List(id, height, view)
             }
             Content::Item(index, span) => {
                 identify(Kind::Item);
@@ -587,15 +750,16 @@ impl Build<'_> {
                 }
                 State::Item(*index, *span)
             }
-            Content::Text(role, text, _) => {
+            Content::Text(role, ..) => {
                 identify(Kind::Row(*role));
-                self.metrics.row(*role, text, previous)
+                State::Row(*role, element.size.1)
             }
             Content::Field(..) => {
                 identify(Kind::Row(Role::Field));
-                self.metrics.row(Role::Field, "", previous)
+                State::Row(Role::Field, element.size.1)
             }
         };
+        let size = element.size;
         let mut entry = Entry {
             last_hidden: if self.parked.is_some() {
                 self.revision
@@ -609,13 +773,10 @@ impl Build<'_> {
             element: Some(element),
         };
         self.next = entry.end();
-        let children = entry.children(
-            self.model,
-            self.metrics.width,
-            self.pins,
-            self.parked.is_some(),
-        );
+        let children = entry.children(self.model, self.pins, self.parked.is_some());
         self.entries.push(entry);
-        self.visit_all(children);
+        if !children.is_empty() {
+            self.visit_all(children, size);
+        }
     }
 }

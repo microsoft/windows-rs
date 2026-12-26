@@ -1,13 +1,13 @@
-use super::{Id, Span};
+use super::{Id, Span, shape::GAP};
 
 const MARGIN: i32 = 20;
-const GAP: i32 = 8;
 
 pub(crate) fn usable(width: u32, height: u32) -> bool {
     width > 2 * MARGIN as u32 && height != 0
 }
 
 struct Track {
+    pane: Option<(i32, i32)>,
     parked: bool,
     top: i32,
     height: i32,
@@ -16,6 +16,7 @@ struct Track {
 }
 
 struct Panel {
+    pane: Option<(i32, i32)>,
     depth: usize,
     item: bool,
     bottom: i32,
@@ -24,6 +25,7 @@ struct Panel {
 }
 
 struct Region {
+    pane: Option<(i32, i32)>,
     id: Id,
     parent: Option<usize>,
     top: i32,
@@ -41,6 +43,10 @@ pub(crate) struct Bounds {
 }
 
 impl Bounds {
+    fn contains(self, x: i32, y: i32) -> bool {
+        (self.left..self.left + self.width).contains(&x) && (self.start()..self.end()).contains(&y)
+    }
+
     fn start(self) -> i32 {
         self.top.max(self.clip.0)
     }
@@ -53,12 +59,13 @@ impl Bounds {
 pub(crate) struct Hits {
     submitted: Vec<(Id, Bounds)>,
     submitted_height: i32,
-    viewports: Vec<(Id, i32, i32)>,
-    width: i32,
+    viewports: Vec<(Id, Bounds)>,
+    breaks: Vec<usize>,
 }
 
 #[derive(Default)]
 pub(crate) struct Layout {
+    breaks: Vec<usize>,
     rows: Vec<Track>,
     viewports: Vec<Region>,
     width: i32,
@@ -100,12 +107,13 @@ impl Layout {
         usable(self.width as u32, self.height as u32)
     }
 
-    pub(crate) fn content_width(&self) -> i32 {
-        self.content_width
+    pub(crate) fn content_size(&self) -> (i32, i32) {
+        (self.content_width, (self.height - 2 * MARGIN).max(0))
     }
 
     pub(crate) fn arrange(&mut self, rows: impl IntoIterator<Item = (usize, Span)>) {
         self.rows.clear();
+        self.breaks.clear();
         self.viewports.clear();
         let mut top = MARGIN;
         let mut panels = Vec::<Panel>::new();
@@ -116,6 +124,7 @@ impl Layout {
             {
                 if matches!(span, Span::Row(_)) {
                     self.rows.push(Track {
+                        pane: None,
                         parked: true,
                         top: edge,
                         height: 0,
@@ -130,6 +139,7 @@ impl Layout {
                 top = panels.pop().unwrap().resume;
             }
             let mut viewport = panels.last().and_then(|panel| panel.viewport);
+            let mut pane = panels.last().and_then(|panel| panel.pane);
             let height = match span {
                 Span::Column => continue,
                 Span::Parked { before } => {
@@ -138,10 +148,23 @@ impl Layout {
                     parked = Some((depth, if before { start } else { end }));
                     continue;
                 }
-                Span::Panel(height) | Span::List { height, .. } | Span::Item(height) => {
+                Span::Panel(height)
+                | Span::List { height, .. }
+                | Span::Item(height)
+                | Span::Pane { height, .. } => {
                     let bottom = top.checked_add(height).unwrap();
                     let item = matches!(span, Span::Item(_));
-                    let resume = bottom.checked_add(if item { 0 } else { GAP }).unwrap();
+                    let mut resume = bottom.checked_add(if item { 0 } else { GAP }).unwrap();
+                    if let Span::Pane { right, width, .. } = span {
+                        let (left, available) = pane.unwrap_or((MARGIN, self.content_width));
+                        if right {
+                            self.breaks.push(self.rows.len());
+                            pane = Some((left + available - width, width));
+                        } else {
+                            pane = Some((left, width));
+                            resume = top;
+                        }
+                    }
                     // Items can scroll into view. Fixed children cannot escape their parent.
                     let bottom = match panels.last() {
                         Some(parent) if !item => bottom.min(parent.bottom),
@@ -153,6 +176,7 @@ impl Layout {
                             (start.max(top), end.min(bottom))
                         });
                         self.viewports.push(Region {
+                            pane,
                             id,
                             parent: viewport,
                             top,
@@ -163,6 +187,7 @@ impl Layout {
                         top -= skip;
                     }
                     panels.push(Panel {
+                        pane,
                         depth,
                         item,
                         bottom,
@@ -184,6 +209,7 @@ impl Layout {
                 None => (top, height, i32::MAX),
             };
             self.rows.push(Track {
+                pane,
                 parked: false,
                 top: row_top,
                 height: row_height,
@@ -268,13 +294,14 @@ impl Layout {
             }
             parent = region.parent;
         }
-        track.height > 0 && track.top < track.bottom
+        track.height > 0 && track.top < track.bottom && track.pane.is_none_or(|(_, w)| w > 0)
     }
 
     fn at(&self, row: &Track) -> Bounds {
+        let (left, width) = row.pane.unwrap_or((MARGIN, self.content_width));
         Bounds {
-            left: MARGIN,
-            width: self.width - 2 * MARGIN,
+            left,
+            width,
             top: row.top - self.offset,
             height: row.height,
             clip: match row.viewport {
@@ -288,43 +315,73 @@ impl Layout {
         }
     }
 
-    pub(crate) fn visible(&self) -> impl Iterator<Item = (usize, Bounds)> {
-        let n = self.rows.partition_point(|r| self.at(r).end() <= 0);
-        self.rows
-            .iter()
+    fn visible_in(&self, range: std::ops::Range<usize>) -> impl Iterator<Item = (usize, Bounds)> {
+        let start = range.start;
+        let rows = &self.rows[range];
+        let n = rows.partition_point(|r| self.at(r).end() <= 0);
+        rows.iter()
             .enumerate()
             .skip(n)
-            .map(move |(i, row)| (i, self.at(row)))
-            .filter(|(_, b)| b.start() < b.end() && b.end() > 0)
+            .map(move |(i, row)| (start + i, self.at(row)))
+            .filter(|(_, b)| b.width > 0 && b.start() < b.end() && b.end() > 0)
             .take_while(|(_, b)| self.usable() && b.start() < self.height)
+    }
+
+    pub(crate) fn visible(&self) -> impl Iterator<Item = (usize, Bounds)> {
+        runs(&self.breaks, self.rows.len()).flat_map(|range| self.visible_in(range))
     }
 
     pub(crate) fn publish(&self, hits: &mut Hits, id: impl Fn(usize) -> Id) {
         hits.submitted.clear();
-        hits.submitted
-            .extend(self.visible().map(|(i, b)| (id(i), b)));
+        hits.breaks.clear();
+        for range in runs(&self.breaks, self.rows.len()) {
+            if range.start != 0 {
+                hits.breaks.push(hits.submitted.len());
+            }
+            hits.submitted
+                .extend(self.visible_in(range).map(|(i, b)| (id(i), b)));
+        }
         hits.submitted_height = self.height;
-        hits.width = self.width;
         hits.viewports.clear();
         hits.viewports
             .extend(self.viewports.iter().filter_map(|region| {
                 let (start, end) = region.clip;
                 let start = start - self.offset;
                 let end = end - self.offset;
-                (start < self.height && end > 0).then_some((region.id, start, end))
+                let (left, width) = region.pane.unwrap_or((MARGIN, self.content_width));
+                (start < self.height && end > 0).then_some((
+                    region.id,
+                    Bounds {
+                        left,
+                        width,
+                        top: start,
+                        height: end - start,
+                        clip: (start, end),
+                    },
+                ))
             }));
     }
 }
 
+// A right pane starts back at the top. Rows within each run remain in vertical order.
+fn runs(breaks: &[usize], len: usize) -> impl Iterator<Item = std::ops::Range<usize>> {
+    let mut start = 0;
+    breaks
+        .iter()
+        .copied()
+        .chain([len])
+        .map(move |end| std::mem::replace(&mut start, end)..end)
+}
+
 impl Hits {
     pub(crate) fn viewports(&self, x: i32, y: i32) -> Vec<Id> {
-        if !(MARGIN..self.width - MARGIN).contains(&x) || !(0..self.submitted_height).contains(&y) {
+        if !(0..self.submitted_height).contains(&y) {
             return Vec::new();
         }
         self.viewports
             .iter()
             .rev()
-            .filter_map(|&(id, start, end)| (start..end).contains(&y).then_some(id))
+            .filter_map(|&(id, b)| b.contains(x, y).then_some(id))
             .collect()
     }
 
@@ -332,8 +389,11 @@ impl Hits {
         if !(0..self.submitted_height).contains(&y) {
             return None;
         }
-        let index = self.submitted.partition_point(|(_, b)| b.end() <= y);
-        let &(id, b) = self.submitted.get(index)?;
-        (b.start() <= y && (b.left..b.left + b.width).contains(&x)).then_some(id)
+        runs(&self.breaks, self.submitted.len()).find_map(|range| {
+            let rows = &self.submitted[range];
+            let index = rows.partition_point(|(_, b)| b.end() <= y);
+            let &(id, b) = rows.get(index)?;
+            b.contains(x, y).then_some(id)
+        })
     }
 }

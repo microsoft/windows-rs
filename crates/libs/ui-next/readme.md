@@ -21,7 +21,7 @@ or layout engine. `src/shape.rs` is data shared across the boundaries:
 
 `component.rs` describes what the app declares. `realize.rs` owns the entries and their tree.
 One entry holds a declaration, its position and any viewport state. A view replaces the root;
-a change in visible items or content width replaces a builder's children. Both use the same
+a change in visible items or assigned size replaces a builder's children. Both use the same
 parent-first tree walk. Release drops application captures before model updates but preserves
 identity and geometry. The result of an update says whether layout spans changed, not whether
 builders ran. Input reads identity and eligibility from one snapshot. Layout receives row heights,
@@ -37,6 +37,7 @@ anchor reopens before another frame is submitted.
 | `tree.rs` | Replace one sibling scope. Preserve other scopes and never revive an ID. |
 | `realize.rs` | Replace values and callbacks independently of identity and layout. |
 | `layout.rs` | Reserve fixed panel bounds. Only submission changes the hit map. |
+| `layout_seam.rs` | Measure siblings before building a filling list. Route hits by pane. |
 | `input.rs` | Resolve a submitted ID against current eligibility and return an effect. |
 | `focus.rs` | Wrap once in either direction and skip ineligible rows. |
 | `pointer.rs` | Only release over the same surviving button activates it. |
@@ -65,7 +66,12 @@ panic, including across roles. Changing a container's kind retires its whole sub
 follows visible focus by ID. A page reflow reveals previously visible focus without undoing a
 wheel scroll. List position follows the viewport rules below, independently of focus.
 
-`cx.responsive` takes the available column width and a fixed height in client pixels. Content is
+Lists and responsive panels take `Length::Fixed(pixels)` or `Length::Fill`. One child can
+take the height left after measuring its siblings and spacing. `split(width, left, right)`
+takes that space and gives the left pane a fixed width and the right pane the remaining width.
+Nested columns share the same vertical flow. Each pane, panel and list item starts its own.
+
+`cx.responsive` receives its assigned width and height in client pixels. Content is
 clipped to that height without resizing the rows. Fully clipped panel rows are not focusable.
 Minimize retains the last usable size. The driver publishes visible bounds and IDs on `Ok(true)`,
 not actions. Submission does not establish physical display.

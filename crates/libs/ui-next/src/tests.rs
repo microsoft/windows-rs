@@ -344,7 +344,11 @@ fn flattened_positions_agree_with_key_order_across_empty_and_adjacent_columns() 
             key += len;
         }
         rows.push(single(key));
-        view.update(Change::View(super::column().children(rows).into()), &(), 0);
+        view.update(
+            Change::View(super::column().children(rows).into()),
+            &(),
+            (0, 0),
+        );
         assert_eq!(view.len(), key as usize + 1);
         for i in 0..view.len() {
             assert_eq!(view.row(i).role, Role::Button);
