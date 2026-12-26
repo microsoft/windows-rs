@@ -305,8 +305,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   instances; string ids are window-wide. Revisit if large lists make handles burdensome.
 - **Layout and lists:** use `Layout` with typed child data and keyed rebuilds. Keep the list's
   viewport, single selection, fixed row height and UIA rows together until another virtualizer
-  duplicates them or an app needs multiple selection. Reuse overlapping rows between declarations
-  except when editing sessions may change owners. Revisit if editable scrolling is costly.
+  duplicates them or an app needs multiple selection. Layout chooses the visible range. List
+  reconciliation reuses overlapping rows between declarations unless a row declares a
+  `TextSession`. Even a field that does not hold its session can become the first claimant.
 - **Semantics:** roles identify controls; declared state supplies toggle, selection and range
   patterns. Keep default roles contextual. Extend only for a concrete missing pattern. Text-only
   cells use their text as the name, unlike Explorer's column name and value. Ctrl+Left/Right and

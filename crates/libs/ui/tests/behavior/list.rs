@@ -151,6 +151,41 @@ fn a_song_moves_to_the_top_only_when_loaded() {
 }
 
 #[test]
+fn scrolling_reuses_fields_without_shared_sessions() {
+    struct Fields(Cell<usize>);
+
+    impl Component for Fields {
+        type Message = ();
+
+        fn update(&mut self, (): (), _: &mut Context<Self>) {}
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            cx.list(10_000, 40.0, |this, index, _| {
+                this.0.set(this.0.get() + 1);
+                row()
+                    .child(text_field("same").name(format!("Field {index}")))
+                    .into()
+            })
+            .width(Length::Fill(1.0))
+            .height(Length::Fill(1.0))
+            .into()
+        }
+    }
+
+    let mut ui = Harness::new(Fields(Cell::new(0))).size(300.0, 200.0);
+    let field = ui.find(Query::name("Field 3"));
+    ui.focus(&field);
+    ui.key(VirtualKey::Home);
+    ui.key(VirtualKey::Right);
+    ui.component().0.set(0);
+    ui.wheel(&field, -1.0);
+    assert_eq!(ui.find(&field).bounds().top, 0.0);
+    assert_eq!(ui.find(&field).selection(), Some(1..1));
+    assert_eq!(focused(&ui), "Field 3");
+    assert_eq!(ui.component().0.get(), 3);
+}
+
+#[test]
 fn an_edit_follows_its_key_through_churn_in_a_scrolled_list() {
     struct Fields(Vec<usize>);
 

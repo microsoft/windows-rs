@@ -404,6 +404,10 @@ impl FieldState {
         }
     }
 
+    pub fn declares_session(&self) -> bool {
+        self.session.is_some()
+    }
+
     pub fn holds_session(&self, session: &TextSession) -> bool {
         self.holds && TextSession::same(self.session.as_ref(), Some(session))
     }

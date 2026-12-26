@@ -903,42 +903,16 @@ fn arrange_list(
     }
 
     let visible = list.visible();
-    if list.realized.as_ref() != Some(&visible) {
-        let header = list.header as usize;
-        let build = |index| {
-            let mut element = list
-                .rows
-                .build(realize.component, (index, list.tree_row(index)));
-            element.key.get_or_insert(ElementKey::Index(index));
-            element
-        };
-        // A view declaration invalidates the range. Between declarations, scrolling changes
-        // positions but not row data. Fields must still hand off sessions in declaration order.
-        if let Some(old) = &list.realized
-            && old.start < visible.end
-            && visible.start < old.end
-            && !children[header..].iter().any(contains_field)
-        {
-            let start = old.start.max(visible.start);
-            let end = old.end.min(visible.end);
-            children.truncate(header + (end - old.start));
-            children.drain(header..header + (start - old.start));
-            let entering = (visible.start..start)
-                .chain(end..visible.end)
-                .map(build)
-                .collect();
-            rebuild(children, header..children.len(), entering, enabled, realize);
-            children[header..header + (end - visible.start)].rotate_right(start - visible.start);
-        } else {
-            let elements = visible.clone().map(build).collect();
-            rebuild(children, header..header, elements, enabled, realize);
-        }
-        list.realized = Some(visible.clone());
-    }
-
-    fn contains_field(node: &Node) -> bool {
-        matches!(node.kind, NodeKind::TextField(_)) || node.children.iter().any(contains_field)
-    }
+    realize.built |= list.realize_rows(
+        children,
+        visible.clone(),
+        realize.component,
+        realize.ids,
+        Scope {
+            enabled,
+            metrics: realize.metrics,
+        },
+    );
 
     let (_, rows) = list.split_mut(children);
     let seen = realize.visible;
@@ -958,33 +932,6 @@ fn arrange_list(
         }
     }
     realize.visible = seen;
-}
-
-/// Replaces the children after `keep` with `elements`. The retained rows in `keep` share
-/// their keys with the entering rows. A header before `keep` is reconciled separately.
-/// Children that leave give their sessions back before the new declarations claim them.
-pub(crate) fn rebuild(
-    children: &mut Vec<Node>,
-    keep: Range<usize>,
-    elements: Vec<Element>,
-    enabled: bool,
-    realize: &mut Realize,
-) {
-    let mut old = children.split_off(keep.end);
-    for child in &mut old {
-        release_sessions(child, None);
-    }
-    children.extend(reconcile_children(
-        old,
-        &children[keep],
-        elements,
-        realize.ids,
-        Scope {
-            enabled,
-            metrics: realize.metrics,
-        },
-    ));
-    realize.built = true;
 }
 
 pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {

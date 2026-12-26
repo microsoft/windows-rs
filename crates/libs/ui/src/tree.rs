@@ -240,6 +240,53 @@ pub(crate) struct ListState {
 }
 
 impl ListState {
+    /// Between declarations a scroll changes positions but not row data. A session can
+    /// change owners even when its field stays visible, so reconcile claimants in order.
+    pub fn realize_rows(
+        &mut self,
+        children: &mut Vec<Node>,
+        visible: Range<usize>,
+        component: &dyn Any,
+        ids: &mut Ids,
+        scope: Scope,
+    ) -> bool {
+        fn declares_session(node: &Node) -> bool {
+            matches!(&node.kind, NodeKind::TextField(field) if field.declares_session())
+                || node.children.iter().any(declares_session)
+        }
+
+        if self.realized.as_ref() == Some(&visible) {
+            return false;
+        }
+        let header = self.header as usize;
+        let build = |index| {
+            let mut element = self.rows.build(component, (index, self.tree_row(index)));
+            element.key.get_or_insert(ElementKey::Index(index));
+            element
+        };
+        if let Some(old) = &self.realized
+            && old.start < visible.end
+            && visible.start < old.end
+            && !children[header..].iter().any(declares_session)
+        {
+            let start = old.start.max(visible.start);
+            let end = old.end.min(visible.end);
+            children.truncate(header + (end - old.start));
+            children.drain(header..header + (start - old.start));
+            let entering = (visible.start..start)
+                .chain(end..visible.end)
+                .map(build)
+                .collect();
+            rebuild(children, header..children.len(), entering, ids, scope);
+            children[header..header + (end - visible.start)].rotate_right(start - visible.start);
+        } else {
+            let elements = visible.clone().map(build).collect();
+            rebuild(children, header..header, elements, ids, scope);
+        }
+        self.realized = Some(visible);
+        true
+    }
+
     /// Where the row at `index` sits in the tree, if the list is one.
     pub fn tree_item(&self, index: usize) -> Option<TreeItem> {
         self.tree
@@ -913,7 +960,7 @@ pub(crate) fn match_siblings<T, K: Copy + Eq + std::hash::Hash + std::fmt::Debug
 }
 
 /// Matches keyed children by key and unkeyed children by their order among unkeyed siblings.
-pub(crate) fn reconcile_children(
+fn reconcile_children(
     old: Vec<Node>,
     retained: &[Node],
     elements: Vec<Element>,
@@ -930,6 +977,28 @@ pub(crate) fn reconcile_children(
         .into_iter()
         .map(|element| reconcile(take(element.key), element, ids, scope))
         .collect()
+}
+
+/// Retained children share keys with entering rows, but the header has its own scope.
+/// Release sessions before the new declarations claim them.
+pub(crate) fn rebuild(
+    children: &mut Vec<Node>,
+    keep: Range<usize>,
+    elements: Vec<Element>,
+    ids: &mut Ids,
+    scope: Scope,
+) {
+    let mut old = children.split_off(keep.end);
+    for child in &mut old {
+        release_sessions(child, None);
+    }
+    children.extend(reconcile_children(
+        old,
+        &children[keep],
+        elements,
+        ids,
+        scope,
+    ));
 }
 
 impl Node {

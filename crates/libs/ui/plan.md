@@ -10,9 +10,9 @@ this plan when the architectural questions are settled.
 
 ## First: what survives list eviction?
 
-`arrange_list` chooses visible indices, builds and reconciles rows, and searches their subtrees
-for text fields to decide whether reuse is safe. Separate the viewport calculation from the
-decision about which identities survive. Do not assume a live identity needs a live subtree.
+Layout requests a range from `ListState::realize_rows`. Reconciliation decides which rows
+survive. Today the range is also the lifetime boundary: `Input::retain` clears focus when the
+node disappears. Do not assume a live identity needs a live subtree.
 
 Reproduced on `cdb96e7fe2` with `Harness`, a 300 x 200 filling list of 40 DIP rows keyed 1..30,
 each a button with a controlled popup:
@@ -23,9 +23,15 @@ each a button with a controlled popup:
 | Focus 4, prepend 100..109, then remove them | No focus when 4 returns |
 | Open 4, prepend 100..109 | Popup disappears, model still says open |
 
-1. Observe WinUI focus during eviction and after return. Check Tab and explicit focus changes
-   while away. Decide the controlled popup contract separately. Capture the agreed behavior
-   in `tests/behavior` before changing the core.
+WinUI 2.6.4 `ListView` at 150% scale, with a button per item and another after the list:
+the same button kept keyboard focus at offset 640 and back at 0. Tab while away moved focus
+to the following button. Neither Tab nor explicit focus there was undone on return. Prepending
+ten items moved button 4 from y=120 to 520 without scrolling or changing focus. Removing them
+returned it to y=120. These observations do not establish popup or deletion behavior.
+
+1. Capture the focus cases in `tests/behavior`. A scroll leaves the model unchanged. After a
+   declaration, how can the list tell a moved key from a deleted one without building hidden
+   rows? Decide the controlled popup contract separately.
 2. Distinguish eviction, deletion and key reuse. Check stale presses and submitted hits,
    offscreen accessibility, and the first visible claimant of a shared editing session.
    Keep scroll anchoring separate: moving the viewport can hide a focus failure.
@@ -36,7 +42,6 @@ each a button with a controlled popup:
 
 | Owner | Change that should stay local |
 | --- | --- |
-| Reconciliation | Change row reuse without changing layout's knowledge of editor types. |
 | Focus and layers | Change restoration without separate page and popup repair paths. |
 | Geometry | Change arrangement without changing hit testing, painting or accessibility. |
 | Editing | Move a session between windows or containers without editor code walking the tree. |
