@@ -393,8 +393,11 @@ core can avoid. In each case, show how the change simplifies the app and library
   drawings, arrange only requesting layouts and keep drawing resources while declared.
 - **Drawing:** paint records commands in a `Scene`, which compares them with the last frame's and
   draws disjoint rectangles in one submission. Merge overlapping ink and skip blocks of commands
-  outside each repair, including inside viewport clips. Draw everything when repairs exceed half
-  the window or 256 rectangles, or after creation, a resize, `WM_PAINT` or a settings change,
+  outside each repair, including inside viewport clips. Count the clipped pixel rectangles sent
+  to the swap chain. Draw everything if they cover more than half the buffer, number more than
+  256 or intersect more blocks in total than 16 passes over the scene. Alternating draws at
+  opposite corners can make every block intersect every repair. Also draw everything after
+  creation, a resize, `WM_PAINT` or a settings change,
   since font smoothing changes pixels without changing a command. Only `Scene` tracks changes.
   Visible plain drawings and text color runs are called for every frame, caret
   blinks included; canvases and viewport drawings reuse their images. The reason is separation,

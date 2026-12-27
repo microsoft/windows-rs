@@ -368,6 +368,71 @@ fn sparse_changes_inside_a_viewport_skip_distant_commands() {
 }
 
 #[test]
+fn scattered_commands_do_not_force_a_scan_per_repair() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device.create_render_target(512, 512).unwrap();
+    let frame = |scattered: bool, color| {
+        let scene = Scene::new(Rect::new(0.0, 0.0, 512.0, 512.0), 1.0);
+        for i in 0..1024 {
+            let corner = if scattered { i % 2 } else { i / 512 };
+            let x = (corner * 508) as f32;
+            scene.fill(
+                Rect::from_xywh(x, x, 4.0, 4.0),
+                0.0,
+                Rgba::from_rgb8(0, 0, 0),
+            );
+        }
+        for i in 0..125 {
+            let x = (6 + i * 4) as f32;
+            scene.fill(Rect::from_xywh(x, 250.0, 2.0, 2.0), 0.0, color);
+        }
+        scene
+    };
+    draw(&device, &images, &target, |surface| {
+        for scattered in [false, true] {
+            let last = frame(scattered, Rgba::from_rgb8(0, 0, 0));
+            let current = frame(scattered, Rgba::from_rgb8(255, 0, 0));
+            crate::scene::VISITS.set(0);
+            let repairs = current.draw(Some(&last), surface);
+            let visits = crate::scene::VISITS.get();
+            if scattered {
+                assert_eq!(visits, 1024 + 125);
+                assert!(repairs.is_none());
+            } else {
+                assert_eq!(repairs.unwrap().len(), 125);
+            }
+        }
+    });
+}
+
+#[test]
+fn half_the_buffer_stays_partial_at_fractional_scale() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device
+        .create_render_target_with_dpi(100, 100, 120.0, 120.0)
+        .unwrap();
+    let frame = |color| {
+        let scene = Scene::new(Rect::new(0.0, 0.0, 80.0, 80.0), 1.25);
+        for x in [0.0, 28.0] {
+            scene.fill(
+                Rect::new(x / 1.25, 0.0, (x + 25.0) / 1.25, 80.0),
+                0.0,
+                color,
+            );
+        }
+        scene
+    };
+    draw(&device, &images, &target, |surface| {
+        let last = frame(Rgba::from_rgb8(0, 0, 0));
+        let current = frame(Rgba::from_rgb8(255, 0, 0));
+        let repairs = current.draw(Some(&last), surface).unwrap();
+        assert_eq!(repairs, [[0, 0, 25, 100], [28, 0, 53, 100]]);
+    });
+}
+
+#[test]
 fn combined_repairs_stop_comparison_above_half_the_window() {
     let device = GpuDevice::new_warp().unwrap();
     let images = Images::default();
