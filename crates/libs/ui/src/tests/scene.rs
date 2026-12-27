@@ -242,11 +242,12 @@ fn drawing_only_changes_matches_drawing_everything() {
             ui.submitted(MAIN);
             let pixels = target.read_pixels().unwrap();
             partial += damage.is_some() as u32;
-            let [l, t, r, b] = damage.unwrap_or([0, 0, w as i32, h as i32]);
-            for y in t..b {
-                let row = (y as usize * w as usize + l as usize) * 4
-                    ..(y as usize * w as usize + r as usize) * 4;
-                screen[row.clone()].copy_from_slice(&pixels[row]);
+            for &[l, t, r, b] in damage.as_deref().unwrap_or(&[[0, 0, w as i32, h as i32]]) {
+                for y in t..b {
+                    let row = (y as usize * w as usize + l as usize) * 4
+                        ..(y as usize * w as usize + r as usize) * 4;
+                    screen[row.clone()].copy_from_slice(&pixels[row]);
+                }
             }
             draw(&device, &images, &reference, |surface| {
                 twin.paint(MAIN, surface);
@@ -327,6 +328,209 @@ fn rectangles_with_a_negative_size_are_drawn() {
     assert!(pixels[0] != pixels[2]);
 }
 
+#[test]
+fn sparse_changes_inside_a_viewport_skip_distant_commands() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device.create_render_target(256, 256).unwrap();
+    let frame = |changed| {
+        let bounds = Rect::new(0.0, 0.0, 256.0, 256.0);
+        let scene = Scene::new(bounds, 1.0);
+        scene.clear(Rgba::from_rgb8(0, 0, 0));
+        scene.clip(bounds, &mut || {
+            for i in 0..1024 {
+                let x = (i % 32 * 8) as f32;
+                let y = (i / 32 * 8) as f32;
+                let red = if changed && i % 64 == 0 { 255 } else { 0 };
+                scene.fill(
+                    Rect::from_xywh(x, y, 4.0, 4.0),
+                    0.0,
+                    Rgba::from_rgb8(red, 0, 0),
+                );
+            }
+        });
+        scene
+    };
+    draw(&device, &images, &target, |surface| {
+        let (last, current) = (frame(false), frame(true));
+        crate::scene::VISITS.set(0);
+        let repairs = current.draw(Some(&last), surface).unwrap();
+        assert_eq!(repairs.len(), 16);
+        // Allow several passes over the grid, but not one per repair.
+        let visits = crate::scene::VISITS.get();
+        assert!(visits < 4 * 1024, "{visits} command visits");
+    });
+    let pixels = target.read_pixels().unwrap();
+    for y in (0..256).step_by(16) {
+        let start = y * 256 * 4;
+        assert_eq!(&pixels[start..start + 4], &[0, 0, 255, 255]);
+    }
+}
+
+#[test]
+fn scattered_commands_do_not_force_a_scan_per_repair() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device.create_render_target(512, 512).unwrap();
+    let frame = |scattered: bool, color| {
+        let scene = Scene::new(Rect::new(0.0, 0.0, 512.0, 512.0), 1.0);
+        for i in 0..1024 {
+            let corner = if scattered { i % 2 } else { i / 512 };
+            let x = (corner * 508) as f32;
+            scene.fill(
+                Rect::from_xywh(x, x, 4.0, 4.0),
+                0.0,
+                Rgba::from_rgb8(0, 0, 0),
+            );
+        }
+        for i in 0..125 {
+            let x = (6 + i * 4) as f32;
+            scene.fill(Rect::from_xywh(x, 250.0, 2.0, 2.0), 0.0, color);
+        }
+        scene
+    };
+    draw(&device, &images, &target, |surface| {
+        for scattered in [false, true] {
+            let last = frame(scattered, Rgba::from_rgb8(0, 0, 0));
+            let current = frame(scattered, Rgba::from_rgb8(255, 0, 0));
+            crate::scene::VISITS.set(0);
+            let repairs = current.draw(Some(&last), surface);
+            let visits = crate::scene::VISITS.get();
+            if scattered {
+                assert_eq!(visits, 1024 + 125);
+                assert!(repairs.is_none());
+            } else {
+                assert_eq!(repairs.unwrap().len(), 125);
+            }
+        }
+    });
+}
+
+#[test]
+fn half_the_buffer_stays_partial_at_fractional_scale() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device
+        .create_render_target_with_dpi(100, 100, 120.0, 120.0)
+        .unwrap();
+    let frame = |color| {
+        let scene = Scene::new(Rect::new(0.0, 0.0, 80.0, 80.0), 1.25);
+        for x in [0.0, 28.0] {
+            scene.fill(
+                Rect::new(x / 1.25, 0.0, (x + 25.0) / 1.25, 80.0),
+                0.0,
+                color,
+            );
+        }
+        scene
+    };
+    draw(&device, &images, &target, |surface| {
+        let last = frame(Rgba::from_rgb8(0, 0, 0));
+        let current = frame(Rgba::from_rgb8(255, 0, 0));
+        let repairs = current.draw(Some(&last), surface).unwrap();
+        assert_eq!(repairs, [[0, 0, 25, 100], [28, 0, 53, 100]]);
+    });
+}
+
+#[test]
+fn combined_repairs_stop_comparison_above_half_the_window() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device.create_render_target(100, 100).unwrap();
+    let frame = |width, color| {
+        let scene = Scene::new(Rect::new(0.0, 0.0, 100.0, 100.0), 1.0);
+        for x in [0.0, 60.0] {
+            scene.fill(Rect::from_xywh(x, 0.0, width, 100.0), 0.0, color);
+        }
+        for i in 0..100 {
+            scene.fill(
+                Rect::from_xywh(40.0, i as f32, 1.0, 1.0),
+                0.0,
+                Rgba::TRANSPARENT,
+            );
+        }
+        scene
+    };
+    draw(&device, &images, &target, |surface| {
+        let changed = |width| {
+            let last = frame(width, Rgba::from_rgb8(0, 0, 0));
+            frame(width, Rgba::from_rgb8(255, 0, 0)).draw(Some(&last), surface)
+        };
+        assert_eq!(changed(25.0).unwrap().len(), 2);
+        crate::scene::COMPARES.set(0);
+        assert!(changed(26.0).is_none());
+        let comparisons = crate::scene::COMPARES.get();
+        assert!(comparisons < 100, "{comparisons} comparisons");
+    });
+}
+
+#[test]
+fn distant_changes_leave_the_pixels_between_them_untouched() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device.create_render_target(100, 100).unwrap();
+    let frame = |color| {
+        let scene = Scene::new(Rect::new(0.0, 0.0, 100.0, 100.0), 1.0);
+        scene.clear(Rgba::from_rgb8(0, 0, 0));
+        for x in [0.0, 18.0, 36.0, 54.0, 72.0, 90.0] {
+            let rect = Rect::from_xywh(x, x, 10.0, 10.0);
+            // Keep a clip across a replay block boundary.
+            scene.clip(rect, &mut || {
+                for i in 0..10 {
+                    scene.fill(Rect::from_xywh(x, x, 10.0, 1.0 + i as f32), 0.0, color);
+                }
+            });
+        }
+        scene
+    };
+    let red = Rgba::from_rgb8(255, 0, 0);
+    let white = Rgba::from_rgb8(255, 255, 255);
+    let last = frame(red);
+    draw(&device, &images, &target, |surface| {
+        surface.clear(red);
+        let repairs = frame(white).draw(Some(&last), surface).unwrap();
+        assert_eq!(repairs.len(), 6);
+        for n in 0..6 {
+            let x = n * 18;
+            assert!(repairs.contains(&[x, x, x + 10, x + 10]));
+        }
+    });
+    let pixels = target.read_pixels().unwrap();
+    for (i, pixel) in pixels.as_chunks::<4>().0.iter().enumerate() {
+        let (x, y) = (i % 100, i / 100);
+        if x / 18 == y / 18 && x % 18 < 10 && y % 18 < 10 {
+            assert_eq!(pixel, &[255; 4]);
+        } else {
+            assert_eq!(pixel, &[0, 0, 255, 255], "({x}, {y})");
+        }
+    }
+}
+
+#[test]
+fn repairs_exclude_the_extra_pixel_of_a_rounded_out_window() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device
+        .create_render_target_with_dpi(449, 175, 168.0, 168.0)
+        .unwrap();
+    let frame = |visible, outside| {
+        let scene = Scene::new(Rect::new(0.0, 0.0, 449.0 / 1.75, 100.0), 1.75);
+        scene.clear(Rgba::from_rgb8(0, 0, 0));
+        scene.fill(Rect::from_xywh(4.0, 4.0, 4.0, 4.0), 0.0, visible);
+        scene.fill(Rect::from_xywh(257.0, 4.0, 4.0, 4.0), 0.0, outside);
+        scene
+    };
+    let red = Rgba::from_rgb8(255, 0, 0);
+    let white = Rgba::from_rgb8(255, 255, 255);
+    let last = frame(red, red);
+    draw(&device, &images, &target, |surface| {
+        let repairs = frame(white, white).draw(Some(&last), surface).unwrap();
+        assert_eq!(repairs, [[7, 7, 14, 14]]);
+        let repairs = frame(red, white).draw(Some(&last), surface).unwrap();
+        assert_eq!(repairs, [[0, 0, 1, 1]]);
+    });
+}
+
 /// Direct2D keeps the whole of a pixel that a clip's edge rounds to.
 #[test]
 fn a_fill_past_a_clip_within_its_last_pixel_is_drawn() {
@@ -378,10 +582,12 @@ fn removing_a_sharp_join_leaves_none_of_it() {
         damage = ui.paint_retained(MAIN, surface);
     });
     let pixels = target.read_pixels().unwrap();
-    let [l, t, r, b] = damage.unwrap().map(|edge| edge as usize);
-    for y in t..b {
-        let row = (y * 800 + l) * 4..(y * 800 + r) * 4;
-        screen[row.clone()].copy_from_slice(&pixels[row]);
+    for rect in damage.unwrap() {
+        let [l, t, r, b] = rect.map(|edge| edge as usize);
+        for y in t..b {
+            let row = (y * 800 + l) * 4..(y * 800 + r) * 4;
+            screen[row.clone()].copy_from_slice(&pixels[row]);
+        }
     }
     assert!(screen.chunks(4).all(|pixel| pixel == &screen[..4]));
 }

@@ -248,34 +248,42 @@ impl SwapChain {
     /// Drawing errors and device loss take precedence as in [`Self::present`]. An empty or
     /// out-of-bounds rectangle returns `E_INVALIDARG` without submitting a frame. DXGI rejects
     /// a partial first frame with `DXGI_ERROR_INVALID_CALL`.
-    pub fn present_rect_pixels(&self, [left, top, right, bottom]: [i32; 4]) -> Result<bool> {
-        self.present_frame(Some(RECT {
-            left,
-            top,
-            right,
-            bottom,
-        }))
+    pub fn present_rect_pixels(&self, rect: [i32; 4]) -> Result<bool> {
+        self.present_rects_pixels(&[rect])
     }
 
-    fn present_frame(&self, rect: Option<RECT>) -> Result<bool> {
+    /// Presents several dirty rectangles in device pixels in one frame.
+    ///
+    /// The rules for [`Self::present_rect_pixels`] apply to the union of the rectangles.
+    /// An empty slice or any invalid rectangle returns `E_INVALIDARG` without submitting.
+    pub fn present_rects_pixels(&self, rects: &[[i32; 4]]) -> Result<bool> {
+        self.present_frame(Some(rects))
+    }
+
+    fn present_frame(&self, rects: Option<&[[i32; 4]]>) -> Result<bool> {
         if self.is_device_lost() {
             return Ok(false);
         }
         self.end_draw_result()?;
         let interval = self.sync_interval();
-        let result = if let Some(mut rect) = rect {
-            if rect.left < 0
-                || rect.top < 0
-                || rect.right <= rect.left
-                || rect.bottom <= rect.top
-                || rect.right as u32 > self.width
-                || rect.bottom as u32 > self.height
+        let result = if let Some(rects) = rects {
+            if rects.is_empty()
+                || rects.len() > u32::MAX as usize
+                || rects.iter().any(|&[left, top, right, bottom]| {
+                    left < 0
+                        || top < 0
+                        || right <= left
+                        || bottom <= top
+                        || right as u32 > self.width
+                        || bottom as u32 > self.height
+                })
             {
                 return Err(Error::from_hresult(E_INVALIDARG));
             }
+            // RECT is four consecutive i32s in this order. Present1 only reads the array.
             let parameters = DXGI_PRESENT_PARAMETERS {
-                DirtyRectsCount: 1,
-                pDirtyRects: &mut rect,
+                DirtyRectsCount: rects.len() as u32,
+                pDirtyRects: rects.as_ptr().cast_mut().cast(),
                 ..Default::default()
             };
             unsafe { self.swap_chain.Present1(interval, 0, &parameters) }

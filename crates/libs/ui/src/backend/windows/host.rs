@@ -526,7 +526,7 @@ impl Platform for Win32 {
         size: Vector2,
         scale: f32,
         create: bool,
-        paint: &mut dyn FnMut(&Surface, bool) -> Option<[i32; 4]>,
+        paint: &mut dyn FnMut(&Surface, bool) -> Damage,
     ) -> Drawn {
         let Some((hwnd, native)) = self.native_mut(id) else {
             return Drawn::Skipped;
@@ -617,7 +617,7 @@ impl Platform for Win32 {
                 return Ok(Drawn::Skipped);
             }
             let presented = match damage {
-                Some(rect) => chain.present_rect_pixels(rect),
+                Some(rects) => chain.present_rects_pixels(&rects),
                 None => chain.present(),
             }?;
             Ok(if presented {
@@ -2017,7 +2017,7 @@ mod tests {
                     paint(surface);
                     unsafe { DestroyWindow(hwnd).ok().unwrap() };
                     // DXGI rejects a partial first frame if the host tries to submit it.
-                    Some([0, 0, 8, 8])
+                    Some(vec![[0, 0, 8, 8]])
                 },
             )
         })

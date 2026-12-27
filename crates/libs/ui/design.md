@@ -392,17 +392,24 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Frames:** a turn to poll a newly started timer need not draw. Use paint deadlines for
   drawings, arrange only requesting layouts and keep drawing resources while declared.
 - **Drawing:** paint records commands in a `Scene`, which compares them with the last frame's and
-  draws the rectangle that differs. It draws everything above half the window, or after creation,
-  a resize, `WM_PAINT` or a settings change, since font smoothing changes pixels without changing
-  a command. Nothing else reports what it changed. `Scene` knows where each command can draw, so
-  layout does not. Visible plain drawings and text color runs are called for every frame, caret
+  draws disjoint rectangles in one submission. Merge overlapping ink and skip blocks of commands
+  outside each repair, including inside viewport clips. Count the clipped pixel rectangles sent
+  to the swap chain. Draw everything if they cover more than half the buffer, number more than
+  256 or intersect more blocks in total than 16 passes over the scene. Alternating draws at
+  opposite corners can make every block intersect every repair. Also draw everything after
+  creation, a resize, `WM_PAINT` or a settings change,
+  since font smoothing changes pixels without changing a command. Only `Scene` tracks changes.
+  Visible plain drawings and text color runs are called for every frame, caret
   blinks included; canvases and viewport drawings reuse their images. The reason is separation,
   not speed: over ten live runs each, a hover frame took 0.79 ms to draw and present instead of
   0.93 ms, and typing and scrolling took the same time. CPU use varied more between runs than
   between versions. Recording and comparing adds 0.05-0.1 ms to other frames. Several rectangles
   cut typing to 1.9% of the window without saving frame time, since ending the draw and presenting
-  dominate. Walking content out of view costs about 0.1 ms per 1,000 labels in a plain scroll
-  view; long content belongs in a list.
+  dominate. In a 1,250-label grid, 125 scattered updates per tick touched a median of 119
+  rectangles. Treating a scroll viewport as one block made each repair scan the whole grid.
+  Indexing commands inside it cut median replay from 0.65-0.68 to 0.47 ms per frame. Walking
+  content out of view costs about 0.1 ms per 1,000 labels in a plain scroll view; long content
+  belongs in a list.
 - **Text reuse: tried, not kept.** Reusing DirectWrite layouts between paragraphs with the same text
   and format cut median layout time per frame from 0.88 to 0.67 ms in Pulse, 2.08 to 1.87 ms in its
   streaming demo and 0.54 to 0.32 ms scrolling Contacts, over nine alternating live runs each. CPU

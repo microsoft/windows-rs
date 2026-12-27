@@ -43,7 +43,7 @@ use image::*;
 use input::*;
 use layout::intersect;
 use panel::*;
-use scene::Scene;
+use scene::{Damage, Scene};
 use session::*;
 use std::any::Any;
 use std::cell::{Cell, RefCell};

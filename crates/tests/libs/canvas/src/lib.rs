@@ -330,6 +330,31 @@ mod tests {
     }
 
     #[test]
+    fn disjoint_repairs_submit_one_frame_or_none() {
+        let device = GpuDevice::new_warp().unwrap();
+        let mut chain = device.create_swap_chain(64, 64).unwrap();
+        chain.begin_draw().unwrap().clear(ColorF::BLUE);
+        assert!(chain.present().unwrap());
+        let corners = [[0, 0, 8, 8], [56, 56, 64, 64]];
+        {
+            let session = chain.begin_draw().unwrap();
+            for [l, t, r, b] in corners {
+                let rect = Rect::new(l as f32, t as f32, r as f32, b as f32);
+                session.with_clip(&rect, || session.clear(ColorF::RED));
+            }
+        }
+        for invalid in [&[][..], &[corners[0], [56, 56, 65, 64]]] {
+            assert_eq!(
+                chain.present_rects_pixels(invalid).unwrap_err().code(),
+                E_INVALIDARG
+            );
+        }
+        assert_eq!(present_count(&chain), 1);
+        assert!(chain.present_rects_pixels(&corners).unwrap());
+        assert_eq!(present_count(&chain), 2);
+    }
+
+    #[test]
     fn end_draw_failure_prevents_present() {
         let device = GpuDevice::new_warp().unwrap();
         let mut chain = device.create_swap_chain(64, 64).unwrap();
@@ -351,6 +376,10 @@ mod tests {
             );
             assert_eq!(
                 chain.present_rect_pixels([0, 0, 1, 1]).unwrap_err().code(),
+                D2DERR_PUSH_POP_UNBALANCED
+            );
+            assert_eq!(
+                chain.present_rects_pixels(&[]).unwrap_err().code(),
                 D2DERR_PUSH_POP_UNBALANCED
             );
             assert!(!chain.is_device_lost());

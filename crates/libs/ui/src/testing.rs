@@ -1001,7 +1001,7 @@ impl Platform for Headless {
         size: Vector2,
         scale: f32,
         _: bool,
-        paint: &mut dyn FnMut(&Surface, bool) -> Option<[i32; 4]>,
+        paint: &mut dyn FnMut(&Surface, bool) -> Damage,
     ) -> Drawn {
         if self.driven != Some(id) {
             return Drawn::Skipped;
