@@ -268,14 +268,7 @@ fn label_ink_covers_every_pixel_its_text_draws() {
     });
     let pixels = frame(&mut ui);
     let background = pixels[299 * 300 + 299];
-    let inks: Vec<Rect> = ui
-        .root(MAIN)
-        .children
-        .iter()
-        .flat_map(|node| std::iter::once(node).chain(&node.children))
-        .filter(|node| matches!(node.kind, NodeKind::Label { .. }))
-        .map(|node| node.ink)
-        .collect();
+    let inks = ui.window(MAIN).shown.as_ref().unwrap().text_inks();
     assert_eq!(inks.len(), 6);
     let outside: Vec<(usize, usize)> = (0..300 * 300)
         .filter(|i| pixels[*i] != background)

@@ -1371,7 +1371,7 @@ framed!(Drawing);
 pub fn drawing(draw: impl Fn(&Draw) + 'static) -> Drawing {
     Drawing::new(move |frame, place| {
         if let Some(place) = place {
-            frame.surface.retained(frame, place, &draw);
+            frame.target.retained(frame, place, &draw);
         } else {
             draw(frame);
         }

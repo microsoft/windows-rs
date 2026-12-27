@@ -96,7 +96,8 @@ pub(crate) struct WindowState {
     blink: Blink,
     blink_due: bool,
     caret_bounds: Option<Rect>,
-    painted_blink: bool,
+    /// The commands of the last painted frame, until drawing or presentation fails.
+    pub shown: Option<Scene>,
     /// The nodes that asked to be arranged again at the next tick, each with the part of the
     /// window it could see.
     animated: Vec<(NodeId, Rect)>,
@@ -212,7 +213,7 @@ impl WindowState {
             blink: Blink::default(),
             blink_due: false,
             caret_bounds: None,
-            painted_blink: false,
+            shown: None,
             animated: Vec::new(),
             repaint: None,
             measuring: false,
@@ -653,11 +654,13 @@ impl<C: Component> Ui<C> {
         (style.title_bar && !self.palette.high_contrast).then_some(self.palette.background)
     }
 
-    /// Requests a frame without changing the view or layout, for example after `WM_PAINT`.
+    /// Requests a frame that draws the whole window without changing the view or layout, for
+    /// example after `WM_PAINT`.
     pub fn invalidate(&mut self, id: WindowId) {
         let Some(w) = self.find(id) else {
             return;
         };
+        self.windows[w].shown = None;
         self.windows[w].stale_frame = true;
     }
 
@@ -1034,64 +1037,38 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    /// A blink changes no geometry. Reconstruct every pixel in its outward-rounded rectangle
-    /// from the background up, without reading the contents of a rotating back buffer.
-    /// Every other pixel change must invalidate the frame. A callback can change its output
-    /// without invalidation, so overlap with one requires a full paint. A repair reuses the
-    /// frame number only with fades at rest and publishes no new hit targets or access tree.
+    pub fn paint(&mut self, id: WindowId, surface: &Surface) {
+        self.draw(id, surface, false);
+    }
+
     pub fn paint_retained(&mut self, id: WindowId, surface: &Surface) -> Option<[i32; 4]> {
-        self.prepare();
-        let w = self.find(id)?;
-        let window = &mut self.windows[w];
-        if window.blink_due
-            && !window.stale_frame
-            && !window.stale_layout
-            && !window.repaint_due(self.executor.now())
-            && let Some(rect) = window.caret_bounds
-        {
-            let scale = window.scale;
-            let left = (rect.left * scale).floor().max(0.0);
-            let top = (rect.top * scale).floor().max(0.0);
-            let right = (rect.right * scale)
-                .ceil()
-                .min((window.size.x * scale).round());
-            let bottom = (rect.bottom * scale)
-                .ceil()
-                .min((window.size.y * scale).round());
-            if left < right && top < bottom {
-                let damage = Rect::new(left / scale, top / scale, right / scale, bottom / scale);
-                if paint::calls_app(window.root.as_ref().unwrap(), damage) {
-                    self.paint(id, surface);
-                    return None;
-                }
-                window.blink_due = false;
-                window.painted_blink = true;
-                surface.clip(damage, &mut || self.paint_tree(w, surface, Some(damage)));
-                return Some([left as i32, top as i32, right as i32, bottom as i32]);
-            }
-        }
-        self.paint(id, surface);
-        None
+        self.draw(id, surface, true)
     }
 
     /// Draws the current tree and records its hit-test geometry for [`submitted`](Self::submitted).
-    pub fn paint(&mut self, id: WindowId, surface: &Surface) {
+    /// If the surface keeps the last submitted frame, draws only what changed since, and returns
+    /// the rectangle of pixels it drew unless that is all of them.
+    fn draw(&mut self, id: WindowId, surface: &Surface, retained: bool) -> Option<[i32; 4]> {
         self.prepare();
-        let Some(w) = self.find(id) else {
-            return;
-        };
+        let w = self.find(id)?;
         self.prepare_visible_text(w);
+        let now = self.executor.now();
         let window = &mut self.windows[w];
+        // Assistive technology sees nothing of a blink.
+        let blink = window.blink_due
+            && !window.stale_frame
+            && !window.stale_layout
+            && !window.repaint_due(now);
         window.stale_frame = false;
         window.blink_due = false;
-        window.painted_blink = false;
         window.painted.clear();
         window.painted_access = None;
         window.frames += 1;
         // A window without area is not laid out, so its frame is empty.
         if !window.has_area() {
             surface.clear(self.palette.background);
-            return;
+            window.shown = None;
+            return None;
         }
         let root = window.root.as_ref().unwrap();
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
@@ -1114,18 +1091,21 @@ impl<C: Component> Ui<C> {
                 key_tips(keys, old, &mut realize)
             }
         };
-        self.paint_tree(w, surface, None);
-        if self.windows[w].access.is_some() {
+        let damage = self.paint_tree(w, surface, retained);
+        if !blink && self.windows[w].access.is_some() {
             self.windows[w].painted_access = Some(self.build_access(w));
         }
+        damage
     }
 
-    fn paint_tree(&mut self, w: usize, surface: &Surface, damage: Option<Rect>) {
+    fn paint_tree(&mut self, w: usize, surface: &Surface, retained: bool) -> Option<[i32; 4]> {
         let window = &mut self.windows[w];
         let root = window.root.as_ref().unwrap();
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
+        let scene = Scene::new(clip, window.scale);
         let painter = paint::Painter {
-            surface,
+            surface: &scene,
+            target: surface,
             palette: &self.palette,
             metrics: &self.theme.metrics,
             input: &window.input,
@@ -1135,26 +1115,24 @@ impl<C: Component> Ui<C> {
                 .map(|component| component as &dyn Any),
             caret: window.blink.visible(),
             caret_bounds: Cell::new(None),
-            damage,
             now: self.executor.now(),
             frame: window.frames,
             scale: window.scale,
             animate: self.animate,
-            // A caret repair skips drawings, so it cannot renew their requests.
-            repaint: Cell::new(window.repaint.filter(|_| damage.is_some())),
-            clip: Cell::new(clip),
+            repaint: Cell::new(None),
         };
         let overlays = window.tip.node.iter().chain(&window.key_tips);
         window.repaint = painter.paint(root, overlays);
-        // The system buttons show through even over popups. Keep the cutout inside the same
-        // damage clip as the rest of the frame, including on a rotating back buffer.
-        let buttons = intersect(window.popup_area().buttons, damage.unwrap_or(clip));
+        window.caret_bounds = painter.caret_bounds.get();
+        // The system buttons show through even over popups.
+        let buttons = intersect(window.popup_area().buttons, clip);
         if buttons.width() > 0.0 && buttons.height() > 0.0 {
-            surface.clip(buttons, &mut || surface.clear(Rgba::TRANSPARENT));
+            scene.clip(buttons, &mut || scene.clear(Rgba::TRANSPARENT));
         }
-        if damage.is_none() {
-            window.caret_bounds = painter.caret_bounds.get();
-        }
+        let last = window.shown.take().filter(|_| retained);
+        let damage = scene.draw(last.as_ref(), surface);
+        window.shown = Some(scene);
+        damage
     }
 
     /// Publishes the geometry of the last painted frame once it has been submitted. Once
@@ -1163,9 +1141,6 @@ impl<C: Component> Ui<C> {
     pub fn submitted(&mut self, id: WindowId) -> Option<(Arc<AccessTree>, Vec<AccessEvent>)> {
         let w = self.find(id)?;
         let window = &mut self.windows[w];
-        if std::mem::take(&mut window.painted_blink) {
-            return None;
-        }
         let root = window.root.as_ref().unwrap();
         let targets = std::mem::take(&mut window.painted);
         let title_bar = window.style.title_bar.then(|| root.children[0].bounds);
@@ -1189,6 +1164,7 @@ impl<C: Component> Ui<C> {
         };
         self.windows[w].painted.clear();
         self.windows[w].painted_access = None;
+        self.windows[w].shown = None;
         self.windows[w].stale_frame = true;
     }
 

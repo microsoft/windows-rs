@@ -110,11 +110,17 @@ pub(crate) trait Line {
     /// The vertical metrics of consecutive runs in text order, if available for reflow.
     fn bands(&self) -> Option<Vec<Band>>;
 
+    /// Identifies the layout and the box it is in. Lines with one identity draw the same glyphs.
+    fn id(&self) -> LineId;
+
     /// The bounds of the outlines of the drawn glyphs and decorations, relative to the layout
     /// box, or `None` if nothing is drawn. Rasterization can touch the pixels these bounds
     /// partly cover and their neighbors.
     fn ink(&self) -> Option<Rect>;
 }
+
+/// See [`Line::id`].
+pub(crate) type LineId = (u64, f32, f32);
 
 /// Runs with the same distances above and below the baseline.
 #[derive(Clone, Copy)]

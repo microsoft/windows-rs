@@ -2001,6 +2001,16 @@ fn the_pointer_shape_follows_what_it_moves_over() {
 }
 
 #[test]
+fn a_settings_change_draws_the_window_again() {
+    let (shell, log) = form();
+    run_form(&shell);
+    take(&log);
+    shell.deliver(MAIN, Input::Settings);
+    run_form(&shell);
+    assert_eq!(lines(&log, "draw"), ["draw 0"]);
+}
+
+#[test]
 fn a_caret_focused_by_request_wakes_the_loop_to_blink() {
     let (shell, log) = form();
     shell.driver.borrow_mut().platform.blink = Some(Duration::from_millis(500));
