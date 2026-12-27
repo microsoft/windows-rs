@@ -329,6 +329,77 @@ fn rectangles_with_a_negative_size_are_drawn() {
 }
 
 #[test]
+fn sparse_changes_inside_a_viewport_skip_distant_commands() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device.create_render_target(256, 256).unwrap();
+    let frame = |changed| {
+        let bounds = Rect::new(0.0, 0.0, 256.0, 256.0);
+        let scene = Scene::new(bounds, 1.0);
+        scene.clear(Rgba::from_rgb8(0, 0, 0));
+        scene.clip(bounds, &mut || {
+            for i in 0..1024 {
+                let x = (i % 32 * 8) as f32;
+                let y = (i / 32 * 8) as f32;
+                let red = if changed && i % 64 == 0 { 255 } else { 0 };
+                scene.fill(
+                    Rect::from_xywh(x, y, 4.0, 4.0),
+                    0.0,
+                    Rgba::from_rgb8(red, 0, 0),
+                );
+            }
+        });
+        scene
+    };
+    draw(&device, &images, &target, |surface| {
+        let (last, current) = (frame(false), frame(true));
+        crate::scene::VISITS.set(0);
+        let repairs = current.draw(Some(&last), surface).unwrap();
+        assert_eq!(repairs.len(), 16);
+        // Allow several passes over the grid, but not one per repair.
+        let visits = crate::scene::VISITS.get();
+        assert!(visits < 4 * 1024, "{visits} command visits");
+    });
+    let pixels = target.read_pixels().unwrap();
+    for y in (0..256).step_by(16) {
+        let start = y * 256 * 4;
+        assert_eq!(&pixels[start..start + 4], &[0, 0, 255, 255]);
+    }
+}
+
+#[test]
+fn combined_repairs_stop_comparison_above_half_the_window() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device.create_render_target(100, 100).unwrap();
+    let frame = |width, color| {
+        let scene = Scene::new(Rect::new(0.0, 0.0, 100.0, 100.0), 1.0);
+        for x in [0.0, 60.0] {
+            scene.fill(Rect::from_xywh(x, 0.0, width, 100.0), 0.0, color);
+        }
+        for i in 0..100 {
+            scene.fill(
+                Rect::from_xywh(40.0, i as f32, 1.0, 1.0),
+                0.0,
+                Rgba::TRANSPARENT,
+            );
+        }
+        scene
+    };
+    draw(&device, &images, &target, |surface| {
+        let changed = |width| {
+            let last = frame(width, Rgba::from_rgb8(0, 0, 0));
+            frame(width, Rgba::from_rgb8(255, 0, 0)).draw(Some(&last), surface)
+        };
+        assert_eq!(changed(25.0).unwrap().len(), 2);
+        crate::scene::COMPARES.set(0);
+        assert!(changed(26.0).is_none());
+        let comparisons = crate::scene::COMPARES.get();
+        assert!(comparisons < 100, "{comparisons} comparisons");
+    });
+}
+
+#[test]
 fn distant_changes_leave_the_pixels_between_them_untouched() {
     let device = GpuDevice::new_warp().unwrap();
     let images = Images::default();

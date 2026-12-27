@@ -6,6 +6,12 @@ use layout::is_empty;
 use paint::{inflate, shadows_reach};
 use std::sync::Arc;
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static VISITS: Cell<usize> = const { Cell::new(0) };
+    pub(crate) static COMPARES: Cell<usize> = const { Cell::new(0) };
+}
+
 /// Disjoint rectangles in device pixels, or `None` for the whole frame.
 pub(crate) type Damage = Option<Vec<[i32; 4]>>;
 
@@ -24,7 +30,7 @@ struct Command {
     clip: Rect,
     /// The whole pixels where the command can draw.
     ink: Rect,
-    /// The end of a clip's commands.
+    /// The next command, past all children for a clip.
     end: usize,
 }
 
@@ -47,6 +53,8 @@ enum Draws {
 
 impl PartialEq for Command {
     fn eq(&self, other: &Self) -> bool {
+        #[cfg(test)]
+        COMPARES.set(COMPARES.get() + 1);
         use Draws::*;
         self.clip == other.clip
             && match (&self.draw, &other.draw) {
@@ -158,11 +166,13 @@ impl Scene {
         let clip = self.clip.get();
         let ink = draw.ink(clip, self.scale);
         if !is_empty(ink) {
-            self.commands.borrow_mut().push(Command {
+            let mut commands = self.commands.borrow_mut();
+            let end = commands.len() + 1;
+            commands.push(Command {
                 draw,
                 clip,
                 ink,
-                end: 0,
+                end,
             });
         }
     }
@@ -241,18 +251,11 @@ impl Scene {
                 let [l, t, r, b] = rect.map(|edge| edge as f32 / self.scale);
                 let clip = Rect::new(l, t, r, b);
                 surface.clip(clip, &mut || {
-                    if blocks.is_empty() {
-                        play(&commands, 0..commands.len(), surface, Some(clip));
-                    }
-                    for (ink, range) in &blocks {
-                        if !is_empty(intersect(*ink, clip)) {
-                            play(&commands, range.clone(), surface, Some(clip));
-                        }
-                    }
+                    play(&commands, 0..commands.len(), surface, Some(clip), &blocks);
                 });
             }
         } else {
-            play(&commands, 0..commands.len(), surface, None);
+            play(&commands, 0..commands.len(), surface, None, &[]);
         }
         for command in commands.iter_mut() {
             match &mut command.draw {
@@ -272,7 +275,9 @@ impl Scene {
         if last.clip != self.clip || last.scale != scale {
             return None;
         }
-        let limit = window.width() * window.height() / 2.0;
+        let area = |rect: Rect| f64::from(rect.width()) * f64::from(rect.height());
+        let limit = area(window) / 2.0;
+        let mut total = 0.0;
         let mut rects = Vec::new();
         let (mut i, mut j) = (0, 0);
         while i < old.len() || j < new.len() {
@@ -308,21 +313,21 @@ impl Scene {
                         index += 1;
                     } else {
                         // The larger rectangle can reach one we already passed.
-                        rect = union(rect, rects.swap_remove(index));
+                        let other = rects.swap_remove(index);
+                        total -= area(other);
+                        rect = union(rect, other);
                         index = 0;
                     }
                 }
                 // Bound both the search above and the number of clipped replays.
-                if rects.len() >= 256 || rect.width() * rect.height() > limit {
+                total += area(rect);
+                if rects.len() >= 256 || total > limit {
                     return None;
                 }
                 rects.push(rect);
             }
             i += gone.len();
             j += added.len();
-        }
-        if rects.iter().map(|r| r.width() * r.height()).sum::<f32>() > limit {
-            return None;
         }
         // Rounding the window clip out can include a pixel past the buffer at fractional DPI.
         let mut pixels: Vec<_> = rects
@@ -360,33 +365,56 @@ fn union(a: Rect, b: Rect) -> Rect {
     )
 }
 
-/// Skip runs of commands outside each repair. Keep a clip and all it contains in one block:
-/// the clip bounds their ink and replay starts outside it.
-fn blocks(commands: &[Command], repairs: usize) -> Vec<(Rect, Range<usize>)> {
-    let mut blocks = Vec::new();
-    if repairs > 4 {
-        let mut index = 0;
-        while index < commands.len() {
-            let start = index;
-            let mut ink = Rect::default();
-            while index < commands.len() && index - start < 32 {
-                let command = &commands[index];
-                ink = union(ink, command.ink);
-                index = command.end.max(index + 1);
-            }
-            blocks.push((ink, start..index));
-        }
+const BLOCK: usize = 32;
+
+/// Index consecutive commands even inside a viewport. A missed clip bounds all its children,
+/// so skip past its end rather than resuming inside it without the clip.
+fn blocks(commands: &[Command], repairs: usize) -> Vec<(Rect, usize)> {
+    if repairs <= 4 {
+        return Vec::new();
     }
-    blocks
+    commands
+        .chunks(BLOCK)
+        .map(|chunk| {
+            let mut end = 0;
+            let mut ink = Rect::default();
+            for command in chunk {
+                ink = union(ink, command.ink);
+                end = end.max(command.end);
+            }
+            (ink, end)
+        })
+        .collect()
 }
 
-fn play(commands: &[Command], range: Range<usize>, surface: &Surface, damage: Option<Rect>) {
+fn play(
+    commands: &[Command],
+    range: Range<usize>,
+    surface: &Surface,
+    damage: Option<Rect>,
+    blocks: &[(Rect, usize)],
+) {
     let mut index = range.start;
     while index < range.end {
-        let command = &commands[index];
-        let clip = matches!(command.draw, Draws::Clip(_));
-        let next = if clip { command.end } else { index + 1 };
-        if damage.is_none_or(|damage| !is_empty(intersect(command.ink, damage))) {
+        let mut stop = range.end;
+        if let Some(clip) = damage
+            && let Some(&(ink, end)) = blocks.get(index / BLOCK)
+        {
+            if is_empty(intersect(ink, clip)) {
+                index = end;
+                continue;
+            }
+            stop = stop.min((index / BLOCK + 1) * BLOCK);
+        }
+        while index < stop {
+            #[cfg(test)]
+            VISITS.set(VISITS.get() + 1);
+            let command = &commands[index];
+            let first_child = index + 1;
+            index = command.end;
+            if damage.is_some_and(|clip| is_empty(intersect(command.ink, clip))) {
+                continue;
+            }
             match &command.draw {
                 Draws::Clear(color) => surface.clear(*color),
                 Draws::Fill(rect, radius, color) => surface.fill(*rect, *radius, *color),
@@ -398,7 +426,7 @@ fn play(commands: &[Command], range: Range<usize>, surface: &Surface, damage: Op
                     surface.stroke(*rect, *radius, *width, *color);
                 }
                 Draws::Clip(rect) => surface.clip(*rect, &mut || {
-                    play(commands, index + 1..next, surface, damage);
+                    play(commands, first_child..command.end, surface, damage, blocks);
                 }),
                 Draws::Text(origin, _, color, ranges, line) => {
                     surface.text(*origin, line.as_ref().unwrap(), *color, ranges);
@@ -411,6 +439,5 @@ fn play(commands: &[Command], range: Range<usize>, surface: &Surface, damage: Op
                 Draws::Kept(.., draw) => draw.as_ref().unwrap()(surface),
             }
         }
-        index = next;
     }
 }

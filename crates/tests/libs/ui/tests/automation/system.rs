@@ -107,12 +107,16 @@ fn separated_repairs_reach_the_screen_across_buffer_flips() {
         ReleaseDC(core::ptr::null_mut(), dc);
         colors
     };
-    let mut expected = [0xff0000, 0x00ff00, 0x0000ff];
-    wait_until("initial markers", &|| pixels() == expected);
-    for _ in 0..3 {
+    let (red, green, blue, white) = (0x0000ff, 0x00ff00, 0xff0000, 0xffffff);
+    wait_until("initial markers", &|| pixels() == [blue, green, red]);
+    for expected in [
+        [red, green, blue],
+        [red, white, blue],
+        [blue, white, red],
+        [blue, green, red],
+    ] {
         invoke_element(&swap);
-        expected.swap(0, 2);
-        wait_until("both markers swapped", &|| pixels() == expected);
+        wait_until("changed and retained markers", &|| pixels() == expected);
     }
     fixture.close();
 }

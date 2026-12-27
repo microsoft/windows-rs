@@ -517,13 +517,21 @@ impl Component for Startup {
     }
 }
 
-struct Repairs(bool);
+#[derive(Default)]
+struct Repairs {
+    ends: bool,
+    middle: bool,
+}
 
 impl Component for Repairs {
     type Message = ();
 
     fn update(&mut self, (): (), _: &mut Context<Self>) {
-        self.0 = !self.0;
+        if self.ends == self.middle {
+            self.ends = !self.ends;
+        } else {
+            self.middle = !self.middle;
+        }
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
@@ -537,9 +545,16 @@ impl Component for Repairs {
         column()
             .padding(40.0)
             .spacing(40.0)
-            .child(marker("first", if self.0 { red } else { blue }))
-            .child(marker("middle", Color::rgb(0, 255, 0)))
-            .child(marker("last", if self.0 { blue } else { red }))
+            .child(marker("first", if self.ends { red } else { blue }))
+            .child(marker(
+                "middle",
+                if self.middle {
+                    Color::rgb(255, 255, 255)
+                } else {
+                    Color::rgb(0, 255, 0)
+                },
+            ))
+            .child(marker("last", if self.ends { blue } else { red }))
             .child(button("Swap").id("swap").on_click(cx.message(())))
             .into()
     }
@@ -603,7 +618,7 @@ fn main() -> Result<()> {
         return application.run(Startup::default());
     }
     if std::env::args().any(|arg| arg == "--repairs") {
-        return application.run(Repairs(false));
+        return application.run(Repairs::default());
     }
     if std::env::args().any(|arg| arg == "--destroy-picker") {
         return picker::run(application);
