@@ -573,6 +573,30 @@ fn a_bare_text_input_draws_no_chrome_and_has_no_padding() {
     assert_eq!(screenshot.pixel(100, y), screenshot.pixel(250, y));
 }
 
+#[test]
+fn scrolling_a_single_line_keeps_text_and_selection_out_of_the_padding() {
+    // WinUI TextBox clips the scrolling text to the presenter inside its horizontal padding.
+    let mut ui =
+        flag(|_| text_input("W".repeat(80)).padding_xy(28.0, 0.0).into()).size(200.0, 40.0);
+    for (key, caret) in [
+        (Shortcut::new(VirtualKey::End), Some(171)),
+        (Shortcut::new(VirtualKey::Home), Some(28)),
+        (Shortcut::new(VirtualKey::Letter(b'A')).ctrl(), None),
+    ] {
+        ui.key(key);
+        let image = ui.screenshot();
+        let background = image.pixel(0, 0);
+        for y in 0..40 {
+            for x in (0..28).chain(172..200) {
+                assert_eq!(image.pixel(x, y), background, "{key:?} at {x},{y}");
+            }
+        }
+        if let Some(x) = caret {
+            assert!((17..23).all(|y| image.pixel(x, y) != background), "{key:?}");
+        }
+    }
+}
+
 /// A styled input after a button, which takes focus when the window does.
 fn chromed(enabled: bool) -> Element {
     column()

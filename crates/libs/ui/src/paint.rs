@@ -799,12 +799,13 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
     let origin = field.origin(bounds, &document);
     // Text stays inside the outline when the field has one.
     let inset = if to.1.stroke.is_some() { 1.0 } else { 0.0 };
-    let inner = Rect::new(
+    let outline = Rect::new(
         bounds.left + inset,
         bounds.top,
         bounds.right - inset,
         bounds.bottom,
     );
+    let inner = intersect(field.viewport(bounds), outline);
     // Only the paragraphs in the visible part of the field are drawn.
     let visible = intersect(inner, surface.visible());
     let paragraphs: Vec<_> = document
@@ -864,7 +865,12 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
 
         if active && (selection.is_empty() || field.composition.is_some()) {
             let caret = field.caret_in(&document).offset(origin.x, origin.y);
-            let rect = Rect::new(caret.left, caret.top, caret.left + 1.0, caret.bottom);
+            let rect = Rect::new(
+                caret.left,
+                caret.top,
+                caret.left + FieldState::CARET_WIDTH,
+                caret.bottom,
+            );
             let clipped = intersect(rect, visible);
             if clipped.width() > 0.0 && clipped.height() > 0.0 {
                 painter.caret_bounds.set(Some(clipped));

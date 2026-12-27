@@ -349,6 +349,11 @@ fn carets_scrolled_out_of_a_field_have_no_bounds() {
     assert_eq!(text.bounds(text.len()..text.len()).len(), 1);
     assert!(text.bounds(0..0).is_empty());
     assert!(text.bounds(0..1).is_empty());
+    let bounds = ui.root(MAIN).children[0].bounds;
+    assert_eq!(
+        text.bounds(0..text.len())[0].left,
+        bounds.left + Metrics::STANDARD.field_padding_x
+    );
 }
 
 #[test]
