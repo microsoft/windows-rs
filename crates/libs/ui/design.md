@@ -273,10 +273,11 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Input.** Submit the first frame before showing a window. Hit-test the last submitted frame,
   respecting layers and capture. Popup focus and dismissal follow paint order: above the anchor's
   popups and below the content's. Enter layers after layout builds them and restore focus through
-  the layers still open. The window settles row removal, modal scope and focus before input
-  drops stale targets. Commit a departing editor's composition only if the editor still exists.
-  After reserved keys, run listeners outwards before defaults, then Tab traversal. UIA acts on
-  the target, not by simulating routed input.
+  the layers still open. Record each layer's stop when focus moves: once the stop is removed,
+  nothing says which layer held it. The window settles row removal, modal scope and focus before
+  input drops stale targets. Commit a departing editor's composition only if the editor still
+  exists. After reserved keys, run listeners outwards before defaults, then Tab traversal. UIA
+  acts on the target, not by simulating routed input.
 - **Disabled focus:** WinUI 2.6.4 advances to the next button and wraps to the first on a page,
   in a ContentDialog and in a Flyout. Stay in the same layer. Removing the focused button instead
   moves to the first remaining button in all three WinUI cases. Here removal clears page focus

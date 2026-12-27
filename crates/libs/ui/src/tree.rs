@@ -1327,11 +1327,16 @@ impl Node {
         }
     }
 
+    /// The page, then the content of each open popup with the popup's id, in paint order.
+    pub fn layers(&self) -> Vec<(Option<NodeId>, &Self)> {
+        let mut result = vec![(None, self)];
+        self.visit_popups(&mut |popup, content| result.push((Some(popup.id), content)));
+        result
+    }
+
     /// Open popups in paint order.
     pub fn open_popups(&self) -> Vec<NodeId> {
-        let mut result = Vec::new();
-        self.visit_popups(&mut |popup, _| result.push(popup.id));
-        result
+        self.layers().into_iter().filter_map(|(id, _)| id).collect()
     }
 
     /// The topmost popup and its content.

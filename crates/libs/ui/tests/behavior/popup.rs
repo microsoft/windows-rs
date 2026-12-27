@@ -437,6 +437,105 @@ fn closing_a_dialog_skips_a_disabled_page_stop() {
 }
 
 #[test]
+fn a_stop_disabled_below_a_dialog_gets_focus_back_once_enabled() {
+    /// Whether the dialog is open, which stops are enabled, and whether the page is a dialog too.
+    struct Page(bool, [bool; 3], bool);
+    impl Component for Page {
+        type Message = (bool, [bool; 3]);
+        fn update(&mut self, message: Self::Message, _: &mut Context<Self>) {
+            (self.0, self.1) = message;
+        }
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            let [save, after, ok] = self.1;
+            let mut body = column()
+                .child(button("Name").enabled(save || after))
+                .child(button("Save").enabled(save))
+                .child(button("After").enabled(after));
+            if self.0 {
+                let buttons = column()
+                    .child(button("OK").enabled(ok))
+                    .child(button("Cancel"));
+                body = body.child(modal(buttons));
+            }
+            if self.2 {
+                return column().child(modal(body)).into();
+            }
+            body.into()
+        }
+    }
+    let all = [true; 3];
+    let cases = [
+        &[[false, true, true]][..],
+        &[[false, false, true]],
+        &[all, [false, true, false], all],
+        &[all, [false, false, false], all],
+    ];
+    for (steps, nested) in cases
+        .iter()
+        .flat_map(|steps| [(steps, false), (steps, true)])
+    {
+        let mut ui = Harness::new(Page(false, all, nested));
+        ui.focus(Query::name("Save"));
+        for &enabled in *steps {
+            ui.send((true, enabled));
+        }
+        assert_ne!(focused(&ui), "Save");
+        ui.send((false, all));
+        assert_eq!(focused(&ui), "Save", "{steps:?} {nested}");
+    }
+}
+
+#[test]
+fn a_page_disabled_before_a_dialog_opens_gets_focus_back() {
+    /// Whether the page is enabled, and whether the dialog is open.
+    struct Page(bool, bool);
+    impl Component for Page {
+        type Message = (bool, bool);
+        fn update(&mut self, message: Self::Message, _: &mut Context<Self>) {
+            (self.0, self.1) = message;
+        }
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            let mut body = column().child(button("Save").enabled(self.0));
+            if self.1 {
+                body = body.child(modal(button("OK")));
+            }
+            body.into()
+        }
+    }
+    let mut ui = Harness::new(Page(true, false));
+    ui.focus(Query::name("Save"));
+    ui.send((false, false));
+    assert!(ui.focused().is_none());
+    ui.send((false, true));
+    assert_eq!(focused(&ui), "OK");
+    ui.send((true, false));
+    assert_eq!(focused(&ui), "Save");
+}
+
+#[test]
+fn a_dialog_enters_its_only_stop_again_once_enabled() {
+    struct Page(bool);
+    impl Component for Page {
+        type Message = bool;
+        fn update(&mut self, enabled: bool, _: &mut Context<Self>) {
+            self.0 = enabled;
+        }
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            column()
+                .child(button("Outside"))
+                .child(modal(button("OK").enabled(self.0)))
+                .into()
+        }
+    }
+    let mut ui = Harness::new(Page(true));
+    assert_eq!(focused(&ui), "OK");
+    ui.send(false);
+    assert!(ui.focused().is_none());
+    ui.send(true);
+    assert_eq!(focused(&ui), "OK");
+}
+
+#[test]
 fn a_dialog_inside_a_popup_blocks_sibling_popups() {
     let ui = app(|cx| {
         column()
@@ -590,6 +689,99 @@ fn a_covered_popup_losing_its_item_does_not_send_enter_to_the_page() {
 }
 
 #[test]
+fn a_popup_losing_its_focused_item_returns_to_its_first() {
+    // WinUI 2.6.4 moves to the first remaining button.
+    let mut ui = app(|cx| {
+        cx.responsive(|page: &App, _, _| {
+            let mut items = column()
+                .child(button("A"))
+                .child(popup(button("B"), button("Deep")));
+            if page.clicks.is_empty() {
+                items = items.child(button("C"));
+            }
+            column()
+                .align(Align::Start)
+                .child(popup(anchor(), items))
+                .into()
+        })
+        .into()
+    });
+    ui.click(open_button());
+    ui.key(VirtualKey::Tab);
+    ui.key(VirtualKey::Enter);
+    assert_eq!(focused(&ui), "Deep");
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "B");
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "C");
+    ui.send(1);
+    assert_eq!(open(&ui), ["Open"]);
+    assert_eq!(focused(&ui), "A");
+}
+
+#[test]
+fn a_stop_removed_below_a_popup_leaves_the_popups_stop() {
+    let mut ui = app(|cx| {
+        cx.responsive(|page: &App, _, _| {
+            let items = column()
+                .child(button("A"))
+                .child(popup(button("B"), button("Deep")));
+            let mut body = column().align(Align::Start).child(popup(anchor(), items));
+            if page.clicks.is_empty() {
+                body = body.child(button("X"));
+            }
+            body.into()
+        })
+        .into()
+    });
+    ui.click(open_button());
+    ui.key(VirtualKey::Tab);
+    ui.key(VirtualKey::Enter);
+    ui.key(VirtualKey::Escape);
+    assert_eq!(focused(&ui), "B");
+    ui.focus(Query::name("X"));
+    assert_eq!(focused(&ui), "X");
+    ui.send(1);
+    assert_eq!(open(&ui), ["Open"]);
+    assert_eq!(focused(&ui), "B");
+}
+
+#[test]
+fn a_stop_removed_as_the_popup_above_it_closes_is_not_replaced_by_an_older_one() {
+    /// Whether the stops are in a popup, and whether the hint is open.
+    struct Page(bool, bool);
+    impl Component for Page {
+        type Message = bool;
+        fn update(&mut self, hint: bool, _: &mut Context<Self>) {
+            self.1 = hint;
+        }
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let hint = popup(button("B"), label("Hint")).open(self.1, cx.callback(|_| false));
+            let mut stops = column().child(button("A")).child(hint);
+            if self.1 {
+                stops = stops.child(button("C"));
+            }
+            if self.0 {
+                let menu = popup(anchor(), stops).open(true, cx.callback(|_| true));
+                column().child(menu).into()
+            } else {
+                stops.into()
+            }
+        }
+    }
+    for (inside, expected) in [(false, None), (true, Some("A"))] {
+        let mut ui = Harness::new(Page(inside, false));
+        ui.focus(Query::name("B"));
+        ui.send(true);
+        assert_eq!(focused(&ui), "B");
+        ui.key(VirtualKey::Tab);
+        assert!(!ui.component().1);
+        let focused = ui.focused().map(|found| found.name().to_string());
+        assert_eq!(focused.as_deref(), expected);
+    }
+}
+
+#[test]
 fn a_popup_above_a_row_menu_restores_the_selected_item_in_view() {
     struct Page(u8);
 
@@ -657,13 +849,20 @@ fn tab_only_asks_the_topmost_popup_to_close() {
 }
 
 #[test]
-fn tab_stays_in_a_modal_without_tab_stops() {
-    let mut ui = app(|_| {
-        column()
-            .child(button("Outside"))
-            .child(modal(label("Wait")))
-            .into()
+fn a_modal_without_tab_stops_takes_focus_from_the_page_and_keeps_tab() {
+    let mut ui = app(|cx| {
+        cx.responsive(|page: &App, _, _| {
+            let mut body = column().child(button("Outside"));
+            if !page.clicks.is_empty() {
+                body = body.child(modal(label("Wait")));
+            }
+            body.into()
+        })
+        .into()
     });
+    ui.focus(Query::name("Outside"));
+    ui.send(1);
+    assert!(ui.focused().is_none());
     ui.key(VirtualKey::Tab);
     assert!(ui.focused().is_none());
     ui.find(Query::name("Wait"));

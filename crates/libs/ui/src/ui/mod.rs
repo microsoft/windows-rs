@@ -89,9 +89,6 @@ pub(crate) struct WindowState {
     pub caption: Caption,
     pub input: Input,
     painted: Vec<Target>,
-    /// Focus in the page and in each open layer, in paint order.
-    page_focus: Option<(NodeId, usize)>,
-    popup_focus: Vec<(NodeId, Option<(NodeId, usize)>)>,
     scale: f32,
     blink: Blink,
     blink_due: bool,
@@ -198,6 +195,8 @@ impl WindowState {
     }
 
     fn new(id: WindowId) -> Self {
+        let mut input = Input::default();
+        input.layers.push((None, None));
         Self {
             id,
             key: None,
@@ -205,10 +204,8 @@ impl WindowState {
             root: None,
             size: Vector2::zero(),
             caption: Caption::default(),
-            input: Input::default(),
+            input,
             painted: Vec::new(),
-            page_focus: None,
-            popup_focus: Vec::new(),
             scale: 1.0,
             blink: Blink::default(),
             blink_due: false,
@@ -1218,10 +1215,11 @@ impl<C: Component> Ui<C> {
             }
             assert!(
                 window
-                    .popup_focus
+                    .input
+                    .layers
                     .iter()
-                    .map(|(id, _)| *id)
-                    .eq(root.open_popups())
+                    .map(|(id, _)| id)
+                    .eq(root.layers().iter().map(|(id, _)| id))
             );
             if driven == Some(window.id) {
                 assert!(Arc::ptr_eq(window.access.as_ref().unwrap(), published));

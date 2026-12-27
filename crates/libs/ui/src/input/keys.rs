@@ -542,14 +542,25 @@ impl Input {
         order.iter().position(|stop| Some(*stop) == self.focus)
     }
 
-    /// Records the focused element as the one to return to in its stack with roving focus. Called
-    /// wherever focus may have moved, with the tree it moved in.
+    /// Records the focused element as the one to return to in its layer and in its stack with
+    /// roving focus. Called wherever focus may have moved, with the tree it moved in.
     pub fn remember(&mut self, root: &Tree) {
-        if let Some(id) = self.focused()
-            && let Some((group, _)) = root.roving_group(id)
+        let Some(stop) = self.focus else {
+            return;
+        };
+        // The innermost content around the stop, not a popup around its anchor.
+        let layers = root.layers();
+        let layer = layers
+            .iter()
+            .rfind(|(_, content)| content.find(stop.0).is_some());
+        if let Some((layer, _)) = layer
+            && let Some((_, saved)) = self.layers.iter_mut().find(|(id, _)| id == layer)
         {
+            *saved = Some(stop);
+        }
+        if let Some((group, _)) = root.roving_group(stop.0) {
             self.roving.retain(|(other, _)| *other != group.id);
-            self.roving.push((group.id, id));
+            self.roving.push((group.id, stop.0));
         }
     }
 

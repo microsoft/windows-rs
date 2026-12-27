@@ -407,6 +407,17 @@ impl Component for Layers {
 }
 
 #[test]
+fn focus_set_before_the_first_layout_stays() {
+    let mut ui = new_ui(Chart);
+    send(&mut ui, Event::FocusIn);
+    let focused = ui.window(MAIN).input.focused();
+    assert!(focused.is_some());
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    assert_eq!(ui.window(MAIN).input.focused(), focused);
+}
+
+#[test]
 fn without_focus_keys_start_at_the_open_popup() {
     let mut ui = new_ui(Layers(Vec::new()));
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
