@@ -242,11 +242,12 @@ fn drawing_only_changes_matches_drawing_everything() {
             ui.submitted(MAIN);
             let pixels = target.read_pixels().unwrap();
             partial += damage.is_some() as u32;
-            let [l, t, r, b] = damage.unwrap_or([0, 0, w as i32, h as i32]);
-            for y in t..b {
-                let row = (y as usize * w as usize + l as usize) * 4
-                    ..(y as usize * w as usize + r as usize) * 4;
-                screen[row.clone()].copy_from_slice(&pixels[row]);
+            for &[l, t, r, b] in damage.as_deref().unwrap_or(&[[0, 0, w as i32, h as i32]]) {
+                for y in t..b {
+                    let row = (y as usize * w as usize + l as usize) * 4
+                        ..(y as usize * w as usize + r as usize) * 4;
+                    screen[row.clone()].copy_from_slice(&pixels[row]);
+                }
             }
             draw(&device, &images, &reference, |surface| {
                 twin.paint(MAIN, surface);
@@ -327,6 +328,73 @@ fn rectangles_with_a_negative_size_are_drawn() {
     assert!(pixels[0] != pixels[2]);
 }
 
+#[test]
+fn distant_changes_leave_the_pixels_between_them_untouched() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device.create_render_target(100, 100).unwrap();
+    let frame = |color| {
+        let scene = Scene::new(Rect::new(0.0, 0.0, 100.0, 100.0), 1.0);
+        scene.clear(Rgba::from_rgb8(0, 0, 0));
+        for x in [0.0, 18.0, 36.0, 54.0, 72.0, 90.0] {
+            let rect = Rect::from_xywh(x, x, 10.0, 10.0);
+            // Keep a clip across a replay block boundary.
+            scene.clip(rect, &mut || {
+                for i in 0..10 {
+                    scene.fill(Rect::from_xywh(x, x, 10.0, 1.0 + i as f32), 0.0, color);
+                }
+            });
+        }
+        scene
+    };
+    let red = Rgba::from_rgb8(255, 0, 0);
+    let white = Rgba::from_rgb8(255, 255, 255);
+    let last = frame(red);
+    draw(&device, &images, &target, |surface| {
+        surface.clear(red);
+        let repairs = frame(white).draw(Some(&last), surface).unwrap();
+        assert_eq!(repairs.len(), 6);
+        for n in 0..6 {
+            let x = n * 18;
+            assert!(repairs.contains(&[x, x, x + 10, x + 10]));
+        }
+    });
+    let pixels = target.read_pixels().unwrap();
+    for (i, pixel) in pixels.as_chunks::<4>().0.iter().enumerate() {
+        let (x, y) = (i % 100, i / 100);
+        if x / 18 == y / 18 && x % 18 < 10 && y % 18 < 10 {
+            assert_eq!(pixel, &[255; 4]);
+        } else {
+            assert_eq!(pixel, &[0, 0, 255, 255], "({x}, {y})");
+        }
+    }
+}
+
+#[test]
+fn repairs_exclude_the_extra_pixel_of_a_rounded_out_window() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device
+        .create_render_target_with_dpi(449, 175, 168.0, 168.0)
+        .unwrap();
+    let frame = |visible, outside| {
+        let scene = Scene::new(Rect::new(0.0, 0.0, 449.0 / 1.75, 100.0), 1.75);
+        scene.clear(Rgba::from_rgb8(0, 0, 0));
+        scene.fill(Rect::from_xywh(4.0, 4.0, 4.0, 4.0), 0.0, visible);
+        scene.fill(Rect::from_xywh(257.0, 4.0, 4.0, 4.0), 0.0, outside);
+        scene
+    };
+    let red = Rgba::from_rgb8(255, 0, 0);
+    let white = Rgba::from_rgb8(255, 255, 255);
+    let last = frame(red, red);
+    draw(&device, &images, &target, |surface| {
+        let repairs = frame(white, white).draw(Some(&last), surface).unwrap();
+        assert_eq!(repairs, [[7, 7, 14, 14]]);
+        let repairs = frame(red, white).draw(Some(&last), surface).unwrap();
+        assert_eq!(repairs, [[0, 0, 1, 1]]);
+    });
+}
+
 /// Direct2D keeps the whole of a pixel that a clip's edge rounds to.
 #[test]
 fn a_fill_past_a_clip_within_its_last_pixel_is_drawn() {
@@ -378,10 +446,12 @@ fn removing_a_sharp_join_leaves_none_of_it() {
         damage = ui.paint_retained(MAIN, surface);
     });
     let pixels = target.read_pixels().unwrap();
-    let [l, t, r, b] = damage.unwrap().map(|edge| edge as usize);
-    for y in t..b {
-        let row = (y * 800 + l) * 4..(y * 800 + r) * 4;
-        screen[row.clone()].copy_from_slice(&pixels[row]);
+    for rect in damage.unwrap() {
+        let [l, t, r, b] = rect.map(|edge| edge as usize);
+        for y in t..b {
+            let row = (y * 800 + l) * 4..(y * 800 + r) * 4;
+            screen[row.clone()].copy_from_slice(&pixels[row]);
+        }
     }
     assert!(screen.chunks(4).all(|pixel| pixel == &screen[..4]));
 }

@@ -267,7 +267,7 @@ impl Platform for Fake {
         size: Vector2,
         scale: f32,
         create: bool,
-        paint: &mut dyn FnMut(&Surface, bool) -> Option<[i32; 4]>,
+        paint: &mut dyn FnMut(&Surface, bool) -> Damage,
     ) -> Drawn {
         if !create && !self.surfaces.contains(&id) {
             return Drawn::Skipped;

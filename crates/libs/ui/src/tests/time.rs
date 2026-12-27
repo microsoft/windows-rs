@@ -388,7 +388,7 @@ fn paint_retained(
     ui: &mut Ui<impl Component>,
     device: &GpuDevice,
     target: &RenderTarget,
-) -> Option<[i32; 4]> {
+) -> Damage {
     let mut damage = None;
     target
         .draw(|session| {
@@ -446,7 +446,10 @@ fn blink_repairs_only_caret_pixels_and_matches_a_full_frame() {
                     Ok(())
                 })
                 .unwrap();
-            let [left, top, right, bottom] = paint(&mut ui).unwrap();
+            let damage = paint(&mut ui).unwrap();
+            let &[[left, top, right, bottom]] = damage.as_slice() else {
+                panic!("expected one caret rectangle, got {damage:?}");
+            };
             assert!(right - left <= 4 && bottom - top < 60);
             let repaired = target.read_pixels().unwrap();
             for (i, pixel) in repaired.as_chunks::<4>().0.iter().enumerate() {

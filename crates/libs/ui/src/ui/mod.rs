@@ -1038,14 +1038,14 @@ impl<C: Component> Ui<C> {
         self.draw(id, surface, false);
     }
 
-    pub fn paint_retained(&mut self, id: WindowId, surface: &Surface) -> Option<[i32; 4]> {
+    pub fn paint_retained(&mut self, id: WindowId, surface: &Surface) -> Damage {
         self.draw(id, surface, true)
     }
 
     /// Draws the current tree and records its hit-test geometry for [`submitted`](Self::submitted).
     /// If the surface keeps the last submitted frame, draws only what changed since, and returns
-    /// the rectangle of pixels it drew unless that is all of them.
-    fn draw(&mut self, id: WindowId, surface: &Surface, retained: bool) -> Option<[i32; 4]> {
+    /// the rectangles of pixels it drew unless that is all of them.
+    fn draw(&mut self, id: WindowId, surface: &Surface, retained: bool) -> Damage {
         self.prepare();
         let w = self.find(id)?;
         self.prepare_visible_text(w);
@@ -1095,7 +1095,7 @@ impl<C: Component> Ui<C> {
         damage
     }
 
-    fn paint_tree(&mut self, w: usize, surface: &Surface, retained: bool) -> Option<[i32; 4]> {
+    fn paint_tree(&mut self, w: usize, surface: &Surface, retained: bool) -> Damage {
         let window = &mut self.windows[w];
         let root = window.root.as_ref().unwrap();
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);

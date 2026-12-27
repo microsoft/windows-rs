@@ -119,14 +119,14 @@ pub(crate) trait Platform: Sized {
     fn has_surface(&self, id: WindowId) -> bool;
     /// Draws and presents a frame. A surface is created only when `create` is set. Device loss is
     /// [Drawn::Lost]; any other failure panics. Pass `true` to `paint` only when the host can
-    /// present just the returned pixel rectangle. `None` means the entire frame was painted.
+    /// present just the returned pixel rectangles. `None` means the entire frame was painted.
     fn draw(
         &mut self,
         id: WindowId,
         size: Vector2,
         scale: f32,
         create: bool,
-        paint: &mut dyn FnMut(&Surface, bool) -> Option<[i32; 4]>,
+        paint: &mut dyn FnMut(&Surface, bool) -> Damage,
     ) -> Drawn;
     /// Publishes the accessibility snapshot of a presented frame.
     fn publish(

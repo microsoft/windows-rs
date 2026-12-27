@@ -95,6 +95,29 @@ pub(super) fn caret_blink() -> Option<(Duration, Duration)> {
 }
 
 #[test]
+fn separated_repairs_reach_the_screen_across_buffer_flips() {
+    let fixture = start(&["--repairs"]);
+    ready(&fixture);
+    let points = ["first", "middle", "last"].map(|id| center(&fixture.find(id)));
+    let swap = fixture.find("swap");
+    let pixels = || unsafe {
+        let dc = GetDC(core::ptr::null_mut());
+        assert!(!dc.is_null());
+        let colors = points.map(|p| GetPixel(dc, p.x, p.y));
+        ReleaseDC(core::ptr::null_mut(), dc);
+        colors
+    };
+    let mut expected = [0xff0000, 0x00ff00, 0x0000ff];
+    wait_until("initial markers", &|| pixels() == expected);
+    for _ in 0..3 {
+        invoke_element(&swap);
+        expected.swap(0, 2);
+        wait_until("both markers swapped", &|| pixels() == expected);
+    }
+    fixture.close();
+}
+
+#[test]
 fn a_focused_field_blinks_across_window_buffer_flips() {
     let Some((interval, idle)) = caret_blink() else {
         return;

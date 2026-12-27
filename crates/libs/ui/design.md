@@ -392,7 +392,8 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Frames:** a turn to poll a newly started timer need not draw. Use paint deadlines for
   drawings, arrange only requesting layouts and keep drawing resources while declared.
 - **Drawing:** paint records commands in a `Scene`, which compares them with the last frame's and
-  draws the rectangle that differs. It draws everything above half the window, or after creation,
+  draws disjoint rectangles in one submission. Merge overlapping ink and skip blocks of commands
+  outside each repair. Draw everything above half the window or 256 rectangles, or after creation,
   a resize, `WM_PAINT` or a settings change, since font smoothing changes pixels without changing
   a command. Nothing else reports what it changed. `Scene` knows where each command can draw, so
   layout does not. Visible plain drawings and text color runs are called for every frame, caret
@@ -401,8 +402,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   0.93 ms, and typing and scrolling took the same time. CPU use varied more between runs than
   between versions. Recording and comparing adds 0.05-0.1 ms to other frames. Several rectangles
   cut typing to 1.9% of the window without saving frame time, since ending the draw and presenting
-  dominate. Walking content out of view costs about 0.1 ms per 1,000 labels in a plain scroll
-  view; long content belongs in a list.
+  dominate. In a 1,250-label grid, 125 scattered updates per tick touched a median of 119
+  rectangles. Skipping blocks cut median replay from 0.69 to 0.45 ms per frame. Walking content
+  out of view costs about 0.1 ms per 1,000 labels in a plain scroll view; long content belongs
+  in a list.
 - **Text reuse: tried, not kept.** Reusing DirectWrite layouts between paragraphs with the same text
   and format cut median layout time per frame from 0.88 to 0.67 ms in Pulse, 2.08 to 1.87 ms in its
   streaming demo and 0.54 to 0.32 ms scrolling Contacts, over nine alternating live runs each. CPU
