@@ -131,6 +131,43 @@ pub(crate) struct WindowState {
 }
 
 impl WindowState {
+    fn layout_context<'a>(
+        &self,
+        component: &'a dyn Any,
+        ids: &'a mut Ids,
+        metrics: &'a Metrics,
+        text_system: &'a TextSystem,
+        now: Instant,
+        animate: bool,
+    ) -> layout::Realize<'a> {
+        let focused = self.input.focused();
+        let placement = layout::Placement {
+            fit: layout::Fit {
+                text_system,
+                window: self.size.x,
+                scale: self.scale,
+            },
+            focused,
+            wrap_widths: None,
+            now,
+            frame: false,
+            animate,
+        };
+        layout::Realize {
+            placement,
+            component,
+            ids,
+            metrics,
+            frames: Vec::new(),
+            window: Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y),
+            popup_area: self.popup_area(),
+            changes: ContentChanges {
+                focused,
+                ..Default::default()
+            },
+        }
+    }
+
     fn restore_row_focus(&mut self, changes: &ContentChanges) {
         if let Some(list) = changes.removed_row {
             self.input.focus_stop((list, 0));
@@ -886,6 +923,14 @@ impl<C: Component> Ui<C> {
             self.stale_text_input = true;
             window.stale_layout = false;
             self.stale_sessions = true;
+            let mut realize = window.layout_context(
+                self.component.as_ref().unwrap(),
+                &mut self.ids,
+                &self.theme.metrics,
+                &self.text_system,
+                self.executor.now(),
+                self.animate,
+            );
             let root = window.root.as_mut().unwrap();
             if window.style.title_bar {
                 let strip = &mut root.children[0];
@@ -896,36 +941,9 @@ impl<C: Component> Ui<C> {
                 props.padding.top = window.caption.top;
                 props.padding.right = window.caption.width;
             }
-            let fit = layout::Fit {
-                text_system: &self.text_system,
-                window: window.size.x,
-                scale: window.scale,
-            };
+            let fit = realize.placement.fit;
             layout::measure(root, window.size.x, &fit);
-            let focused = window.input.focused();
-            let mut realize = layout::Realize {
-                component: self.component.as_ref().unwrap(),
-                ids: &mut self.ids,
-                metrics: &self.theme.metrics,
-                fit,
-                changes: ContentChanges {
-                    focused,
-                    ..Default::default()
-                },
-                wrap_widths: None,
-                now: self.executor.now(),
-                frame: false,
-                animate: self.animate,
-                requested: false,
-                frames: Vec::new(),
-                visible: Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y),
-            };
-            let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
-            layout::arrange(root, bounds, &mut realize);
-            let area = window.popup_area();
-            // Arrangement descends into newly built popup content, including rows and panels.
-            // Only then are all dialogs known and their focus targets placed.
-            layout::arrange_popups(window.root.as_mut().unwrap(), area, &mut realize);
+            layout::place_and_fill(root, realize.window, &mut realize);
             if let Some(id) = window.settle_content(&realize.changes) {
                 self.departures.push((window.id, id));
             }
@@ -942,15 +960,16 @@ impl<C: Component> Ui<C> {
                 let mut node = reconcile(window.tip.node.take(), tooltip(text), realize.ids, scope);
                 let width = theme::TOOLTIP_MAX_WIDTH.min(window.size.x);
                 layout::measure(&mut node, width, &fit);
-                let place =
-                    area.place(|window| layout::place(anchor, &node, window, theme::POPUP_GAP));
-                layout::arrange(&mut node, place, &mut realize);
+                let place = realize
+                    .popup_area
+                    .place(|window| layout::place(anchor, &node, window, theme::POPUP_GAP));
+                layout::place_and_fill(&mut node, place, &mut realize);
                 node
             });
             window.measuring = measuring(root);
             window.check_visible_text = window.measuring;
             if reveal_on_rewrap {
-                window.reveal_after_rewrap(&realize);
+                window.reveal_after_rewrap(&realize.placement);
             }
             window.animated = realize.frames;
             window.stale_frame = true;
@@ -990,36 +1009,21 @@ impl<C: Component> Ui<C> {
         if window.stale_layout || !window.has_area() {
             return;
         }
-        let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
-        let mut realize = layout::Realize {
+        let mut realize = window.layout_context(
             component,
-            ids: &mut self.ids,
-            metrics: &self.theme.metrics,
-            fit: layout::Fit {
-                text_system: &self.text_system,
-                window: window.size.x,
-                scale: window.scale,
-            },
-            changes: ContentChanges {
-                focused: window.input.focused(),
-                ..Default::default()
-            },
-            wrap_widths: None,
-            now: self.executor.now(),
-            frame: true,
-            animate: self.animate,
-            requested: false,
-            frames: Vec::new(),
-            visible: bounds,
-        };
-        let area = window.popup_area();
+            &mut self.ids,
+            &self.theme.metrics,
+            &self.text_system,
+            self.executor.now(),
+            self.animate,
+        );
+        realize.placement.frame = true;
         let root = window.root.as_mut().unwrap();
-        for (id, visible) in std::mem::take(&mut window.animated) {
-            realize.visible = visible;
-            layout::rearrange(root, id, area, &mut realize);
+        for target in std::mem::take(&mut window.animated) {
+            layout::rearrange(root, target, &mut realize);
         }
         window.check_visible_text = window.measuring;
-        window.reveal_after_rewrap(&realize);
+        window.reveal_after_rewrap(&realize.placement);
         window.animated = realize.frames;
         window.stale_frame = true;
         window.restore_row_focus(&realize.changes);
@@ -1094,31 +1098,20 @@ impl<C: Component> Ui<C> {
         let keys = collect_targets(root, clip, &mut window.painted, window.input.access_mode);
         // Key tips show the access keys input takes: those of the topmost layer. An ended UI
         // keeps the tips it last laid out, as it keeps the rest of its last tree.
-        let area = window.popup_area();
         let old = std::mem::take(&mut window.key_tips);
         window.key_tips = match &self.component {
             _ if !window.input.access_mode => Vec::new(),
             None => old,
             Some(component) => {
-                let mut realize = layout::Realize {
+                let mut realize = window.layout_context(
                     component,
-                    ids: &mut self.ids,
-                    metrics: &self.theme.metrics,
-                    fit: layout::Fit {
-                        text_system: &self.text_system,
-                        window: window.size.x,
-                        scale: window.scale,
-                    },
-                    changes: ContentChanges::default(),
-                    wrap_widths: None,
-                    now: self.executor.now(),
-                    frame: false,
-                    animate: self.animate,
-                    requested: false,
-                    frames: Vec::new(),
-                    visible: clip,
-                };
-                key_tips(keys, old, area, &mut realize)
+                    &mut self.ids,
+                    &self.theme.metrics,
+                    &self.text_system,
+                    self.executor.now(),
+                    self.animate,
+                );
+                key_tips(keys, old, &mut realize)
             }
         };
         self.paint_tree(w, surface, None);
@@ -1312,13 +1305,13 @@ struct Tip {
 }
 
 /// Lays out the tip of each access key in the topmost layer of the frame, reusing
-/// the nodes of `old`. Each is placed beside its element and kept within `area`.
+/// the nodes of `old`. Each is placed beside its element and kept within the popup area.
 fn key_tips(
     keys: Vec<(char, KeyTipPlacement, Rect)>,
     old: Vec<Node>,
-    area: layout::PopupArea,
     realize: &mut layout::Realize,
 ) -> Vec<Node> {
+    let area = realize.popup_area;
     let mut old = old.into_iter();
     let scope = Scope {
         enabled: true,
@@ -1327,7 +1320,7 @@ fn key_tips(
     let mut tips = Vec::new();
     for (key, placement, bounds) in keys {
         let mut node = reconcile(old.next(), key_tip(key), realize.ids, scope);
-        layout::measure(&mut node, area.visible.width(), &realize.fit);
+        layout::measure(&mut node, area.visible.width(), &realize.placement.fit);
         let Vector2 {
             x: width,
             y: height,
@@ -1346,7 +1339,7 @@ fn key_tips(
             let top = top.min(area.bottom - height).max(area.top);
             Rect::from_xywh(left, top, width, height)
         });
-        layout::arrange(&mut node, bounds, realize);
+        layout::place_and_fill(&mut node, bounds, realize);
         tips.push(node);
     }
     tips

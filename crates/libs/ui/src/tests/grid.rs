@@ -4,7 +4,12 @@
 use super::*;
 
 /// Measures a declaration at `measured` and arranges it in `arranged`, as a window does.
-fn laid_out(element: impl Into<Element>, measured: f32, arranged: Rect, scale: f32) -> Node {
+pub(super) fn laid_out(
+    element: impl Into<Element>,
+    measured: f32,
+    arranged: Rect,
+    scale: f32,
+) -> Node {
     let text_system = TextSystem;
     let fit = crate::layout::Fit {
         text_system: &text_system,
@@ -18,17 +23,23 @@ fn laid_out(element: impl Into<Element>, measured: f32, arranged: Rect, scale: f
         component: &(),
         ids: &mut ids,
         metrics: &Metrics::STANDARD,
-        fit,
         changes: Default::default(),
-        wrap_widths: None,
-        now: base(),
-        frame: false,
-        animate: false,
-        requested: false,
+        placement: crate::layout::Placement {
+            fit,
+            focused: None,
+            wrap_widths: None,
+            now: base(),
+            frame: false,
+            animate: false,
+        },
         frames: Vec::new(),
-        visible: Rect::from_xywh(0.0, 0.0, 10000.0, 10000.0),
+        window: Rect::from_xywh(0.0, 0.0, 10000.0, 10000.0),
+        popup_area: crate::layout::PopupArea {
+            visible: arranged,
+            buttons: Rect::default(),
+        },
     };
-    crate::layout::arrange(&mut node, arranged, &mut realize);
+    crate::layout::place_and_fill(&mut node, arranged, &mut realize);
     node
 }
 

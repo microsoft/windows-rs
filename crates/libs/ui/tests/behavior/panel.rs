@@ -337,6 +337,176 @@ fn a_layout_that_requests_frames_is_arranged_again_on_the_clock_without_a_view()
 }
 
 #[test]
+fn a_layout_with_declared_children_can_call_its_builder() {
+    struct Probe(Builder<()>);
+    impl Layout for Probe {
+        type Child = ();
+        fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+            Vector2::new(100.0, 40.0)
+        }
+        fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+            let _ = children.build(&self.0, ());
+            children.place(0, Rect::from_xywh(0.0, 0.0, 40.0, 40.0));
+        }
+    }
+    let ui = app(|cx| {
+        let build = cx.builder(|_: &App, (), _| label("Probe").into());
+        panel(Probe(build)).child(button("Child")).into()
+    });
+    assert!(ui.find(Query::name("Child")).is_visible());
+}
+
+#[test]
+fn an_animated_popup_sees_the_window_not_its_anchors_scroll_view() {
+    struct Animated;
+    impl Layout for Animated {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+            children.measure(0, width);
+            Vector2::new(100.0, 40.0)
+        }
+
+        fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+            children.request_frame();
+            children.place(0, children.visible());
+        }
+    }
+
+    let mut ui = app(|cx| {
+        let content = panel(Animated).child(sized("item", 100.0, 40.0));
+        let menu = popup(button("Open"), content).open(true, cx.callback(|_| 0));
+        column()
+            .child(scroll_view(panel(Animated).child(menu)).height(Length::Fixed(40.0)))
+            .into()
+    });
+    let initial = ui.find(Query::name("item")).bounds();
+    assert!(
+        initial.top >= 40.0 && initial.height() == 40.0,
+        "{initial:?}"
+    );
+    ui.advance(Duration::from_millis(16));
+    assert_eq!(ui.find(Query::name("item")).bounds(), initial);
+}
+
+/// Grows from 40 to 80 DIPs over 40 ms, then stops requesting frames.
+struct Grow(Option<Instant>);
+impl Layout for Grow {
+    type Child = ();
+
+    fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+        children.measure(0, width);
+        Vector2::new(100.0, 80.0)
+    }
+
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+        let start = *self.0.get_or_insert(children.now());
+        let grown = (children.now() - start).as_millis().min(40) as f32;
+        if grown < 40.0 {
+            children.request_frame();
+        }
+        children.place(0, Rect::from_xywh(0.0, 0.0, size.x, 40.0 + grown));
+    }
+}
+
+/// A scroll view whose content fills the part in view and requests frames until it is as
+/// tall as `enough`.
+fn fill_visible(enough: f32) -> Element {
+    struct FillVisible(f32);
+    impl Layout for FillVisible {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+            children.measure(0, width);
+            Vector2::new(100.0, 200.0)
+        }
+
+        fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+            if children.visible().height() < self.0 {
+                children.request_frame();
+            }
+            children.place(0, children.visible());
+        }
+    }
+    scroll_view(panel(FillVisible(enough)).child(button("item")))
+        .height(Length::Fill(1.0))
+        .into()
+}
+
+#[test]
+fn a_requesting_layout_keeps_the_viewport_its_animated_parent_gave_it() {
+    // The second stops requesting frames when its parent gives it 60 DIPs.
+    let views: [fn(&mut ViewContext<App>) -> Element; 2] = [
+        |_| panel(Grow(None)).child(fill_visible(f32::INFINITY)).into(),
+        |_| panel(Grow(None)).child(fill_visible(60.0)).into(),
+    ];
+    for view in views {
+        let mut ui = app(view);
+        ui.set_animate(true);
+        let height = |ui: &Harness<App>| ui.find(Query::name("item")).bounds().height();
+        assert_eq!(height(&ui), 40.0);
+        for expected in [60.0, 80.0, 80.0, 80.0] {
+            ui.advance(Duration::from_millis(20));
+            assert_eq!(height(&ui), expected);
+        }
+    }
+}
+
+#[test]
+fn a_requesting_layout_in_a_popup_keeps_its_viewport_after_the_anchor_stops() {
+    let mut ui = app(|cx| {
+        let content = column()
+            .width(Length::Fixed(100.0))
+            .height(Length::Fixed(60.0))
+            .child(fill_visible(f32::INFINITY));
+        let menu = popup(button("Open").height(Length::Fill(1.0)), content);
+        panel(Grow(None))
+            .child(menu.open(true, cx.callback(|_| 0)))
+            .into()
+    });
+    ui.set_animate(true);
+    let bounds = |ui: &Harness<App>| ui.find(Query::name("item")).bounds();
+    let start = bounds(&ui);
+    for moved in [20.0, 40.0, 40.0, 40.0] {
+        ui.advance(Duration::from_millis(20));
+        let now = bounds(&ui);
+        assert_eq!((now.top - start.top, now.height()), (moved, start.height()));
+    }
+}
+
+#[test]
+fn a_building_layout_can_request_consecutive_frames() {
+    struct Animated(Option<Instant>);
+    impl Layout for Animated {
+        type Child = ();
+        const BUILDS: bool = true;
+
+        fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+            Vector2::new(200.0, 20.0)
+        }
+
+        fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+            if self.0.is_none() {
+                children.rebuild([sized("slid", 10.0, 10.0).into()]);
+            }
+            children.measure(0, size.x);
+            Slide {
+                start: *self.0.get_or_insert(children.now()),
+                to: 100.0,
+            }
+            .arrange(size, children);
+        }
+    }
+    let mut ui = app(|_| panel(Animated(None)).into());
+    ui.set_animate(true);
+    assert_eq!(edges(&ui, "slid").0, 0.0);
+    ui.advance(Duration::from_millis(40));
+    assert_eq!(edges(&ui, "slid").0, 40.0);
+    ui.advance(Duration::from_millis(60));
+    assert_eq!(edges(&ui, "slid").0, 100.0);
+}
+
+#[test]
 fn turning_animation_off_arranges_a_requesting_layout_again() {
     let (mut harness, _) = slider();
     harness.advance(Duration::from_millis(40));
