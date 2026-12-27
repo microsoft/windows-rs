@@ -768,7 +768,8 @@ impl PopupArea {
 /// Once a node has its bounds, fill in its rows, panel children or popup content. These cannot
 /// change the parent's placement. Collect frame requests and ink on the way back up.
 fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
-    let mut requested = false;
+    // Whether a node that can ask for frames did.
+    let mut requested = None;
     if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &mut node.children[..]) {
         fill(anchor, visible, realize);
         let bounds = realize.popup_area.place(|window| {
@@ -798,13 +799,13 @@ fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
             }
             NodeKind::Scroll(view) => Some((&view.scroll, 0)),
             NodeKind::Panel(layout) => {
-                requested = layout.arrange(
+                requested = Some(layout.arrange(
                     &mut node.children,
                     node.bounds,
                     visible,
                     node.enabled,
                     realize,
-                );
+                ));
                 None
             }
             _ => None,
@@ -814,7 +815,7 @@ fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
             for child in children.by_ref().take(header) {
                 fill(child, visible, realize);
             }
-            requested = scroll.glide.is_some() || scroll.glide_x.is_some();
+            requested = Some(scroll.glide.is_some() || scroll.glide_x.is_some());
             intersect(visible, scroll.viewport)
         } else {
             visible
@@ -825,9 +826,11 @@ fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
     }
     // A frame can fill a node twice: for its own request, then within an ancestor that gives it
     // another viewport. Only the last says what to do next.
-    realize.frames.retain(|(id, _)| *id != node.id);
-    if requested {
-        realize.frames.push((node.id, visible));
+    if let Some(requested) = requested {
+        realize.frames.retain(|(id, _)| *id != node.id);
+        if requested {
+            realize.frames.push((node.id, visible));
+        }
     }
     node.ink = ink(node, &realize.placement.fit);
 }
