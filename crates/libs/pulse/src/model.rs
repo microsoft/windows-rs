@@ -404,7 +404,7 @@ pub struct Process {
     pub parent_pid: u32,
     pub name: String,
     /// The name in lowercase, for sorting and filtering without regard to case.
-    folded: String,
+    folded: Rc<str>,
     pub threads: u32,
     pub cpu_tenths: Option<u32>,
     pub working_set: Option<u64>,
@@ -482,7 +482,7 @@ impl Column {
 #[derive(Debug)]
 pub struct Group {
     pub name: String,
-    folded: String,
+    lowest_id: ProcessId,
     /// Identifies the group's row while more than one process has its name.
     pub key: u64,
     /// The members shown, in the sort order.
@@ -499,7 +499,7 @@ impl Group {
         });
         Self {
             name: name.to_string(),
-            folded: fold(name),
+            lowest_id: members.iter().map(|member| member.id).min().unwrap(),
             key,
             members,
             values,
@@ -545,7 +545,7 @@ impl Item {
         }
     }
 
-    /// The value sorted by: a group sorts by its first member's PID.
+    /// A group sorts by its lowest PID even when its members are sorted in descending order.
     fn sort_value(&self, column: Column) -> Option<u64> {
         match (self, column) {
             (Self::Group(_), Column::Pid) => Some(self.id().pid.into()),
@@ -555,15 +555,15 @@ impl Item {
 
     fn folded(&self) -> &str {
         match self {
-            Self::Group(group) => &group.folded,
+            Self::Group(group) => &group.members[0].folded,
             Self::Process(process) => &process.folded,
         }
     }
 
-    /// Orders rows with equal values; a group is ordered by its first member.
+    /// Orders rows with equal values by the lowest process identity.
     fn id(&self) -> ProcessId {
         match self {
-            Self::Group(group) => group.members.iter().map(|member| member.id).min().unwrap(),
+            Self::Group(group) => group.lowest_id,
             Self::Process(process) => process.id,
         }
     }
@@ -718,7 +718,10 @@ impl Model {
                     |old| old.key,
                 ),
                 parent_pid: item.parent_pid,
-                folded: fold(&item.name),
+                folded: match old {
+                    Some(old) if old.name == item.name => Rc::clone(&old.folded),
+                    _ => fold(&item.name).into(),
+                },
                 name: item.name,
                 threads: item.threads,
                 cpu_tenths,
@@ -1487,6 +1490,25 @@ mod tests {
             model.rows[model.selected_row().unwrap()].expanded,
             Some(false)
         );
+    }
+
+    #[test]
+    fn a_renamed_member_sorts_separately_from_the_group_by_name_and_pid() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        let mut next = demo(2, 8);
+        next.processes[1].name = "Browser.exe".into();
+        model.apply(next).unwrap();
+
+        model.sort_by(Column::Name);
+        assert!(model.rows[0].item.is(&Selection::Process(id(&model, 104))));
+
+        // The group contains PIDs 100 and 108-120, so it follows 104 in descending order.
+        model.sort_by(Column::Pid);
+        model.sort_by(Column::Pid);
+        let last = &model.rows[model.rows.len() - 2..];
+        assert!(last[0].item.is(&Selection::Process(id(&model, 104))));
+        assert!(last[1].item.is(&Selection::Group("msedge.exe".into())));
     }
 
     #[test]

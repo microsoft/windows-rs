@@ -3,20 +3,16 @@ use bindings::*;
 use std::ptr::null_mut;
 use windows_core::{PCWSTR, w};
 
-pub fn control(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
+pub fn on_drag(app: &Monitor, cx: &ViewContext<Monitor>) -> Callback<Drag> {
     let current = app.outline.as_ref().map(|outline| outline.target);
     let last = Rc::clone(&app.finder_point);
     let send = cx.callback(|message| message);
-    dashboard::title_command("Find window's process", '\u{E81D}')
-        .style(Style::new().foreground(Color::AccentText))
-        .tooltip("Drag to a window to select its process. Press Esc to cancel.")
-        .cursor(Cursor::Crosshair)
-        .on_drag(Callback::new(move |event: Drag| {
-            // Use the screen point of the input message, not the cursor's later position.
-            if let Some(message) = drag(event.phase, unsafe { GetMessagePos() }, &last, current) {
-                send.call(message);
-            }
-        }))
+    Callback::new(move |event: Drag| {
+        // Use the screen point of the input message, not the cursor's later position.
+        if let Some(message) = drag(event.phase, unsafe { GetMessagePos() }, &last, current) {
+            send.call(message);
+        }
+    })
 }
 
 fn drag(
