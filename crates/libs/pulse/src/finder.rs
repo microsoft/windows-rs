@@ -7,14 +7,8 @@ pub fn control(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
     let current = app.outline.as_ref().map(|outline| outline.target);
     let last = Rc::clone(&app.finder_point);
     let send = cx.callback(|message| message);
-    row()
-        .align(Align::Center)
-        .spacing(6.0)
-        .padding_xy(8.0, 5.0)
-        .corner_radius(6.0)
-        .hover(Style::new().fill(Color::SubtleFillHover))
-        .pressed(Style::new().fill(Color::SubtleFillPressed))
-        .name("Find window's process")
+    dashboard::title_command("Find window's process", '\u{E81D}')
+        .style(Style::new().foreground(Color::AccentText))
         .tooltip("Drag to a window to select its process. Press Esc to cancel.")
         .cursor(Cursor::Crosshair)
         .on_drag(Callback::new(move |event: Drag| {
@@ -23,8 +17,6 @@ pub fn control(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
                 send.call(message);
             }
         }))
-        .child(icon('\u{E81D}').size(16.0).color(Color::AccentText))
-        .child(label("Find window"))
 }
 
 fn drag(

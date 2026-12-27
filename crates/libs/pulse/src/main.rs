@@ -133,6 +133,12 @@ impl Monitor {
         })
     }
 
+    fn show_performance(&mut self, show: bool) {
+        self.outline = None;
+        self.performance = show;
+        self.history_age = None;
+    }
+
     fn sample(&mut self, delay: Duration, cx: &Context<Self>) {
         let timer = cx.timer(delay);
         let source = Arc::clone(&self.source);
@@ -231,11 +237,7 @@ impl Component for Monitor {
                     self.sample(delay, cx);
                 }
             }
-            Message::Performance(show) => {
-                self.outline = None;
-                self.performance = show;
-                self.history_age = None;
-            }
+            Message::Performance(show) => self.show_performance(show),
             Message::Smooth(on) => self.smooth = on,
             Message::Resource(resource) => {
                 self.resource = resource;
@@ -250,21 +252,22 @@ impl Component for Monitor {
                 self.unavailable = true;
             }
             Message::Found(id) => {
-                self.outline = None;
                 if self.model.locate(id) {
+                    self.show_performance(false);
                     cx.focus("processes");
                     cx.reveal("processes");
                 } else {
+                    self.outline = None;
                     self.unavailable = true;
                 }
             }
             Message::Find => {
-                self.performance = false;
-                self.history_age = None;
+                self.show_performance(false);
                 cx.focus("search");
                 cx.select_text("search", 0..self.model.filter.len());
             }
             Message::OpenFirst => {
+                self.show_performance(false);
                 if let Some(row) = self.model.rows.iter().find(|row| match &row.item {
                     model::Item::Process(process) => self.model.matches(process),
                     model::Item::Group(_) => true,
@@ -276,6 +279,10 @@ impl Component for Monitor {
             Message::Search(text) => {
                 // A new query starts a fresh viewport. Sampling keeps the current one.
                 if text != self.model.filter {
+                    self.show_performance(false);
+                    if text.is_empty() {
+                        cx.focus("search");
+                    }
                     self.search_generation += 1;
                     self.catalog.search(&mut self.model, text);
                 }
@@ -361,6 +368,7 @@ mod tests {
             ui.send(Message::Expand(Selection::Process(parent), false));
         }
         ui.send(Message::Search("no matches".into()));
+        ui.click(Query::name("Performance"));
         ui.send(Message::Found(child));
         assert!(ui.component().model.filter.is_empty());
         assert!(ui.find(Query::name("PID 184")).is_visible());
@@ -373,10 +381,13 @@ mod tests {
         ui.send(Message::Search("104".into()));
         ui.send(Message::Found(edge));
         assert_eq!(ui.component().model.filter, "104");
+        ui.click(Query::name("Performance"));
         ui.send(Message::Found(model::ProcessId {
             created: Some(999),
             ..child
         }));
+        assert!(ui.find(Query::name("Smooth graphs")).is_visible());
+        assert!(ui.find(Query::name("Unavailable")).is_visible());
         assert_eq!(ui.component().model.filter, "104");
         assert_eq!(
             ui.component().model.selected,
@@ -385,17 +396,50 @@ mod tests {
     }
 
     #[test]
-    fn the_live_finder_cancels_without_changing_the_search() {
-        let mut ui = Harness::new(Monitor::new(Options::default()).unwrap()).size(800.0, 420.0);
+    fn the_live_finder_cancels_without_changing_the_page_or_search() {
+        let mut ui = Harness::new(Monitor::new(Options::default()).unwrap())
+            .size(800.0, 420.0)
+            .scale(1.5);
         ui.send(Message::Search("no matches".into()));
+        assert!(ui.try_find(Query::name("Live")).is_none());
+        let search = ui.find(Query::name("Search processes")).bounds();
+        let pause = ui.find(Query::name("Pause")).bounds();
+        let initial = ui.find(Query::name("Find window's process")).bounds();
+        assert!(search.right <= initial.left && initial.right <= pause.left);
+        assert_eq!((initial.top, initial.bottom), (search.top, search.bottom));
+        assert_eq!((pause.top, pause.bottom), (search.top, search.bottom));
+        assert_eq!(pause.width(), initial.width());
+        ui.click(Query::name("Performance"));
+        ui.click(Query::name("Pause"));
+        assert_eq!(ui.find(Query::name("Search processes")).bounds(), search);
+        let resume = ui.find(Query::name("Resume"));
+        assert_eq!(resume.role(), Some(Role::Button));
+        assert_eq!(resume.bounds(), pause);
         let finder = ui.find(Query::name("Find window's process"));
         let bounds = finder.bounds();
+        assert_eq!(bounds, initial);
+        assert!(ui.find(Query::name("Paused")).bounds().width() >= 48.0);
         let point = Vector2::new(bounds.left + 10.0, bounds.top + 10.0);
         ui.pointer(Pointer::Down(point, 1));
         assert_eq!(ui.cursor(), Some(Cursor::Crosshair));
         ui.key(VirtualKey::Escape);
         ui.pointer(Pointer::Up(point));
         assert_eq!(ui.component().model.filter, "no matches");
+        assert!(ui.find(Query::name("Smooth graphs")).is_visible());
+    }
+
+    #[test]
+    fn typing_on_performance_switches_pages_without_interrupting_search() {
+        let mut ui = demo().size(800.0, 420.0);
+        ui.click(Query::name("Performance"));
+        ui.click(Query::name("Search processes"));
+        ui.type_text("worker-123");
+        assert!(ui.find(Query::name("worker-123.exe")).is_visible());
+        assert!(ui.find(Query::name("Search processes")).is_focused());
+        ui.click(Query::name("Performance"));
+        ui.click(Query::name("Search processes"));
+        ui.key(VirtualKey::Enter);
+        assert!(ui.find(Query::name("PID 592")).is_visible());
     }
 
     #[test]
@@ -434,6 +478,61 @@ mod tests {
                 .values()
                 .any(|p| p.cpu_tenths.is_some())
         );
+    }
+
+    #[test]
+    fn page_tabs_align_with_search_and_select_with_the_arrow_keys() {
+        let mut ui = demo().size(800.0, 420.0).scale(1.5);
+        let tab = |name| Query::role(Role::Tab).and(Query::name(name));
+        let search = ui.find(Query::name("Search processes")).bounds();
+        let first = ui.find(tab("Processes")).bounds();
+        let second = ui.find(tab("Performance")).bounds();
+        assert_eq!((first.top, first.bottom), (search.top, search.bottom));
+        assert_eq!((second.top, second.bottom), (search.top, search.bottom));
+        assert!(first.width() < second.width() && first.right < second.left);
+        ui.set_appearance(true, None);
+        ui.hover(tab("Performance"));
+        let image = ui.screenshot();
+        let middle = ((first.top + first.bottom) * 0.5 * 1.5) as u32;
+        let fill = |left: f32| image.pixel(((left + 7.0) * 1.5) as u32, middle);
+        assert_ne!(fill(first.left), fill(second.left));
+        for bounds in [first, second] {
+            let corner = image.pixel(
+                (bounds.left * 1.5) as u32 + 1,
+                (bounds.top * 1.5) as u32 + 1,
+            );
+            assert_eq!(corner, fill(bounds.left));
+        }
+        ui.focus(tab("Processes"));
+        ui.key(VirtualKey::Right);
+        assert!(ui.find(tab("Performance")).is_focused());
+        assert_eq!(ui.find(tab("Performance")).selected(), Some(true));
+        assert_eq!(ui.find(tab("Processes")).selected(), Some(false));
+        assert!(ui.find(Query::name("Smooth graphs")).is_visible());
+        ui.key(VirtualKey::Tab);
+        assert!(ui.find(Query::name("Search processes")).is_focused());
+    }
+
+    #[test]
+    fn title_search_grows_and_clears_without_losing_keyboard_input() {
+        let mut ui = demo().size(800.0, 420.0);
+        let search = Query::name("Search processes");
+        let narrow = ui.find(search.clone()).bounds();
+        ui.click_over(Query::name("Ctrl+F"));
+        ui.type_text("worker-123");
+        assert!(ui.find(Query::name("worker-123.exe")).is_visible());
+        assert!(ui.try_find(Query::name("Ctrl+F")).is_none());
+        ui.click(Query::name("Clear search"));
+        assert!(ui.component().model.filter.is_empty());
+        assert!(ui.find(search.clone()).is_focused());
+        assert_eq!(ui.find(search.clone()).bounds(), narrow);
+        ui.type_text("worker-009");
+        assert!(ui.find(Query::name("worker-009.exe")).is_visible());
+        let ui = ui.size(1280.0, 720.0);
+        let wide = ui.find(search.clone()).bounds();
+        assert!(wide.width() > narrow.width());
+        let ui = ui.size(1920.0, 720.0);
+        assert_eq!(ui.find(search).bounds().width(), wide.width());
     }
 
     #[test]
@@ -1317,6 +1416,9 @@ mod tests {
     fn short_processor_panels_support_keyboard_and_wheel_navigation() {
         let mut ui = demo().size(800.0, 420.0);
         ui.click(Query::name("Performance"));
+        let resources = ui.find(Query::name("Resources")).bounds();
+        let smooth = ui.find(Query::name("Smooth graphs"));
+        assert!(smooth.is_visible() && smooth.bounds().top >= resources.bottom);
         let mut frame = source::demo(2, 24);
         for cpu in frame
             .system

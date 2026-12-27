@@ -664,7 +664,20 @@ fn performance(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
     row()
         .height(Length::Fill(1.0))
         .spacing(16.0)
-        .child(rail)
+        .child(
+            grid()
+                .height(Length::Fill(1.0))
+                .rows([Length::Fill(1.0), Length::Auto])
+                .row_spacing(8.0)
+                // Keep Resources immediately before the processor grid in the tab order.
+                .cell(
+                    1,
+                    0,
+                    toggle_switch(app.smooth, "Smooth graphs")
+                        .on_change(cx.callback(Message::Smooth)),
+                )
+                .cell(0, 0, rail),
+        )
         .child(body)
 }
 
@@ -867,56 +880,135 @@ fn a_sweep_reports_each_second_once() {
     );
 }
 
+const COMMAND_SIZE: f32 = 28.0;
+
+pub fn title_command(name: &str, glyph: char) -> Stack {
+    subtle(row())
+        .align(Align::Center)
+        .justify(Align::Center)
+        .width(Length::Fixed(COMMAND_SIZE))
+        .height(Length::Fixed(COMMAND_SIZE))
+        .name(name)
+        .child(icon(glyph).size(16.0))
+}
+
+fn page_tabs(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
+    let tab = |name, performance| {
+        let selected = app.performance == performance;
+        let tab = if selected {
+            row().style(
+                Style::new()
+                    .fill(Color::ControlFill)
+                    .stroke(Color::Adaptive(0, 0, 0, 0, Contrast::Highlight)),
+            )
+        } else {
+            subtle(row())
+                .corner_radius(0.0)
+                .style(Style::new().foreground(Color::TextSecondary))
+                .hover(Style::new().fill(Color::SubtleFillSelected))
+        };
+        tab.align(Align::Center)
+            .padding_xy(14.0, 0.0)
+            .height(Length::Fixed(COMMAND_SIZE))
+            .role(Role::Tab)
+            .selected(selected)
+            .on_click(cx.callback(move |()| Message::Performance(performance)))
+            .child(label(name))
+    };
+    row()
+        .role(Role::TabList)
+        .roving(Roving::Select)
+        .spacing(4.0)
+        .child(tab("Processes", false))
+        .child(tab("Performance", true))
+}
+
+fn search_bar(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Element {
+    let status = if app.unavailable {
+        "Unavailable".into()
+    } else if let Some(outline) = &app.outline {
+        format!("PID {}", outline.target.pid)
+    } else if app.stopped.is_some() {
+        "Stopped".into()
+    } else if app.paused {
+        "Paused".into()
+    } else {
+        match app.mode {
+            Mode::Demo => "Demo",
+            Mode::Replay => "Replay",
+            Mode::Live => "",
+        }
+        .into()
+    };
+    let clear = cx.callback(|()| Message::Search(String::new()));
+    let field = text_input(app.model.filter.clone())
+        .id("search")
+        .name("Search processes")
+        .placeholder("Search processes")
+        .padding_xy(COMMAND_SIZE, 0.0)
+        .corner_radius(Metric::CornerRadius)
+        .style(Style::new().fill(Color::ControlAltFill))
+        .focused(Style::new().stroke(Color::Accent))
+        .on_key(VirtualKey::Enter, cx.callback(|()| Message::OpenFirst))
+        .on_key(VirtualKey::Escape, clear.clone())
+        .on_change(cx.callback(Message::Search));
+    let end: Element = if app.model.filter.is_empty() {
+        row().padding_xy(8.0, 0.0).child(caption("Ctrl+F")).into()
+    } else {
+        title_command("Clear search", '\u{E711}')
+            .tooltip("Clear search")
+            .on_click(clear)
+            .into()
+    };
+    let adornments = row()
+        .align(Align::Center)
+        .child(
+            row()
+                .padding_xy(8.0, 0.0)
+                .child(icon('\u{E721}').size(12.0).color(Color::TextSecondary)),
+        )
+        .child(row().width(Length::Fill(1.0)))
+        .child(end);
+    row()
+        .align(Align::Center)
+        .spacing(8.0)
+        .child(caption(status).width(Length::Fill(1.0)))
+        .child(
+            grid()
+                .width(Length::Fixed((size.x * 0.6).clamp(200.0, 360.0)))
+                .height(Length::Fixed(COMMAND_SIZE))
+                .columns([Length::Fill(1.0)])
+                .rows([Length::Fill(1.0)])
+                .cell(0, 0, field)
+                .cell(0, 0, adornments),
+        )
+        .into()
+}
+
 pub fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Element {
     let find = Shortcut::new(VirtualKey::Letter(b'F')).ctrl();
     let search = cx.callback(|()| Message::Find);
-    let model = &app.model;
-    let tool: Element = if app.performance {
-        toggle_switch(app.smooth, "Smooth graphs")
-            .on_change(cx.callback(Message::Smooth))
-            .into()
+    let (action, glyph) = if app.paused {
+        ("Resume", '\u{E768}')
     } else {
-        text_field(model.filter.clone())
-            .id("search")
-            .name("Search processes")
-            .placeholder("Name or PID (Ctrl+F)")
-            .on_key(VirtualKey::Enter, cx.callback(|()| Message::OpenFirst))
-            .on_key(
-                VirtualKey::Escape,
-                cx.callback(|()| Message::Search(String::new())),
-            )
-            .width(Length::Fixed(184.0))
-            .on_change(cx.callback(Message::Search))
-            .into()
+        ("Pause", '\u{E769}')
     };
     let toolbar = row()
         .on_key(find, search.clone())
-        .padding_xy(12.0, 2.0)
+        .padding_xy(12.0, 4.0)
         .align(Align::Center)
-        .spacing(12.0)
+        .spacing(8.0)
         .child(icon('\u{E9D9}').color(Color::AccentText).size(22.0))
-        .child(label("Pulse").size(18.0))
+        .child(page_tabs(app, cx))
         .child(
-            caption(if app.stopped.is_some() {
-                "Stopped"
-            } else if app.paused {
-                "Paused"
-            } else {
-                match app.mode {
-                    Mode::Demo => "Demo",
-                    Mode::Replay => "Replay",
-                    Mode::Live => "Live",
-                }
-            })
-            .width(Length::Fill(1.0)),
+            cx.responsive(search_bar)
+                .width(Length::Fill(1.0))
+                .height(Length::Fixed(COMMAND_SIZE)),
         )
-        .child(tool)
+        .children((app.mode == Mode::Live).then(|| finder::control(app, cx)))
         .child(
-            tabs(["Processes", "Performance"], usize::from(app.performance))
-                .on_select(cx.callback(|index| Message::Performance(index == 1))),
-        )
-        .child(
-            button(if app.paused { "Resume" } else { "Pause" })
+            title_command(action, glyph)
+                .tooltip(action)
                 .enabled(app.stopped.is_none())
                 .on_click(cx.callback(|()| Message::Pause)),
         );
@@ -973,17 +1065,7 @@ fn processes(app: &Monitor, cx: &ViewContext<Monitor>, inset: f32) -> (Stack, St
         .padding_xy(16.0, (inset - 4.0).min(12.0))
         .spacing(12.0)
         .child(label(count).size(18.0))
-        .child(
-            caption(if app.unavailable {
-                "Process unavailable".into()
-            } else if let Some(outline) = &app.outline {
-                format!("PID {}", outline.target.pid)
-            } else {
-                threads
-            })
-            .width(Length::Fill(1.0)),
-        )
-        .children((app.mode == Mode::Live).then(|| finder::control(app, cx)))
+        .child(caption(threads).width(Length::Fill(1.0)))
         .child(
             tabs(
                 ["Groups", "Tree", "List"],
