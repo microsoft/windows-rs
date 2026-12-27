@@ -239,3 +239,24 @@ fn drawings_repaint_from_each_view_and_resolve_colors_when_painting() {
     assert_eq!(light, rgb(Palette::LIGHT.text));
     assert_eq!(dark, rgb(Palette::DARK.text));
 }
+
+/// Direct3D frees a dropped target only when the device is flushed, which offscreen frames never
+/// do, so a long test would keep the memory of every frame it draws.
+#[test]
+fn offscreen_frames_share_a_target() {
+    let mut offscreen = Offscreen::new().unwrap();
+    let mut draw = |width, height, scale| {
+        let size = Vector2::new(width, height);
+        offscreen.draw(size, scale, |_| {}).unwrap()
+    };
+    let first = draw(200.0, 100.0, 1.0);
+    assert!(Rc::ptr_eq(&first, &draw(200.0, 100.0, 1.0)));
+    // A fraction of a pixel rounds up to the same target.
+    assert!(Rc::ptr_eq(&first, &draw(199.25, 99.75, 1.0)));
+
+    // The same pixels at another scale need another DPI.
+    let scaled = draw(100.0, 50.0, 2.0);
+    assert!(!Rc::ptr_eq(&first, &scaled));
+    assert_eq!(scaled.bitmap().width(), 100.0);
+    assert_eq!(draw(300.0, 100.0, 2.0).width(), 600);
+}
