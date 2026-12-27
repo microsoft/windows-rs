@@ -327,6 +327,31 @@ fn rectangles_with_a_negative_size_are_drawn() {
     assert!(pixels[0] != pixels[2]);
 }
 
+/// Direct2D keeps the whole of a pixel that a clip's edge rounds to.
+#[test]
+fn a_fill_past_a_clip_within_its_last_pixel_is_drawn() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device.create_render_target(20, 20).unwrap();
+    let clip = Rect::new(0.0, 0.0, 10.6, 20.0);
+    let fill = Rect::new(10.7, 0.0, 10.9, 20.0);
+    let red = Rgba::from_rgb8(255, 0, 0);
+    let scene = Scene::new(Rect::new(0.0, 0.0, 20.0, 20.0), 1.0);
+    scene.clear(Rgba::from_rgb8(0, 0, 0));
+    scene.clip(clip, &mut || scene.fill(fill, 0.0, red));
+    draw(&device, &images, &target, |surface| {
+        scene.draw(None, surface);
+    });
+    let recorded = target.read_pixels().unwrap();
+    draw(&device, &images, &target, |surface| {
+        surface.clear(Rgba::from_rgb8(0, 0, 0));
+        surface.clip(clip, &mut || surface.fill(fill, 0.0, red));
+    });
+    let direct = target.read_pixels().unwrap();
+    assert_ne!(direct[10 * 4 + 2], 0);
+    assert!(recorded == direct);
+}
+
 #[test]
 fn removing_a_sharp_join_leaves_none_of_it() {
     let device = GpuDevice::new_warp().unwrap();

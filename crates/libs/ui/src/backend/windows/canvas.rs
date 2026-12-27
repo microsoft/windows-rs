@@ -275,7 +275,7 @@ fn draw_image(
                 })?,
                 Paint::Drawing(paint) => {
                     Direct2D::draw(session, surface.device, surface.images, |local| {
-                        draw.paint_local(local, size, paint);
+                        draw.paint_local(local, size, pixels / scale, paint);
                     })?;
                 }
             }

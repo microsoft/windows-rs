@@ -19,7 +19,7 @@ struct Command {
     draw: Draws,
     /// The clip in effect, including a clip command's own.
     clip: Rect,
-    /// Where the command can draw.
+    /// The whole pixels where the command can draw.
     ink: Rect,
     /// The end of a clip's commands.
     end: usize,
@@ -107,7 +107,19 @@ impl Draws {
             Self::Polyline(points, width, _) => around(points, width * 5.05),
             Self::Polygon(points, _) => around(points, 0.0),
         };
-        intersect(ink, clip)
+        // Clips keep the whole of a pixel their edge rounds to, so compare whole pixels.
+        let pixels = |rect: Rect| {
+            Rect::new(
+                (rect.left * scale).floor() / scale,
+                (rect.top * scale).floor() / scale,
+                (rect.right * scale).ceil() / scale,
+                (rect.bottom * scale).ceil() / scale,
+            )
+        };
+        if is_empty(ink) {
+            return Rect::default();
+        }
+        intersect(pixels(ink), pixels(clip))
     }
 }
 
@@ -289,14 +301,10 @@ impl Scene {
             return Some([0, 0, 1, 1]);
         }
         Some([
-            (damage.left * scale).floor().max(0.0) as i32,
-            (damage.top * scale).floor().max(0.0) as i32,
-            (damage.right * scale)
-                .ceil()
-                .min((window.right * scale).round()) as i32,
-            (damage.bottom * scale)
-                .ceil()
-                .min((window.bottom * scale).round()) as i32,
+            (damage.left * scale).round().max(0.0) as i32,
+            (damage.top * scale).round().max(0.0) as i32,
+            (damage.right.min(window.right) * scale).round() as i32,
+            (damage.bottom.min(window.bottom) * scale).round() as i32,
         ])
     }
 }

@@ -136,8 +136,14 @@ fn request_paint(repaint: &Cell<Option<Instant>>, when: Instant) {
 
 impl Draw<'_> {
     #[cfg(windows)]
-    pub(crate) fn paint_local(&self, surface: &Surface, size: Vector2, paint: &dyn Fn(&Draw)) {
-        let scene = Scene::new(Rect::from_xywh(0.0, 0.0, size.x, size.y), self.scale);
+    pub(crate) fn paint_local(
+        &self,
+        surface: &Surface,
+        size: Vector2,
+        image: Vector2,
+        paint: &dyn Fn(&Draw),
+    ) {
+        let scene = Scene::new(Rect::from_xywh(0.0, 0.0, image.x, image.y), self.scale);
         let local = Draw {
             surface: &scene,
             target: surface,
