@@ -91,8 +91,9 @@ pub(super) fn percent(value: Option<f64>) -> String {
 
 pub(super) enum Chart {
     Preview,
+    RatePreview,
     Plot,
-    Throughput(Samples),
+    Throughput(Samples, Option<f64>),
     Sparkline,
 }
 
@@ -136,7 +137,12 @@ pub(super) fn chart(
             && app.stopped.is_none()
             && values.points.iter().any(Option::is_some)
     });
-    let grid = matches!(style, Chart::Plot | Chart::Throughput(_));
+    let (grid, scale) = match &style {
+        Chart::Preview | Chart::Sparkline => (false, 1.0),
+        Chart::Plot => (true, 1.0),
+        Chart::RatePreview => (false, rate_scale(values.peak())),
+        Chart::Throughput(_, peak) => (true, rate_scale(*peak)),
+    };
     let graph = drawing(move |draw| {
         let shift = if let Some(start) = start.filter(|_| grid && draw.animate()) {
             scroll(start, draw.now(), |when| draw.request_frame_at(when))
@@ -197,8 +203,8 @@ pub(super) fn chart(
             for (index, &sample) in values.points.iter().enumerate() {
                 if let Some(value) = sample {
                     let x = x_at(timeline.ages[index] as f32 / SECOND as f32);
-                    let y = 3.0
-                        + (draw.height() - 6.0) * (1.0 - value.clamp(0.0, 100.0) as f32 / 100.0);
+                    let percent = (value * scale).clamp(0.0, 100.0) as f32;
+                    let y = 3.0 + (draw.height() - 6.0) * (1.0 - percent / 100.0);
                     if Some(index) == timeline.selected {
                         draw.fill_ellipse(x, y, 3.0, 3.0, color);
                     }
@@ -210,7 +216,7 @@ pub(super) fn chart(
             plot(&mut points, dashed);
         };
         trace(&values, false);
-        if let Chart::Throughput(second) = &style {
+        if let Chart::Throughput(second, _) = &style {
             trace(second, true);
         }
     })
@@ -288,22 +294,18 @@ impl Series {
         }
     }
 
-    fn scale(&self, values: &mut Samples, peak: Option<f64>) {
-        if matches!(self, Self::Throughput(_)) {
-            let scale = 100.0 / peak.unwrap_or_default().max(1.0);
-            for value in values.points.iter_mut().flatten() {
-                *value *= scale;
-            }
+    fn preview(&self) -> Chart {
+        match self {
+            Self::Percent(_) => Chart::Preview,
+            Self::Throughput(_) => Chart::RatePreview,
         }
     }
 }
 
 pub(super) fn preview(app: &Monitor, timeline: &Rc<Timeline>, kind: Resource) -> Stack {
     let (title, metric, color) = kind.summary();
-    let mut values = metric.samples(app, timeline);
+    let values = metric.samples(app, timeline);
     let value = metric.format(values.value());
-    let peak = values.peak();
-    metric.scale(&mut values, peak);
     row()
         .padding_xy(12.0, 6.0)
         .align(Align::Center)
@@ -315,7 +317,7 @@ pub(super) fn preview(app: &Monitor, timeline: &Rc<Timeline>, kind: Resource) ->
                 .child(label(title).size(15.0))
                 .child(caption(value)),
         )
-        .child(chart(app, values, color, Chart::Preview).height(Length::Fixed(36.0)))
+        .child(chart(app, values, color, metric.preview()).height(Length::Fixed(36.0)))
 }
 
 pub(super) fn plot(app: &Monitor, timeline: &Rc<Timeline>, inspect: Callback<Hover>) -> Stack {
@@ -345,66 +347,54 @@ pub(super) fn resource(
     kind: Resource,
 ) -> Stack {
     let (title, metric, color) = kind.summary();
-    let mut values = metric.samples(app, timeline);
-    let age = app.history_age;
-    let name = format!("{title} history");
-    let latest = if app.performance && age.is_some() {
-        values
-            .points
-            .first()
-            .copied()
-            .flatten()
-            .map(|value| (format!("{title} now"), metric.format(Some(value))))
-    } else {
-        None
-    };
-    let title = age.map_or_else(|| title.to_string(), |age| format!("{title}, {age} s ago"));
-    let peak = values.peak();
+    let values = metric.samples(app, timeline);
     let value = metric.format(values.value());
-    metric.scale(&mut values, peak);
-    let (height, style) = if app.performance {
-        (Length::Fill(1.0), Chart::Plot)
-    } else {
-        (Length::Fixed(24.0), Chart::Preview)
-    };
-    let graph = column()
-        .name(name)
-        .width(Length::Fill(1.0))
-        .height(height)
-        .child(chart(app, values, color, style).height(height))
-        .on_hover(inspect);
-    if app.performance {
-        let axis = row()
-            .spacing(8.0)
-            .child(caption("30 s ago").width(Length::Fill(1.0)));
-        let axis = match latest {
-            Some((title, value)) => axis.child(caption(title)).child(caption(value)),
-            None => axis.child(caption("Now")),
-        };
-        return panel()
+    let graph = |values, height, style| {
+        column()
+            .name(format!("{title} history"))
+            .width(Length::Fill(1.0))
             .height(height)
-            .padding(16.0)
-            .spacing(6.0)
-            .child(
-                row()
-                    .align(Align::Center)
-                    .spacing(12.0)
-                    .child(label(title).size(18.0))
-                    .child(
-                        caption(format!("30 s peak  {}", metric.format(peak)))
-                            .width(Length::Fill(1.0)),
-                    )
-                    .child(label(value).size(24.0)),
-            )
-            .child(graph)
-            .child(axis);
+            .child(chart(app, values, color, style).height(height))
+            .on_hover(inspect)
+    };
+    let heading = app
+        .history_age
+        .map_or_else(|| title.to_string(), |age| format!("{title}, {age} s ago"));
+    if !app.performance {
+        return column()
+            .width(Length::Fill(1.0))
+            .spacing(2.0)
+            .child(caption(heading))
+            .child(label(value).size(21.0))
+            .child(graph(values, Length::Fixed(24.0), metric.preview()));
     }
-    column()
-        .width(Length::Fill(1.0))
-        .spacing(2.0)
-        .child(caption(title))
-        .child(label(value).size(21.0))
-        .child(graph)
+
+    let axis = row()
+        .spacing(8.0)
+        .child(caption("30 s ago").width(Length::Fill(1.0)));
+    let axis = if app.history_age.is_some()
+        && let Some(Some(now)) = values.points.first()
+    {
+        axis.child(caption(format!("{title} now")))
+            .child(caption(metric.format(Some(*now))))
+    } else {
+        axis.child(caption("Now"))
+    };
+    let peak = metric.format(values.peak());
+    panel()
+        .height(Length::Fill(1.0))
+        .padding(16.0)
+        .spacing(6.0)
+        .child(
+            row()
+                .align(Align::Center)
+                .spacing(12.0)
+                .child(label(heading).size(18.0))
+                .child(caption(format!("30 s peak  {peak}")).width(Length::Fill(1.0)))
+                .child(label(value).size(24.0)),
+        )
+        .child(graph(values, Length::Fill(1.0), Chart::Plot))
+        .child(axis)
 }
 
 fn throughput(
@@ -415,8 +405,8 @@ fn throughput(
     (outgoing, second): (&str, Series),
 ) -> Stack {
     let (name, _, color @ (r, g, b)) = app.resource.summary();
-    let mut input = first.samples(app, timeline);
-    let mut output = second.samples(app, timeline);
+    let input = first.samples(app, timeline);
+    let output = second.samples(app, timeline);
     let peak = input
         .peak()
         .into_iter()
@@ -464,8 +454,6 @@ fn throughput(
     } else {
         axis = axis.child(caption("Now"));
     }
-    first.scale(&mut input, peak);
-    second.scale(&mut output, peak);
     panel()
         .height(Length::Fill(1.0))
         .padding(16.0)
@@ -483,11 +471,16 @@ fn throughput(
                 .width(Length::Fill(1.0))
                 .height(Length::Fill(1.0))
                 .child(
-                    chart(app, input, color, Chart::Throughput(output)).height(Length::Fill(1.0)),
+                    chart(app, input, color, Chart::Throughput(output, peak))
+                        .height(Length::Fill(1.0)),
                 )
                 .on_hover(inspect),
         )
         .child(axis)
+}
+
+fn rate_scale(peak: Option<f64>) -> f64 {
+    100.0 / peak.unwrap_or_default().max(1.0)
 }
 
 fn rate(bytes: u64) -> String {
