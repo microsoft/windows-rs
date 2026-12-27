@@ -1,5 +1,13 @@
 #![windows_subsystem = "windows"]
 
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    dead_code,
+    clippy::upper_case_acronyms
+)]
+mod bindings;
 mod dashboard;
 mod finder;
 mod inspect;
@@ -7,17 +15,6 @@ mod metadata;
 mod model;
 mod source;
 mod system;
-
-mod bindings {
-    #![allow(
-        non_snake_case,
-        non_camel_case_types,
-        non_upper_case_globals,
-        dead_code,
-        clippy::all
-    )]
-    include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
-}
 
 use model::{Arrangement, Column, Model, Selection, Snapshot};
 use source::{Options, Source};
