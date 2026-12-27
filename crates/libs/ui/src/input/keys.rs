@@ -548,17 +548,21 @@ impl Input {
         let Some(stop) = self.focus else {
             return;
         };
-        // The innermost content around the stop, not a popup around its anchor.
-        let layers = root.layers();
-        let layer = layers
-            .iter()
-            .rfind(|(_, content)| content.find(stop.0).is_some());
-        if let Some((layer, _)) = layer
-            && let Some((_, saved)) = self.layers.iter_mut().find(|(id, _)| id == layer)
-        {
+        let Some(path) = root.path(stop.0) else {
+            return;
+        };
+        // The innermost popup with the stop in its content, not its anchor.
+        let layer = path
+            .windows(2)
+            .rfind(|pair| {
+                let content = pair[0].popup_content();
+                content.is_some_and(|content| content.id == pair[1].id)
+            })
+            .map(|pair| pair[0].id);
+        if let Some((_, saved)) = self.layers.iter_mut().find(|(id, _)| *id == layer) {
             *saved = Some(stop);
         }
-        if let Some((group, _)) = root.roving_group(stop.0) {
+        if let Some((group, _)) = roving_group(path.into_iter().rev()) {
             self.roving.retain(|(other, _)| *other != group.id);
             self.roving.push((group.id, stop.0));
         }

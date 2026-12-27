@@ -1346,12 +1346,6 @@ impl Node {
         top
     }
 
-    /// The innermost stack with roving focus around `id`, and how it roves. Popup content
-    /// is a separate layer, so a group around its anchor does not include it.
-    pub fn roving_group(&self, id: NodeId) -> Option<(&Self, Roving)> {
-        roving_group(self.path(id)?.into_iter().rev())
-    }
-
     /// Returns focusable node identities in tree order.
     pub fn focusables(&self) -> Vec<NodeId> {
         let mut result = Vec::new();
@@ -1423,7 +1417,9 @@ impl Node {
     }
 }
 
-/// [`Node::roving_group`] for the first node of `path`, which runs from that node outward.
+/// The innermost stack with roving focus around the first node of `path`, which runs from that node
+/// outward, and how it roves. Popup content is a separate layer, so a group around its anchor does
+/// not include it.
 pub(crate) fn roving_group<'a>(
     mut path: impl Iterator<Item = &'a Node>,
 ) -> Option<(&'a Node, Roving)> {
