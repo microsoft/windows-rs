@@ -9,13 +9,13 @@ impl WindowState {
         field.composition.as_ref().map(|_| id)
     }
 
-    pub(super) fn reveal_after_rewrap(&mut self, realize: &layout::Realize) {
+    pub(super) fn reveal_after_rewrap(&mut self, realize: &layout::Placement) {
         if let Some((before, after)) = realize.wrap_widths
             && realize.fit.exceeds((before - after).abs(), 0.0)
-            && (self.input.window_focused || self.focus_reveal == realize.changes.focused)
-            && self.input.focused() == realize.changes.focused
+            && (self.input.window_focused || self.focus_reveal == realize.focused)
+            && self.input.focused() == realize.focused
         {
-            self.caret_reveal = realize.changes.focused;
+            self.caret_reveal = realize.focused;
         }
     }
 }

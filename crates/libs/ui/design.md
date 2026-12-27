@@ -14,7 +14,9 @@ in rustdoc, not a change log here.
 
 ## Plan
 
-Try [building list rows before placement](plan.md) before changing public `Layout`.
+Use the next ten ordinary fixes and features to check the boundaries below. Note which core
+files each change touches. If the same pair keeps changing together, examine what they share
+before moving responsibilities.
 
 Keep the API in preview. Before adding more desktop features, establish what applications can
 rely on and what ordinary updates cost. Keep the programming model: the app owns its state,
@@ -292,6 +294,14 @@ core can avoid. In each case, show how the change simplifies the app and library
 
 ### Decisions to revisit only with evidence
 
+- **Place, then fill:** Placement has neither the component nor node ids. Once bounds are known,
+  one walk fills list rows, panels and open popups. Even a panel with declared children can call
+  `Arrange::build`. Only a layout with `BUILDS` can replace its children. Popup content sees the
+  window, not the anchor's scroll viewport, including on a frame requested by the anchor.
+- **Retained and current children:** Building rows early cannot remove this distinction. A
+  minimized window skips layout, so a `responsive` panel can still hold an editor whose session
+  moved to another window. Removing only the panel check in `current_children` makes both
+  `minimized_panel` tests fail with `duplicate text session`, without a list in either case.
 - **Control policy:** watch `Stack::fit_group`, `Drag::fit`, list trees and headers, popup
   positioning and table-specific UIA logic. Extract a common rule when another control needs
   it. Move roving focus off `Stack` when a second container needs it.
@@ -451,3 +461,13 @@ all. These are app costs, not library ratios. For regression checks, grid CPU wa
 graphs 1.0-1.1 s, table content 214-246 ms, editor content 238-275 ms with 188 MB private memory,
 and dashboard streaming 78-84 ms/s visible and 34-41 hidden. Editor CPU in the first five seconds
 varied from 5.0 to 7.2 s in one session. Reestablish a baseline when conditions change.
+
+Scrolling at 144 DPI in release builds before placement was separated from filling, ranges of three
+run medians. The headless harness includes invariant checks. The `ui-compare` table measures ten
+wheel inputs per run to DWM presentation, not physical display.
+
+| Workload | Time |
+| --- | --- |
+| Scroll 100,000 rows | 723-763 us |
+| Scroll 100,000 editable rows | 1085-1097 us |
+| Table wheel response, 10,000 rows | 11.8-19.4 ms |

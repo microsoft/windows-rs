@@ -340,13 +340,24 @@ pub(crate) fn widest_in_group(node: &mut Node, group: usize, fit: &Fit) -> f32 {
         .fold(0.0, f32::max)
 }
 
-/// State needed to build list rows during layout.
+/// Filling a placed subtree can build and place new nodes.
 pub(crate) struct Realize<'a> {
+    pub placement: Placement<'a>,
     pub component: &'a dyn Any,
     pub ids: &'a mut Ids,
     pub metrics: &'a Metrics,
-    pub fit: Fit<'a>,
     pub changes: ContentChanges,
+    /// Layouts and gliding viewports that requested a frame, with the area each could see.
+    pub frames: Vec<(NodeId, Rect)>,
+    /// Popup content starts at the window clip, not the clip of its anchor.
+    pub window: Rect,
+    pub popup_area: PopupArea,
+}
+
+/// Placement has no component to call builders on or ids to create nodes with.
+pub(crate) struct Placement<'a> {
+    pub fit: Fit<'a>,
+    pub focused: Option<NodeId>,
     /// Widths before the first and after the last placement of the focused wrapping text area.
     pub wrap_widths: Option<(f32, f32)>,
     /// The window's clock, for layouts that animate.
@@ -356,24 +367,21 @@ pub(crate) struct Realize<'a> {
     pub frame: bool,
     /// Whether the system allows animation.
     pub animate: bool,
-    /// Whether the node being arranged asked to be arranged again at the next frame.
-    pub requested: bool,
-    /// The nodes that asked to be arranged again at the next frame, layouts and gliding
-    /// viewports, each with the part of the window it could see.
-    pub frames: Vec<(NodeId, Rect)>,
-    /// The part of the window that can be seen through every enclosing scroll view, in window
-    /// coordinates.
-    pub visible: Rect,
 }
 
-/// Places a measured node and its descendants within `bounds`.
-pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) {
+pub(crate) fn place_and_fill(node: &mut Node, bounds: Rect, realize: &mut Realize) {
+    arrange(node, bounds, &mut realize.placement);
+    fill(node, realize.window, realize);
+}
+
+/// Places measured content without calling builders.
+pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Placement) {
     let widest = node.max_width.max(node.min_width);
     if bounds.width() > widest {
         bounds.right = bounds.left + widest;
     }
     let bounds = realize.fit.snap(bounds);
-    if realize.changes.focused == Some(node.id)
+    if realize.focused == Some(node.id)
         && let NodeKind::TextField(field) = &node.kind
         && field.multiline
         && field.wraps
@@ -385,21 +393,14 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
     }
     node.bounds = bounds;
     node.clip = None;
-    let outer = std::mem::replace(&mut realize.requested, false);
     glide(node, realize);
     arrange_kind(node, bounds, realize);
-    if std::mem::replace(&mut realize.requested, outer)
-        && !realize.frames.iter().any(|(id, _)| *id == node.id)
-    {
-        realize.frames.push((node.id, realize.visible));
-    }
-    node.ink = ink(node, &realize.fit);
 }
 
-/// Moves a viewport's glides to their offsets at the window's clock, requesting frames until
-/// they end. A glide starts at the first frame after the wheel, so an idle gap before it is not
+/// Moves a viewport's glides to their offsets at the window's clock.
+/// A glide starts at the first frame after the wheel, so an idle gap before it is not
 /// skipped. With animation off, glides end at once.
-fn glide(node: &mut Node, realize: &mut Realize) {
+fn glide(node: &mut Node, realize: &Placement) {
     for axis in [Axis::Horizontal, Axis::Vertical] {
         let Some((offset, glide, _)) = node.scroller_mut(axis) else {
             return;
@@ -417,31 +418,25 @@ fn glide(node: &mut Node, realize: &mut Realize) {
         *offset = next;
         if done {
             *glide = None;
-        } else {
-            realize.requested = true;
         }
     }
 }
 
-/// Arranges the node `id` again within the bounds and clip it has, with the popups it holds, and
+/// Arranges the target again within its bounds and clip, with the popups it holds, and
 /// updates the ink of the nodes holding it. Its size depends only on what it measured, so the
-/// rest of the window keeps its layout. Returns whether `id` is in the tree.
-pub(crate) fn rearrange(
-    node: &mut Node,
-    id: NodeId,
-    window: PopupArea,
-    realize: &mut Realize,
-) -> bool {
+/// rest of the window keeps its layout. Returns whether the target is in the tree.
+pub(crate) fn rearrange(node: &mut Node, target: (NodeId, Rect), realize: &mut Realize) -> bool {
+    let (id, visible) = target;
     if node.id == id {
         let clip = node.clip;
-        arrange(node, node.bounds, realize);
+        arrange(node, node.bounds, &mut realize.placement);
         node.clip = clip;
-        arrange_popups(node, window, realize);
+        fill(node, visible, realize);
         return true;
     }
-    let found = (node.children.iter_mut()).any(|child| rearrange(child, id, window, realize));
+    let found = (node.children.iter_mut()).any(|child| rearrange(child, target, realize));
     if found {
-        node.ink = ink(node, &realize.fit);
+        node.ink = ink(node, &realize.placement.fit);
     }
     found
 }
@@ -533,19 +528,9 @@ fn union(a: Rect, b: Rect) -> Rect {
     )
 }
 
-fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Realize) {
+fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Placement) {
     match &mut node.kind {
-        NodeKind::List(list) => {
-            arrange_list(
-                node.id,
-                list,
-                &mut node.children,
-                bounds,
-                node.enabled,
-                realize,
-            );
-        }
-
+        NodeKind::List(list) => arrange_list(list, &mut node.children, bounds, realize),
         NodeKind::Scroll(scroll) => arrange_scroll(scroll, &mut node.children[0], bounds, realize),
         NodeKind::Popup(_) => arrange(&mut node.children[0], bounds, realize),
         NodeKind::TextField(field) => {
@@ -563,9 +548,8 @@ fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Realize) {
             stretch,
             drawn,
         } => *drawn = realize.fit.snap(stretch.place(bounds, source.size())),
-        NodeKind::Panel(layout) => {
-            layout.arrange(&mut node.children, bounds, node.enabled, realize);
-        }
+        // Any custom layout can call Arrange::build, even with declared children.
+        NodeKind::Panel(_) => {}
         NodeKind::Stack(props, _) => arrange_stack(props, &mut node.children, bounds, realize),
         NodeKind::Drawing(_) => {}
     }
@@ -599,7 +583,7 @@ fn arrange_scroll(
     view: &mut ScrollViewState,
     child: &mut Node,
     bounds: Rect,
-    realize: &mut Realize,
+    realize: &mut Placement,
 ) {
     let scroll = &mut view.scroll;
     let width = match child.width {
@@ -622,15 +606,12 @@ fn arrange_scroll(
     let left = bounds.left - scroll.offset_x as f32;
     let top = bounds.top - scroll.offset as f32;
     let content = Rect::from_xywh(left, top, width, view.extent);
-    let visible = realize.visible;
-    realize.visible = intersect(visible, viewport);
     arrange(child, content, realize);
-    realize.visible = visible;
 }
 
 /// Places a stack's children along its axis: fixed and auto children at their desired sizes,
 /// `Fill` children sharing the rest, and each aligned across.
-fn arrange_stack(props: &StackProps, children: &mut [Node], bounds: Rect, realize: &mut Realize) {
+fn arrange_stack(props: &StackProps, children: &mut [Node], bounds: Rect, realize: &mut Placement) {
     let axis = props.axis;
     let (spacing, padding) = realize.fit.stack(props);
     let (align, justify) = (props.align, props.justify);
@@ -784,14 +765,16 @@ impl PopupArea {
     }
 }
 
-/// Places the content of open popups, in tree order, after the rest of the layout so anchors are
-/// in their final positions.
-pub(crate) fn arrange_popups(node: &mut Node, window: PopupArea, realize: &mut Realize) {
+/// Once a node has its bounds, fill in its rows, panel children or popup content. These cannot
+/// change the parent's placement. Collect frame requests and ink on the way back up.
+fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
+    // Whether a node that can ask for frames did.
+    let mut requested = None;
     if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &mut node.children[..]) {
-        arrange_popups(anchor, window, realize);
-        let bounds = window.place(|window| {
+        fill(anchor, visible, realize);
+        let bounds = realize.popup_area.place(|window| {
             if state.modal {
-                center(content, window, realize.fit)
+                center(content, window, realize.placement.fit)
             } else if let Some(at) = state.at {
                 place(at, content, window, 0.0)
             } else if state.side {
@@ -800,13 +783,56 @@ pub(crate) fn arrange_popups(node: &mut Node, window: PopupArea, realize: &mut R
                 place(anchor.bounds, content, window, theme::POPUP_GAP)
             }
         });
-        arrange(content, bounds, realize);
-        arrange_popups(content, window, realize);
-        return;
+        place_and_fill(content, bounds, realize);
+    } else {
+        let scroll = match &mut node.kind {
+            NodeKind::List(list) => {
+                fill_list(
+                    node.id,
+                    list,
+                    &mut node.children,
+                    node.bounds.left,
+                    node.enabled,
+                    realize,
+                );
+                Some((&list.scroll, list.header as usize))
+            }
+            NodeKind::Scroll(view) => Some((&view.scroll, 0)),
+            NodeKind::Panel(layout) => {
+                requested = Some(layout.arrange(
+                    &mut node.children,
+                    node.bounds,
+                    visible,
+                    node.enabled,
+                    realize,
+                ));
+                None
+            }
+            _ => None,
+        };
+        let mut children = node.children.iter_mut();
+        let inner = if let Some((scroll, header)) = scroll {
+            for child in children.by_ref().take(header) {
+                fill(child, visible, realize);
+            }
+            requested = Some(scroll.glide.is_some() || scroll.glide_x.is_some());
+            intersect(visible, scroll.viewport)
+        } else {
+            visible
+        };
+        for child in children {
+            fill(child, inner, realize);
+        }
     }
-    for child in &mut node.children {
-        arrange_popups(child, window, realize);
+    // A frame can fill a node twice: for its own request, then within an ancestor that gives it
+    // another viewport. Only the last says what to do next.
+    if let Some(requested) = requested {
+        realize.frames.retain(|(id, _)| *id != node.id);
+        if requested {
+            realize.frames.push((node.id, visible));
+        }
     }
+    node.ink = ink(node, &realize.placement.fit);
 }
 
 /// Below the anchor, or above it when the content does not fit below and there is more room
@@ -877,12 +903,10 @@ fn cross_axis(axis: Axis) -> Axis {
 }
 
 fn arrange_list(
-    id: NodeId,
     list: &mut ListState,
-    children: &mut Vec<Node>,
+    children: &mut [Node],
     bounds: Rect,
-    enabled: bool,
-    realize: &mut Realize,
+    realize: &mut Placement,
 ) {
     // The header decides the width of the content, and a horizontal scrollbar under the rows
     // takes space when the content is wider than the list.
@@ -908,7 +932,16 @@ fn arrange_list(
         let place = Rect::from_xywh(left, bounds.top, width, height);
         arrange(header, place, realize);
     }
+}
 
+fn fill_list(
+    id: NodeId,
+    list: &mut ListState,
+    children: &mut Vec<Node>,
+    left: f32,
+    enabled: bool,
+    realize: &mut Realize,
+) {
     list.realize_rows(
         children,
         id,
@@ -920,23 +953,22 @@ fn arrange_list(
             metrics: realize.metrics,
         },
     );
-
+    let viewport = list.scroll.viewport;
+    let width = list.scroll.extent_x;
+    let left = left - list.scroll.offset_x as f32;
     let (_, rows) = list.split_mut(children);
-    let seen = realize.visible;
-    realize.visible = intersect(seen, viewport);
+    let fit = realize.placement.fit;
     for (index, child) in list.indices().zip(rows.iter_mut()) {
-        measure(child, width, &realize.fit);
+        measure(child, width, &fit);
         let top = viewport.top + list.row_top(index);
         let bottom = viewport.top + list.row_top(index + 1);
         let slot = Rect::new(left, top, left + width, bottom);
-        arrange(child, slot, realize);
+        arrange(child, slot, &mut realize.placement);
         // As in a grid cell, a row whose content overflows its slot is clipped to it.
-        let fit = realize.fit;
         if fit.exceeds(child.desired.x, width) || fit.exceeds(child.desired.y, list.row_height) {
             child.clip = Some(slot);
         }
     }
-    realize.visible = seen;
 }
 
 pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {

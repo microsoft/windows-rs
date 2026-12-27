@@ -50,31 +50,7 @@ impl Layout for Wrap {
 }
 
 fn laid_out(element: impl Into<Element>, measured: f32, arranged: Rect) -> Node {
-    let text_system = TextSystem;
-    let fit = crate::layout::Fit {
-        text_system: &text_system,
-        window: measured,
-        scale: 1.0,
-    };
-    let mut ids = Ids::default();
-    let mut node = reconcile(None, element.into(), &mut ids, Scope::DEFAULT);
-    crate::layout::measure(&mut node, measured, &fit);
-    let mut realize = crate::layout::Realize {
-        component: &(),
-        ids: &mut ids,
-        metrics: &Metrics::STANDARD,
-        fit,
-        changes: Default::default(),
-        wrap_widths: None,
-        now: base(),
-        frame: false,
-        animate: false,
-        requested: false,
-        frames: Vec::new(),
-        visible: Rect::from_xywh(0.0, 0.0, 10000.0, 10000.0),
-    };
-    crate::layout::arrange(&mut node, arranged, &mut realize);
-    node
+    grid::laid_out(element, measured, arranged, 1.0)
 }
 
 fn sized(width: f32, height: f32) -> Stack {

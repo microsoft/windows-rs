@@ -144,8 +144,10 @@ pub struct Arrange<'a, 'b, D = ()> {
     data: &'a mut Vec<D>,
     placements: Vec<Option<Placement>>,
     bounds: Rect,
+    visible: Rect,
     enabled: bool,
     builds: bool,
+    requested: bool,
     /// Whether the layout called [`rebuild`](Self::rebuild).
     rebuilt: bool,
     realize: &'a mut Realize<'b>,
@@ -175,7 +177,7 @@ impl<D> Arrange<'_, '_, D> {
 
     /// Rounding to whole device pixels at the window's scale.
     pub fn rounding(&self) -> Rounding {
-        self.realize.fit.rounding()
+        self.realize.placement.fit.rounding()
     }
 
     /// The size a child asked for when it was last measured.
@@ -187,19 +189,19 @@ impl<D> Arrange<'_, '_, D> {
     /// bounds within the window and every enclosing scroll view. It is empty when none of the
     /// panel can be seen. Scrolling arranges the panel again.
     pub fn visible(&self) -> Rect {
-        let visible = intersect(self.realize.visible, self.bounds);
+        let visible = intersect(self.visible, self.bounds);
         visible.offset(-self.bounds.left, -self.bounds.top)
     }
 
     /// The window's clock, for layouts that animate their children. It is the time of the
     /// frame or of the input that led to this arrangement, and never moves backward.
     pub fn now(&self) -> Instant {
-        self.realize.now
+        self.realize.placement.now
     }
 
     /// Whether the system allows animation. Without it, place children where they end up.
     pub fn animate(&self) -> bool {
-        self.realize.animate
+        self.realize.placement.animate
     }
 
     /// Arranges the panel again at the next frame without rebuilding the view, so that a layout
@@ -209,14 +211,14 @@ impl<D> Arrange<'_, '_, D> {
     /// window without area suspends these requests; turning animation off arranges the panel
     /// again at once.
     pub fn request_frame(&mut self) {
-        self.realize.requested = true;
+        self.requested = true;
     }
 
     /// Measures a child again, as [`Measure::measure`] does, when the panel is arranged at a
     /// width other than the one it was measured at, or the child was just built.
     pub fn measure(&mut self, index: usize, width: f32) -> Vector2 {
         let child = &mut self.children[self.flow[index]];
-        measure(child, offered(width), &self.realize.fit)
+        measure(child, offered(width), &self.realize.placement.fit)
     }
 
     /// Places a child at `rect`, relative to the panel's top left corner. Edges are snapped to
@@ -239,7 +241,7 @@ impl<D> Arrange<'_, '_, D> {
     /// smaller, and is clipped to the slot.
     pub fn place_in(&mut self, index: usize, slot: Rect, horizontal: Align, vertical: Align) {
         let slot = finite(slot);
-        let fit = self.realize.fit;
+        let fit = self.realize.placement.fit;
         let child = &self.children[self.flow[index]];
         let least = |length, desired, min: f32| match length {
             Length::Fixed(_) => desired,
@@ -303,7 +305,7 @@ impl<D: Default> Arrange<'_, '_, D> {
         self.data.resize_with(self.children.len(), D::default);
         self.flow = flow(self.children);
         self.placements = vec![None; self.children.len()];
-        let fit = self.realize.fit;
+        let fit = self.realize.placement.fit;
         for child in self.children.iter_mut().filter(|child| !child.in_flow()) {
             measure(child, fit.window, &fit);
         }
@@ -410,13 +412,15 @@ pub(crate) trait Erased: Any {
     /// against the window, as in stacks.
     fn measure(&mut self, width: f32, children: &mut [Node], fit: &Fit) -> Vector2;
 
+    /// Returns whether the layout requested another frame.
     fn arrange(
         &mut self,
         children: &mut Vec<Node>,
         bounds: Rect,
+        visible: Rect,
         enabled: bool,
         realize: &mut Realize,
-    );
+    ) -> bool;
 
     fn builds(&self) -> bool;
 
@@ -477,9 +481,10 @@ impl<L: Layout> Erased for Typed<L> {
         &mut self,
         children: &mut Vec<Node>,
         bounds: Rect,
+        visible: Rect,
         enabled: bool,
         realize: &mut Realize,
-    ) {
+    ) -> bool {
         self.data.resize_with(children.len(), L::Child::default);
         let flow = flow(children);
         let mut state = Arrange {
@@ -488,8 +493,10 @@ impl<L: Layout> Erased for Typed<L> {
             flow,
             data: &mut self.data,
             bounds,
+            visible,
             enabled,
             builds: L::BUILDS,
+            requested: false,
             rebuilt: false,
             realize,
         };
@@ -499,6 +506,7 @@ impl<L: Layout> Erased for Typed<L> {
             children,
             placements,
             rebuilt,
+            requested,
             realize,
             ..
         } = state;
@@ -507,16 +515,16 @@ impl<L: Layout> Erased for Typed<L> {
             "a layout that builds its children must build them again after each view"
         );
         self.needs_rebuild = false;
-        // Arranging a subtree can clamp scroll offsets or build content. Do it only at its
-        // final placement, after the layout has finished measuring and placing children.
+        // Arranging a subtree can clamp scroll offsets. Do it only at its final placement,
+        // after the layout has finished measuring and placing children.
         let origin = Rect::from_xywh(bounds.left, bounds.top, 0.0, 0.0);
-        let fit = realize.fit;
+        let fit = realize.placement.fit;
         for (child, placement) in children.iter_mut().zip(placements) {
             let Some(placement) = placement else {
-                arrange(child, origin, realize);
+                arrange(child, origin, &mut realize.placement);
                 continue;
             };
-            arrange(child, placement.rect, realize);
+            arrange(child, placement.rect, &mut realize.placement);
             let placed = child.bounds;
             let mut clip = (fit.exceeds(child.desired.x, placed.width())
                 || fit.exceeds(child.desired.y, placed.height()))
@@ -533,6 +541,7 @@ impl<L: Layout> Erased for Typed<L> {
             }
             child.clip = clip;
         }
+        requested
     }
 
     fn builds(&self) -> bool {
