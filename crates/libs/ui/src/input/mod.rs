@@ -189,6 +189,8 @@ pub(crate) struct Input {
     tip: Option<NodeId>,
     /// A tooltip hidden by a press, key, or wheel until the pointer leaves its element.
     tip_hidden: Option<NodeId>,
+    /// The stop last focused in the page, which is `None`, and in each open popup, in paint order.
+    pub layers: Vec<(Option<NodeId>, Option<(NodeId, usize)>)>,
     /// The element last focused in each stack with roving focus.
     roving: Vec<(NodeId, NodeId)>,
     tracking_leave: bool,
@@ -543,6 +545,7 @@ impl Input {
         if let Some((id, link)) = &mut self.focus {
             *link = (*link).min(links(*id).saturating_sub(1));
         }
+        self.remember(root);
     }
 
     /// The pointer's shape over the window, or None when the pointer is outside it. Selecting

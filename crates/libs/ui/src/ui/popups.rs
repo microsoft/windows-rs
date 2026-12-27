@@ -97,61 +97,53 @@ impl WindowState {
     /// focus even when the layers below it change.
     pub(super) fn settle_focus(&mut self) {
         let root = self.root.as_ref().unwrap();
-        let open = root.open_popups();
+        let open = root.layers();
+        let previous = &self.input.layers;
         // An unchanged layer does not reclaim focus that was moved or cleared.
         // A popup without a stop may have just acquired one.
-        let settled = self.popup_focus.iter().map(|(id, _)| id).eq(&open)
-            && self
-                .popup_focus
-                .last()
-                .is_none_or(|(_, saved)| saved.is_some());
-        let current = self.input.focus();
-        let node = current.and_then(|(id, _)| root.find(id));
+        let settled = previous.last().is_some_and(|(_, saved)| saved.is_some())
+            && previous
+                .iter()
+                .map(|(id, _)| id)
+                .eq(open.iter().map(|(id, _)| id));
+        let current = self.input.focused();
+        let node = current.and_then(|id| root.find(id));
         if settled && (current.is_none() || node.is_some_and(Node::is_focusable)) {
             return;
         }
-        // A live stop belongs to the innermost content around it, not to a popup
-        // around its anchor. Tab may already have moved it back to the page.
-        if let (Some(stop), Some(node)) = (current, node) {
-            let (layer, saved) = self
-                .popup_focus
-                .iter_mut()
-                .rev()
-                .find_map(|(id, saved)| {
-                    let content = root.find(*id)?.popup_content()?;
-                    content.find(stop.0)?;
-                    Some((content, saved))
-                })
-                .unwrap_or((root, &mut self.page_focus));
-            if settled && let Some(next) = next_stop(layer, node) {
-                *saved = Some(next);
-                self.apply_focus(Some(next));
-                return;
-            }
-            *saved = Some(stop);
-        } else if self.popup_focus.is_empty() {
-            self.page_focus = None;
-        }
-        let previous = std::mem::take(&mut self.popup_focus);
-        // A modal with no stop clears focus rather than falling through to the page.
-        let mut focus = None;
-        for id in open {
-            let popup = root.find(id).unwrap();
-            let content = popup.popup_content().unwrap();
-            let entry = previous
+        let last = open.last().and_then(|(id, _)| *id);
+        let mut own = None;
+        let mut top = None;
+        let mut layers = Vec::new();
+        for (id, content) in open {
+            let modal = id.is_some_and(|id| root.find(id).unwrap().is_modal());
+            let saved = previous
                 .iter()
                 .find(|(layer, _)| *layer == id)
-                .and_then(|(_, stop)| *stop)
+                .and_then(|(_, stop)| *stop);
+            let stop = saved
                 .and_then(|stop| restore_stop(content, stop))
-                .or_else(|| layer_stop(content, |node| popup.is_modal() || node.is_selected()));
-            self.popup_focus.push((id, entry));
-            if entry.is_some() || popup.is_modal() {
-                focus = Some(entry);
+                .or_else(|| {
+                    id?;
+                    layer_stop(content, |node| modal || node.is_selected())
+                });
+            if settled && saved.map(|(id, _)| id) == current {
+                own = stop;
             }
+            // A modal with no stop clears focus rather than falling through to the page.
+            if stop.is_some() || modal {
+                top = stop;
+            }
+            // A stop disabled below another layer gets focus back if it is enabled by the time that
+            // layer closes. A topmost popup with no stop forgets it, so the first one it gains
+            // takes focus.
+            let forget = id.is_some() && id == last && stop.is_none();
+            let kept = saved.filter(|stop| !forget && content.find(stop.0).is_some());
+            layers.push((id, kept.or(stop)));
         }
-        let focus =
-            focus.unwrap_or_else(|| self.page_focus.and_then(|stop| restore_stop(root, stop)));
-        self.apply_focus(focus);
+        self.input.layers = layers;
+        // While the layers are unchanged, focus stays in its own.
+        self.apply_focus(own.or(top));
     }
 
     fn apply_focus(&mut self, focus: Option<(NodeId, usize)>) {

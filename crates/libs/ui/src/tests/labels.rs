@@ -416,6 +416,7 @@ fn removing_links_drops_their_focus_hover_and_press() {
     ui.prepare();
     assert_eq!(ui.window(MAIN).input.focused(), Some(label));
     assert_eq!(ui.window(MAIN).input.focused_link(), 0);
+    assert_eq!(ui.window(MAIN).input.layers, [(None, Some((label, 0)))]);
     assert_eq!(ui.window(MAIN).input.pressed, None);
     present(&mut ui);
     assert_eq!(ui.window(MAIN).input.hovered_link, None);

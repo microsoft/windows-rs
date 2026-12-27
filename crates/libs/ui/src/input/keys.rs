@@ -542,14 +542,29 @@ impl Input {
         order.iter().position(|stop| Some(*stop) == self.focus)
     }
 
-    /// Records the focused element as the one to return to in its stack with roving focus. Called
-    /// wherever focus may have moved, with the tree it moved in.
+    /// Records the focused element as the one to return to in its layer and in its stack with
+    /// roving focus. Called wherever focus may have moved, with the tree it moved in.
     pub fn remember(&mut self, root: &Tree) {
-        if let Some(id) = self.focused()
-            && let Some((group, _)) = root.roving_group(id)
-        {
+        let Some(stop) = self.focus else {
+            return;
+        };
+        let Some(path) = root.path(stop.0) else {
+            return;
+        };
+        // The innermost popup with the stop in its content, not its anchor.
+        let layer = path
+            .windows(2)
+            .rfind(|pair| {
+                let content = pair[0].popup_content();
+                content.is_some_and(|content| content.id == pair[1].id)
+            })
+            .map(|pair| pair[0].id);
+        if let Some((_, saved)) = self.layers.iter_mut().find(|(id, _)| *id == layer) {
+            *saved = Some(stop);
+        }
+        if let Some((group, _)) = roving_group(path.into_iter().rev()) {
             self.roving.retain(|(other, _)| *other != group.id);
-            self.roving.push((group.id, id));
+            self.roving.push((group.id, stop.0));
         }
     }
 
