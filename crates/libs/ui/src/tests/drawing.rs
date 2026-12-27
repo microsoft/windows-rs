@@ -251,6 +251,8 @@ fn offscreen_frames_share_a_target() {
     };
     let first = draw(200.0, 100.0, 1.0);
     assert!(Rc::ptr_eq(&first, &draw(200.0, 100.0, 1.0)));
+    // A fraction of a pixel rounds up to the same target.
+    assert!(Rc::ptr_eq(&first, &draw(199.25, 99.75, 1.0)));
 
     // The same pixels at another scale need another DPI.
     let scaled = draw(100.0, 50.0, 2.0);
