@@ -3,8 +3,6 @@ use super::*;
 /// How far outside an element a focus ring's outer stroke is centered, and its width.
 const RING_OFFSET: f32 = 2.0;
 const RING_WIDTH: f32 = 2.0;
-/// How far a focus ring reaches outside its element.
-pub(crate) const RING_EXTENT: f32 = RING_OFFSET + RING_WIDTH / 2.0;
 
 pub(crate) fn inflate(rect: Rect, amount: f32) -> Rect {
     Rect::new(
@@ -17,7 +15,9 @@ pub(crate) fn inflate(rect: Rect, amount: f32) -> Rect {
 
 /// Colors and state shared by every node painted in a frame.
 pub(crate) struct Painter<'a> {
-    pub surface: &'a Surface<'a>,
+    pub surface: &'a Scene,
+    /// What drawings draw the images they keep with.
+    pub target: &'a Surface<'a>,
     pub palette: &'a ActivePalette,
     pub metrics: &'a Metrics,
     pub input: &'a Input,
@@ -26,8 +26,6 @@ pub(crate) struct Painter<'a> {
     /// Whether the caret is in the shown half of its blink.
     pub caret: bool,
     pub caret_bounds: Cell<Option<Rect>>,
-    /// Cull against damage without changing which paragraphs the field considers visible.
-    pub damage: Option<Rect>,
     pub now: Instant,
     /// The window's count of painted frames, including this one.
     pub frame: u64,
@@ -36,16 +34,12 @@ pub(crate) struct Painter<'a> {
     pub animate: bool,
     /// Earliest paint requested by a drawing or fade, `now` for the next display frame.
     pub repaint: Cell<Option<Instant>>,
-    /// The region of the window that drawing is clipped to.
-    pub clip: Cell<Rect>,
 }
 
 impl Painter<'_> {
-    /// Clips everything drawn by `draw` to a rectangle, and records the visible region.
-    fn clipped(&self, rect: Rect, draw: &mut dyn FnMut()) {
-        let outer = self.clip.replace(intersect(self.clip.get(), rect));
-        self.surface.clip(rect, draw);
-        self.clip.set(outer);
+    /// Whether any of a rectangle is visible.
+    fn sees(&self, rect: Rect) -> bool {
+        !layout::is_empty(intersect(rect, self.surface.visible()))
     }
 }
 
@@ -89,7 +83,7 @@ impl Viewport<'_> {
 
     /// The largest image width or height in device pixels.
     pub fn maximum_bitmap_size(&self) -> u32 {
-        self.draw.surface.maximum_bitmap_size()
+        self.draw.target.maximum_bitmap_size()
     }
 
     /// The host's time for this frame.
@@ -118,7 +112,8 @@ impl Viewport<'_> {
 /// centered on their points, so a one-pixel line on whole coordinates covers two half pixels;
 /// offset it by half its width for a crisp line.
 pub struct Draw<'a> {
-    pub(crate) surface: &'a Surface<'a>,
+    pub(crate) surface: &'a Scene,
+    pub(crate) target: &'a Surface<'a>,
     pub(crate) palette: &'a ActivePalette,
     pub(crate) bounds: Rect,
     scale: f32,
@@ -141,9 +136,17 @@ fn request_paint(repaint: &Cell<Option<Instant>>, when: Instant) {
 
 impl Draw<'_> {
     #[cfg(windows)]
-    pub(crate) fn paint_local(&self, surface: &Surface, size: Vector2, paint: &dyn Fn(&Draw)) {
+    pub(crate) fn paint_local(
+        &self,
+        surface: &Surface,
+        size: Vector2,
+        image: Vector2,
+        paint: &dyn Fn(&Draw),
+    ) {
+        let scene = Scene::new(Rect::from_xywh(0.0, 0.0, image.x, image.y), self.scale);
         let local = Draw {
-            surface,
+            surface: &scene,
+            target: surface,
             bounds: Rect::from_xywh(0., 0., size.x, size.y),
             kept: Cell::new(None),
             repaint: Cell::new(None),
@@ -151,6 +154,7 @@ impl Draw<'_> {
         };
         paint(&local);
         self.repaint.set(local.repaint.get());
+        scene.draw(None, surface);
     }
 
     /// The host's time for this frame.
@@ -311,66 +315,45 @@ fn paint_popups(painter: &Painter, node: &Node) {
             // Popups paint outside every node's clip, so the clip here is the window.
             painter
                 .surface
-                .fill(painter.clip.get(), 0.0, painter.palette.smoke);
+                .fill(painter.surface.visible(), 0.0, painter.palette.smoke);
         }
         // The shadow falls outside the popup, which clips its content.
         paint_shadow(painter, content);
         let bounds = content.bounds;
-        let outer = painter.clip.replace(bounds);
-        painter.clipped(bounds, &mut || paint_within(painter, content, ROOT, false));
-        painter.clip.set(outer);
+        painter
+            .surface
+            .clip(bounds, &mut || paint_within(painter, content, ROOT, false));
     });
-}
-
-/// A callback can produce different pixels on each call. Never replay a strip of its output.
-/// Popup children can lie outside their ancestors' ink.
-pub(crate) fn calls_app(node: &Node, damage: Rect) -> bool {
-    if matches!(node.kind, NodeKind::Drawing(_))
-        || matches!(&node.kind, NodeKind::TextField(field) if field.runs.is_some())
-    {
-        let overlap = intersect(node.ink, damage);
-        if overlap.width() > 0.0 && overlap.height() > 0.0 {
-            return true;
-        }
-    }
-    node.children.iter().any(|child| calls_app(child, damage))
 }
 
 fn paint_node(painter: &Painter, node: &Node, inherited: Inherited) {
     paint_within(painter, node, inherited, true);
 }
 
-/// Paints a node, and its shadow if `shadow`, within the slot it is clipped to. A node whose ink
-/// is out of view is not painted.
+/// Paints a node, and its shadow if `shadow`, within the slot it is clipped to.
 fn paint_within(painter: &Painter, node: &Node, inherited: Inherited, shadow: bool) {
-    let clip = node.clip;
-    let mut visible = intersect(node.ink, painter.clip.get());
-    if let Some(damage) = painter.damage {
-        visible = intersect(visible, damage);
-    }
-    if let Some(slot) = clip {
-        visible = intersect(visible, slot);
-    }
-    if visible.width() <= 0.0 || visible.height() <= 0.0 {
-        return;
-    }
     let mut paint = || {
         if shadow {
             paint_shadow(painter, node);
         }
         paint_contents(painter, node, inherited);
     };
-    match clip {
-        Some(slot) => painter.clipped(slot, &mut paint),
+    match node.clip {
+        Some(slot) => painter.surface.clip(slot, &mut paint),
         None => paint(),
     }
+}
+
+/// How far a shadow reaches: a blur reaches three deviations beyond the rectangle it blurs.
+pub(crate) fn shadows_reach(deviation: f32) -> f32 {
+    3.0 * deviation
 }
 
 /// The ambient and key shadows of a stack raised to `elevation`, as the rectangle each casts and
 /// the deviation of its blur, from Fluent 2's shadow tokens: an ambient shadow around the stack,
 /// sharper below an elevation of 28, and a key shadow offset down by half the elevation and
 /// blurred by half of it (a CSS blur of the elevation).
-pub(crate) fn shadows(bounds: Rect, elevation: f32) -> [(Rect, f32); 2] {
+fn shadows(bounds: Rect, elevation: f32) -> [(Rect, f32); 2] {
     let ambient = if elevation < 28.0 { 1.0 } else { 4.0 };
     let half = elevation / 2.0;
     [(bounds, ambient), (bounds.offset(0.0, half), half)]
@@ -408,6 +391,8 @@ fn paint_contents(painter: &Painter, node: &Node, mut inherited: Inherited) {
     match &node.kind {
         NodeKind::Stack(..) => ring = paint_stack(painter, node, &mut inherited),
         NodeKind::Panel(_) => {}
+        // These call the application, which draws only what is visible.
+        NodeKind::TextField(_) | NodeKind::Drawing(_) if !painter.sees(bounds) => {}
         NodeKind::TextField(field) => paint_field(painter, node, field),
         NodeKind::List(list) => {
             paint_list(painter, node.id, list, bounds, &node.children, inherited);
@@ -415,12 +400,12 @@ fn paint_contents(painter: &Painter, node: &Node, mut inherited: Inherited) {
         }
         NodeKind::Scroll(view) => {
             let scroll = &view.scroll;
-            painter.clipped(bounds, &mut || {
+            painter.surface.clip(bounds, &mut || {
                 // Content under a horizontal scrollbar is not drawn.
                 if scroll.viewport == bounds {
                     paint_node(painter, &node.children[0], inherited);
                 } else {
-                    painter.clipped(scroll.viewport, &mut || {
+                    painter.surface.clip(scroll.viewport, &mut || {
                         paint_node(painter, &node.children[0], inherited);
                     });
                 }
@@ -480,9 +465,15 @@ fn paint_stack(painter: &Painter, node: &Node, inherited: &mut Inherited) -> Opt
         } else {
             Interaction::Rest
         };
-        let mut step = fade.get();
-        let (from, progress) = step.step(interaction, painter.now, painter.animate, painter.frame);
-        fade.set(step);
+        // Out of view, the stack shows its end state rather than fading.
+        let (from, progress) = if painter.sees(bounds) {
+            let mut step = fade.get();
+            let faded = step.step(interaction, painter.now, painter.animate, painter.frame);
+            fade.set(step);
+            faded
+        } else {
+            (interaction, 1.0)
+        };
         if progress < 1.0 {
             painter.repaint.set(Some(painter.now));
         }
@@ -517,9 +508,10 @@ fn paint_drawing(painter: &Painter, state: &DrawingState, bounds: Rect) {
     let mut kept = state.retained.resources.take();
     let shown = *state.retained.shown.get().get_or_insert(painter.now);
     state.retained.shown.set(Some(shown));
-    painter.clipped(bounds, &mut || {
+    painter.surface.clip(bounds, &mut || {
         let draw = Draw {
             surface,
+            target: painter.target,
             palette,
             bounds,
             scale: painter.scale,
@@ -629,7 +621,7 @@ fn paint_box(
 
 /// Whether a label's layout is larger than the label. As in WinUI, text is clipped only then, so
 /// glyph ink that overhangs a layout that fits is drawn.
-pub(crate) fn overflows(line: &TextLine, bounds: Rect) -> bool {
+fn overflows(line: &TextLine, bounds: Rect) -> bool {
     let size = line.size();
     size.x > bounds.width() || size.y > bounds.height()
 }
@@ -673,9 +665,11 @@ fn paint_list(
 
     if let Some(header) = header {
         let band = list.header_band(bounds);
-        painter.clipped(band, &mut || paint_node(painter, header, inherited));
+        painter
+            .surface
+            .clip(band, &mut || paint_node(painter, header, inherited));
     }
-    painter.clipped(list.scroll.viewport, &mut || {
+    painter.surface.clip(list.scroll.viewport, &mut || {
         let styles = &list.source.styles;
         for (index, row) in list.rows(children) {
             let selected = list.selected == Some(index);
@@ -720,7 +714,9 @@ fn paint_list(
         }
     });
     if let Some(scrollbar) = list.scroll.scrollbar_x() {
-        painter.clipped(bounds, &mut || paint_scrollbar(painter, &scrollbar));
+        painter
+            .surface
+            .clip(bounds, &mut || paint_scrollbar(painter, &scrollbar));
     }
 
     if input.shows_focus(id) {
@@ -810,7 +806,7 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
         bounds.bottom,
     );
     // Only the paragraphs in the visible part of the field are drawn.
-    let visible = intersect(inner, painter.clip.get());
+    let visible = intersect(inner, surface.visible());
     let paragraphs: Vec<_> = document
         .visible(visible.top - origin.y, visible.bottom - origin.y)
         .map(|index| (document.paragraph(index), document.layout(index)))

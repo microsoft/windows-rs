@@ -52,6 +52,10 @@ impl Line for TextLine {
         match *self {}
     }
 
+    fn id(&self) -> LineId {
+        match *self {}
+    }
+
     fn ink(&self) -> Option<Rect> {
         match *self {}
     }

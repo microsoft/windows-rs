@@ -422,9 +422,9 @@ fn glide(node: &mut Node, realize: &Placement) {
     }
 }
 
-/// Arranges the target again within its bounds and clip, with the popups it holds, and
-/// updates the ink of the nodes holding it. Its size depends only on what it measured, so the
-/// rest of the window keeps its layout. Returns whether the target is in the tree.
+/// Arranges the target again within its bounds and clip, with the popups it holds. Its size
+/// depends only on what it measured, so the rest of the window keeps its layout. Returns whether
+/// the target is in the tree.
 pub(crate) fn rearrange(node: &mut Node, target: (NodeId, Rect), realize: &mut Realize) -> bool {
     let (id, visible) = target;
     if node.id == id {
@@ -434,98 +434,11 @@ pub(crate) fn rearrange(node: &mut Node, target: (NodeId, Rect), realize: &mut R
         fill(node, visible, realize);
         return true;
     }
-    let found = (node.children.iter_mut()).any(|child| rearrange(child, target, realize));
-    if found {
-        node.ink = ink(node, &realize.placement.fit);
-    }
-    found
+    (node.children.iter_mut()).any(|child| rearrange(child, target, realize))
 }
 
-/// Where an arranged node and its subtree can draw: its own ink rounded out to device pixels, and
-/// each child's ink within the child's clip. Children that paint clips to the node's bounds, and
-/// popup content, which paints as its own layer, are not included.
-fn ink(node: &mut Node, fit: &Fit) -> Rect {
-    use crate::paint::{RING_EXTENT, inflate, overflows, shadows};
-    let (bounds, takes_focus) = (node.bounds, node.takes_focus());
-    let (own, children) = match &mut node.kind {
-        NodeKind::Scroll(_)
-        | NodeKind::TextField(_)
-        | NodeKind::Image { .. }
-        | NodeKind::Drawing(_) => (bounds, &node.children[..0]),
-        NodeKind::List(_) => (inflate(bounds, RING_EXTENT), &node.children[..0]),
-        NodeKind::Popup(_) => (Rect::default(), &node.children[..1]),
-        NodeKind::Panel(_) => (Rect::default(), &node.children[..]),
-        NodeKind::Stack(props, _) => {
-            let mut own = bounds;
-            if takes_focus {
-                own = inflate(bounds, RING_EXTENT);
-            }
-            if props.elevation > 0.0 {
-                // A blur reaches three deviations beyond the rectangle it blurs.
-                for (rect, deviation) in shadows(bounds, props.elevation) {
-                    own = union(own, inflate(rect, 3.0 * deviation));
-                }
-            }
-            (own, &node.children[..])
-        }
-        NodeKind::Label { text, links, .. } => {
-            let mut own = Rect::default();
-            if let Some(glyphs) = text.ink() {
-                let line = text.built().unwrap();
-                let origin = Text::origin(bounds, line);
-                // Hinting and ClearType can reach a pixel beyond the outlines.
-                own = inflate(glyphs.offset(origin.x, origin.y), 1.0 / fit.scale);
-                if overflows(line, bounds) {
-                    own = intersect(own, bounds);
-                }
-                for link in links.iter() {
-                    for rect in line.range_bounds(link.range.clone()) {
-                        let ring = inflate(rect.offset(origin.x, origin.y), RING_EXTENT);
-                        own = union(own, ring);
-                    }
-                }
-            }
-            (own, &node.children[..])
-        }
-    };
-    let mut ink = if is_empty(own) {
-        own
-    } else {
-        Rect::new(
-            (own.left * fit.scale).floor() / fit.scale,
-            (own.top * fit.scale).floor() / fit.scale,
-            (own.right * fit.scale).ceil() / fit.scale,
-            (own.bottom * fit.scale).ceil() / fit.scale,
-        )
-    };
-    for child in children {
-        let child_ink = match child.clip {
-            Some(clip) => intersect(child.ink, clip),
-            None => child.ink,
-        };
-        ink = union(ink, child_ink);
-    }
-    ink
-}
-
-fn is_empty(rect: Rect) -> bool {
+pub(crate) fn is_empty(rect: Rect) -> bool {
     rect.width() <= 0.0 || rect.height() <= 0.0
-}
-
-/// The smallest rectangle holding both, ignoring an empty one.
-fn union(a: Rect, b: Rect) -> Rect {
-    if is_empty(a) {
-        return b;
-    }
-    if is_empty(b) {
-        return a;
-    }
-    Rect::new(
-        a.left.min(b.left),
-        a.top.min(b.top),
-        a.right.max(b.right),
-        a.bottom.max(b.bottom),
-    )
 }
 
 fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Placement) {
@@ -766,7 +679,7 @@ impl PopupArea {
 }
 
 /// Once a node has its bounds, fill in its rows, panel children or popup content. These cannot
-/// change the parent's placement. Collect frame requests and ink on the way back up.
+/// change the parent's placement. Collect frame requests on the way back up.
 fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
     // Whether a node that can ask for frames did.
     let mut requested = None;
@@ -832,7 +745,6 @@ fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
             realize.frames.push((node.id, visible));
         }
     }
-    node.ink = ink(node, &realize.placement.fit);
 }
 
 /// Below the anchor, or above it when the content does not fit below and there is more room

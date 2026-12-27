@@ -1,8 +1,9 @@
 //! The Windows backend: a Win32 window, Direct2D drawing through Canvas, and DirectWrite text.
 
 use super::*;
+use std::cell::OnceCell;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use windows_canvas::{
     Bitmap, Brush, DrawingSession, GpuDevice, ImageData, Path, PathBuilder, RectShadow,
@@ -234,10 +235,12 @@ fn layout(text: &str, format: &TextFormat, shape: &Shape, runs: &[Run]) -> TextL
             layout.set_strikethrough(range, true);
         }
     }
-    TextLine(layout)
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    TextLine(layout, (id, shape.width, f32::INFINITY), OnceCell::new())
 }
 
-pub(crate) struct TextLine(TextLayout);
+pub(crate) struct TextLine(TextLayout, LineId, OnceCell<Option<Rect>>);
 
 impl Line for TextLine {
     fn text(&self) -> &str {
@@ -250,9 +253,15 @@ impl Line for TextLine {
     }
 
     fn set_max_size(&mut self, width: f32, height: f32) {
+        self.1 = (self.1.0, width, height);
+        self.2 = OnceCell::new();
         // DirectWrite rejects infinite sizes; the largest finite value is unbounded in practice.
         self.0
             .set_max_size(width.min(f32::MAX), height.min(f32::MAX));
+    }
+
+    fn id(&self) -> LineId {
+        self.1
     }
 
     fn lines(&self) -> Vec<LineBox> {
@@ -339,6 +348,12 @@ impl Line for TextLine {
     }
 
     fn ink(&self) -> Option<Rect> {
+        *self.2.get_or_init(|| self.measure_ink())
+    }
+}
+
+impl TextLine {
+    fn measure_ink(&self) -> Option<Rect> {
         let mut ink: Option<Rect> = None;
         let mut add = |rect: Rect| {
             ink = Some(match ink {
@@ -393,7 +408,7 @@ pub(crate) struct Direct2D<'a> {
     device: &'a GpuDevice,
     brush: Brush,
     /// Created by the first shadow in the frame, and reused by the rest.
-    shadow: std::cell::OnceCell<RectShadow>,
+    shadow: OnceCell<RectShadow>,
     images: &'a Images,
     /// Returned once painting is done since `Render` calls do not fail.
     error: Cell<Option<Error>>,
@@ -418,7 +433,7 @@ impl<'a> Direct2D<'a> {
             session,
             device,
             brush,
-            shadow: std::cell::OnceCell::new(),
+            shadow: OnceCell::new(),
             images,
             error: Cell::new(None),
         };

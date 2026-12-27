@@ -52,12 +52,12 @@ fn images_too_large_are_skipped_and_other_failures_fail_the_frame() {
         })
     };
 
-    // Wider than the device allows: not drawn, remembered, and the frame still succeeds.
+    // Larger than the device allows: not drawn, remembered, and the frame still succeeds.
     let mut ui = fixed(|_| {
         let pixels = Pixels {
             width: (1 << 23) + 1,
-            height: 1,
-            data: vec![0; ((1 << 23) + 1) * 4],
+            height: (1 << 23) + 1,
+            data: Vec::new(),
         };
         image(&ImageSource(Arc::new(pixels)))
             .width(Length::Fixed(100.0))

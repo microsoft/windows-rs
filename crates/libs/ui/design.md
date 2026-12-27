@@ -84,10 +84,9 @@ avoiding the process list size query. Keep rows current: ordering also maintains
 and expanded groups. Reconsider skipping view updates if unchanged pages cost more in a
 faster stream.
 
-Revisit full redraws if a real app spends too much time painting unchanged content. Skipping
-view construction alone would save little in the form or Pulse. If declaration cost matters
-in a workload like the dashboard, try reusing one subtree with explicit inputs and count the
-work the app must do to keep them correct before adding a mechanism.
+Skipping view construction alone would save little in the form or Pulse. If declaration cost
+matters in a workload like the dashboard, try reusing one subtree with explicit inputs and count
+the work the app must do to keep them correct before adding a mechanism.
 
 ### 3. Learn the model by building small apps
 
@@ -390,10 +389,19 @@ core can avoid. In each case, show how the change simplifies the app and library
   `E_OUTOFMEMORY` for both the frame brush and a later text brush without losing the device.
   Keep memory pressure out of shared tests. A limited hardware probe faulted in the NVIDIA driver.
 - **Frames:** a turn to poll a newly started timer need not draw. Use paint deadlines for
-  drawings, arrange only requesting layouts and keep drawing resources while declared. Repair
-  only caret blinks, with full submission after creation or resize. Reopen for measured local
-  animation beside expensive static content: damage saved
-  18-21% there, 3-10% across Pulse charts and cost more on a lone plot.
+  drawings, arrange only requesting layouts and keep drawing resources while declared.
+- **Drawing:** paint records commands in a `Scene`, which compares them with the last frame's and
+  draws the rectangle that differs. It draws everything above half the window, or after creation,
+  a resize, `WM_PAINT` or a settings change, since font smoothing changes pixels without changing
+  a command. Nothing else reports what it changed. `Scene` knows where each command can draw, so
+  layout does not. Visible plain drawings and text color runs are called for every frame, caret
+  blinks included; canvases and viewport drawings reuse their images. The reason is separation,
+  not speed: over ten live runs each, a hover frame took 0.79 ms to draw and present instead of
+  0.93 ms, and typing and scrolling took the same time. CPU use varied more between runs than
+  between versions. Recording and comparing adds 0.05-0.1 ms to other frames. Several rectangles
+  cut typing to 1.9% of the window without saving frame time, since ending the draw and presenting
+  dominate. Walking content out of view costs about 0.1 ms per 1,000 labels in a plain scroll
+  view; long content belongs in a list.
 - **Moving images:** keep placement and drawing deadlines independent. Compare viewport sizes in
   device pixels and derive both callbacks' DIP sizes from those pixels. Keep the offset separate
   from the image size. At 150% scale, translating a 101-DIP rectangle by 27.01 DIPs changed its

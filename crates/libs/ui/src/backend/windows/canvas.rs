@@ -26,7 +26,7 @@ use windows_canvas::{ColorF, Matrix3x2, RenderTarget};
 /// Replacing the callback alone does not recreate the retained surface.
 pub fn canvas(paint: impl Fn(&CanvasContext) -> Result<()> + 'static) -> Drawing {
     Drawing::new(move |draw, place| {
-        let surface = draw.surface;
+        let surface = draw.target;
         if let Err(error) = draw_canvas(surface, draw, Paint::Canvas(&paint), place) {
             surface.fail(error);
         }
@@ -119,6 +119,8 @@ impl<'a> std::ops::Deref for CanvasContext<'a> {
     }
 }
 
+static NEXT: AtomicU64 = AtomicU64::new(1);
+
 /// A canvas's offscreen image, kept in its drawing's retained resources.
 pub(crate) struct DrawingTarget {
     device: GpuDevice,
@@ -127,6 +129,8 @@ pub(crate) struct DrawingTarget {
     scale: f32,
     animate: bool,
     requested: Option<Instant>,
+    /// Identifies what the image holds.
+    drawn: u64,
     viewport: Vector2,
     placement: Option<Placement>,
     /// The palette at the last draw, which [`CanvasContext::color`] resolved roles from.
@@ -176,6 +180,7 @@ fn draw_canvas(surface: &Direct2D, draw: &Draw, paint: Paint, place: Option<&Pla
             scale,
             animate: draw.animate(),
             requested: None,
+            drawn: 0,
             viewport,
             placement: None,
             palette: draw.palette.clone(),
@@ -270,13 +275,14 @@ fn draw_image(
                 })?,
                 Paint::Drawing(paint) => {
                     Direct2D::draw(session, surface.device, surface.images, |local| {
-                        draw.paint_local(local, size, paint);
+                        draw.paint_local(local, size, pixels / scale, paint);
                     })?;
                 }
             }
             Ok(())
         })?;
         target.requested = draw.repaint.get();
+        target.drawn = NEXT.fetch_add(1, Ordering::Relaxed);
     } else if let Some(when) = target.requested {
         draw.request_frame_at(when);
     }
@@ -290,6 +296,9 @@ fn draw_image(
     } else {
         draw.bounds
     };
-    surface.session.draw_bitmap(&image.bitmap(), &dest, 1.0);
+    let bitmap = image.bitmap();
+    draw.surface.kept(dest, target.drawn, move |surface| {
+        surface.session.draw_bitmap(&bitmap, &dest, 1.0);
+    });
     Ok(())
 }

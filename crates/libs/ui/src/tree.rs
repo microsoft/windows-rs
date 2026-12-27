@@ -32,9 +32,6 @@ pub(crate) struct Node {
     /// The slot the parent gave, when the node keeps an explicit or minimum size larger than it.
     /// Drawing and input are clipped to it.
     pub clip: Option<Rect>,
-    /// Where the node and its subtree can draw, in whole device pixels, before `clip`: bounds,
-    /// glyphs, focus rings, and shadows. Paint skips a node whose ink is out of view.
-    pub ink: Rect,
 }
 
 pub(crate) enum NodeKind {
@@ -498,9 +495,7 @@ pub(crate) struct Text {
     pub base_family: &'static str,
     pub flow: Flow,
     pub runs: Vec<Run>,
-    line: Option<TextLine>,
-    /// The bounds of the layout's glyphs, once asked for.
-    ink: Option<Option<Rect>>,
+    line: Option<Rc<TextLine>>,
     /// The width the layout wraps or trims at.
     width: f32,
     /// The width last measured, which arrange compares to the width it gives.
@@ -517,7 +512,6 @@ impl Text {
             flow: Flow::Line,
             runs: Vec::new(),
             line: None,
-            ink: None,
             width: f32::INFINITY,
             measured: 0.0,
         }
@@ -547,7 +541,6 @@ impl Text {
             self.base_family = base_family;
             self.flow = flow;
             self.line = None;
-            self.ink = None;
             self.width = f32::INFINITY;
         }
         self.runs = runs;
@@ -565,18 +558,12 @@ impl Text {
                     shape.trim = max_lines > 0;
                 }
             }
-            text_system.shape(&self.string, &shape, &self.runs)
+            Rc::new(text_system.shape(&self.string, &shape, &self.runs))
         })
     }
 
-    /// The bounds of the built layout's glyphs and decorations, relative to the layout.
-    pub fn ink(&mut self) -> Option<Rect> {
-        let line = self.line.as_ref().unwrap();
-        *self.ink.get_or_insert_with(|| line.ink())
-    }
-
     /// The current layout, if one has been built.
-    pub fn built(&self) -> Option<&TextLine> {
+    pub fn built(&self) -> Option<&Rc<TextLine>> {
         self.line.as_ref()
     }
 
@@ -616,8 +603,8 @@ impl Text {
         self.width = width;
         let flow = self.flow;
         self.line(text_system);
-        self.ink = None;
-        let line = self.line.as_mut().unwrap();
+        // Frames release the text they drew, so nothing else holds it.
+        let line = Rc::get_mut(self.line.as_mut().unwrap()).unwrap();
         line.set_max_size(width, f32::INFINITY);
         if let Flow::Wrap { max_lines } = flow
             && max_lines > 0
@@ -845,7 +832,6 @@ impl Node {
             desired: Vector2::zero(),
             bounds: Rect::default(),
             clip: None,
-            ink: Rect::default(),
         }
     }
 

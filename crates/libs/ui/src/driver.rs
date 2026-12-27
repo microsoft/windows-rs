@@ -463,6 +463,8 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 // Each top-level window receives the change; applying it again changes nothing.
                 self.step(Driver::appearance);
                 self.step(Driver::motion);
+                // Text looks different after a change to font smoothing.
+                self.step(|driver| driver.ui.invalidate(id));
             }
             Input::Colors => self.step(Driver::appearance),
             Input::Event(event) => self.dispatch(id, event),

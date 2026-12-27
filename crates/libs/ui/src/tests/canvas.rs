@@ -212,6 +212,34 @@ fn moving_a_drawing_reuses_local_pixels_and_tracks_reduced_motion() {
 }
 
 #[test]
+fn a_drawing_fills_an_image_larger_than_its_element() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .child(
+                drawing(|draw| {
+                    assert_eq!(draw.width(), 100.0);
+                    draw.fill(102.0, 0.0, 48.0, 30.0, Color::rgb(255, 0, 0));
+                })
+                .viewport(|view| {
+                    view.set_size(view.width() + 50.0, view.height());
+                    view.set_offset(-42.0, 0.0);
+                })
+                .width(Length::Fixed(100.0))
+                .height(Length::Fixed(30.0)),
+            )
+            .into()
+    });
+    render(&mut ui, &device, &target).unwrap();
+    assert_eq!(
+        &target.read_pixels().unwrap()[80 * 4..81 * 4],
+        &[0, 0, 255, 255]
+    );
+}
+
+#[test]
 fn an_empty_viewport_image_can_grow_at_its_deadline() {
     let device = GpuDevice::new_warp().unwrap();
     let target = device.create_render_target(300, 300).unwrap();
