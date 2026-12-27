@@ -893,7 +893,7 @@ struct Headless {
     /// The accessibility snapshot of the driven window's last frame.
     tree: Arc<AccessTree>,
     /// The driven window's last frame, painted.
-    frame: Option<windows_canvas::RenderTarget>,
+    frame: Option<Rc<windows_canvas::RenderTarget>>,
     /// The cursor the driven window last showed.
     cursor: Option<Cursor>,
     /// The window the application last activated, which the harness then drives.

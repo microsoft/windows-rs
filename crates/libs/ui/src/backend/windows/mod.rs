@@ -39,6 +39,8 @@ pub(crate) use uia::{Notice, Property, notices};
 pub(crate) struct Offscreen {
     device: GpuDevice,
     images: Images,
+    /// The last frame's target, with its size and scale.
+    target: Option<(Vector2, f32, Rc<windows_canvas::RenderTarget>)>,
 }
 
 #[cfg(any(test, feature = "testing"))]
@@ -47,28 +49,36 @@ impl Offscreen {
         Ok(Self {
             device: GpuDevice::new_warp()?,
             images: Images::default(),
+            target: None,
         })
     }
 
     /// Paints a frame of `size` device-independent pixels at `scale` device pixels each, and
-    /// returns the target holding it.
+    /// returns the target holding it, which the next frame of that size and scale draws over.
+    /// Direct3D frees a dropped target only when the device is flushed, which nothing here does.
     pub fn draw(
-        &self,
+        &mut self,
         size: Vector2,
         scale: f32,
         paint: impl FnOnce(&Surface),
-    ) -> Result<windows_canvas::RenderTarget> {
+    ) -> Result<Rc<windows_canvas::RenderTarget>> {
         let width = (size.x * scale).ceil().max(1.0) as u32;
         let height = (size.y * scale).ceil().max(1.0) as u32;
         let dpi = 96.0 * scale;
-        let target = self
-            .device
-            .create_render_target_with_dpi(width, height, dpi, dpi)?;
+        let last = self.target.take();
+        let target = match last.filter(|last| (last.0, last.1) == (size, scale)) {
+            Some((.., target)) => target,
+            None => Rc::new(
+                self.device
+                    .create_render_target_with_dpi(width, height, dpi, dpi)?,
+            ),
+        };
         target.draw(|session| {
             Direct2D::draw(session, &self.device, &self.images, |surface| {
                 paint(surface);
             })
         })?;
+        self.target = Some((size, scale, Rc::clone(&target)));
         Ok(target)
     }
 }

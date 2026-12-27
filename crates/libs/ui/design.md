@@ -402,6 +402,11 @@ core can avoid. In each case, show how the change simplifies the app and library
   cut typing to 1.9% of the window without saving frame time, since ending the draw and presenting
   dominate. Walking content out of view costs about 0.1 ms per 1,000 labels in a plain scroll
   view; long content belongs in a list.
+- **Text reuse: tried, not kept.** Reusing DirectWrite layouts between paragraphs with the same text
+  and format cut median layout time per frame from 0.88 to 0.67 ms in Pulse, 2.08 to 1.87 ms in its
+  streaming demo and 0.54 to 0.32 ms scrolling Contacts, over nine alternating live runs each. CPU
+  use stayed within noise except perhaps in Contacts. It cost two caches, about 90 lines and 3-7 MB.
+  Reusing formats alone made no clear difference. Reopen for an app measurably slow in text layout.
 - **Moving images:** keep placement and drawing deadlines independent. Compare viewport sizes in
   device pixels and derive both callbacks' DIP sizes from those pixels. Keep the offset separate
   from the image size. At 150% scale, translating a 101-DIP rectangle by 27.01 DIPs changed its
