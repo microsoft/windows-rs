@@ -447,11 +447,10 @@ fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Placement) {
         NodeKind::Scroll(scroll) => arrange_scroll(scroll, &mut node.children[0], bounds, realize),
         NodeKind::Popup(_) => arrange(&mut node.children[0], bounds, realize),
         NodeKind::TextField(field) => {
-            let inner = bounds.width() - 2.0 * field.padding().x;
             if field.multiline {
-                field.set_wrap(inner);
+                field.set_wrap(bounds.width() - 2.0 * field.padding().x);
             } else {
-                field.reveal(inner, realize.fit.text_system);
+                field.reveal(bounds, realize.fit.text_system);
             }
             field.shape(realize.fit.text_system);
         }

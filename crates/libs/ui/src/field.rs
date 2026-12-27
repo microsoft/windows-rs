@@ -641,6 +641,20 @@ impl FieldState {
         Some(move || callback.call(selection))
     }
 
+    /// Single lines scroll inside their padding. A text area's enclosing view owns its clip.
+    pub fn viewport(&self, bounds: Rect) -> Rect {
+        if self.multiline {
+            return bounds;
+        }
+        let inset = self.style.padding_x.min(bounds.width() / 2.0);
+        Rect::new(
+            bounds.left + inset,
+            bounds.top,
+            bounds.right - inset,
+            bounds.bottom,
+        )
+    }
+
     /// The window position of the origin of `layout`, the displayed text, in a field placed at
     /// `bounds`.
     pub fn origin(&self, bounds: Rect, layout: &Document) -> Vector2 {
@@ -692,9 +706,11 @@ impl FieldState {
         }
     }
 
-    /// Scrolls horizontally so the caret is visible within `width`.
-    pub fn reveal(&mut self, width: f32, text_system: &TextSystem) {
-        let width = width.max(0.0);
+    pub const CARET_WIDTH: f32 = 1.0;
+
+    /// Scrolls horizontally so the whole caret fits inside the text viewport.
+    pub fn reveal(&mut self, bounds: Rect, text_system: &TextSystem) {
+        let width = (self.viewport(bounds).width() - Self::CARET_WIDTH).max(0.0);
         let caret = self.caret_bounds(text_system).left;
         let content = self.display(text_system).size().x;
         let mut editing = self.editing_mut();

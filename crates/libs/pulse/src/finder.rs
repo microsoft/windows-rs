@@ -3,28 +3,16 @@ use bindings::*;
 use std::ptr::null_mut;
 use windows_core::{PCWSTR, w};
 
-pub fn control(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
+pub fn on_drag(app: &Monitor, cx: &ViewContext<Monitor>) -> Callback<Drag> {
     let current = app.outline.as_ref().map(|outline| outline.target);
     let last = Rc::clone(&app.finder_point);
     let send = cx.callback(|message| message);
-    row()
-        .align(Align::Center)
-        .spacing(6.0)
-        .padding_xy(8.0, 5.0)
-        .corner_radius(6.0)
-        .hover(Style::new().fill(Color::SubtleFillHover))
-        .pressed(Style::new().fill(Color::SubtleFillPressed))
-        .name("Find window's process")
-        .tooltip("Drag to a window to select its process. Press Esc to cancel.")
-        .cursor(Cursor::Crosshair)
-        .on_drag(Callback::new(move |event: Drag| {
-            // Use the screen point of the input message, not the cursor's later position.
-            if let Some(message) = drag(event.phase, unsafe { GetMessagePos() }, &last, current) {
-                send.call(message);
-            }
-        }))
-        .child(icon('\u{E81D}').size(16.0).color(Color::AccentText))
-        .child(label("Find window"))
+    Callback::new(move |event: Drag| {
+        // Use the screen point of the input message, not the cursor's later position.
+        if let Some(message) = drag(event.phase, unsafe { GetMessagePos() }, &last, current) {
+            send.call(message);
+        }
+    })
 }
 
 fn drag(

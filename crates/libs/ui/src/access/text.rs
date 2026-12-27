@@ -140,6 +140,7 @@ pub(crate) struct AccessText {
 impl AccessText {
     /// Snapshots a text field placed at `bounds`, of which `visible` can be seen.
     pub fn new(field: &FieldState, bounds: Rect, visible: Rect, enabled: bool) -> Self {
+        let visible = intersect(field.viewport(bounds), visible);
         let projection = field.projection();
         let selection = if field.composition.is_some() {
             let caret = field.display_caret().get();
