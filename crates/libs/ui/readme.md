@@ -27,6 +27,9 @@ timers on a virtual clock. Enable it in `[dev-dependencies]`.
 ```toml
 [dependencies]
 windows-ui = "0.101"
+
+[dev-dependencies]
+windows-ui = { version = "0.101", features = ["testing"] }
 ```
 
 ```rust,no_run
@@ -64,7 +67,20 @@ impl Component for Counter {
 fn main() -> Result<()> {
     Application::new("Counter").size(400.0, 200.0).run(Counter::default())
 }
+
+#[test]
+fn increment() {
+    use windows_ui::testing::*;
+
+    let mut ui = Harness::new(Counter::default());
+    ui.click(Query::name("Increment"));
+    assert_eq!(ui.find(Query::role(Role::Text)).name(), "Count: 1");
+}
 ```
+
+`cargo test` clicks the button and reads the updated label without opening a window.
+`ui.dump()` shows the current accessibility tree. A failed `find` prints it automatically.
+Use `ui.screenshot()` to inspect the rendered pixels.
 
 `update` receives a `Context` for asynchronous work. `spawn` runs a future on the UI thread and
 delivers its output as a message; dropping the returned `Task` cancels it. `timer` provides a

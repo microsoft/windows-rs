@@ -281,18 +281,10 @@ fn keys_on_controls_click_and_keys_on_containers_focus() {
     assert_eq!(focused(&harness), "Email");
 }
 
-/// Every pixel of a frame, row by row.
-fn pixels(screenshot: &Screenshot) -> Vec<[u8; 3]> {
-    let (width, height) = (screenshot.width(), screenshot.height());
-    (0..height)
-        .flat_map(|y| (0..width).map(move |x| screenshot.pixel(x, y)))
-        .collect()
-}
-
 /// The centers of the pixels that differ between two frames.
 fn changed(before: &Screenshot, after: &Screenshot) -> Vec<Vector2> {
     let width = before.width() as usize;
-    let (before, after) = (pixels(before), pixels(after));
+    let (before, after) = (before.pixels(), after.pixels());
     (0..before.len())
         .filter(|&index| before[index] != after[index])
         .map(|index| Vector2::new((index % width) as f32 + 0.5, (index / width) as f32 + 0.5))
@@ -398,7 +390,7 @@ impl Component for Captioned {
 }
 
 /// The frame with access keys shown, with the caption font size `caption_font_size`.
-fn tips_with_caption(caption_font_size: f32) -> Vec<[u8; 3]> {
+fn tips_with_caption(caption_font_size: f32) -> Screenshot {
     let mut harness = Harness::new(Captioned {
         theme: Theme {
             metrics: Metrics {
@@ -410,15 +402,15 @@ fn tips_with_caption(caption_font_size: f32) -> Vec<[u8; 3]> {
     })
     .size(300.0, 300.0);
     harness.alt();
-    pixels(&harness.screenshot())
+    harness.screenshot()
 }
 
 #[test]
 fn tips_with_an_invalid_caption_size_use_the_body_size() {
     let body = tips_with_caption(Metrics::STANDARD.font_size);
-    assert!(body != tips_with_caption(Metrics::STANDARD.caption_font_size));
+    assert!(body.pixels() != tips_with_caption(Metrics::STANDARD.caption_font_size).pixels());
     for size in [0.0, -1.0, f32::NAN, f32::INFINITY] {
-        assert!(tips_with_caption(size) == body, "{size}");
+        assert!(tips_with_caption(size).pixels() == body.pixels(), "{size}");
     }
 }
 

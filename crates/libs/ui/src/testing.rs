@@ -258,8 +258,9 @@ impl<C: Component> Harness<C> {
         Arc::clone(&self.shell.driver.borrow().platform.tree)
     }
 
-    /// The window's elements, one per line, indented by depth.
-    fn dump(&self) -> String {
+    /// The driven window's accessibility tree from the last frame, indented by depth.
+    /// This is the diagnostic shown when [`find`](Self::find) fails. Its format may change.
+    pub fn dump(&self) -> String {
         let mut text = String::new();
         let tree = self.tree();
         let nodes = &tree.nodes;
@@ -1108,6 +1109,12 @@ impl Screenshot {
     /// The height in device pixels.
     pub fn height(&self) -> u32 {
         self.height
+    }
+
+    /// RGB pixels from left to right, starting with the top row, without padding.
+    /// Use `pixels().as_flattened()` for an encoder that takes a byte slice.
+    pub fn pixels(&self) -> &[[u8; 3]] {
+        &self.pixels
     }
 
     /// The red, green, and blue of the device pixel at a column and row.

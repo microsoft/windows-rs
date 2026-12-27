@@ -1136,11 +1136,12 @@ fn logical_processors_use_the_available_height_on_tall_windows() {
 fn performance_navigation_keeps_the_selected_resource_across_samples_and_pages() {
     let mut ui = demo().size(800.0, 420.0);
     ui.click(Query::name("Performance"));
-    let resources = ui.find_all(&Query::role(Role::ListItem));
-    assert_eq!(resources.len(), 5);
-    assert_eq!(resources[0].selected(), Some(true));
-    assert!(resources[4].is_visible());
-    ui.click(resources[1].clone());
+    let selected = |name| Query::name(name).inside(Query::selected(true));
+    let items = Query::role(Role::ListItem).inside(Query::name("Resources"));
+    assert_eq!(ui.find_all(&items).len(), 5, "{}", ui.dump());
+    assert!(ui.find(selected("Processor")).is_visible());
+    assert!(ui.find(Query::name("GPU")).is_visible());
+    ui.click(Query::name("Memory"));
     assert!(ui.find(Query::name("Physical memory now")).is_visible());
     assert!(ui.try_find(Query::name("Logical processors")).is_none());
     ui.key(VirtualKey::Down);
@@ -1152,10 +1153,7 @@ fn performance_navigation_keeps_the_selected_resource_across_samples_and_pages()
     ui.click(Query::name("Processes"));
     ui.click(Query::name("Performance"));
     assert!(ui.find(Query::name("GPU history")).is_visible());
-    assert_eq!(
-        ui.find_all(&Query::role(Role::ListItem))[4].selected(),
-        Some(true)
-    );
+    assert!(ui.find(selected("GPU")).is_visible());
 }
 
 #[test]
