@@ -402,6 +402,11 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Components:** keep composite state in the declaring component. Reconsider if several apps
   duplicate state or a control needs private retained state. Prefer `FocusHandle` for repeated
   instances; string ids are window-wide. Revisit if large lists make handles burdensome.
+- **Task cancellation:** Removing a task prevents another poll, even if it cancels itself.
+  Drop futures outside the task table borrow: a future can own another task. Check queued
+  results at delivery, since an earlier message in the same batch can cancel a completed task.
+  Discarding a result does not stop background work. Pulse can cancel its sampling delay but
+  lets an in-flight read finish because it can consume a replay record or write a recording.
 - **Layout and lists:** use `Layout` with typed child data and keyed rebuilds. Keep the list's
   viewport, single selection, fixed row height and UIA rows together until another virtualizer
   duplicates them or an app needs multiple selection. Layout chooses the visible range. List

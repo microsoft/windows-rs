@@ -28,17 +28,10 @@ pub(crate) struct Executor(Rc<Shared>);
 struct Shared {
     now: Cell<Instant>,
     next_id: Cell<u64>,
-    tasks: RefCell<HashMap<u64, Slot>>,
+    /// A task's entry is empty while it is being polled. Cancellation removes the entry.
+    tasks: RefCell<HashMap<u64, Option<LocalFuture>>>,
     timers: RefCell<BTreeMap<(Instant, u64), Waker>>,
     ready: Arc<Ready>,
-}
-
-enum Slot {
-    Waiting(LocalFuture),
-    /// The future is being polled; `cancelled` is set if its task is dropped meanwhile.
-    Running {
-        cancelled: bool,
-    },
 }
 
 struct Ready {
@@ -108,10 +101,7 @@ impl Executor {
 
     pub fn spawn(&self, future: impl Future<Output = ()> + 'static) -> Task {
         let id = self.next_id();
-        self.0
-            .tasks
-            .borrow_mut()
-            .insert(id, Slot::Waiting(Box::pin(future)));
+        self.0.tasks.borrow_mut().insert(id, Some(Box::pin(future)));
         self.0.ready.ids.lock().unwrap().push(id);
         Task {
             id,
@@ -163,35 +153,19 @@ impl Executor {
     }
 
     fn poll(&self, id: u64) {
-        let future = {
-            let mut tasks = self.0.tasks.borrow_mut();
-            let Some(slot) = tasks.get_mut(&id) else {
-                return;
-            };
-            match std::mem::replace(slot, Slot::Running { cancelled: false }) {
-                Slot::Waiting(future) => future,
-                // Reached only if the task's own poll runs the executor again.
-                running @ Slot::Running { .. } => {
-                    *slot = running;
-                    return;
-                }
-            }
+        let tasks = &self.0.tasks;
+        let Some(mut future) = tasks.borrow_mut().get_mut(&id).and_then(Option::take) else {
+            return;
         };
-        let mut future = future;
         let waker = Waker::from(Arc::new(TaskWaker {
             id,
             ready: Arc::clone(&self.0.ready),
         }));
         let poll = future.as_mut().poll(&mut PollContext::from_waker(&waker));
-        let mut tasks = self.0.tasks.borrow_mut();
-        let cancelled = matches!(tasks.get(&id), Some(Slot::Running { cancelled: true }));
-        if poll.is_ready() || cancelled {
-            tasks.remove(&id);
-            drop(tasks);
-            // Dropped without the borrow: the future may own other tasks.
-            drop(future);
-        } else {
-            tasks.insert(id, Slot::Waiting(future));
+        if poll.is_ready() {
+            tasks.borrow_mut().remove(&id);
+        } else if let Some(slot) = tasks.borrow_mut().get_mut(&id) {
+            *slot = Some(future);
         }
     }
 }
@@ -227,16 +201,7 @@ impl Drop for Task {
         let Some(shared) = self.shared.upgrade() else {
             return;
         };
-        let mut tasks = shared.tasks.borrow_mut();
-        let removed = match tasks.get_mut(&self.id) {
-            Some(Slot::Running { cancelled }) => {
-                *cancelled = true;
-                None
-            }
-            Some(Slot::Waiting(_)) => tasks.remove(&self.id),
-            None => None,
-        };
-        drop(tasks);
+        let removed = shared.tasks.borrow_mut().remove(&self.id);
         drop(removed);
     }
 }

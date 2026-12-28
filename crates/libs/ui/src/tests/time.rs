@@ -231,8 +231,10 @@ fn a_task_dropped_during_its_own_poll_is_not_polled_again() {
     let handle: Rc<RefCell<Option<Task>>> = Rc::default();
     let polls = Rc::new(Cell::new(0));
     let timer = executor.timer(Duration::from_millis(10));
+    let child = executor.spawn(executor.timer(Duration::from_millis(20)));
     let (inner, counted) = (Rc::clone(&handle), Rc::clone(&polls));
     let task = executor.spawn(async move {
+        let _child = child;
         counted.set(counted.get() + 1);
         let own = inner.borrow_mut().take();
         drop(own);
@@ -242,7 +244,7 @@ fn a_task_dropped_during_its_own_poll_is_not_polled_again() {
     *handle.borrow_mut() = Some(task);
     executor.run(base());
     assert_eq!(polls.get(), 1);
-    // The cancelled future, and with it the timer, is gone.
+    // Dropping the cancelled future also cancels its child, removing both timers.
     assert_eq!(executor.deadline(), None);
     executor.run(at(20));
     assert_eq!(polls.get(), 1);
