@@ -1186,32 +1186,18 @@ fn inspect_labels(node: &Node, mut area: Rect, scale: f32, result: &mut Vec<Labe
     }
     let mut children = node.layer_children();
     if let Some((scroll, extent)) = node.scroll() {
-        // A pinned header scrolls with the rows horizontally, but not vertically.
-        let reachable = |viewport, pinned: bool| {
-            let mut clip = intersect(area, viewport);
-            if layout::is_empty(clip) {
-                return clip;
-            }
-            clip.left -= scroll.offset_x as f32;
-            clip.right += (scroll.max_offset_x() - scroll.offset_x) as f32;
-            if !pinned {
-                clip.top -= scroll.offset as f32;
-                clip.bottom += (scroll.max_offset(extent) - scroll.offset) as f32;
-            }
-            clip
-        };
         if let NodeKind::List(list) = &node.kind
             && let (Some(header), rows) = list.split(children)
         {
             inspect_labels(
                 header,
-                reachable(list.header_band(node.bounds), true),
+                scroll.reachable(area, list.header_band(node.bounds), None),
                 scale,
                 result,
             );
             children = rows;
         }
-        area = reachable(scroll.viewport, false);
+        area = scroll.reachable(area, scroll.viewport, Some(extent));
     }
     for child in children {
         inspect_labels(child, area, scale, result);
