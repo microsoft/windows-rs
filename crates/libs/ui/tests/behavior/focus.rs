@@ -1110,6 +1110,80 @@ impl Component for Rover {
 }
 
 #[test]
+fn roving_uses_the_same_inherited_clip_as_tab() {
+    let mut ui = app(|cx| {
+        let group = || {
+            row()
+                .roving(Roving::Select)
+                .child(sized("first", 30.0, 30.0).on_click(cx.message(1)))
+                .child(sized("second", 30.0, 30.0).on_click(cx.message(2)))
+                .child(
+                    sized("third", 30.0, 30.0)
+                        .on_click(cx.message(3))
+                        .selected(true),
+                )
+        };
+        column()
+            .align(Align::Start)
+            .child(button("start").on_click(cx.message(0)))
+            .child(
+                row()
+                    .width(Length::Fixed(60.0))
+                    .clip_overflow()
+                    .child(row().child(group())),
+            )
+            .child(
+                row().width(Length::Fixed(60.0)).clip_overflow().child(
+                    scroll_view(group())
+                        .horizontal(true)
+                        .width(Length::Fill(1.0))
+                        .height(Length::Fixed(60.0)),
+                ),
+            )
+            .into()
+    });
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "first");
+    ui.key(VirtualKey::End);
+    assert_eq!(focused(&ui), "second");
+    ui.key(VirtualKey::Right);
+    assert_eq!(focused(&ui), "first");
+    assert_eq!(ui.component().clicks, [2, 1]);
+
+    // The same item is reachable when the group can scroll.
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "third");
+    ui.key(VirtualKey::Home);
+    assert_eq!(focused(&ui), "first");
+    ui.key(VirtualKey::End);
+    assert_eq!(focused(&ui), "third");
+    assert_eq!(ui.component().clicks, [2, 1, 1, 3]);
+}
+
+#[test]
+fn roving_in_a_popup_does_not_inherit_the_anchors_clip() {
+    let mut ui = app(|cx| {
+        let items = row()
+            .roving(Roving::Select)
+            .child(sized("one", 60.0, 30.0).on_click(cx.message(1)))
+            .child(sized("two", 60.0, 30.0).on_click(cx.message(2)));
+        column()
+            .align(Align::Start)
+            .child(
+                row()
+                    .width(Length::Fixed(60.0))
+                    .clip_overflow()
+                    .child(popup(button("Open"), items)),
+            )
+            .into()
+    });
+    ui.click(Query::name("Open"));
+    assert_eq!(focused(&ui), "one");
+    ui.key(VirtualKey::Right);
+    assert_eq!(ui.component().clicks, [2]);
+}
+
+#[test]
 fn roving_stacks_are_one_tab_stop_moved_by_arrows() {
     let mut harness = Harness::new(Rover {
         clicks: Vec::new(),

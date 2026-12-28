@@ -278,6 +278,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   input drops stale targets. Commit a departing editor's composition only if the editor still
   exists. After reserved keys, run listeners outwards before defaults, then Tab traversal. UIA
   acts on the target, not by simulating routed input.
+- **Keyboard reachability:** Tab and roving keys follow the same layout clips. A group can
+  inherit a clip through a wrapper. Scrolling can reveal more of the group, but a popup's
+  content starts a new layer and does not inherit its anchor's clip.
 - **Disabled focus:** WinUI 2.6.4 advances to the next button and wraps to the first on a page,
   in a ContentDialog and in a Flyout. Stay in the same layer. Removing the focused button instead
   moves to the first remaining button in all three WinUI cases. Here removal clears page focus

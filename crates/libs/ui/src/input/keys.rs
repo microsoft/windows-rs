@@ -338,7 +338,7 @@ impl Input {
                     && (Some(node.id) == focused && input.own_key(stroke, node, root, effects)
                         || group.is_some_and(|(group, roving)| {
                             group.id == node.id
-                                && input.rove(stroke, path[0], node, roving, root, effects)
+                                && input.rove(stroke, &path, node, roving, root, effects)
                         })
                         || input.popup_key(stroke, node, root));
                 own
@@ -466,7 +466,7 @@ impl Input {
     fn rove(
         &mut self,
         stroke: KeyPress,
-        focused: &Node,
+        path: &[&Node],
         group: &Node,
         roving: Roving,
         root: &Tree,
@@ -484,8 +484,8 @@ impl Input {
         ) {
             return false;
         }
-        let id = focused.id;
-        let items = self.group_stops(group);
+        let id = path[0].id;
+        let items = self.group_stops(path, group);
         if let Some(index) = items.iter().position(|&item| item == id) {
             let last = items.len() - 1;
             let next = items[match key {
@@ -648,6 +648,30 @@ fn navigate(list: &ListState, key: VirtualKey) -> Option<usize> {
     Some(index.min(last))
 }
 
+/// The same step down the tree for Tab and for the path to a roving group.
+fn child_clip(node: &Node, child: &Node, clip: Option<Rect>) -> Option<Rect> {
+    let Some(mut area) = clip else {
+        return child.clip;
+    };
+    if node
+        .popup_content()
+        .is_some_and(|content| content.id == child.id)
+    {
+        return child.clip;
+    }
+    if let Some((scroll, extent)) = node.scroll() {
+        area = if let NodeKind::List(list) = &node.kind
+            && list.header
+            && node.children[0].id == child.id
+        {
+            scroll.reachable(area, list.header_band(node.bounds), None)
+        } else {
+            scroll.reachable(area, scroll.viewport, Some(extent))
+        };
+    }
+    Some(child.clip.map_or(area, |slot| intersect(area, slot)))
+}
+
 /// The focusable nodes within `node` in tree order, with one from each stack with roving focus:
 /// the focused one, else the selected one, else the one focused last, else the first.
 fn roving_stops(
@@ -657,24 +681,22 @@ fn roving_stops(
     roving: &[(NodeId, NodeId)],
     stops: &mut Vec<NodeId>,
 ) {
-    let clip = match (clip, node.clip) {
-        (Some(a), Some(b)) => Some(intersect(a, b)),
-        (a, b) => a.or(b),
-    };
     if clip.is_some_and(layout::is_empty) {
         return;
     }
     let start = stops.len();
     // A list's header comes before the rows, which the list's own stop stands for.
-    let mut children = node.children.as_slice();
+    let mut children = node.layer_children();
     if let NodeKind::List(list) = &node.kind {
         let (header, rows) = list.split(children);
         if let Some(header) = header {
-            let band = clip.map(|area| {
-                list.scroll
-                    .reachable(area, list.header_band(node.bounds), None)
-            });
-            roving_stops(header, band, focused, roving, stops);
+            roving_stops(
+                header,
+                child_clip(node, header, clip),
+                focused,
+                roving,
+                stops,
+            );
         }
         children = rows;
     }
@@ -683,12 +705,8 @@ fn roving_stops(
     {
         stops.push(node.id);
     }
-    let clip = clip.map(|area| match node.scroll() {
-        Some((scroll, extent)) => scroll.reachable(area, scroll.viewport, Some(extent)),
-        None => area,
-    });
     for child in children {
-        roving_stops(child, clip, focused, roving, stops);
+        roving_stops(child, child_clip(node, child, clip), focused, roving, stops);
     }
     if node.roving().is_some() && node.enabled && stops.len() > start {
         let items = &stops[start..];
@@ -712,16 +730,29 @@ impl Input {
     /// focus, with each link of a label a stop of its own.
     pub(super) fn stops(&self, root: &Tree, node: &Node) -> Vec<(NodeId, usize)> {
         let mut ids = Vec::new();
-        roving_stops(node, None, self.focused(), &self.roving, &mut ids);
+        roving_stops(node, node.clip, self.focused(), &self.roving, &mut ids);
         stops(root, ids)
     }
 
     /// The items the arrows move through in `group`: a stack with roving focus inside it is one
     /// item, entered where Tab would enter it.
-    fn group_stops(&self, group: &Node) -> Vec<NodeId> {
+    fn group_stops(&self, path: &[&Node], group: &Node) -> Vec<NodeId> {
+        let mut clip = path.last().unwrap().clip;
+        for pair in path.windows(2).rev() {
+            if pair[1].id == group.id {
+                break;
+            }
+            clip = child_clip(pair[1], pair[0], clip);
+        }
         let mut ids = Vec::new();
         for child in &group.children {
-            roving_stops(child, group.clip, self.focused(), &self.roving, &mut ids);
+            roving_stops(
+                child,
+                child_clip(group, child, clip),
+                self.focused(),
+                &self.roving,
+                &mut ids,
+            );
         }
         ids
     }
