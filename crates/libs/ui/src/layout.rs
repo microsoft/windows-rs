@@ -148,56 +148,66 @@ impl Fit<'_> {
         }
     }
 
-    /// Divides `remaining` among `Fill` children, given as their weights and minimum lengths, as
-    /// `Rounding::shares` does, except that a child whose share would be less than its minimum
-    /// keeps the minimum and the others share the rest, until every share meets its minimum.
-    fn fill_shares(&self, remaining: f32, fills: &[(f32, f32)]) -> Vec<f32> {
-        let mut kept = vec![false; fills.len()];
-        loop {
+    /// Divide the space in flow order. Only a child that falls below its minimum needs
+    /// storage: keep its minimum and divide the rest again among the other children.
+    fn fill_shares(
+        &self,
+        axis: Axis,
+        children: &[Node],
+        remaining: f32,
+    ) -> (f32, impl FnMut(f32) -> f32 + use<>) {
+        let fills = || {
+            children
+                .iter()
+                .filter_map(|child| {
+                    if let Length::Fill(weight) = length(axis, child)
+                        && child.in_flow()
+                    {
+                        let min = main_of(axis, Vector2::new(child.min_width, child.min_height));
+                        Some((weight, min))
+                    } else {
+                        None
+                    }
+                })
+                .enumerate()
+        };
+        let mut kept = Vec::<Option<f32>>::new();
+        let mut total = 0.0;
+        let mut share = loop {
             let (mut weights, mut free) = (0.0, remaining);
-            for (&(weight, min), &kept) in fills.iter().zip(&kept) {
-                if kept {
-                    free -= min;
+            let mut constrained = false;
+            for (index, (weight, min)) in fills() {
+                if let Some(Some(length)) = kept.get(index) {
+                    free -= length;
                 } else {
                     weights += weight.max(0.0);
+                    constrained |= min > 0.0;
                 }
             }
+            if kept.is_empty() {
+                total = weights;
+            }
             let mut share = self.rounding().shares(free.max(0.0), weights);
-            let lengths: Vec<f32> = fills
-                .iter()
-                .zip(&kept)
-                .map(|(&(weight, min), &kept)| if kept { min } else { share(weight) })
-                .collect();
             let mut changed = false;
-            for ((length, &(_, min)), kept) in lengths.iter().zip(fills).zip(&mut kept) {
-                if !*kept && *length < min {
-                    *kept = true;
-                    changed = true;
+            if constrained {
+                for (index, (weight, min)) in fills() {
+                    let min = self.ceil(min);
+                    if !matches!(kept.get(index), Some(Some(_))) && share(weight) < min {
+                        kept.resize(children.len(), None);
+                        kept[index] = Some(min);
+                        changed = true;
+                    }
                 }
             }
             if !changed {
-                return lengths;
+                break self.rounding().shares(free.max(0.0), weights);
             }
-        }
-    }
-}
-
-/// The weight and minimum length along `axis` of each `Fill` child in the flow, in order.
-fn fills(axis: Axis, children: &[Node], fit: &Fit) -> Vec<(f32, f32)> {
-    children
-        .iter()
-        .filter(|child| child.in_flow())
-        .filter_map(|child| match length(axis, child) {
-            Length::Fill(weight) => Some((
-                weight,
-                fit.ceil(main_of(
-                    axis,
-                    Vector2::new(child.min_width, child.min_height),
-                )),
-            )),
-            _ => None,
+        };
+        let mut fixed = kept.into_iter();
+        (total, move |weight| {
+            fixed.next().flatten().unwrap_or_else(|| share(weight))
         })
-        .collect()
+    }
 }
 
 /// Computes each node's desired size bottom-up, given the width its parent can offer, so text
@@ -246,11 +256,13 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
                             add(size);
                         }
                     }
-                    let fills = fills(axis, &node.children, fit);
-                    let mut shares = fit.fill_shares((inner - used).max(0.0), &fills).into_iter();
+                    let (_, mut share) =
+                        fit.fill_shares(axis, &node.children, (inner - used).max(0.0));
                     for child in &mut node.children {
-                        if matches!(child.width, Length::Fill(_)) && child.in_flow() {
-                            add(measure(child, shares.next().unwrap(), fit));
+                        if let Length::Fill(weight) = child.width
+                            && child.in_flow()
+                        {
+                            add(measure(child, share(weight), fit));
                         }
                     }
                 }
@@ -542,14 +554,14 @@ fn arrange_stack(props: &StackProps, children: &mut [Node], bounds: Rect, realiz
 
     let gaps = flowing(children).saturating_sub(1) as f32 * spacing;
     let mut fixed = 0.0;
-    let mut weights = 0.0;
     for child in children.iter().filter(|child| child.in_flow()) {
-        match length(axis, child) {
-            Length::Fill(weight) => weights += weight.max(0.0),
-            _ => fixed += main_of(axis, child.desired),
+        if !matches!(length(axis, child), Length::Fill(_)) {
+            fixed += main_of(axis, child.desired);
         }
     }
     let remaining = (available_main - gaps - fixed).max(0.0);
+    let fit = realize.fit;
+    let (weights, mut share) = fit.fill_shares(axis, children, remaining);
 
     let mut position = if weights > 0.0 {
         0.0
@@ -560,10 +572,6 @@ fn arrange_stack(props: &StackProps, children: &mut [Node], bounds: Rect, realiz
             Align::End => remaining,
         }
     };
-    let fit = realize.fit;
-    let mut shares = fit
-        .fill_shares(remaining, &fills(axis, children, &fit))
-        .into_iter();
     for child in children {
         if !child.in_flow() {
             arrange(
@@ -574,7 +582,7 @@ fn arrange_stack(props: &StackProps, children: &mut [Node], bounds: Rect, realiz
             continue;
         }
         let main = match length(axis, child) {
-            Length::Fill(_) => shares.next().unwrap(),
+            Length::Fill(weight) => share(weight),
             _ => main_of(axis, child.desired),
         };
 
