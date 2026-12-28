@@ -486,9 +486,9 @@ impl<C: Component> Harness<C> {
     /// Labels whose glyph ink extends beyond their available space by at least
     /// half a device pixel.
     ///
-    /// Checks the driven window's laid-out labels, including those inside buttons and open
-    /// popups. Counts space reachable by scrolling. Checks ink after wrapping and trimming. Does
-    /// not test occlusion by other elements, custom drawings or unbuilt list rows.
+    /// Checks the driven window's laid-out labels, including buttons, open popups, tooltips
+    /// and access key tips. Counts space reachable by scrolling. Checks ink after wrapping and
+    /// trimming. Does not test occlusion by other elements, custom drawings or unbuilt list rows.
     /// A label can paint outside a row or column without being clipped. Inspect the results
     /// at the sizes and scales the app supports; overflow can be intentional. Returns an
     /// empty list if there is no window with a current layout.
@@ -500,16 +500,19 @@ impl<C: Component> Harness<C> {
 
     fn inspect_labels(&self) -> Option<(Vector2, f32, Vec<LabelOverflow>)> {
         let driver = self.shell.driver.borrow();
-        let (root, size, scale) = driver.ui.laid_out_root(driver.platform.driven?)?;
+        let (size, scale, roots) = driver.ui.laid_out_roots(driver.platform.driven?)?;
         let mut result = Vec::new();
         let window = Rect::from_xywh(0.0, 0.0, size.x, size.y);
-        for (popup, root) in root.layers() {
-            let area = if popup.is_some() {
-                intersect(window, root.bounds)
-            } else {
-                window
-            };
-            inspect_labels(root, area, scale, &mut result);
+        for root in roots {
+            inspect_labels(root, window, scale, &mut result);
+            root.visit_popups(&mut |_, content| {
+                inspect_labels(
+                    content,
+                    intersect(window, content.bounds),
+                    scale,
+                    &mut result,
+                );
+            });
         }
         Some((size, scale, result))
     }

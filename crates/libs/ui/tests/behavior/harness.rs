@@ -31,6 +31,34 @@ fn wrapping_does_not_make_the_last_line_reachable() {
 }
 
 #[test]
+fn fit_checks_include_a_tooltip_only_while_shown() {
+    const TIP: &str = "First line\nSecond line\nLast line";
+    let mut ui = app(|_| column().child(button("Help").tooltip(TIP)).into()).size(180.0, 64.0);
+    ui.hover(Query::name("Help"));
+    ui.assert_labels_fit();
+    ui.advance(Duration::from_millis(400));
+    let hits = ui.label_overflows();
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0].text, TIP);
+    assert!(hits[0].ink.bottom > hits[0].available.bottom);
+    ui.pointer(Pointer::Leave);
+    ui.assert_labels_fit();
+}
+
+#[test]
+fn fit_checks_include_access_key_tips_at_the_window_edge() {
+    let mut ui = app(|cx| row().access_key('A').on_click(cx.message(1)).into()).size(100.0, 8.0);
+    ui.assert_labels_fit();
+    ui.alt();
+    let hits = ui.label_overflows();
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0].text, "A");
+    assert!(hits[0].ink.bottom > 8.0);
+    ui.alt();
+    ui.assert_labels_fit();
+}
+
+#[test]
 fn label_overflows_check_popup_content_outside_the_anchor() {
     let mut ui = app(|_| {
         column()

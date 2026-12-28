@@ -126,6 +126,10 @@ pub(crate) struct WindowState {
 }
 
 impl WindowState {
+    fn overlays(&self) -> impl Iterator<Item = &Node> {
+        self.tip.node.iter().chain(&self.key_tips)
+    }
+
     fn layout_context<'a>(
         &self,
         component: &'a dyn Any,
@@ -1115,8 +1119,7 @@ impl<C: Component> Ui<C> {
             animate: self.animate,
             repaint: Cell::new(None),
         };
-        let overlays = window.tip.node.iter().chain(&window.key_tips);
-        window.repaint = painter.paint(root, overlays);
+        window.repaint = painter.paint(root, window.overlays());
         window.caret_bounds = painter.caret_bounds.get();
         // The system buttons show through even over popups.
         let buttons = intersect(window.popup_area().buttons, clip);
@@ -1231,12 +1234,20 @@ impl<C: Component> Ui<C> {
     }
 
     #[cfg(all(feature = "testing", windows))]
-    pub fn laid_out_root(&self, id: WindowId) -> Option<(&Node, Vector2, f32)> {
+    pub fn laid_out_roots(
+        &self,
+        id: WindowId,
+    ) -> Option<(Vector2, f32, impl Iterator<Item = &Node>)> {
         let window = &self.windows[self.find(id)?];
         if window.stale_layout || !window.has_area() {
             return None;
         }
-        Some((window.root.as_ref()?.root(), window.size, window.scale))
+        let root = window.root.as_ref()?.root();
+        Some((
+            window.size,
+            window.scale,
+            std::iter::once(root).chain(window.overlays()),
+        ))
     }
 
     #[cfg(test)]
