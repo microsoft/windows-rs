@@ -14,13 +14,12 @@ const MAIN: u64 = 0;
 
 struct App {
     editor: Editor,
-    // The file dialog, read, or write in progress. The editor runs one at a time.
-    task: Option<Task>,
     path: Option<PathBuf>,
 }
 
 impl App {
-    fn run(&mut self, effects: Vec<Effect>, cx: &mut Context<Self>) {
+    // The editor waits for each file operation, even on close, so it never needs to cancel one.
+    fn run(&self, effects: Vec<Effect>, cx: &mut Context<Self>) {
         for effect in effects {
             match effect {
                 Effect::Choose(purpose) => {
@@ -44,16 +43,17 @@ impl App {
                         .all_files()
                         .owner(MAIN);
                     let choice = cx.choose_file(dialog);
-                    self.task = Some(cx.spawn(async move {
+                    cx.spawn(async move {
                         Message::Chosen(purpose, choice.await.map_err(|error| error.to_string()))
-                    }));
+                    })
+                    .detach();
                 }
                 Effect::Read(path) => {
                     let work = background(move || {
                         let result = file::read(&path);
                         Message::Read(path, result)
                     });
-                    self.task = Some(cx.spawn(work));
+                    cx.spawn(work).detach();
                 }
                 Effect::Write {
                     document,
@@ -66,7 +66,7 @@ impl App {
                         let result = file::write(&path, &text::encode(&text, format), expect);
                         Message::Written(document, path, text, result)
                     });
-                    self.task = Some(cx.spawn(work));
+                    cx.spawn(work).detach();
                 }
                 Effect::Focus(id) => cx.focus(id),
                 // The editor's effects concern the document shown when they were returned. Its
@@ -337,10 +337,38 @@ fn main() -> Result<()> {
         .map(|path| std::path::absolute(&path).unwrap_or_else(|_| path.into()));
     let app = App {
         editor: Editor::default(),
-        task: None,
         path,
     };
     Application::new("Editor").size(900.0, 640.0).run(app)
+}
+
+#[test]
+fn saving_after_cancelling_save_as_updates_the_open_file() {
+    use std::time::Duration;
+    use testing::*;
+
+    let path = std::env::temp_dir().join(format!("editor-save-as-{}.txt", std::process::id()));
+    file::write(&path, b"first", file::Expect::Missing).unwrap();
+    let mut ui = Harness::new(App {
+        editor: Editor::default(),
+        path: Some(path.clone()),
+    });
+    let wait = |ui: &mut Harness<App>| {
+        ui.wait_until(Duration::from_secs(10), |app| !app.editor.busy());
+    };
+    wait(&mut ui);
+    assert_eq!(ui.find(Query::id(EDITOR)).text(), Some("first"));
+    ui.key(Shortcut::new(VirtualKey::Letter(b'A')).ctrl());
+    ui.type_text("second");
+    // The harness cancels file dialogs.
+    ui.send(Message::SaveAs);
+    wait(&mut ui);
+    assert!(ui.component().editor.document().dirty);
+    ui.key(Shortcut::new(VirtualKey::Letter(b'S')).ctrl());
+    wait(&mut ui);
+    assert!(!ui.component().editor.document().dirty);
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "second");
+    std::fs::remove_file(path).unwrap();
 }
 
 #[test]
@@ -349,7 +377,6 @@ fn find_and_replace_stays_usable_when_the_window_narrows() {
 
     let mut ui = Harness::new(App {
         editor: Editor::default(),
-        task: None,
         path: None,
     })
     .size(900.0, 640.0)
