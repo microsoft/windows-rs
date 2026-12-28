@@ -67,17 +67,11 @@ impl TableColumns {
     ///
     /// Panics if the number of cells is not the number of columns.
     pub fn row<E: Into<Element>>(&self, cells: impl IntoIterator<Item = E>) -> Stack {
-        let mut row = self.line();
         let mut cells = cells.into_iter();
-        for (index, column) in self.0.iter().enumerate() {
+        let row = self.line(|index, column| {
             let cell = cell_of(column, cells.next().unwrap().into());
-            row = row.child(
-                slot(column, index)
-                    .role(Role::Cell)
-                    .child(cell)
-                    .child(gap()),
-            );
-        }
+            slot(column, index).role(Role::Cell).children([cell, gap()])
+        });
         assert!(cells.next().is_none());
         row
     }
@@ -133,10 +127,12 @@ impl TableColumns {
         self.row(std::iter::once(first.into()).chain(cells))
     }
 
-    fn line(&self) -> Stack {
+    fn line(&self, mut cell: impl FnMut(usize, &TableColumn) -> Stack) -> Stack {
+        let padding = row().width(Length::Fixed(PADDING));
+        let cells = self.0.iter().enumerate().map(|(i, column)| cell(i, column));
         row()
             .align(Align::Center)
-            .child(row().width(Length::Fixed(PADDING)))
+            .children(std::iter::once(padding).chain(cells))
     }
 
     fn header(
@@ -145,18 +141,15 @@ impl TableColumns {
         on_sort: Option<&Callback<usize>>,
         on_resize: Option<&Callback<(usize, ColumnWidth)>>,
     ) -> Stack {
-        self.0
-            .iter()
-            .enumerate()
-            .fold(self.line(), |row, (index, column)| {
-                let order = sort
-                    .filter(|(sorted, _)| *sorted == index)
-                    .map(|(_, order)| order);
-                row.child(header_cell(column, index, order, on_sort, on_resize))
-            })
-            .width(Length::Fill(1.0))
-            .min_height(Metric::ControlHeight)
-            .role(Role::Header)
+        self.line(|index, column| {
+            let order = sort
+                .filter(|(sorted, _)| *sorted == index)
+                .map(|(_, order)| order);
+            header_cell(column, index, order, on_sort, on_resize)
+        })
+        .width(Length::Fill(1.0))
+        .min_height(Metric::ControlHeight)
+        .role(Role::Header)
     }
 }
 
@@ -280,8 +273,7 @@ fn header_cell(
         .child(divider);
     let slot = slot(column, index)
         .align(Align::Center)
-        .child(cell)
-        .child(gap);
+        .children([cell, gap]);
     match on_resize {
         // The slot takes presses that its cell does not, which are those on the gap.
         Some(on_resize) => {

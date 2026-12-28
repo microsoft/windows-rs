@@ -50,7 +50,7 @@ Distinguish costs per item, visible row, changed value, frame and window.
   submission and desktop presentation. Check what a no-op redraws, including other windows.
   Offscreen tests do not measure presentation. Keep profiling code out of production paths.
 
-First lead: child storage. In the headless Pulse demo at 1240 by 800 DIPs and 144 DPI, send
+Baseline at `6d17321995`. In the headless Pulse demo at 1240 by 800 DIPs and 144 DPI, send
 `source::demo` samples 2 and 3 with eight processors. Hold sample 3's data fixed for samples
 4 through 6, advancing the sequence and all system and process timestamps by one second per
 step. CPU falls to zero at 4. Check that `stopped` stays `None`: replaying the same sequence
@@ -67,11 +67,10 @@ Release allocation counts cover `Harness::send`, including processing the snapsh
 publishing accessibility data, not generating the input. Reallocations count the new size,
 not the difference. Casts were counted separately. None were flagged as avoidable.
 
-In a separate debug trace of Tree sample 6, requests of at least 1 KiB included 382 child
-vector growths in `Element::child` (513,280 bytes) and seven accessibility node vector growths
-(203,200 bytes). Check common child counts and compare simpler construction with the same
-workload before changing storage. The harness requests accessibility snapshots. Check desktop
-cost with and without a client. These are not retained bytes or evidence of a CPU bottleneck.
+Next, separate accessibility snapshot costs from ordinary updates. In a debug trace of Tree
+sample 6, seven requests of at least 1 KiB to grow the accessibility node vector totaled
+203,200 bytes. The harness requests snapshots. Check desktop cost with and without a client.
+These are not retained bytes or evidence of a CPU bottleneck.
 
 ### Review by subtraction
 
@@ -500,6 +499,13 @@ core can avoid. In each case, show how the change simplifies the app and library
   Use `wrap_panel` for groups that can move to another line. Test the command or value at risk,
   not whether every label fits. Revisit Calculator when the display can distinguish long numbers
   that differ only in the middle.
+- **Table rows:** Build the header and rows from sized iterators. With 18 rows and six columns
+  this saves 19 reallocations and 30,400 requested bytes per Pulse update. Keep the inner cell:
+  without it an auto-sized label measures before the gap and `10.0 MiB` paints into the gap
+  at 48 DIPs. Of 366 nonempty stacks in Tree sample 6, 338 had one or two children. Collecting
+  the first batch separately in `Stack::children` saved another 72,960 bytes but added one
+  reallocation. Neither version consistently sped up `Harness::send` in 12 paired release
+  runs. Keep the general builder simple unless a workload shows a benefit beyond capacity.
 - **Tree cells:** Indentation and the chevron belong to the first cell. Place them there rather
   than clipping every stack. A grid also contained the content but requested about 200 more
   allocations per Pulse update than a two-child panel for 18 rows at 144 DPI.

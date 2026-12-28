@@ -14,7 +14,7 @@ fn demo() -> Harness<Monitor> {
 }
 
 #[test]
-fn private_bytes_do_not_draw_over_threads_in_narrow_columns() {
+fn private_bytes_leave_the_gap_and_threads_clear_in_narrow_columns() {
     let frame = |private| {
         let mut ui = demo();
         ui.click(Query::name("List"));
@@ -25,17 +25,19 @@ fn private_bytes_do_not_draw_over_threads_in_narrow_columns() {
         ui.send(Message::Sampled(Ok(Some(sample))));
         ui.set_width(Query::name("Private"), 48.0);
         ui.set_width(Query::name("Threads"), 24.0);
-        let column = ui.find(Query::name("Threads")).bounds();
+        let left = ui.find(Query::name("Private")).bounds().right as u32;
+        let right = ui.find(Query::name("Threads")).bounds().right as u32;
         let row = ui.find(Query::role(Role::TableRow)).bounds();
         let image = ui.screenshot();
         (row.top as u32..row.bottom as u32)
-            .flat_map(|y| (column.left as u32..column.right as u32).map(move |x| (x, y)))
+            .flat_map(|y| (left..right).map(move |x| (x, y)))
             .map(|(x, y)| image.pixel(x, y))
             .collect::<Vec<_>>()
     };
-    let large = frame(1023 * 1024 * 1024);
-    assert!(!large.is_empty());
-    assert!(large == frame(0));
+    let reference = frame(0);
+    assert!(!reference.is_empty());
+    assert!(frame(10 * 1024 * 1024) == reference);
+    assert!(frame(1023 * 1024 * 1024) == reference);
 }
 
 #[test]
