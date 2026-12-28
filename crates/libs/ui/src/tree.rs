@@ -125,6 +125,20 @@ impl ScrollState {
         (self.extent_x as f64 - self.viewport.width() as f64).max(0.0)
     }
 
+    /// Content that can scroll into `area`. A pinned header has no vertical range.
+    pub fn reachable(&self, area: Rect, viewport: Rect, extent: Option<f64>) -> Rect {
+        let mut clip = intersect(area, viewport);
+        if !layout::is_empty(clip) {
+            clip.left -= self.offset_x as f32;
+            clip.right += (self.max_offset_x() - self.offset_x) as f32;
+            if let Some(extent) = extent {
+                clip.top -= self.offset as f32;
+                clip.bottom += (self.max_offset(extent) - self.offset) as f32;
+            }
+        }
+        clip
+    }
+
     /// The vertical scrollbar, over the right edge of the viewport.
     pub fn scrollbar(&self, extent: f64) -> Option<Scrollbar> {
         scrollbar(

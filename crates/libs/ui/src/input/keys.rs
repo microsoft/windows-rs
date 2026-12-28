@@ -652,12 +652,46 @@ fn navigate(list: &ListState, key: VirtualKey) -> Option<usize> {
 /// the focused one, else the selected one, else the one focused last, else the first.
 fn roving_stops(
     node: &Node,
+    clip: Option<Rect>,
     focused: Option<NodeId>,
     roving: &[(NodeId, NodeId)],
     stops: &mut Vec<NodeId>,
 ) {
-    if node.roving().is_some() && node.enabled {
-        let items = node.focusables();
+    let clip = match (clip, node.clip) {
+        (Some(a), Some(b)) => Some(intersect(a, b)),
+        (a, b) => a.or(b),
+    };
+    if clip.is_some_and(layout::is_empty) {
+        return;
+    }
+    let start = stops.len();
+    // A list's header comes before the rows, which the list's own stop stands for.
+    let mut children = node.children.as_slice();
+    if let NodeKind::List(list) = &node.kind {
+        let (header, rows) = list.split(children);
+        if let Some(header) = header {
+            let band = clip.map(|area| {
+                list.scroll
+                    .reachable(area, list.header_band(node.bounds), None)
+            });
+            roving_stops(header, band, focused, roving, stops);
+        }
+        children = rows;
+    }
+    if node.is_focusable()
+        && clip.is_none_or(|area| !layout::is_empty(intersect(area, node.bounds)))
+    {
+        stops.push(node.id);
+    }
+    let clip = clip.map(|area| match node.scroll() {
+        Some((scroll, extent)) => scroll.reachable(area, scroll.viewport, Some(extent)),
+        None => area,
+    });
+    for child in children {
+        roving_stops(child, clip, focused, roving, stops);
+    }
+    if node.roving().is_some() && node.enabled && stops.len() > start {
+        let items = &stops[start..];
         let last = roving
             .iter()
             .find(|(group, _)| *group == node.id)
@@ -667,24 +701,9 @@ fn roving_stops(
             .into_iter()
             .flatten()
             .find(|id| items.contains(id))
-            .or(items.first().copied());
-        stops.extend(entry);
-        return;
-    }
-    // A list's header comes before the rows, which the list's own stop stands for.
-    let mut children = node.children.as_slice();
-    if let NodeKind::List(list) = &node.kind {
-        let (header, rows) = list.split(children);
-        if let Some(header) = header {
-            roving_stops(header, focused, roving, stops);
-        }
-        children = rows;
-    }
-    if node.is_focusable() {
-        stops.push(node.id);
-    }
-    for child in children {
-        roving_stops(child, focused, roving, stops);
+            .unwrap_or(items[0]);
+        stops.truncate(start);
+        stops.push(entry);
     }
 }
 
@@ -693,7 +712,7 @@ impl Input {
     /// focus, with each link of a label a stop of its own.
     pub(super) fn stops(&self, root: &Tree, node: &Node) -> Vec<(NodeId, usize)> {
         let mut ids = Vec::new();
-        roving_stops(node, self.focused(), &self.roving, &mut ids);
+        roving_stops(node, None, self.focused(), &self.roving, &mut ids);
         stops(root, ids)
     }
 
@@ -702,7 +721,7 @@ impl Input {
     fn group_stops(&self, group: &Node) -> Vec<NodeId> {
         let mut ids = Vec::new();
         for child in &group.children {
-            roving_stops(child, self.focused(), &self.roving, &mut ids);
+            roving_stops(child, group.clip, self.focused(), &self.roving, &mut ids);
         }
         ids
     }

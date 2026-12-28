@@ -630,6 +630,15 @@ fn focus_ring(painter: &Painter, bounds: Rect, radius: f32) {
     let Painter {
         surface, palette, ..
     } = *painter;
+    // When no edge has room outside, put both strokes inside the visible part instead.
+    let clip = surface.visible();
+    let inset = RING_OFFSET + RING_WIDTH / 2.0;
+    let (bounds, radius) =
+        if intersect(bounds, clip) == clip && clip.width().min(clip.height()) >= 2.0 * inset {
+            (inflate(clip, -inset), (radius - inset).max(0.0))
+        } else {
+            (bounds, radius)
+        };
     surface.stroke(
         inflate(bounds, RING_OFFSET),
         radius + RING_OFFSET,

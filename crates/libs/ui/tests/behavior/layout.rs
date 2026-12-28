@@ -319,6 +319,62 @@ fn a_clipped_child_is_neither_visible_nor_clickable_outside_the_row() {
     harness.pointer(Pointer::Down(at, 1));
     harness.pointer(Pointer::Up(at));
     assert_eq!(harness.component().clicks, 0);
+    assert_eq!(focused(&harness), "partial");
+    harness.key(VirtualKey::Tab);
+    assert_eq!(focused(&harness), "tall");
+    harness.key(VirtualKey::Enter);
+    assert_eq!(harness.component().clicks, 1);
+}
+
+#[test]
+fn tab_reaches_content_that_can_scroll_into_a_clipped_stack() {
+    let mut ui = app(|cx| {
+        column()
+            .clip_overflow()
+            .child(button("start").on_click(cx.message(0)))
+            .child(
+                scroll_view(
+                    column()
+                        .child(row().height(Length::Fixed(400.0)))
+                        .child(button("end").on_click(cx.message(1))),
+                )
+                .height(Length::Fixed(100.0)),
+            )
+            .into()
+    });
+    assert!(!ui.find(Query::name("end")).is_visible());
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "end");
+    assert!(ui.find(Query::name("end")).is_visible());
+}
+
+#[test]
+fn keyboard_focus_is_visible_inside_an_exact_clip() {
+    let mut ui = app(|_| {
+        column()
+            .align(Align::Start)
+            .child(
+                row()
+                    .width(Length::Fixed(100.0))
+                    .height(Length::Fixed(40.0))
+                    .clip_overflow()
+                    .child(
+                        column()
+                            .name("square")
+                            .corner_radius(0.0)
+                            .focusable(true)
+                            .width(Length::Fill(1.0)),
+                    ),
+            )
+            .into()
+    });
+    let before = ui.screenshot();
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "square");
+    let after = ui.screenshot();
+    assert_ne!(before.pixel(50, 1), after.pixel(50, 1));
+    assert_eq!(before.pixel(50, 10), after.pixel(50, 10));
+    assert_eq!(before.pixel(101, 20), after.pixel(101, 20));
 }
 
 #[test]
