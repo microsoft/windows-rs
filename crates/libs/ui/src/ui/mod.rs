@@ -95,9 +95,6 @@ pub(crate) struct WindowState {
     caret_bounds: Option<Rect>,
     /// The commands of the last painted frame, until drawing or presentation fails.
     pub shown: Option<Scene>,
-    /// The nodes that asked to be arranged again at the next tick, each with the part of the
-    /// window it could see.
-    animated: Vec<(NodeId, Rect)>,
     /// Earliest time a drawing or fade requested another paint.
     repaint: Option<Instant>,
     /// Whether a text field has text not measured yet, which each tick measures more of.
@@ -156,7 +153,6 @@ impl WindowState {
             component,
             ids,
             metrics,
-            frames: Vec::new(),
             window: Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y),
             popup_area: self.popup_area(),
             changes: ContentChanges {
@@ -194,6 +190,12 @@ impl WindowState {
         self.repaint.is_some_and(|at| at <= now)
     }
 
+    fn animated(&self) -> bool {
+        self.root
+            .as_ref()
+            .is_some_and(|root| root.frame != layout::FrameRequest::None)
+    }
+
     fn new(id: WindowId) -> Self {
         let mut input = Input::default();
         input.layers.push((None, None));
@@ -211,7 +213,6 @@ impl WindowState {
             blink_due: false,
             caret_bounds: None,
             shown: None,
-            animated: Vec::new(),
             repaint: None,
             measuring: false,
             check_visible_text: false,
@@ -336,7 +337,7 @@ impl<C: Component> Ui<C> {
             if self.windows[w].measuring {
                 self.measure(w, &mut batch);
             }
-            if !self.windows[w].animated.is_empty() {
+            if self.windows[w].animated() {
                 self.rearrange(w);
             }
             let window = &mut self.windows[w];
@@ -547,7 +548,7 @@ impl<C: Component> Ui<C> {
     pub fn animating(&self) -> bool {
         (self.windows.iter()).any(|window| {
             window.measuring
-                || ((window.repaint_due(self.executor.now()) || !window.animated.is_empty())
+                || ((window.repaint_due(self.executor.now()) || window.animated())
                     && window.has_area())
         })
     }
@@ -971,7 +972,6 @@ impl<C: Component> Ui<C> {
             if reveal_on_rewrap {
                 window.reveal_after_rewrap(&realize.placement);
             }
-            window.animated = realize.frames;
             window.stale_frame = true;
         }
 
@@ -1019,15 +1019,12 @@ impl<C: Component> Ui<C> {
         );
         realize.placement.frame = true;
         let root = window.root.as_mut().unwrap();
-        for target in std::mem::take(&mut window.animated) {
-            layout::rearrange(root, target, &mut realize);
-        }
+        layout::rearrange(root, &mut realize);
         window.check_visible_text = window.measuring;
         window.reveal_after_rewrap(&realize.placement);
-        window.animated = realize.frames;
         window.stale_frame = true;
         window.restore_row_focus(&realize.changes);
-        window.stale_layout = realize.changes.built;
+        window.stale_layout = realize.changes.built || realize.changes.focus_clipped;
         self.stale_text_input |= window.input.focused().is_some();
         if window.stale_layout || window.caret_reveal.is_some() {
             self.layout(w);

@@ -309,7 +309,8 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// Moves keyboard focus to the element with this [id](Framed::id) or
     /// [handle](Framed::focus_handle) once the view and layout are up to date, so the element
     /// may be one this update declares. Focus goes to the first focusable element, in tree
-    /// order, with the id or handle or inside one that has it. While a popup is open only its
+    /// order, with the id or handle or inside one that has it. A fixed clip excludes elements
+    /// it hides completely even after scrolling. While a popup is open only its
     /// content is searched. A later request replaces an earlier one, and a request that finds
     /// nothing is dropped.
     pub fn focus(&self, target: impl Into<FocusTarget>) {

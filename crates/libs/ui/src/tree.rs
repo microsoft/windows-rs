@@ -14,6 +14,9 @@ pub(crate) struct Node {
     pub handle: Option<FocusHandle>,
     /// Whether the node and all its ancestors are enabled.
     pub enabled: bool,
+    /// A fixed layout clip hides the entire stop, even after scrolling.
+    pub unreachable: bool,
+    pub frame: layout::FrameRequest,
     pub behaviors: Behaviors,
     pub tooltip: Option<String>,
     pub access_key: Option<char>,
@@ -830,6 +833,8 @@ impl Node {
             tag: None,
             handle: None,
             enabled: true,
+            unreachable: false,
+            frame: layout::FrameRequest::None,
             behaviors: Behaviors::default(),
             tooltip: None,
             access_key: None,
@@ -1070,6 +1075,7 @@ pub(crate) fn reconcile_children(
 #[derive(Default)]
 pub(crate) struct ContentChanges {
     pub focused: Option<NodeId>,
+    pub focus_clipped: bool,
     pub built: bool,
     /// The list that lost the row containing focus, not just a control inside that row.
     pub removed_row: Option<NodeId>,
@@ -1162,7 +1168,12 @@ impl Node {
     }
 
     pub fn is_focusable(&self) -> bool {
-        self.enabled && self.is_focus_stop()
+        self.can_receive_focus() && self.is_focus_stop()
+    }
+
+    /// Applies to both keyboard stops and list rows that take focus through their list.
+    pub fn can_receive_focus(&self) -> bool {
+        self.enabled && !self.unreachable
     }
 
     /// Whether the node is focusable while it is enabled.
@@ -1360,15 +1371,12 @@ impl Node {
         top
     }
 
-    /// Returns focusable node identities in tree order.
-    pub fn focusables(&self) -> Vec<NodeId> {
-        let mut result = Vec::new();
-        self.visit(&mut |node| {
-            if node.is_focusable() {
-                result.push(node.id);
-            }
-        });
-        result
+    pub fn first_focusable(&self) -> Option<NodeId> {
+        if self.is_focusable() {
+            Some(self.id)
+        } else {
+            self.layer_children().iter().find_map(Self::first_focusable)
+        }
     }
 
     fn marked(&self, mark: &Mark) -> bool {
@@ -1378,17 +1386,10 @@ impl Node {
         }
     }
 
-    /// The first focusable node within this one that is marked as the selected item of a set.
-    pub fn selected_focusable(&self) -> Option<NodeId> {
-        self.focusables()
-            .into_iter()
-            .find(|&id| self.find(id).is_some_and(Self::is_selected))
-    }
-
     /// The first focusable node, in tree order, that has `mark` or is inside such a node.
     pub fn focusable_marked(&self, mark: &Mark) -> Option<NodeId> {
         if self.marked(mark) {
-            return self.focusables().first().copied();
+            return self.first_focusable();
         }
         self.children
             .iter()

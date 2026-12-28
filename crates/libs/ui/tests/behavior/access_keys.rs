@@ -208,6 +208,37 @@ fn bindings_take_f10_and_modals_scope_access_keys() {
 }
 
 #[test]
+fn a_scrollbar_does_not_expose_access_keys_in_the_content_under_it() {
+    let mut ui = app(|cx| {
+        let content = column()
+            .width(Length::Fixed(400.0))
+            .child(
+                sized("Shown", 80.0, 40.0)
+                    .access_key('S')
+                    .on_click(cx.message(1)),
+            )
+            .child(
+                sized("Hidden", 80.0, 40.0)
+                    .access_key('H')
+                    .on_click(cx.message(2)),
+            );
+        column()
+            .child(
+                scroll_view(content)
+                    .horizontal(true)
+                    .height(Length::Fixed(48.0)),
+            )
+            .into()
+    });
+    assert!(!ui.find(Query::name("Hidden")).is_visible());
+    ui.alt();
+    ui.type_text("h");
+    assert!(ui.component().clicks.is_empty());
+    ui.type_text("s");
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
 fn elements_scrolled_out_of_view_have_no_access_keys() {
     let mut harness = app(|cx| {
         column()

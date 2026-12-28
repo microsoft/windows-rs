@@ -46,6 +46,26 @@ pub(super) fn open<C: Component>(harness: &Harness<C>) -> Vec<String> {
 }
 
 #[test]
+fn opening_a_popup_skips_a_selected_item_behind_a_fixed_clip() {
+    let mut ui = app(|cx| {
+        let items = row()
+            .clip_overflow()
+            .width(Length::Fixed(120.0))
+            .child(item("Visible", 1, cx))
+            .child(
+                sized("Hidden", 120.0, 40.0)
+                    .selected(true)
+                    .on_click(cx.message(2)),
+            );
+        column().child(popup(anchor(), items)).into()
+    });
+    ui.click(Query::name("Open"));
+    assert!(!ui.find(Query::name("Hidden")).is_visible());
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
 fn popup_opens_from_its_anchor_and_closes_when_an_item_is_invoked() {
     let mut harness = app(popups);
     harness.click(Query::name("Open"));

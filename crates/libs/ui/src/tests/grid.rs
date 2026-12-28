@@ -32,7 +32,6 @@ pub(super) fn laid_out(
             frame: false,
             animate: false,
         },
-        frames: Vec::new(),
         window: Rect::from_xywh(0.0, 0.0, 10000.0, 10000.0),
         popup_area: crate::layout::PopupArea {
             visible: arranged,

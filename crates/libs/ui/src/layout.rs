@@ -359,8 +359,6 @@ pub(crate) struct Realize<'a> {
     pub ids: &'a mut Ids,
     pub metrics: &'a Metrics,
     pub changes: ContentChanges,
-    /// Layouts and gliding viewports that requested a frame, with the area each could see.
-    pub frames: Vec<(NodeId, Rect)>,
     /// Popup content starts at the window clip, not the clip of its anchor.
     pub window: Rect,
     pub popup_area: PopupArea,
@@ -383,7 +381,7 @@ pub(crate) struct Placement<'a> {
 
 pub(crate) fn place_and_fill(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     arrange(node, bounds, &mut realize.placement);
-    fill(node, realize.window, realize);
+    fill(node, &Area::window(realize.window), realize, true);
 }
 
 /// Places measured content without calling builders.
@@ -405,6 +403,8 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Placement
     }
     node.bounds = bounds;
     node.clip = None;
+    node.unreachable = false;
+    node.frame = FrameRequest::None;
     glide(node, realize);
     arrange_kind(node, bounds, realize);
 }
@@ -434,19 +434,17 @@ fn glide(node: &mut Node, realize: &Placement) {
     }
 }
 
-/// Arranges the target again within its bounds and clip, with the popups it holds. Its size
-/// depends only on what it measured, so the rest of the window keeps its layout. Returns whether
-/// the target is in the tree.
-pub(crate) fn rearrange(node: &mut Node, target: (NodeId, Rect), realize: &mut Realize) -> bool {
-    let (id, visible) = target;
-    if node.id == id {
-        let clip = node.clip;
-        arrange(node, node.bounds, &mut realize.placement);
-        node.clip = clip;
-        fill(node, visible, realize);
-        return true;
-    }
-    (node.children.iter_mut()).any(|child| rearrange(child, target, realize))
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FrameRequest {
+    None,
+    Descendant,
+    Here,
+}
+
+/// Start at the highest requesting ancestor. Its layout places all descendants, including
+/// any that would otherwise have requested a frame in their old bounds.
+pub(crate) fn rearrange(root: &mut Node, realize: &mut Realize) {
+    fill(root, &Area::window(realize.window), realize, false);
 }
 
 pub(crate) fn is_empty(rect: Rect) -> bool {
@@ -480,6 +478,10 @@ fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Placement) {
 }
 
 impl ScrollState {
+    fn gliding(&self) -> bool {
+        self.glide.is_some() || self.glide_x.is_some()
+    }
+
     /// The viewport and horizontal extent. Reserve space for the bar only if it scrolls.
     fn fit_width(mut bounds: Rect, width: f32, fit: &Fit) -> (Rect, f32) {
         if fit.exceeds(width, bounds.width()) {
@@ -689,73 +691,141 @@ impl PopupArea {
     }
 }
 
+/// Panels see the current viewport. A fixed slot also limits where focus can go, but
+/// scrolling can bring content into that slot. An ordinary window is not a fixed slot.
+#[derive(Clone, Copy)]
+struct Area {
+    visible: Rect,
+    reachable: Option<Rect>,
+}
+
+impl Area {
+    fn window(visible: Rect) -> Self {
+        Self {
+            visible,
+            reachable: None,
+        }
+    }
+
+    fn clipped(&self, slot: Rect) -> Self {
+        Self {
+            visible: intersect(self.visible, slot),
+            reachable: Some(self.reachable.map_or(slot, |clip| intersect(clip, slot))),
+        }
+    }
+
+    fn scroll(self, scroll: &ScrollState, viewport: Rect, extent: Option<f64>) -> Self {
+        Self {
+            visible: intersect(self.visible, viewport),
+            reachable: self
+                .reachable
+                .map(|area| scroll.reachable(area, viewport, extent)),
+        }
+    }
+}
+
 /// Once a node has its bounds, fill in its rows, panel children or popup content. These cannot
 /// change the parent's placement. Collect frame requests on the way back up.
-fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
-    let visible = node.clip.map_or(visible, |clip| intersect(visible, clip));
-    // Whether a node that can ask for frames did.
-    let mut requested = None;
-    if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &mut node.children[..]) {
-        fill(anchor, visible, realize);
-        let bounds = realize.popup_area.place(|window| {
-            if state.modal {
-                center(content, window, realize.placement.fit)
-            } else if let Some(at) = state.at {
-                place(at, content, window, 0.0)
-            } else if state.side {
-                beside(anchor.bounds, content, window, theme::POPUP_GAP)
-            } else {
-                place(anchor.bounds, content, window, theme::POPUP_GAP)
+#[inline]
+fn fill(node: &mut Node, area: &Area, realize: &mut Realize, mut placed: bool) -> bool {
+    if !placed {
+        match node.frame {
+            FrameRequest::None => return false,
+            FrameRequest::Descendant => {}
+            FrameRequest::Here => {
+                let clip = node.clip;
+                arrange(node, node.bounds, &mut realize.placement);
+                node.clip = clip;
+                placed = true;
             }
-        });
-        place_and_fill(content, bounds, realize);
-    } else {
-        let scroll = match &mut node.kind {
-            NodeKind::List(list) => {
+        }
+    }
+    let clipped = node.clip.map(|slot| area.clipped(slot));
+    let area = clipped.as_ref().unwrap_or(area);
+    if let Some(clip) = area.reachable {
+        node.unreachable = is_empty(intersect(node.bounds, clip));
+        if node.unreachable && realize.changes.focused == Some(node.id) {
+            realize.changes.focus_clipped = true;
+        }
+    }
+    if !node.children.is_empty() || matches!(node.kind, NodeKind::Panel(_) | NodeKind::List(_)) {
+        node.frame = fill_children(node, area, realize, placed);
+    }
+    node.frame != FrameRequest::None
+}
+
+fn fill_children(
+    node: &mut Node,
+    area: &Area,
+    realize: &mut Realize,
+    placed: bool,
+) -> FrameRequest {
+    let mut requested = false;
+    let mut descendant = false;
+    let children = &mut node.children;
+    let scrolled;
+    let (children, inner) = match &mut node.kind {
+        NodeKind::Popup(state) if let [anchor, content] = children.as_mut_slice() => {
+            descendant = fill(anchor, area, realize, placed);
+            if placed {
+                let bounds = realize.popup_area.place(|window| {
+                    if state.modal {
+                        center(content, window, realize.placement.fit)
+                    } else if let Some(at) = state.at {
+                        place(at, content, window, 0.0)
+                    } else if state.side {
+                        beside(anchor.bounds, content, window, theme::POPUP_GAP)
+                    } else {
+                        place(anchor.bounds, content, window, theme::POPUP_GAP)
+                    }
+                });
+                place_and_fill(content, bounds, realize);
+                descendant |= content.frame != FrameRequest::None;
+            } else {
+                descendant |= fill(content, &Area::window(realize.window), realize, false);
+            }
+            (&mut [][..], area)
+        }
+        NodeKind::Panel(layout) if placed => {
+            requested = layout.arrange(children, node.bounds, area.visible, node.enabled, realize);
+            (children.as_mut_slice(), area)
+        }
+        NodeKind::List(list) => {
+            if placed {
                 fill_list(
                     node.id,
                     list,
-                    &mut node.children,
+                    children,
                     node.bounds.left,
                     node.enabled,
                     realize,
                 );
-                Some((&list.scroll, list.header as usize))
             }
-            NodeKind::Scroll(view) => Some((&view.scroll, 0)),
-            NodeKind::Panel(layout) => {
-                requested = Some(layout.arrange(
-                    &mut node.children,
-                    node.bounds,
-                    visible,
-                    node.enabled,
-                    realize,
-                ));
-                None
+            let (header, rows) = list.split_mut(children);
+            if let Some(header) = header {
+                let band = area.scroll(&list.scroll, list.header_band(node.bounds), None);
+                descendant = fill(header, &band, realize, placed);
             }
-            _ => None,
-        };
-        let mut children = node.children.iter_mut();
-        let inner = if let Some((scroll, header)) = scroll {
-            for child in children.by_ref().take(header) {
-                fill(child, visible, realize);
-            }
-            requested = Some(scroll.glide.is_some() || scroll.glide_x.is_some());
-            intersect(visible, scroll.viewport)
-        } else {
-            visible
-        };
-        for child in children {
-            fill(child, inner, realize);
+            requested = list.scroll.gliding();
+            scrolled = area.scroll(&list.scroll, list.scroll.viewport, Some(list.extent()));
+            (rows, &scrolled)
         }
+        NodeKind::Scroll(view) => {
+            requested = view.scroll.gliding();
+            scrolled = area.scroll(&view.scroll, view.scroll.viewport, Some(view.extent as f64));
+            (children.as_mut_slice(), &scrolled)
+        }
+        _ => (children.as_mut_slice(), area),
+    };
+    for child in children {
+        descendant |= fill(child, inner, realize, placed);
     }
-    // A frame can fill a node twice: for its own request, then within an ancestor that gives it
-    // another viewport. Only the last says what to do next.
-    if let Some(requested) = requested {
-        realize.frames.retain(|(id, _)| *id != node.id);
-        if requested {
-            realize.frames.push((node.id, visible));
-        }
+    if requested {
+        FrameRequest::Here
+    } else if descendant {
+        FrameRequest::Descendant
+    } else {
+        FrameRequest::None
     }
 }
 

@@ -215,7 +215,7 @@ fn visit_layer<'a>(
                     visit(child, shown, Some((node.id, index)));
                 }
             }
-            _ => visit(&node.children[0], bounds, row),
+            _ => visit(&node.children[0], intersect(scroll.0.viewport, bounds), row),
         }
     };
     if let Some(targets) = pointer {

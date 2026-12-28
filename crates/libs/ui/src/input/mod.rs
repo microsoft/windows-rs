@@ -678,7 +678,7 @@ impl Input {
                 // stop, so a screen reader reads more than the title.
                 if self.focus().is_none() {
                     let scope = root.top_popup().map_or(root.root(), |(_, content)| content);
-                    if let Some(&first) = self.stops(root, scope).first() {
+                    if let Some(first) = self.stops(scope).next() {
                         self.focus_stop(first);
                         effects.shows.push(first.0);
                     }
@@ -820,7 +820,7 @@ impl Input {
             match action {
                 Action::Reveal => effects.shows.push(label),
                 _ if !node.enabled => {}
-                Action::Focus => {
+                Action::Focus if node.is_focusable() => {
                     self.focus_stop((label, link));
                     self.focus_visible = true;
                 }
@@ -848,6 +848,9 @@ impl Input {
             // Focus follows the selection in a list, so focusing a row selects it. The list
             // shows that row, not the selection the declaration still holds.
             Action::Focus if let Some((list, index)) = list_row(root, id) => {
+                if !node.can_receive_focus() {
+                    return;
+                }
                 self.focus_stop((list, 0));
                 self.focus_visible = true;
                 select(root, list, index, effects);

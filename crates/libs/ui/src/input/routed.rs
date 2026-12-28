@@ -126,13 +126,13 @@ impl<E> Routed<'_, E> {
         self.node
             .children
             .get(child)
-            .is_some_and(|node| !node.focusables().is_empty())
+            .is_some_and(|node| node.first_focusable().is_some())
     }
 
     /// Moves focus to a child, or to the first focusable element inside it.
     pub fn focus_child(&mut self, child: usize) {
         if let Some(node) = self.node.children.get(child)
-            && let Some(&id) = node.focusables().first()
+            && let Some(id) = node.first_focusable()
         {
             self.requests.push(Request::Focus(id));
         }

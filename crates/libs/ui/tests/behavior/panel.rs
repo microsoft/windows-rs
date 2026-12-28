@@ -467,6 +467,76 @@ fn fill_visible(enough: f32) -> Element {
 }
 
 #[test]
+fn a_frame_that_clips_the_focused_button_moves_focus() {
+    struct Slide(Option<Instant>);
+    impl Layout for Slide {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+            children.measure(0, width);
+            Vector2::new(100.0, 40.0)
+        }
+
+        fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+            let start = *self.0.get_or_insert(children.now());
+            let x = if children.now() == start {
+                children.request_frame();
+                0.0
+            } else {
+                100.0
+            };
+            children.place(0, Rect::from_xywh(x, 0.0, 100.0, 40.0));
+        }
+    }
+    let mut ui = app(|cx| {
+        column()
+            .align(Align::Start)
+            .child(panel(Slide(None)).child(button("moving").on_click(cx.message(1))))
+            .child(button("still").on_click(cx.message(2)))
+            .into()
+    });
+    ui.set_animate(true);
+    assert_eq!(focused(&ui), "moving");
+    ui.advance(Duration::from_millis(16));
+    assert!(!ui.find(Query::name("moving")).is_visible());
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().clicks, [2]);
+}
+
+#[test]
+fn a_requesting_child_sees_the_parents_new_size_on_the_same_frame() {
+    struct Observe(Rc<Cell<f32>>);
+    impl Layout for Observe {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, _: &mut Measure) -> Vector2 {
+            Vector2::new(width, 80.0)
+        }
+
+        fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+            self.0.set(self.0.get().min(size.y));
+            children.request_frame();
+            children.place(0, children.visible());
+        }
+    }
+
+    let smallest = Rc::new(Cell::new(f32::INFINITY));
+    let mut ui = built({
+        let smallest = smallest.clone();
+        move || {
+            panel(Grow(None))
+                .child(panel(Observe(smallest.clone())).child(label("item")))
+                .into()
+        }
+    });
+    ui.set_animate(true);
+    smallest.set(f32::INFINITY);
+    ui.advance(Duration::from_millis(16));
+    assert_eq!(smallest.get(), 56.0);
+    assert_eq!(ui.find(Query::name("item")).bounds().height(), 56.0);
+}
+
+#[test]
 fn a_requesting_layout_keeps_the_viewport_its_animated_parent_gave_it() {
     // The second stops requesting frames when its parent gives it 60 DIPs.
     let views: [fn(&mut ViewContext<App>) -> Element; 2] = [

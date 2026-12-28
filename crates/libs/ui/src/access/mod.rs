@@ -670,8 +670,11 @@ impl AccessTree {
             access_key: node.access_key,
             automation_id: node.tag,
             enabled: node.enabled,
-            focusable: focus_target(node).is_focusable()
-                || matches!(hint, Hint::Row { .. }) && node.enabled,
+            focusable: if matches!(hint, Hint::Row { .. }) {
+                node.can_receive_focus()
+            } else {
+                focus_target(node).is_focusable()
+            },
             settable: access.is_some_and(|access| access.on_set_value.is_some()),
             resizable: access.is_some_and(|access| access.on_set_width.is_some()),
             text: match &node.kind {
@@ -738,7 +741,7 @@ impl AccessTree {
                 self.push(AccessNode {
                     name: text.string[range.clone()].to_string(),
                     enabled: node.enabled,
-                    focusable: node.enabled,
+                    focusable: node.is_focusable(),
                     ..element
                 });
             }

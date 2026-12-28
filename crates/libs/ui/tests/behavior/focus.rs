@@ -1110,6 +1110,55 @@ impl Component for Rover {
 }
 
 #[test]
+fn a_focus_request_skips_a_stop_behind_a_fixed_clip() {
+    struct Page(FocusHandle);
+
+    impl Component for Page {
+        type Message = ();
+
+        fn update(&mut self, (): (), cx: &mut Context<Self>) {
+            cx.focus(&self.0);
+        }
+
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            row()
+                .clip_overflow()
+                .child(sized("first", 80.0, 40.0).focusable(true))
+                .child(
+                    sized("second", 80.0, 40.0)
+                        .focusable(true)
+                        .focus_handle(&self.0),
+                )
+                .into()
+        }
+    }
+
+    let mut ui = Harness::new(Page(FocusHandle::default())).size(80.0, 40.0);
+    ui.send(());
+    assert_eq!(focused(&ui), "first");
+    ui = ui.size(160.0, 40.0);
+    ui.send(());
+    assert_eq!(focused(&ui), "second");
+}
+
+#[test]
+fn shrinking_a_clip_moves_focus_before_enter_can_invoke_a_hidden_item() {
+    let mut ui = app(|cx| {
+        row()
+            .clip_overflow()
+            .child(sized("first", 80.0, 40.0).on_click(cx.message(1)))
+            .child(sized("second", 80.0, 40.0).on_click(cx.message(2)))
+            .into()
+    });
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "second");
+    ui = ui.size(80.0, 100.0);
+    assert!(!ui.find(Query::name("second")).is_visible());
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
 fn roving_uses_the_same_inherited_clip_as_tab() {
     let mut ui = app(|cx| {
         let group = || {

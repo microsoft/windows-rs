@@ -278,9 +278,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   input drops stale targets. Commit a departing editor's composition only if the editor still
   exists. After reserved keys, run listeners outwards before defaults, then Tab traversal. UIA
   acts on the target, not by simulating routed input.
-- **Keyboard reachability:** Tab and roving keys follow the same layout clips. A group can
-  inherit a clip through a wrapper. Scrolling can reveal more of the group, but a popup's
-  content starts a new layer and does not inherit its anchor's clip.
+- **Keyboard reachability:** Layout decides which stops a fixed clip hides even after scrolling.
+  Tab, roving keys, focus requests and accessibility use that decision. Keeping focus behind
+  a fixed clip lets Enter invoke a hidden button after a resize or animation. Move focus as for
+  a disabled stop instead. Popup content starts a new layer outside its anchor's clip.
 - **Disabled focus:** WinUI 2.6.4 advances to the next button and wraps to the first on a page,
   in a ContentDialog and in a Flyout. Stay in the same layer. Removing the focused button instead
   moves to the first remaining button in all three WinUI cases. Here removal clears page focus
@@ -301,6 +302,8 @@ core can avoid. In each case, show how the change simplifies the app and library
   one walk fills list rows, panels and open popups. Even a panel with declared children can call
   `Arrange::build`. Only a layout with `BUILDS` can replace its children. Popup content sees the
   window, not the anchor's scroll viewport, including on a frame requested by the anchor.
+  Frame requests mark a path up the tree. Start at the highest requester so a child never
+  runs first with the parent's old bounds.
 - **Retained and current children:** Building rows early cannot remove this distinction. A
   minimized window skips layout, so a `responsive` panel can still hold an editor whose session
   moved to another window. Removing only the panel check in `current_children` makes both

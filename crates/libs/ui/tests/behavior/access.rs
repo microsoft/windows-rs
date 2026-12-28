@@ -439,6 +439,31 @@ impl Component for Links {
 }
 
 #[test]
+fn accessibility_focus_cannot_enter_a_clipped_list_or_link() {
+    let mut ui = app(|cx| {
+        column()
+            .clip_overflow()
+            .child(sized("visible", 80.0, 40.0).on_click(cx.message(1)))
+            .child(
+                cx.list(1, 20.0, |_, _, _| label("row").into())
+                    .height(Length::Fixed(20.0))
+                    .on_select(cx.callback(|_| 2)),
+            )
+            .child(label("Read ").span(span("link").on_click(cx.message(3))))
+            .into()
+    })
+    .size(100.0, 40.0);
+    for name in ["link", "row"] {
+        let target = ui.find(Query::name(name));
+        assert!(!target.is_visible());
+        ui.focus(Query::name(name));
+        assert_eq!(focused(&ui), "visible");
+        assert!(ui.component().clicks.is_empty());
+        assert!(!target.is_focusable());
+    }
+}
+
+#[test]
 fn links_are_elements_of_their_label() {
     let mut harness = Harness::new(Links {
         clicks: Vec::new(),

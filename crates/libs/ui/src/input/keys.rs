@@ -338,9 +338,9 @@ impl Input {
                     && (Some(node.id) == focused && input.own_key(stroke, node, root, effects)
                         || group.is_some_and(|(group, roving)| {
                             group.id == node.id
-                                && input.rove(stroke, &path, node, roving, root, effects)
+                                && input.rove(stroke, path[0].id, node, roving, root, effects)
                         })
-                        || input.popup_key(stroke, node, root));
+                        || input.popup_key(stroke, node));
                 own
             },
         );
@@ -422,24 +422,18 @@ impl Input {
 
     /// Like a menu, Up and Down move focus through an open popup's content and wrap. In a modal
     /// overlay they do not, as in WinUI's `ContentDialog`.
-    fn popup_key(&mut self, stroke: KeyPress, popup: &Node, root: &Tree) -> bool {
+    fn popup_key(&mut self, stroke: KeyPress, popup: &Node) -> bool {
         if !matches!(stroke.key, VirtualKey::Up | VirtualKey::Down) || popup.is_modal() {
             return false;
         }
         let Some(content) = popup.popup_content() else {
             return false;
         };
-        let order = self.stops(root, content);
-        if !order.is_empty() {
-            let next = match (self.stop_index(&order), stroke.key) {
-                (None, _) => 0,
-                (Some(index), VirtualKey::Up) => (index + order.len() - 1) % order.len(),
-                (Some(index), _) => (index + 1) % order.len(),
-            };
+        if let Some(next) = self.next_stop(content, stroke.key == VirtualKey::Up, false) {
             if let Some(Press::Keyboard(_)) = self.pressed {
                 self.pressed = None;
             }
-            self.set_focus(Some(order[next]));
+            self.set_focus(Some(next));
             self.focus_visible = true;
         }
         true
@@ -466,7 +460,7 @@ impl Input {
     fn rove(
         &mut self,
         stroke: KeyPress,
-        path: &[&Node],
+        id: NodeId,
         group: &Node,
         roving: Roving,
         root: &Tree,
@@ -484,16 +478,19 @@ impl Input {
         ) {
             return false;
         }
-        let id = path[0].id;
-        let items = self.group_stops(path, group);
-        if let Some(index) = items.iter().position(|&item| item == id) {
+        let mut items = Vec::new();
+        for child in &group.children {
+            self.roving_stops(child, &mut items);
+        }
+        if let Some(index) = items.iter().position(|item| item.id == id) {
             let last = items.len() - 1;
             let next = items[match key {
                 VirtualKey::Home => 0,
                 VirtualKey::End => last,
                 VirtualKey::Left | VirtualKey::Up => index.checked_sub(1).unwrap_or(last),
                 _ => (index + 1) % items.len(),
-            }];
+            }]
+            .id;
             self.focus_stop((next, 0));
             self.focus_visible = true;
             if roving == Roving::Select && next != id {
@@ -505,41 +502,55 @@ impl Input {
 
     /// As in WinUI's AutoSuggestBox, Tab can leave a popup that kept focus in the field.
     /// Only the top layer gets a close request. A modal always bounds traversal.
-    fn tab_order(&self, root: &Tree, effects: &mut Effects) -> Vec<(NodeId, usize)> {
+    fn tab_target(
+        &self,
+        root: &Tree,
+        back: bool,
+        effects: &mut Effects,
+    ) -> Option<(NodeId, usize)> {
         for (depth, id) in root.open_popups().into_iter().rev().enumerate() {
             let popup = root.find(id).unwrap();
-            let order = self.stops(root, popup.popup_content().unwrap());
-            if popup.is_modal() || !order.is_empty() {
-                return order;
+            let target = self.next_stop(popup.popup_content().unwrap(), back, back);
+            if popup.is_modal() || target.is_some() {
+                return target;
             }
             if depth == 0 {
                 effects.popups.push((id, false));
             }
         }
-        self.stops(root, root.root())
+        self.next_stop(root.root(), back, back)
     }
 
     fn tab_key(&mut self, stroke: KeyPress, root: &Tree, effects: &mut Effects) -> bool {
         if stroke.key != VirtualKey::Tab {
             return false;
         }
-        let order = self.tab_order(root, effects);
-        if !order.is_empty() {
-            let next = match (self.stop_index(&order), stroke.shift) {
-                (None, false) => 0,
-                (None, true) => order.len() - 1,
-                (Some(index), false) => (index + 1) % order.len(),
-                (Some(index), true) => (index + order.len() - 1) % order.len(),
-            };
-            self.focus_stop(order[next]);
+        if let Some(next) = self.tab_target(root, stroke.shift, effects) {
+            self.focus_stop(next);
         }
         self.focus_visible = true;
         true
     }
 
-    /// The position of the focused node, or link, in a focus order.
-    fn stop_index(&self, order: &[(NodeId, usize)]) -> Option<usize> {
-        order.iter().position(|stop| Some(*stop) == self.focus)
+    /// Shift+Tab enters at the last stop. Both popup arrows enter at the first.
+    fn next_stop(&self, node: &Node, back: bool, enter_last: bool) -> Option<(NodeId, usize)> {
+        let mut stops = self.stops(node);
+        let first = stops.next()?;
+        let mut previous = first;
+        for stop in stops {
+            if back && self.focus == Some(stop) {
+                return Some(previous);
+            }
+            if !back && self.focus == Some(previous) {
+                return Some(stop);
+            }
+            previous = stop;
+        }
+        Some(if enter_last || back && self.focus == Some(first) {
+            previous
+        } else {
+            first
+        })
     }
 
     /// Records the focused element as the one to return to in its layer and in its stack with
@@ -579,11 +590,7 @@ impl Input {
     /// opens it; a key on another container only moves focus. Access keys stay shown when it opens
     /// a popup, for the popup's content.
     fn invoke_access(&mut self, node: &Node, root: &Tree, effects: &mut Effects) {
-        let stop = if node.is_focusable() {
-            Some(node.id)
-        } else {
-            node.focusables().first().copied()
-        };
+        let stop = node.first_focusable();
         if let Some(stop) = stop {
             self.focus_stop((stop, 0));
             self.focus_visible = true;
@@ -648,126 +655,61 @@ fn navigate(list: &ListState, key: VirtualKey) -> Option<usize> {
     Some(index.min(last))
 }
 
-/// The same step down the tree for Tab and for the path to a roving group.
-fn child_clip(node: &Node, child: &Node, clip: Option<Rect>) -> Option<Rect> {
-    let Some(mut area) = clip else {
-        return child.clip;
-    };
-    if node
-        .popup_content()
-        .is_some_and(|content| content.id == child.id)
-    {
-        return child.clip;
-    }
-    if let Some((scroll, extent)) = node.scroll() {
-        area = if let NodeKind::List(list) = &node.kind
-            && list.header
-            && node.children[0].id == child.id
-        {
-            scroll.reachable(area, list.header_band(node.bounds), None)
-        } else {
-            scroll.reachable(area, scroll.viewport, Some(extent))
-        };
-    }
-    Some(child.clip.map_or(area, |slot| intersect(area, slot)))
-}
-
-/// The focusable nodes within `node` in tree order, with one from each stack with roving focus:
-/// the focused one, else the selected one, else the one focused last, else the first.
-fn roving_stops(
-    node: &Node,
-    clip: Option<Rect>,
-    focused: Option<NodeId>,
-    roving: &[(NodeId, NodeId)],
-    stops: &mut Vec<NodeId>,
-) {
-    if clip.is_some_and(layout::is_empty) {
-        return;
-    }
-    let start = stops.len();
-    // A list's header comes before the rows, which the list's own stop stands for.
-    let mut children = node.layer_children();
-    if let NodeKind::List(list) = &node.kind {
-        let (header, rows) = list.split(children);
-        if let Some(header) = header {
-            roving_stops(
-                header,
-                child_clip(node, header, clip),
-                focused,
-                roving,
-                stops,
-            );
-        }
-        children = rows;
-    }
-    if node.is_focusable()
-        && clip.is_none_or(|area| !layout::is_empty(intersect(area, node.bounds)))
-    {
-        stops.push(node.id);
-    }
-    for child in children {
-        roving_stops(child, child_clip(node, child, clip), focused, roving, stops);
-    }
-    if node.roving().is_some() && node.enabled && stops.len() > start {
-        let items = &stops[start..];
-        let last = roving
-            .iter()
-            .find(|(group, _)| *group == node.id)
-            .map(|(_, id)| *id);
-        let selected = node.selected_focusable();
-        let entry = [focused, selected, last]
-            .into_iter()
-            .flatten()
-            .find(|id| items.contains(id))
-            .unwrap_or(items[0]);
-        stops.truncate(start);
-        stops.push(entry);
-    }
-}
-
 impl Input {
+    /// The focusable nodes within `node` in tree order, with one from each stack with roving focus:
+    /// the focused one, else the selected one, else the one focused last, else the first.
+    fn roving_stops<'a>(&self, node: &'a Node, stops: &mut Vec<&'a Node>) {
+        let start = stops.len();
+        // A list's header comes before the rows, which the list's own stop stands for.
+        let mut children = node.layer_children();
+        if let NodeKind::List(list) = &node.kind {
+            let (header, rows) = list.split(children);
+            if let Some(header) = header {
+                self.roving_stops(header, stops);
+            }
+            children = rows;
+        }
+        if node.is_focusable() {
+            stops.push(node);
+        }
+        for child in children {
+            self.roving_stops(child, stops);
+        }
+        if node.roving().is_some() && node.enabled && stops.len() > start {
+            let items = &stops[start..];
+            let last = self
+                .roving
+                .iter()
+                .find(|(group, _)| *group == node.id)
+                .map(|(_, id)| *id);
+            let find = |id| items.iter().copied().find(|item| item.id == id);
+            let entry = self
+                .focused()
+                .and_then(find)
+                .or_else(|| items.iter().copied().find(|item| item.is_selected()))
+                .or_else(|| last.and_then(find))
+                .unwrap_or(items[0]);
+            stops.truncate(start);
+            stops.push(entry);
+        }
+    }
+
     /// The focus order within `node`: each focusable node, except within stacks with roving
     /// focus, with each link of a label a stop of its own.
-    pub(super) fn stops(&self, root: &Tree, node: &Node) -> Vec<(NodeId, usize)> {
-        let mut ids = Vec::new();
-        roving_stops(node, node.clip, self.focused(), &self.roving, &mut ids);
-        stops(root, ids)
-    }
-
-    /// The items the arrows move through in `group`: a stack with roving focus inside it is one
-    /// item, entered where Tab would enter it.
-    fn group_stops(&self, path: &[&Node], group: &Node) -> Vec<NodeId> {
-        let mut clip = path.last().unwrap().clip;
-        for pair in path.windows(2).rev() {
-            if pair[1].id == group.id {
-                break;
-            }
-            clip = child_clip(pair[1], pair[0], clip);
-        }
-        let mut ids = Vec::new();
-        for child in &group.children {
-            roving_stops(
-                child,
-                child_clip(group, child, clip),
-                self.focused(),
-                &self.roving,
-                &mut ids,
-            );
-        }
-        ids
-    }
-}
-
-fn stops(root: &Tree, ids: Vec<NodeId>) -> Vec<(NodeId, usize)> {
-    ids.into_iter()
-        .flat_map(|id| {
-            let count = match root.find(id).map(|node| &node.kind) {
-                Some(NodeKind::Label { links, .. }) => links.len(),
+    pub(super) fn stops<'a>(
+        &self,
+        node: &'a Node,
+    ) -> impl Iterator<Item = (NodeId, usize)> + use<'a> {
+        let mut nodes = Vec::new();
+        self.roving_stops(node, &mut nodes);
+        nodes.into_iter().flat_map(|node| {
+            let count = match &node.kind {
+                NodeKind::Label { links, .. } => links.len(),
                 _ => 1,
             };
-            (0..count).map(move |index| (id, index))
+            (0..count).map(move |index| (node.id, index))
         })
-        .collect()
+    }
 }
 
 /// Whether an element asks to be resized, as a column header does.
