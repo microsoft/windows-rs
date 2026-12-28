@@ -513,9 +513,10 @@ fn arrange_scroll(
 ) {
     let scroll = &mut view.scroll;
     let horizontal = view.horizontal != HorizontalScroll::Off;
+    // Reveal uses pixel-rounded bounds. Test the old edge at the scale that placed it.
     let follow = view.horizontal == HorizontalScroll::FollowEnd
-        && scroll.offset_x == scroll.max_offset_x()
-        && scroll.glide_x.is_none();
+        && scroll.glide_x.is_none()
+        && (scroll.max_offset_x() - scroll.offset_x) * (scroll.scale as f64) < 0.5;
     let width = match child.width {
         Length::Fixed(_) => child.desired.x,
         _ if horizontal => bounds.width().max(child.desired.x),

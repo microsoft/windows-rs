@@ -1,6 +1,29 @@
 use super::*;
 
 #[test]
+fn revealing_the_end_at_fractional_scale_restores_following() {
+    let mut ui = app(|_| {
+        scroll_view(
+            row()
+                .width(Length::Fixed(1501.0 / 1.5))
+                .child(sized("start", 960.0, 40.0).focusable(true))
+                .child(sized("end", 61.0 / 1.5, 40.0).focusable(true)),
+        )
+        .follow_horizontal_end()
+        .into()
+    })
+    .scale(1.5)
+    .size(451.0 / 1.5, 100.0);
+    ui.focus(Query::name("start"));
+    assert!(!ui.find(Query::name("end")).is_visible());
+    ui.focus(Query::name("end"));
+    let right = |ui: &Harness<App>| (ui.find(Query::name("end")).bounds().right * 1.5).round();
+    assert_eq!(right(&ui), 451.0);
+    ui = ui.size(200.0, 100.0);
+    assert_eq!(right(&ui), 300.0);
+}
+
+#[test]
 fn horizontal_end_follows_resize_until_scrolled_away() {
     let mut ui = app(|_| {
         scroll_view(label("content").id("content").width(Length::Fixed(500.0)))
