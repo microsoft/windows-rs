@@ -410,6 +410,8 @@ core can avoid. In each case, show how the change simplifies the app and library
   Indexing commands inside it cut median replay from 0.65-0.68 to 0.47 ms per frame. Walking
   content out of view costs about 0.1 ms per 1,000 labels in a plain scroll view; long content
   belongs in a list.
+- **Table cells:** Clip overflowing children in the cell's stack. A panel per cell cost 32 bytes
+  per built cell and 157 extra allocations per Pulse update with 18 rows and six columns.
 - **Fill space:** Use the same running pixel rounding in measure and arrange. Only keep shares
   when a minimum binds. This saved 1,283 allocations per Pulse update with 18 rows and six columns.
 - **Text reuse:** Share two single-line trimming formats per thread, not layouts. DirectWrite

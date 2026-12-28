@@ -274,6 +274,14 @@ impl Component for Overflow {
         column()
             .align(Align::Start)
             .child(
+                row()
+                    .clip_overflow()
+                    .width(Length::Fixed(60.0))
+                    .height(Length::Fixed(30.0))
+                    .child(row().width(Length::Fixed(60.0)))
+                    .child(button("outside").on_click(cx.message(()))),
+            )
+            .child(
                 row().height(Length::Fixed(40.0)).child(
                     column()
                         .name("tall")
@@ -294,6 +302,17 @@ fn explicit_sizes_keep_their_size_in_a_smaller_slot() {
     assert_eq!(edges(&harness, "tall").3, 80.0);
     harness.click(Query::name("tall"));
     assert_eq!(harness.component().clicks, 1);
+}
+
+#[test]
+fn a_clipped_child_is_neither_visible_nor_clickable_outside_the_row() {
+    let mut harness = Harness::new(Overflow { clicks: 0 }).size(300.0, 300.0);
+    let outside = harness.find(Query::name("outside"));
+    assert!(!outside.is_visible());
+    let at = Vector2::new(outside.bounds().left + 5.0, 15.0);
+    harness.pointer(Pointer::Down(at, 1));
+    harness.pointer(Pointer::Up(at));
+    assert_eq!(harness.component().clicks, 0);
 }
 
 #[test]

@@ -1392,6 +1392,27 @@ fn assistive_technology_sees_levels_and_expands_rows() {
 }
 
 #[test]
+fn a_narrow_tree_column_keeps_its_ink_out_of_the_next_column() {
+    let mut harness = groups(vec![1]);
+    harness.send(GroupsMessage::Expand(0, true));
+    harness.set_width(&headers(&harness)[0], 24.0);
+    let child = &table_rows(&harness)[1];
+    let second = cells(&harness, child)[1].bounds();
+    let before = ink_runs(&harness, second, 1.0);
+    harness.set_width(&headers(&harness)[0], 160.0);
+    let after = cells(&harness, child)[1].bounds();
+    let relative = |runs: Vec<(f32, f32)>, left: f32| {
+        runs.into_iter()
+            .map(|(a, b)| (a - left, b - left))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        relative(before, second.left),
+        relative(ink_runs(&harness, after, 1.0), after.left)
+    );
+}
+
+#[test]
 fn fitting_a_tree_column_includes_the_indent_and_chevron() {
     let mut harness = groups(vec![3, 0]);
     let point = chevron(&harness, &harness.find(group(0)));
