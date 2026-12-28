@@ -586,33 +586,8 @@ fn arrange_stack(props: &StackProps, children: &mut [Node], bounds: Rect, realiz
             _ => main_of(axis, child.desired),
         };
 
-        let cross_length = length(cross_axis(axis), child);
-        let desired_cross = cross_of(axis, child.desired).min(available_cross);
-        let stretch = match cross_length {
-            Length::Fill(_) => true,
-            Length::Auto => align == Align::Stretch,
-            Length::Fixed(_) => false,
-        };
-        // Explicit and minimum sizes are kept when the stack is too small, and clipped to it.
-        let least = match cross_length {
-            Length::Fixed(_) => cross_of(axis, child.desired),
-            _ => fit.ceil(cross_of(
-                axis,
-                Vector2::new(child.min_width, child.min_height),
-            )),
-        };
-        let (cross_offset, cross) = if stretch {
-            (0.0, available_cross)
-        } else {
-            let free = available_cross - desired_cross;
-            let offset = match align {
-                Align::Start | Align::Stretch => 0.0,
-                Align::Center => realize.fit.round(free / 2.0),
-                Align::End => free,
-            };
-            (offset, desired_cross)
-        };
-        let cross = cross.max(least);
+        let (cross_offset, cross) =
+            place_in_cell(child, cross_axis(axis), available_cross, align, &fit);
 
         let origin = vector(axis, position, cross_offset);
         let size = vector(axis, main, cross);
@@ -635,16 +610,24 @@ fn arrange_stack(props: &StackProps, children: &mut [Node], bounds: Rect, realiz
     }
 }
 
-/// Where a child goes within the room its cell gives in one direction, as a stack places its
-/// children across its direction.
+/// Aligns a child along one axis of a panel cell or across a stack. The parent clips any
+/// fixed or minimum size that exceeds the available room.
 pub(crate) fn place_in_cell(
-    length: Length,
-    desired: f32,
-    least: f32,
+    child: &Node,
+    axis: Axis,
     room: f32,
     align: Align,
     fit: &Fit,
 ) -> (f32, f32) {
+    let length = length(axis, child);
+    let desired = main_of(axis, child.desired);
+    let least = match length {
+        Length::Fixed(_) => desired,
+        _ => fit.ceil(main_of(
+            axis,
+            Vector2::new(child.min_width, child.min_height),
+        )),
+    };
     let stretch = match length {
         Length::Fill(_) => true,
         Length::Auto => align == Align::Stretch,
