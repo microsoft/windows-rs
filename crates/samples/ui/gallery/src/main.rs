@@ -220,7 +220,7 @@ impl Component for Buttons {
                     .on_click(cx.message(ButtonsMessage::Click)),
             )
             .child(button("Disabled").enabled(false))
-            .child(label(count));
+            .child(label(count).wrap());
         section()
             .child(heading("Buttons"))
             // Right-click the buttons, or press Shift+F10 or the Menu key on one.
@@ -358,14 +358,12 @@ impl Component for Choices {
             .child(
                 column()
                     .roving(Roving::Focus)
-                    .child(
-                        panel(Wrap { spacing: 8.0 }).children(TOPPINGS.iter().enumerate().map(
-                            |(index, topping)| {
-                                chip(self.toppings.contains(&index), topping)
-                                    .on_click(cx.message(ChoicesMessage::Topping(index)))
-                            },
-                        )),
-                    ),
+                    .child(wrap_panel(8.0).children(TOPPINGS.iter().enumerate().map(
+                        |(index, topping)| {
+                            chip(self.toppings.contains(&index), topping)
+                                .on_click(cx.message(ChoicesMessage::Topping(index)))
+                        },
+                    ))),
             )
             .child(heading("Values"))
             .child(
@@ -376,7 +374,8 @@ impl Component for Choices {
                         slider(self.volume, 0.0..=100.0)
                             .step(5.0)
                             .name("Volume")
-                            .width(Length::Fixed(240.0))
+                            .width(Length::Fill(1.0))
+                            .max_width(240.0)
                             .on_change(cx.callback(ChoicesMessage::Volume)),
                     )
                     .child(label(format!("Volume {}", self.volume))),
@@ -399,7 +398,8 @@ impl Component for Choices {
                     self.expanded,
                     label("Expanders show or hide their content.").wrap(),
                 )
-                .width(Length::Fixed(360.0))
+                .width(Length::Fill(1.0))
+                .max_width(360.0)
                 .on_toggle(cx.callback(ChoicesMessage::Expand)),
             )
             .child(heading("Pickers"))
@@ -410,14 +410,15 @@ impl Component for Choices {
                     .child(
                         combo_box(CRUSTS, self.crust)
                             .placeholder("Pick a crust")
-                            .width(Length::Fixed(180.0))
+                            .width(Length::Fill(1.0))
+                            .max_width(180.0)
                             .on_select(cx.callback(ChoicesMessage::Crust)),
                     )
-                    .child(menu_button("Actions", cx))
-                    .child(label(match self.action {
-                        Some(action) => format!("Last action: {}", ACTIONS[action]),
-                        None => String::new(),
-                    })),
+                    .child(menu_button("Actions", cx)),
+            )
+            .children(
+                self.action
+                    .map(|action| label(format!("Last action: {}", ACTIONS[action]))),
             )
             .into()
     }
@@ -550,13 +551,16 @@ impl Component for Tasks {
                         .width(Length::Fixed(120.0))
                         .on_click(cx.message(TasksMessage::Count)),
                     )
-                    .child(label(match (self.primes, &self.counting) {
-                        (_, Some(_)) => format!("Counting primes below {PRIME_LIMIT}..."),
-                        (Some(primes), None) => {
-                            format!("{primes} primes below {PRIME_LIMIT}")
-                        }
-                        (None, None) => String::new(),
-                    })),
+                    .child(
+                        label(match (self.primes, &self.counting) {
+                            (_, Some(_)) => format!("Counting primes below {PRIME_LIMIT}..."),
+                            (Some(primes), None) => {
+                                format!("{primes} primes below {PRIME_LIMIT}")
+                            }
+                            (None, None) => String::new(),
+                        })
+                        .wrap(),
+                    ),
             )
             .children(self.counting.is_some().then(|| {
                 progress_bar(0.0)
@@ -845,51 +849,6 @@ fn menu_button(text: &'static str, cx: &mut ViewContext<Choices>) -> Popup {
     popup(button(text), menu)
 }
 
-/// Flows children left to right in lines, starting a line when the next child does not fit: a
-/// layout defined outside the library, as WinUI's `WrapPanel` is a `Panel`.
-struct Wrap {
-    spacing: f32,
-}
-
-impl Wrap {
-    /// The position of each child of `sizes` within `width`, and the size of all of them.
-    fn flow(&self, width: f32, sizes: &[Vector2]) -> (Vec<Vector2>, Vector2) {
-        let (mut x, mut y, mut line, mut widest) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
-        let mut positions = Vec::with_capacity(sizes.len());
-        for size in sizes {
-            if x > 0.0 && x + size.x > width {
-                (x, y, line) = (0.0, y + line + self.spacing, 0.0);
-            }
-            positions.push(Vector2::new(x, y));
-            widest = widest.max(x + size.x);
-            line = line.max(size.y);
-            x += size.x + self.spacing;
-        }
-        (positions, Vector2::new(widest, y + line))
-    }
-}
-
-impl Layout for Wrap {
-    type Child = ();
-
-    fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
-        let sizes: Vec<_> = (0..children.len())
-            .map(|index| children.measure(index, width))
-            .collect();
-        self.flow(width, &sizes).1
-    }
-
-    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
-        let sizes: Vec<_> = (0..children.len())
-            .map(|index| children.desired(index))
-            .collect();
-        let (positions, _) = self.flow(size.x, &sizes);
-        for (index, (at, size)) in positions.into_iter().zip(sizes).enumerate() {
-            children.place(index, Rect::from_xywh(at.x, at.y, size.x, size.y));
-        }
-    }
-}
-
 /// A rounded toggle defined outside the library from the same public parts as its controls.
 struct Chip {
     frame: Frame,
@@ -961,6 +920,19 @@ fn main() -> Result<()> {
     Application::new("Gallery")
         .size(560.0, 640.0)
         .run(Gallery::default())
+}
+
+#[test]
+fn the_last_action_fits_below_the_pickers_after_reflow() {
+    use testing::*;
+    let mut ui = Harness::new(Gallery::default()).size(560.0, 1600.0);
+    ui.click(Query::name("Actions"));
+    ui.click(Query::name("Share"));
+    let ui = ui.size(320.0, 1600.0);
+    let action = ui.find(Query::name("Last action: Share"));
+    assert!(action.is_visible() && action.bounds().right <= 320.0);
+    let last = ui.find(Query::name("Artichokes")).bounds();
+    assert!(last.bottom <= ui.find(Query::name("Values")).bounds().top);
 }
 
 #[test]

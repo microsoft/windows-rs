@@ -130,13 +130,11 @@ impl Component for Order {
                 cx.callback(Message::AllExtras),
             ))
             .child(column().padding_xy(28.0, 0.0).children(extras));
-        column()
+        let content = column()
             .padding(24.0)
             .spacing(20.0)
             .child(
-                row()
-                    .spacing(24.0)
-                    .align(Align::End)
+                wrap_panel(24.0)
                     .child(
                         self.quantity
                             .view(&mut cx.child(|order: &Self| &order.quantity, Message::Quantity)),
@@ -159,8 +157,8 @@ impl Component for Order {
                             .on_click(cx.message(Message::Place)),
                     ),
             )
-            .child(bars)
-            .into()
+            .child(bars);
+        scroll_view(content).into()
     }
 }
 
@@ -188,6 +186,19 @@ fn main() -> Result<()> {
 mod tests {
     use super::*;
     use windows_ui::testing::*;
+
+    #[test]
+    fn the_order_fields_wrap_and_the_commands_remain_reachable() {
+        let ui = Harness::new(Order::new()).size(560.0, 680.0);
+        let quantity = ui.find(Query::role(Role::Spinner));
+        let date = ui.find(Query::role(Role::ComboBox));
+        assert!(quantity.bounds().right <= date.bounds().left);
+
+        let mut ui = ui.size(360.0, 240.0);
+        assert!(ui.find(&quantity).bounds().bottom <= ui.find(&date).bounds().top);
+        ui.wheel(Query::name("All extras"), -3.0);
+        assert!(ui.find(Query::name("Place order")).is_visible());
+    }
 
     #[test]
     fn a_draft_commits_when_focus_moves_to_another_control() {
