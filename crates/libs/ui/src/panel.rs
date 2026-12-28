@@ -243,26 +243,8 @@ impl<D> Arrange<'_, '_, D> {
         let slot = finite(slot);
         let fit = self.realize.placement.fit;
         let child = &self.children[self.flow[index]];
-        let least = |length, desired, min: f32| match length {
-            Length::Fixed(_) => desired,
-            _ => fit.ceil(min),
-        };
-        let (x, width) = place_in_cell(
-            child.width,
-            child.desired.x,
-            least(child.width, child.desired.x, child.min_width),
-            slot.width(),
-            horizontal,
-            &fit,
-        );
-        let (y, height) = place_in_cell(
-            child.height,
-            child.desired.y,
-            least(child.height, child.desired.y, child.min_height),
-            slot.height(),
-            vertical,
-            &fit,
-        );
+        let (x, width) = place_in_cell(child, Axis::Horizontal, slot.width(), horizontal, &fit);
+        let (y, height) = place_in_cell(child, Axis::Vertical, slot.height(), vertical, &fit);
         let rect = Rect::from_xywh(slot.left + x, slot.top + y, width, height);
         self.placements[self.flow[index]] = Some(Placement {
             rect: finite(rect).offset(self.bounds.left, self.bounds.top),
