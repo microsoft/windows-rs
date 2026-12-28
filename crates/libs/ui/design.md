@@ -24,14 +24,11 @@ guarantee.
 
 ### Order of work
 
-1. Simplify sample layouts. Check what users can read and do before and after resizing.
-   Revisit Calculator when the display can distinguish long numbers that differ only in the
-   middle.
-2. Profile Pulse allocations, COM queries and object lifetimes. Then measure CPU, invalidation
+1. Profile Pulse allocations, COM queries and object lifetimes. Then measure CPU, invalidation
    and repeated work on the same actions without the probes.
-3. Use the profiles and ordinary app changes to pick one subsystem at a time for a removal
+2. Use the profiles and ordinary app changes to pick one subsystem at a time for a removal
    experiment. Start with the largest demonstrated cost or recurring source of app complexity.
-4. Refresh `ui-compare` and compare the work of changing the apps as well as running them.
+3. Refresh `ui-compare` and compare the work of changing the apps as well as running them.
    Reconsider the architecture or a public primitive only for repeated problems the core can
    remove. Keep the behavior and mechanism decision rules below.
 
@@ -498,6 +495,11 @@ core can avoid. In each case, show how the change simplifies the app and library
   belongs in a list.
 - **Fill space:** Use the same running pixel rounding in measure and arrange. Only keep shares
   when a minimum binds. This saved 1,283 allocations per Pulse update with 18 rows and six columns.
+- **Narrow layouts:** Give variable content a share of the space. `max_width` caps the element,
+  not its share: Explorer left 104 DIPs unused next to a trimmed path at its default width.
+  Use `wrap_panel` for groups that can move to another line. Test the command or value at risk,
+  not whether every label fits. Revisit Calculator when the display can distinguish long numbers
+  that differ only in the middle.
 - **Tree cells:** Indentation and the chevron belong to the first cell. Place them there rather
   than clipping every stack. A grid also contained the content but requested about 200 more
   allocations per Pulse update than a two-child panel for 18 rows at 144 DPI.

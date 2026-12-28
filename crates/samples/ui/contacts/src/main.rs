@@ -43,6 +43,7 @@ impl Contact {
 }
 
 struct Contacts {
+    // New IDs are appended, so deleting a contact preserves ID order.
     contacts: Vec<Contact>,
     filter: String,
     // Matching indices in contact order.
@@ -75,13 +76,16 @@ impl Contacts {
 
     fn refresh(&mut self) {
         let filter = self.filter.to_lowercase();
-        self.visible = (0..self.contacts.len())
-            .filter(|&index| self.contacts[index].matches(&filter))
-            .collect();
+        self.visible.clear();
+        self.visible.extend(
+            (0..self.contacts.len()).filter(|&index| self.contacts[index].matches(&filter)),
+        );
     }
 
     fn index(&self, id: u64) -> Option<usize> {
-        self.contacts.iter().position(|contact| contact.id == id)
+        self.contacts
+            .binary_search_by_key(&id, |contact| contact.id)
+            .ok()
     }
 }
 
@@ -135,14 +139,18 @@ impl Component for Contacts {
         let selected = self.selected.and_then(|id| self.index(id));
         let selected_row = selected.and_then(|index| self.visible.binary_search(&index).ok());
 
-        let mut detail = column().width(Length::Fixed(260.0)).spacing(8.0);
+        let mut detail = column().width(Length::Fill(1.0)).spacing(8.0);
         detail = match selected {
             Some(index) => {
                 let contact = &self.contacts[index];
                 let id = contact.id;
                 detail
-                    .child(label(contact.name.clone()).size(Metric::SubtitleFontSize))
-                    .child(label(contact.email.clone()))
+                    .child(
+                        label(contact.name.clone())
+                            .size(Metric::SubtitleFontSize)
+                            .ellipsis(),
+                    )
+                    .child(label(contact.email.clone()).wrap())
                     .child(label(contact.city))
                     .child(
                         text_field(contact.name.clone())
@@ -180,7 +188,7 @@ impl Component for Contacts {
                     )
                     .child(
                         label(format!("{} of {}", self.visible.len(), self.contacts.len()))
-                            .width(Length::Fixed(260.0)),
+                            .width(Length::Fill(1.0)),
                     ),
             )
             .child(
@@ -197,8 +205,12 @@ impl Component for Contacts {
                                     .key(contact.id)
                                     .padding(6.0)
                                     .spacing(12.0)
-                                    .child(label(contact.name.clone()).width(Length::Fill(1.0)))
-                                    .child(label(contact.city).width(Length::Fixed(100.0)))
+                                    .child(
+                                        label(contact.name.clone())
+                                            .width(Length::Fill(1.0))
+                                            .ellipsis(),
+                                    )
+                                    .child(label(contact.city))
                                     .into()
                             },
                         )
@@ -217,6 +229,21 @@ fn main() -> Result<()> {
     Application::new("Contacts")
         .size(720.0, 600.0)
         .run(Contacts::new())
+}
+
+#[test]
+fn a_narrow_list_still_shows_who_is_being_edited() {
+    use testing::*;
+
+    let mut ui = Harness::new(Contacts::new()).size(720.0, 600.0).scale(1.5);
+    let name = Query::name("Avery Abbott").inside(Query::role(Role::ListItem));
+    ui.click(name.clone());
+    ui.focus(Query::name("Contact name"));
+    let mut ui = ui.size(400.0, 480.0);
+    assert!(ui.find(name).is_visible());
+    assert!(ui.find(Query::name("Contact name")).is_focused());
+    ui.click(Query::name("Delete"));
+    assert!(ui.find(Query::name("No contact selected")).is_visible());
 }
 
 #[test]

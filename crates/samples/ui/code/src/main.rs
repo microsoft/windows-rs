@@ -141,7 +141,7 @@ impl Component for Code {
             text_field(value)
                 .id(id)
                 .placeholder(placeholder)
-                .width(Length::Fixed(240.0))
+                .width(Length::Fill(1.0))
                 .on_change(cx.callback(change))
         };
         let find = field(FIND, &self.find, "Find", Message::Find)
@@ -287,6 +287,7 @@ mod tests {
         assert_eq!(text(&harness), "let ab = 1;\nlet b = a;\nb + a\n");
         assert_eq!(selection(&harness), Some(4..5));
 
+        let mut harness = harness.size(500.0, 400.0);
         harness.click(Query::name("Replace all"));
         assert_eq!(text(&harness), "let abb = 1;\nlet b = ab;\nb + ab\n");
         harness.find(Query::name("Replaced 3 matches"));

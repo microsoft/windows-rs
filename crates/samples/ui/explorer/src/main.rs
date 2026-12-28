@@ -330,7 +330,7 @@ impl Component for Explorer {
                     let cells = [
                         label(info.name.clone()).ellipsis(),
                         label(kind(info)).ellipsis(),
-                        label(info.size.map_or_default(size)),
+                        label(info.size.map_or_default(size)).ellipsis(),
                     ];
                     row_columns.tree_row(cx, cells).key(row.id).into()
                 },
@@ -366,7 +366,9 @@ impl Component for Explorer {
             .width(Length::Fill(1.0))
             .height(Length::Fill(1.0));
         let body: Element = match &self.roots {
-            Some(Err(error)) => label(format!("Cannot open this folder: {error}")).into(),
+            Some(Err(error)) => label(format!("Cannot open this folder: {error}"))
+                .wrap()
+                .into(),
             _ => table.into(),
         };
         column()
@@ -384,12 +386,12 @@ impl Component for Explorer {
                     .child(
                         label(self.folder.display().to_string())
                             .ellipsis()
-                            .width(Length::Fill(1.0)),
+                            .width(Length::Fill(2.0)),
                     )
                     .child(
                         text_field(self.filter.clone())
                             .placeholder("Filter loaded items")
-                            .width(Length::Fixed(240.0))
+                            .width(Length::Fill(1.0))
                             .on_change(cx.callback(Message::Filter)),
                     ),
             )
@@ -446,8 +448,16 @@ mod tests {
     #[test]
     fn selecting_a_sorted_row_keeps_the_listing_and_opens_the_same_folder() {
         let root = folder("invoke");
-        let mut harness = Harness::new(Explorer::new(root.clone()));
+        let mut harness = Harness::new(Explorer::new(root.clone())).size(800.0, 480.0);
         harness.wait_until(TIMEOUT, |explorer| explorer.roots.is_some());
+        let filter = harness.find(Query::role(Role::Edit)).bounds();
+        assert_eq!(filter.right, 800.0 - 16.0);
+        let mut harness = harness.size(320.0, 480.0);
+        assert!(
+            harness
+                .find(Query::name(&root.display().to_string()))
+                .is_visible()
+        );
         harness.send(Message::Sort(0));
         let rows = Rc::clone(&harness.component().rows);
         harness.click(Query::name("alpha"));

@@ -371,7 +371,11 @@ impl Component for Solitaire {
             .padding_xy(12.0, HEADER_PADDING)
             .align(Align::Center)
             .child(button("New Game").on_click(cx.message(Message::NewGame)))
-            .child(label(status_line(&self.game)).live(Politeness::Polite));
+            .child(
+                label(status_line(&self.game))
+                    .wrap()
+                    .live(Politeness::Polite),
+            );
         window(cx.responsive(|this: &Self, size, cx| this.board(size, cx)))
             .title_bar(header)
             .into()
@@ -400,6 +404,13 @@ mod tests {
             .into_iter()
             .map(|found| found.name().to_string())
             .collect()
+    }
+
+    #[test]
+    fn the_status_leaves_room_for_the_caption_buttons() {
+        let ui = Harness::new(Solitaire::new(42)).size(400.0, 480.0);
+        let status = ui.find(Query::name(&status_line(&ui.component().game)));
+        assert!(status.bounds().right <= 400.0 - 138.0);
     }
 
     #[test]
