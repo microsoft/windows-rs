@@ -34,7 +34,6 @@ pub fn nav_pane<'a>(
             .spacing(12.0)
             .align(Align::Center)
             .corner_radius(Metric::CornerRadius)
-            .selected(selected)
             .style(rest)
             .hover(Style::new().fill(hover))
             .pressed(

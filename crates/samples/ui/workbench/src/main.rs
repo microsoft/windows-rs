@@ -155,16 +155,12 @@ impl Component for Workbench {
         let selected = self.selected.and_then(|id| self.index(id));
         let page = match self.page {
             0 => self.projects(cx, selected),
-            _ => column()
-                .spacing(8.0)
-                .child(label("App theme"))
-                .child(
-                    combo_box(THEMES, Some(self.mode))
-                        .name("App theme")
-                        .width(Length::Fixed(240.0))
-                        .on_select(cx.callback(Message::Theme)),
-                )
-                .into(),
+            _ => column().spacing(8.0).child(label("App theme")).child(
+                combo_box(THEMES, Some(self.mode))
+                    .name("App theme")
+                    .width(Length::Fixed(240.0))
+                    .on_select(cx.callback(Message::Theme)),
+            ),
         };
         let status = match selected.map(|index| &self.projects[index]) {
             Some(project) => format!(
@@ -177,37 +173,35 @@ impl Component for Workbench {
             .padding(24.0)
             .spacing(12.0)
             .child(tabs(PAGES, self.page).on_select(cx.callback(Message::Page)))
-            .child(column().height(Length::Fill(1.0)).child(page))
-            .child(label(status).id("status"))
+            .child(page.height(Length::Fill(1.0)))
+            .child(label(status).id("status").ellipsis())
             .into()
     }
 }
 
 impl Workbench {
-    fn projects(&self, cx: &ViewContext<Self>, selected: Option<usize>) -> Element {
+    fn projects(&self, cx: &ViewContext<Self>, selected: Option<usize>) -> Stack {
         // A row fits a button and the row's vertical padding.
         let row_height = self.theme.metrics.resolve(Metric::ControlHeight) + 8.0;
         let list = cx
             .list(self.projects.len(), row_height, |app: &Self, index, cx| {
                 let project = &app.projects[index];
                 let syncing = project.sync.as_ref().map(|sync| sync.step);
-                let progress: Element = match syncing {
-                    Some(step) => progress_bar(step as f32 / SYNC_STEPS as f32)
-                        .width(Length::Fixed(120.0))
-                        .into(),
-                    None => row().width(Length::Fixed(120.0)).into(),
-                };
                 row()
                     .key(project.id)
                     .name(project.name.clone())
                     .padding_xy(8.0, 4.0)
                     .spacing(12.0)
                     .align(Align::Center)
-                    .child(label(project.name.clone()).width(Length::Fill(1.0)))
                     .child(
-                        label(format!("Revision {}", project.revision)).width(Length::Fixed(90.0)),
+                        label(project.name.clone())
+                            .width(Length::Fill(2.0))
+                            .ellipsis(),
                     )
-                    .child(progress)
+                    .child(label(format!("Revision {}", project.revision)))
+                    .children(syncing.map(|step| {
+                        progress_bar(step as f32 / SYNC_STEPS as f32).width(Length::Fill(1.0))
+                    }))
                     .child(
                         button(if syncing.is_some() {
                             "Syncing..."
@@ -226,7 +220,6 @@ impl Workbench {
             .on_select(cx.callback(Message::Select));
         column()
             .spacing(12.0)
-            .height(Length::Fill(1.0))
             .child(
                 text_field(self.draft.clone())
                     .placeholder("Project name")
@@ -251,7 +244,6 @@ impl Workbench {
                 .wrap(),
             )
             .child(list)
-            .into()
     }
 }
 
@@ -273,6 +265,16 @@ mod tests {
     fn revision(app: &Workbench, name: &str) -> u32 {
         let project = app.projects.iter().find(|p| p.name == name).unwrap();
         project.revision
+    }
+
+    #[test]
+    fn a_narrow_row_keeps_the_project_visible_while_syncing() {
+        let mut ui = Harness::new(Workbench::new()).size(640.0, 480.0).scale(1.5);
+        ui.click(sync("windows-core"));
+        let ui = ui.size(360.0, 480.0);
+        let name = Query::role(Role::Text).and(Query::name("windows-core"));
+        assert!(ui.find(name).is_visible());
+        assert!(ui.find(sync("windows-core")).bounds().right <= 360.0);
     }
 
     #[test]

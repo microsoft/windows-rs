@@ -63,7 +63,7 @@ impl Component for App {
                     .map(|fruit| button(fruit).on_click(cx.message(Message::Open(fruit)))),
             )
         };
-        window(content).title_bar(title_bar).into()
+        window(scroll_view(content)).title_bar(title_bar).into()
     }
 }
 
@@ -71,4 +71,16 @@ fn main() -> Result<()> {
     Application::new("Fruit")
         .size(560.0, 420.0)
         .run(App::default())
+}
+
+#[test]
+fn the_last_fruit_can_be_opened_in_a_short_window() {
+    use testing::*;
+
+    let mut ui = Harness::new(App::default()).size(560.0, 280.0);
+    ui.wheel(Query::name("Apple"), -3.0);
+    ui.click(Query::name("Pear"));
+    assert_eq!(ui.component().opened, Some("Pear"));
+    ui.click(Query::name("Back"));
+    assert!(ui.find(Query::name("Apple")).is_visible());
 }

@@ -56,10 +56,11 @@ impl Component for Workspace {
         };
         row()
             .height(Length::Fill(1.0))
-            .child(
-                nav_pane(PAGES, self.page, cx.callback(WorkspaceMessage::Navigate))
-                    .width(Length::Fixed(200.0)),
-            )
+            .child(nav_pane(
+                PAGES,
+                self.page,
+                cx.callback(WorkspaceMessage::Navigate),
+            ))
             .child(column().width(Length::Fill(1.0)).padding(24.0).child(page))
             .into()
     }
@@ -177,7 +178,7 @@ mod tests {
 
     #[test]
     fn the_note_survives_navigation_with_its_caret_and_history() {
-        let mut harness = Harness::new(Workspaces::new());
+        let mut harness = Harness::new(Workspaces::new()).size(320.0, 480.0);
         harness.click(page("Editor"));
         assert_eq!(harness.find(page("Editor")).selected(), Some(true));
         harness.click(Query::name("Note"));
