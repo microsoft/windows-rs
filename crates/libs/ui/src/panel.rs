@@ -99,7 +99,7 @@ pub trait Layout: 'static {
 /// The children of a panel while its [`Layout`] measures it, with the data each was added with.
 pub struct Measure<'a, D = ()> {
     children: &'a mut [Node],
-    flow: &'a [usize],
+    flow: &'a Indices,
     data: &'a [D],
     fit: &'a Fit<'a>,
 }
@@ -112,12 +112,12 @@ impl<D> Measure<'_, D> {
 
     /// Whether the panel has no children.
     pub fn is_empty(&self) -> bool {
-        self.flow.is_empty()
+        self.len() == 0
     }
 
     /// The data a child was added with.
     pub fn data(&self, index: usize) -> &D {
-        &self.data[self.flow[index]]
+        &self.data[self.flow.get(index)]
     }
 
     /// Rounding to whole device pixels at the window's scale.
@@ -129,7 +129,7 @@ impl<D> Measure<'_, D> {
     /// in whole device pixels.
     pub fn measure(&mut self, index: usize, width: f32) -> Vector2 {
         measure(
-            &mut self.children[self.flow[index]],
+            &mut self.children[self.flow.get(index)],
             offered(width),
             self.fit,
         )
@@ -139,8 +139,7 @@ impl<D> Measure<'_, D> {
 /// The children of a panel while its [`Layout`] arranges it, with the data each was added with.
 pub struct Arrange<'a, 'b, D = ()> {
     children: &'a mut Vec<Node>,
-    /// The index among all children of each child the layout sees, leaving out modal overlays.
-    flow: Vec<usize>,
+    flow: Indices,
     data: &'a mut Vec<D>,
     placements: Vec<Option<Placement>>,
     bounds: Rect,
@@ -167,12 +166,12 @@ impl<D> Arrange<'_, '_, D> {
 
     /// Whether the panel has no children.
     pub fn is_empty(&self) -> bool {
-        self.flow.is_empty()
+        self.len() == 0
     }
 
     /// The data a child was added with.
     pub fn data(&self, index: usize) -> &D {
-        &self.data[self.flow[index]]
+        &self.data[self.flow.get(index)]
     }
 
     /// Rounding to whole device pixels at the window's scale.
@@ -182,7 +181,7 @@ impl<D> Arrange<'_, '_, D> {
 
     /// The size a child asked for when it was last measured.
     pub fn desired(&self, index: usize) -> Vector2 {
-        self.children[self.flow[index]].desired
+        self.children[self.flow.get(index)].desired
     }
 
     /// The part of the panel that can be seen, relative to its top left corner: the panel's
@@ -217,7 +216,7 @@ impl<D> Arrange<'_, '_, D> {
     /// Measures a child again, as [`Measure::measure`] does, when the panel is arranged at a
     /// width other than the one it was measured at, or the child was just built.
     pub fn measure(&mut self, index: usize, width: f32) -> Vector2 {
-        let child = &mut self.children[self.flow[index]];
+        let child = &mut self.children[self.flow.get(index)];
         measure(child, offered(width), &self.realize.placement.fit)
     }
 
@@ -228,7 +227,7 @@ impl<D> Arrange<'_, '_, D> {
     /// placed position, so an animated layout moves what the user can click. Only the last
     /// placement of each child in a call to [`Layout::arrange`] takes effect.
     pub fn place(&mut self, index: usize, rect: Rect) {
-        self.placements[self.flow[index]] = Some(Placement {
+        self.placements[self.flow.get(index)] = Some(Placement {
             rect: finite(rect).offset(self.bounds.left, self.bounds.top),
             clip: None,
         });
@@ -242,11 +241,12 @@ impl<D> Arrange<'_, '_, D> {
     pub fn place_in(&mut self, index: usize, slot: Rect, horizontal: Align, vertical: Align) {
         let slot = finite(slot);
         let fit = self.realize.placement.fit;
-        let child = &self.children[self.flow[index]];
+        let index = self.flow.get(index);
+        let child = &self.children[index];
         let (x, width) = place_in_cell(child, Axis::Horizontal, slot.width(), horizontal, &fit);
         let (y, height) = place_in_cell(child, Axis::Vertical, slot.height(), vertical, &fit);
         let rect = Rect::from_xywh(slot.left + x, slot.top + y, width, height);
-        self.placements[self.flow[index]] = Some(Placement {
+        self.placements[index] = Some(Placement {
             rect: finite(rect).offset(self.bounds.left, self.bounds.top),
             clip: (width > slot.width() || height > slot.height())
                 .then(|| slot.offset(self.bounds.left, self.bounds.top)),
@@ -285,12 +285,8 @@ impl<D: Default> Arrange<'_, '_, D> {
         self.realize.changes.built = true;
         self.data.clear();
         self.data.resize_with(self.children.len(), D::default);
-        self.flow = flow(self.children);
+        self.flow = Indices::new(self.children, Some(&self.realize.placement.fit));
         self.placements = vec![None; self.children.len()];
-        let fit = self.realize.placement.fit;
-        for child in self.children.iter_mut().filter(|child| !child.in_flow()) {
-            measure(child, fit.window, &fit);
-        }
     }
 }
 
@@ -316,11 +312,42 @@ fn offered(width: f32) -> f32 {
     }
 }
 
-/// The index of each child in flow, leaving out modal overlays.
-fn flow(children: &[Node]) -> Vec<usize> {
-    (0..children.len())
-        .filter(|&index| children[index].in_flow())
-        .collect()
+/// Layout indices are child indices unless the panel contains modal overlays.
+enum Indices {
+    All(usize),
+    Filtered(Vec<usize>),
+}
+
+impl Indices {
+    fn new(children: &mut [Node], fit: Option<&Fit>) -> Self {
+        let Some(first) = children.iter().position(|child| !child.in_flow()) else {
+            return Self::All(children.len());
+        };
+        let mut indices = Vec::with_capacity(children.len() - 1);
+        indices.extend(0..first);
+        for (index, child) in children.iter_mut().enumerate().skip(first) {
+            if child.in_flow() {
+                indices.push(index);
+            } else if let Some(fit) = fit {
+                measure(child, fit.window, fit);
+            }
+        }
+        Self::Filtered(indices)
+    }
+
+    fn len(&self) -> usize {
+        match self {
+            Self::All(len) => *len,
+            Self::Filtered(indices) => indices.len(),
+        }
+    }
+
+    fn get(&self, index: usize) -> usize {
+        match self {
+            Self::All(_) => index,
+            Self::Filtered(indices) => indices[index],
+        }
+    }
 }
 
 /// Positions children with a [`Layout`]. Created with [`panel`].
@@ -443,10 +470,7 @@ impl<L: Layout> Typed<L> {
 impl<L: Layout> Erased for Typed<L> {
     fn measure(&mut self, width: f32, children: &mut [Node], fit: &Fit) -> Vector2 {
         self.data.resize_with(children.len(), L::Child::default);
-        let flow = flow(children);
-        for child in children.iter_mut().filter(|child| !child.in_flow()) {
-            measure(child, fit.window, fit);
-        }
+        let flow = Indices::new(children, Some(fit));
         let size = self.layout.measure(
             width,
             &mut Measure {
@@ -468,7 +492,7 @@ impl<L: Layout> Erased for Typed<L> {
         realize: &mut Realize,
     ) -> bool {
         self.data.resize_with(children.len(), L::Child::default);
-        let flow = flow(children);
+        let flow = Indices::new(children, None);
         let mut state = Arrange {
             placements: vec![None; children.len()],
             children,
