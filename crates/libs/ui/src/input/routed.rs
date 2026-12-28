@@ -35,8 +35,8 @@ pub struct PointerMove {
 pub struct Routed<'a, E> {
     event: E,
     node: &'a Node,
-    target: NodeId,
-    child: Option<usize>,
+    /// From the target up to, but not including, the listener.
+    below: &'a [&'a Node],
     focus: Option<NodeId>,
     requests: Vec<Request>,
 }
@@ -61,7 +61,11 @@ impl<E> Routed<'_, E> {
 
     /// The number of the child that is or holds the event's target.
     pub fn target_child(&self) -> Option<usize> {
-        self.child
+        let child = self.below.last()?;
+        self.node
+            .children
+            .iter()
+            .position(|node| node.id == child.id)
     }
 
     /// How many open popups the event's target is in below the element, not counting popups
@@ -69,25 +73,16 @@ impl<E> Routed<'_, E> {
     /// popup's anchor is outside it. A handler for a menu or popup declines keys from a popup
     /// nested in it, such as a combo box's.
     pub fn nested_popups(&self) -> usize {
-        let target = self.target;
-        let mut count = 0;
-        let mut node = self.node;
-        while node.id != target
-            && let Some((index, child)) = node
-                .children
-                .iter()
-                .enumerate()
-                .find(|(_, child)| child.id == target || child.find(target).is_some())
-        {
-            if index == 1
-                && node.id != self.node.id
-                && matches!(&node.kind, NodeKind::Popup(state) if !state.side)
-            {
-                count += 1;
-            }
-            node = child;
-        }
-        count
+        self.below
+            .windows(2)
+            .filter(|pair| {
+                let (child, parent) = (pair[0], pair[1]);
+                matches!(&parent.kind, NodeKind::Popup(state) if !state.side)
+                    && parent
+                        .popup_content()
+                        .is_some_and(|content| content.id == child.id)
+            })
+            .count()
     }
 
     /// The number of children.
@@ -211,23 +206,17 @@ impl Input {
         effects: &mut Effects,
         mut own: impl FnMut(&mut Self, &Node, &mut Effects) -> bool,
     ) -> bool {
-        let Some(target) = path.first().map(|node| node.id) else {
-            return false;
-        };
         for (index, &node) in path.iter().enumerate() {
+            let mut listeners = node.behaviors.iter().rev().filter_map(select).peekable();
             if node.enabled
+                && listeners.peek().is_some()
                 && let Some(seen) = event(self, node)
             {
-                let child = index.checked_sub(1).and_then(|inner| {
-                    let inner = path[inner].id;
-                    node.children.iter().position(|child| child.id == inner)
-                });
-                for listener in node.behaviors.iter().rev().filter_map(select) {
+                for listener in listeners {
                     let mut routed = Routed {
                         event: seen.clone(),
                         node,
-                        target,
-                        child,
+                        below: &path[..index],
                         focus: self.focused(),
                         requests: Vec::new(),
                     };

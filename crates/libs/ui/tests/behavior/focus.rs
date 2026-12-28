@@ -970,7 +970,7 @@ fn roving_moves_only_the_stops_inside_a_group_and_its_layer() {
     assert_eq!(focused(&harness), "Inner");
 }
 
-/// A popup whose handler records `KeyPress::nested_popups` for Q, holding a nested popup.
+/// A popup whose handler records `Routed::nested_popups` for Q, holding a nested popup.
 struct Nesting(Rc<RefCell<Vec<usize>>>);
 
 impl Component for Nesting {
@@ -1008,10 +1008,12 @@ fn nested_popups_counts_the_popups_holding_focus_below_the_element() {
     assert_eq!(focused(&harness), "Inner");
     harness.key(q);
     harness.key(VirtualKey::Tab);
+    assert_eq!(focused(&harness), "Combo");
+    harness.key(q);
     harness.key(VirtualKey::Enter);
     assert_eq!(focused(&harness), "Choice");
     harness.key(q);
-    assert_eq!(*seen.borrow(), [0, 0, 1]);
+    assert_eq!(*seen.borrow(), [0, 0, 0, 1]);
 }
 
 /// A container with an Escape binding that can be disabled.
