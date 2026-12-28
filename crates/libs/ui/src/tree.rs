@@ -101,7 +101,7 @@ pub(crate) struct PopupState {
 #[derive(Default)]
 pub(crate) struct ScrollViewState {
     pub scroll: ScrollState,
-    pub horizontal: bool,
+    pub horizontal: HorizontalScroll,
     /// The height of the child as last arranged.
     pub extent: f32,
 }

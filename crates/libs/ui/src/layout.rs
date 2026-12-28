@@ -274,7 +274,7 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
         // Content that scrolls horizontally is measured without a width limit, and the view
         // asks for no more than it has, plus room for the scrollbar arrange puts under content
         // wider than that.
-        NodeKind::Scroll(scroll) if scroll.horizontal => {
+        NodeKind::Scroll(scroll) if scroll.horizontal != HorizontalScroll::Off => {
             let content = measure(&mut node.children[0], f32::INFINITY, fit);
             let bar = if fit.exceeds(content.x, available) {
                 theme::SCROLLBAR_WIDTH
@@ -512,17 +512,24 @@ fn arrange_scroll(
     realize: &mut Placement,
 ) {
     let scroll = &mut view.scroll;
+    let horizontal = view.horizontal != HorizontalScroll::Off;
+    let follow = view.horizontal == HorizontalScroll::FollowEnd
+        && scroll.offset_x == scroll.max_offset_x()
+        && scroll.glide_x.is_none();
     let width = match child.width {
         Length::Fixed(_) => child.desired.x,
-        _ if view.horizontal => bounds.width().max(child.desired.x),
+        _ if horizontal => bounds.width().max(child.desired.x),
         _ => bounds.width().max(realize.fit.ceil(child.min_width)),
     };
-    let (viewport, extent_x) = if view.horizontal {
+    let (viewport, extent_x) = if horizontal {
         ScrollState::fit_width(bounds, width, &realize.fit)
     } else {
         (bounds, bounds.width())
     };
     scroll.arrange(viewport, extent_x, &realize.fit);
+    if follow {
+        scroll.offset_x = scroll.max_offset_x();
+    }
     view.extent = if realize.fit.exceeds(child.desired.y, viewport.height()) {
         child.desired.y
     } else {

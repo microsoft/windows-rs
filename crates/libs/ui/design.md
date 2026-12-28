@@ -96,6 +96,10 @@ and trimming, rather than inferring fit from the access tree. The app chooses th
 sizes where all labels should fit. A narrow tree column can clip its indent and name on purpose.
 There the contract is that changing one cell does not change the pixels in the next.
 
+Calculator reveals the last digit on input, but a resize can move it out of view without an
+update. Only the scroll view knows both the old and new scroll ranges. Let it follow the end
+on request rather than sending a message from layout or changing how other views scroll.
+
 Give each sample one idea and no shared sample framework. A shortcut for a static window
 stops helping at the first edit. Keep the same `Component` from [hello](../../samples/ui/hello)
 onward. A message can be the value itself (`String` or `Appearance`); use an enum when the

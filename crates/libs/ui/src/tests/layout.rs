@@ -353,7 +353,7 @@ fn check_layout(node: &Node, scale: f32, case: &str) {
                 "{case}: content that does not fit scrolls {range}"
             );
         }
-        if view.horizontal {
+        if view.horizontal != HorizontalScroll::Off {
             assert!(scroll.extent_x >= content.x - 1e-3, "{case}: extent_x");
             let fits = pixels(content.x) <= pixels(scroll.viewport.width());
             assert_eq!(

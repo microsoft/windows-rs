@@ -73,7 +73,7 @@ impl WindowState {
             let scroll = &mut view.scroll;
             let viewport = scroll.viewport;
             let content = node.children[0].bounds;
-            if view.horizontal {
+            if view.horizontal != HorizontalScroll::Off {
                 self.stale_layout |= reveal_x(scroll, content, &mut rect);
             }
             // The content's arranged position, rounded to pixels, rather than the stored offset,

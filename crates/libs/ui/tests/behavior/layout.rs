@@ -1,5 +1,31 @@
 use super::*;
 
+#[test]
+fn horizontal_end_follows_resize_until_scrolled_away() {
+    let mut ui = app(|_| {
+        scroll_view(label("content").id("content").width(Length::Fixed(500.0)))
+            .follow_horizontal_end()
+            .into()
+    });
+    let content = ui.find(Query::id("content"));
+    assert_eq!(content.bounds().right, 300.0);
+    ui = ui.size(250.0, 300.0);
+    assert_eq!(ui.find(&content).bounds().right, 250.0);
+    let wheel = |lines| Pointer::Wheel {
+        at: Vector2::new(100.0, 50.0),
+        amount: WheelAmount::Lines(lines),
+        horizontal: true,
+    };
+    ui.pointer(wheel(2.0));
+    let left = ui.find(&content).bounds().left;
+    assert!(left > -250.0 && left < 0.0);
+    ui = ui.size(200.0, 300.0);
+    assert_eq!(ui.find(&content).bounds().left, left);
+    ui.pointer(wheel(-100.0));
+    ui = ui.size(150.0, 300.0);
+    assert_eq!(ui.find(&content).bounds().right, 150.0);
+}
+
 const PARAGRAPH: &str =
     "The quick brown fox jumps over the lazy dog and keeps running far beyond the edge";
 

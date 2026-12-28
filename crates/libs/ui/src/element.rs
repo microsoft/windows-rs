@@ -186,8 +186,7 @@ pub(crate) enum Kind {
     Label(LabelData),
     List(ListData),
     TextField(TextFieldData),
-    /// The content, and whether it scrolls horizontally too.
-    Scroll(Box<Element>, bool),
+    Scroll(Box<Element>, HorizontalScroll),
     Popup(Box<PopupData>),
     Image(ImageSource, Stretch),
     Drawing(DrawingContent),
@@ -1428,7 +1427,15 @@ impl From<Drawing> for Element {
 pub struct ScrollView {
     frame: Frame,
     child: Element,
-    horizontal: bool,
+    horizontal: HorizontalScroll,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum HorizontalScroll {
+    #[default]
+    Off,
+    On,
+    FollowEnd,
 }
 
 framed!(ScrollView);
@@ -1438,7 +1445,7 @@ pub fn scroll_view(child: impl Into<Element>) -> ScrollView {
     ScrollView {
         frame: Frame::default(),
         child: child.into(),
-        horizontal: false,
+        horizontal: HorizontalScroll::Off,
     }
 }
 
@@ -1448,7 +1455,19 @@ impl ScrollView {
     /// wider, a horizontal scrollbar takes space under it, and Shift+wheel and horizontal wheels
     /// scroll it. A text area that does not [wrap](TextField::wrap) belongs in such a view.
     pub fn horizontal(mut self, horizontal: bool) -> Self {
-        self.horizontal = horizontal;
+        self.horizontal = if horizontal {
+            HorizontalScroll::On
+        } else {
+            HorizontalScroll::Off
+        };
+        self
+    }
+
+    /// Enables [horizontal scrolling](Self::horizontal) and starts at the right edge.
+    /// The view follows that edge as the content or viewport changes size. Scrolling away
+    /// keeps the offset from the left until the view reaches the right edge again.
+    pub fn follow_horizontal_end(mut self) -> Self {
+        self.horizontal = HorizontalScroll::FollowEnd;
         self
     }
 }
