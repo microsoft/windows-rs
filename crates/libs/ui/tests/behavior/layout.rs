@@ -278,7 +278,13 @@ impl Component for Overflow {
                     .clip_overflow()
                     .width(Length::Fixed(60.0))
                     .height(Length::Fixed(30.0))
-                    .child(row().width(Length::Fixed(60.0)))
+                    .child(
+                        row().width(Length::Fixed(60.0)).child(
+                            button("partial")
+                                .width(Length::Fixed(100.0))
+                                .on_click(cx.message(())),
+                        ),
+                    )
                     .child(button("outside").on_click(cx.message(()))),
             )
             .child(
@@ -313,6 +319,22 @@ fn a_clipped_child_is_neither_visible_nor_clickable_outside_the_row() {
     harness.pointer(Pointer::Down(at, 1));
     harness.pointer(Pointer::Up(at));
     assert_eq!(harness.component().clicks, 0);
+}
+
+#[test]
+fn a_fitting_wrapper_clips_only_the_part_of_a_button_outside_the_row() {
+    let mut harness = Harness::new(Overflow { clicks: 0 }).size(300.0, 300.0);
+    let button = harness.find(Query::name("partial"));
+    assert_eq!(button.bounds().width(), 100.0);
+    assert!(button.is_visible());
+    let shot = harness.screenshot();
+    assert_eq!(shot.pixel(80, 15), shot.pixel(200, 15));
+    for (x, clicks) in [(80.0, 0), (30.0, 1)] {
+        let at = Vector2::new(x, 15.0);
+        harness.pointer(Pointer::Down(at, 1));
+        harness.pointer(Pointer::Up(at));
+        assert_eq!(harness.component().clicks, clicks);
+    }
 }
 
 #[test]

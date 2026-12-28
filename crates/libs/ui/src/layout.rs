@@ -631,12 +631,8 @@ fn arrange_stack(props: &StackProps, children: &mut [Node], bounds: Rect, realiz
                 size.y,
             ));
         }
-        if props.clip_overflow
-            && fit.exceeds(
-                position + main.max(main_of(axis, child.desired)),
-                available_main,
-            )
-        {
+        // Even a child that fits can have descendants that extend past its bounds.
+        if props.clip_overflow {
             child.clip = Some(child.clip.map_or(inner, |clip| intersect(clip, inner)));
         }
         position += main + spacing;

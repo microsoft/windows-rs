@@ -945,8 +945,8 @@ impl Stack {
         self
     }
 
-    /// Clips children that need more room along the stack's direction than remains inside
-    /// its padding. This does not change their measured size or the space given to them.
+    /// Clips in-flow children and their descendants to the area inside the stack's padding.
+    /// This does not change their measured size or the space given to them.
     pub fn clip_overflow(mut self) -> Self {
         self.data.props.clip_overflow = true;
         self
