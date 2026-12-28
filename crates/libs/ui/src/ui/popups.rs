@@ -107,8 +107,7 @@ impl WindowState {
                 .map(|(id, _)| id)
                 .eq(open.iter().map(|(id, _)| id));
         let current = self.input.focused();
-        let node = current.and_then(|id| root.find(id));
-        if settled && (current.is_none() || node.is_some_and(Node::is_focusable)) {
+        if settled && current.is_none_or(|id| root.find(id).is_some_and(Node::is_focusable)) {
             return;
         }
         let last = open.last().and_then(|(id, _)| *id);
@@ -121,12 +120,13 @@ impl WindowState {
                 .iter()
                 .find(|(layer, _)| *layer == id)
                 .and_then(|(_, stop)| *stop);
-            let stop = saved
-                .and_then(|stop| restore_stop(content, stop))
-                .or_else(|| {
-                    id?;
-                    layer_stop(content, |node| modal || node.is_selected())
-                });
+            let node = saved.and_then(|(id, _)| content.find(id));
+            let stop = match node {
+                Some(node) if node.is_focusable() => saved,
+                Some(node) => next_stop(content, node),
+                None if id.is_some() => layer_stop(content, |node| modal || node.is_selected()),
+                None => None,
+            };
             if settled && saved.map(|(id, _)| id) == current {
                 own = stop;
             }
@@ -138,7 +138,7 @@ impl WindowState {
             // layer closes. A topmost popup with no stop forgets it, so the first one it gains
             // takes focus.
             let forget = id.is_some() && id == last && stop.is_none();
-            let kept = saved.filter(|stop| !forget && content.find(stop.0).is_some());
+            let kept = saved.filter(|_| node.is_some() && !forget);
             layers.push((id, kept.or(stop)));
         }
         self.input.layers = layers;
@@ -152,15 +152,6 @@ impl WindowState {
             self.focus_reveal = self.input.focused();
         }
         self.input.remember(self.root.as_ref().unwrap());
-    }
-}
-
-fn restore_stop(layer: &Node, stop: (NodeId, usize)) -> Option<(NodeId, usize)> {
-    let node = layer.find(stop.0)?;
-    if node.is_focusable() {
-        Some(stop)
-    } else {
-        next_stop(layer, node)
     }
 }
 
