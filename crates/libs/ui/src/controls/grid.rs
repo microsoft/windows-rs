@@ -238,15 +238,6 @@ fn starts(sizes: &[f32], origin: f32, spacing: f32) -> Vec<f32> {
 }
 
 impl GridLayout {
-    /// The number of rows and columns: those declared, and any more the children's cells use.
-    /// A modal overlay is not a child the layout sees, so its cell adds no track.
-    fn counts(&self, cells: &[GridCell]) -> (usize, usize) {
-        cells.iter().fold(
-            (self.rows.len(), self.columns.len()),
-            |(rows, columns), cell| (rows.max(cell.rows().end), columns.max(cell.columns().end)),
-        )
-    }
-
     fn spacing(&self, pixels: Rounding) -> Vector2 {
         Vector2::new(
             pixels.round(self.column_spacing),
@@ -263,15 +254,17 @@ impl GridLayout {
     /// columns in order against what remains, then children spanning columns other than `Fill`,
     /// which widen the last `Auto` column they span. `Fill` columns share the rest, and their
     /// children are measured at that width. With no width limit, `Fill` columns are `Auto`.
-    /// Returns each child's desired size.
-    fn measure_columns(
+    /// Keeps the column widths and returns the row heights.
+    fn measure_tracks(
         &mut self,
         inner: f32,
         cells: &[GridCell],
         pixels: Rounding,
         measure: &mut dyn FnMut(usize, f32) -> Vector2,
-    ) -> Vec<Vector2> {
-        let (_, count) = self.counts(cells);
+    ) -> Vec<f32> {
+        let count = cells
+            .iter()
+            .fold(self.columns.len(), |n, cell| n.max(cell.columns().end));
         let spacing = self.spacing(pixels).x;
         let kinds: Vec<_> = (0..count)
             .map(|column| match track(&self.columns, column) {
@@ -279,14 +272,13 @@ impl GridLayout {
                 length => length,
             })
             .collect();
-        let mut widths: Vec<_> = kinds
-            .iter()
-            .map(|kind| match kind {
-                Length::Fixed(width) => pixels.ceil(*width),
-                _ => 0.0,
-            })
-            .collect();
-        let mut used = total(&widths, spacing);
+        let widths = &mut self.widths;
+        widths.clear();
+        widths.extend(kinds.iter().map(|kind| match kind {
+            Length::Fixed(width) => pixels.ceil(*width),
+            _ => 0.0,
+        }));
+        let mut used = total(widths, spacing);
         let mut sizes = vec![Vector2::zero(); cells.len()];
         let fills = |cell: &GridCell| {
             kinds[cell.columns()]
@@ -351,40 +343,44 @@ impl GridLayout {
             sizes[index] = measure(index, total(&widths[cell.columns()], spacing));
         }
 
-        self.widths = widths;
         self.inner = Some(inner);
-        sizes
+        self.measure_rows(cells.iter().copied().zip(sizes.iter().copied()), pixels)
     }
 
     /// The height of each row from its children's desired heights. `Fill` rows take their
     /// content's height here; arrange shares out the room. A child spanning rows heightens the
     /// last `Auto` row it spans, or else the last `Fill` row.
-    fn measure_rows(&self, cells: &[GridCell], sizes: &[Vector2], pixels: Rounding) -> Vec<f32> {
-        let (count, _) = self.counts(cells);
+    fn measure_rows(
+        &self,
+        cells: impl Iterator<Item = (GridCell, Vector2)> + Clone,
+        pixels: Rounding,
+    ) -> Vec<f32> {
+        let count = cells
+            .clone()
+            .fold(self.rows.len(), |n, (cell, _)| n.max(cell.rows().end));
         let spacing = self.spacing(pixels).y;
-        let kinds: Vec<_> = (0..count).map(|row| track(&self.rows, row)).collect();
-        let mut heights: Vec<_> = kinds
-            .iter()
-            .map(|kind| match kind {
-                Length::Fixed(height) => pixels.ceil(*height),
+        let kind = |row| track(&self.rows, row);
+        let mut heights: Vec<_> = (0..count)
+            .map(|row| match kind(row) {
+                Length::Fixed(height) => pixels.ceil(height),
                 _ => 0.0,
             })
             .collect();
-        for (cell, size) in cells.iter().zip(sizes).filter(|(cell, _)| cell.rows == 1) {
-            if !matches!(kinds[cell.row], Length::Fixed(_)) {
+        for (cell, size) in cells.clone().filter(|(cell, _)| cell.rows == 1) {
+            if !matches!(kind(cell.row), Length::Fixed(_)) {
                 heights[cell.row] = heights[cell.row].max(size.y);
             }
         }
-        for (cell, size) in cells.iter().zip(sizes).filter(|(cell, _)| cell.rows > 1) {
+        for (cell, size) in cells.filter(|(cell, _)| cell.rows > 1) {
             let excess = size.y - total(&heights[cell.rows()], spacing);
             let target = cell
                 .rows()
                 .rev()
-                .find(|&row| kinds[row] == Length::Auto)
+                .find(|&row| kind(row) == Length::Auto)
                 .or_else(|| {
                     cell.rows()
                         .rev()
-                        .find(|&row| matches!(kinds[row], Length::Fill(_)))
+                        .find(|&row| matches!(kind(row), Length::Fill(_)))
                 });
             if let (Some(row), true) = (target, excess > 0.0) {
                 heights[row] += excess;
@@ -402,10 +398,9 @@ impl Layout for GridLayout {
         let padding = self.padding(pixels);
         let inner = (width - 2.0 * padding.x).max(0.0);
         let cells: Vec<_> = (0..children.len()).map(|i| *children.data(i)).collect();
-        let sizes = self.measure_columns(inner, &cells, pixels, &mut |index, width| {
+        let heights = self.measure_tracks(inner, &cells, pixels, &mut |index, width| {
             children.measure(index, width)
         });
-        let heights = self.measure_rows(&cells, &sizes, pixels);
         let spacing = self.spacing(pixels);
         Vector2::new(
             total(&self.widths, spacing.x) + 2.0 * padding.x,
@@ -420,20 +415,20 @@ impl Layout for GridLayout {
             (size.x - 2.0 * padding.x).max(0.0),
             (size.y - 2.0 * padding.y).max(0.0),
         );
-        let cells: Vec<_> = (0..children.len()).map(|i| *children.data(i)).collect();
         // Measured at another width, as when the parent stretches the grid: the columns, and the
         // heights of children that wrap, change with it.
-        let sizes = if self
+        let mut heights = if self
             .inner
             .is_none_or(|measured| (inner.x - measured).abs() > 1e-3)
         {
-            self.measure_columns(inner.x, &cells, pixels, &mut |index, width| {
+            let cells: Vec<_> = (0..children.len()).map(|i| *children.data(i)).collect();
+            self.measure_tracks(inner.x, &cells, pixels, &mut |index, width| {
                 children.measure(index, width)
             })
         } else {
-            (0..children.len()).map(|i| children.desired(i)).collect()
+            let cells = (0..children.len()).map(|i| (*children.data(i), children.desired(i)));
+            self.measure_rows(cells, pixels)
         };
-        let mut heights = self.measure_rows(&cells, &sizes, pixels);
         let spacing = self.spacing(pixels);
 
         let mut fixed = total(&heights, spacing.y);
@@ -455,7 +450,8 @@ impl Layout for GridLayout {
 
         let lefts = starts(&self.widths, padding.x, spacing.x);
         let tops = starts(&heights, padding.y, spacing.y);
-        for (index, cell) in cells.iter().enumerate() {
+        for index in 0..children.len() {
+            let cell = children.data(index);
             let (last_column, last_row) = (cell.columns().end - 1, cell.rows().end - 1);
             let slot = Rect::new(
                 lefts[cell.column],
