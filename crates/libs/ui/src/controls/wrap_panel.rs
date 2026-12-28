@@ -12,25 +12,22 @@ struct Flow {
 }
 
 impl Flow {
-    /// The position of each child of `sizes` within `width`, and the size of all of them.
-    fn flow(&self, width: f32, sizes: &[Vector2]) -> (Vec<Vector2>, Vector2) {
+    fn flow(&self, width: f32) -> impl FnMut(Vector2) -> Rect {
         let spacing = if self.spacing.is_finite() {
             self.spacing.max(0.0)
         } else {
             0.0
         };
-        let (mut x, mut y, mut line, mut widest) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
-        let mut positions = Vec::with_capacity(sizes.len());
-        for size in sizes {
+        let (mut x, mut y, mut line) = (0.0, 0.0, 0.0f32);
+        move |size| {
             if x > 0.0 && x + size.x > width {
                 (x, y, line) = (0.0, y + line + spacing, 0.0);
             }
-            positions.push(Vector2::new(x, y));
-            widest = widest.max(x + size.x);
+            let rect = Rect::from_xywh(x, y, size.x, size.y);
             line = line.max(size.y);
             x += size.x + spacing;
+            rect
         }
-        (positions, Vector2::new(widest, y + line))
     }
 }
 
@@ -38,19 +35,20 @@ impl Layout for Flow {
     type Child = ();
 
     fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
-        let sizes: Vec<_> = (0..children.len())
-            .map(|index| children.measure(index, width))
-            .collect();
-        self.flow(width, &sizes).1
+        let mut next = self.flow(width);
+        let mut size = Vector2::zero();
+        for index in 0..children.len() {
+            let rect = next(children.measure(index, width));
+            size.x = size.x.max(rect.right);
+            size.y = size.y.max(rect.bottom);
+        }
+        size
     }
 
     fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
-        let sizes: Vec<_> = (0..children.len())
-            .map(|index| children.desired(index))
-            .collect();
-        let (positions, _) = self.flow(size.x, &sizes);
-        for (index, (at, size)) in positions.into_iter().zip(sizes).enumerate() {
-            children.place(index, Rect::from_xywh(at.x, at.y, size.x, size.y));
+        let mut next = self.flow(size.x);
+        for index in 0..children.len() {
+            children.place(index, next(children.desired(index)));
         }
     }
 }

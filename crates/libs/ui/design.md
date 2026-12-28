@@ -14,6 +14,92 @@ in rustdoc, not a change log here.
 
 ## Plan
 
+The guiding principle should be that windows-ui earns its complexity. Every significant
+mechanism should either make applications materially easier to write, preserve an important
+user-visible behavior, or deliver a demonstrated performance benefit. If it does none of those,
+we should seriously consider deleting it.
+
+Count the work in the app and library together. Do not turn every diagnostic into a runtime
+guarantee.
+
+### Order of work
+
+1. Contain tree cells and Pulse numbers, then simplify sample layouts. Check what users can
+   read and do before and after resizing. Revisit Calculator when the display can distinguish
+   long numbers that differ only in the middle.
+2. Profile Pulse allocations, COM queries and object lifetimes. Then measure CPU, invalidation
+   and repeated work on the same actions without the probes.
+3. Use the profiles and ordinary app changes to pick one subsystem at a time for a removal
+   experiment. Start with the largest demonstrated cost or recurring source of app complexity.
+4. Refresh `ui-compare` and compare the work of changing the apps as well as running them.
+   Reconsider the architecture or a public primitive only for repeated problems the core can
+   remove. Keep the behavior and mechanism decision rules below.
+
+### Pulse profile
+
+Separate startup, idle, changed and unchanged samples, pointer movement, scrolling, sorting,
+filtering, column and window resizing, and graph animation. Compare List and Tree. Hold the
+viewport and DPI fixed and vary the data from 100 to 10,000 to 100,000 items where feasible.
+Distinguish costs per item, visible row, changed value, frame and window.
+
+- Attribute allocation requests, bytes requested and bytes retained to their callers. Separate
+  Rust from native allocations and the sampler from the UI. Check formatting, conversions,
+  closures, temporary vectors, text layouts and per-node storage before adding caches or pools.
+- With `--cfg windows_cast_diagnostics`, drain `windows_core::imp::take_cast_counts()` between
+  actions in an isolated process. Separate avoidable casts from hints and repeated queries for
+  required interfaces. Check object creation and release, including teardown. Cast counts do
+  not measure all native queries or reference counting.
+- Time release builds separately. Trace input, update, view, reconciliation, layout, drawing,
+  submission and desktop presentation. Check what a no-op redraws, including other windows.
+  Offscreen tests do not measure presentation. Keep profiling code out of production paths.
+
+First lead: child storage. In the headless Pulse demo at 1240 by 800 DIPs and 144 DPI, send
+`source::demo` samples 2 and 3 with eight processors. Hold sample 3's data fixed for samples
+4 through 6, advancing the sequence and all system and process timestamps by one second per
+step. CPU falls to zero at 4. Check that `stopped` stays `None`: replaying the same sequence
+tests an error, not a steady refresh.
+
+| Mode and sample | UI-thread Rust requests | Bytes requested | `Interface::cast` calls |
+| --- | ---: | ---: | ---: |
+| List, 3 | 2,730 | 1,460,300 | 168 |
+| List, 6 | 1,760 | 1,340,299 | 0 |
+| Tree, 3 | 3,690 | 1,755,579 | 322 |
+| Tree, 6 | 1,948 | 1,578,030 | 0 |
+
+Release allocation counts cover `Harness::send`, including processing the snapshot and
+publishing accessibility data, not generating the input. Reallocations count the new size,
+not the difference. Casts were counted separately. None were flagged as avoidable.
+
+In a separate debug trace of Tree sample 6, requests of at least 1 KiB included 382 child
+vector growths in `Element::child` (513,280 bytes) and seven accessibility node vector growths
+(203,200 bytes). Check common child counts and compare simpler construction with the same
+workload before changing storage. The harness requests accessibility snapshots. Check desktop
+cost with and without a client. These are not retained bytes or evidence of a CPU bottleneck.
+
+### Review by subtraction
+
+For layout, identity, invalidation, scene damage, text, input, accessibility, tasks and test
+support, name the user action or contract at risk. Remove one mechanism experimentally. Run
+the same workload and inspect failures: what would the user, app author or assistive client
+lose? Preserve the regression for a real obligation. Otherwise prefer the simpler version.
+Check inaccessible commands and misleading values rather than treating every clipped label as
+a bug. Recheck fractional scroll offsets before trusting a label diagnostic. Keep inspection
+off the frame path. Do not couple drawing, hit testing, focus and scrolling without a repro.
+
+### Compare the same changes
+
+Use WinUI for Windows behavior, GPUI for Rust ownership and rendering, and CushtyUI for
+allocation costs and tooling. Distinguish Reactor hosting WinUI from direct WinUI. Consider
+Flutter for layout, invalidation and tests. Use SwiftUI and AppKit as design references, not
+as cross-machine timing baselines.
+
+In equivalent apps, filter a virtualized table, preserve selection and editing across a sort,
+cancel background work, halve the available width, add a context menu and shortcut, and test
+each change. Compare concepts, edits, explicit refreshes, synchronized state, workarounds,
+test setup and supporting library code. Record missing functionality alongside the results.
+Compare startup, CPU, GPU, memory, latency and deployment size on matched workloads. Attribute
+binary growth to crates, features, generic instantiations and bindings.
+
 Use the next ten ordinary fixes and features to check the boundaries below. Note which core
 files each change touches. If the same pair keeps changing together, examine what they share
 before moving responsibilities.
