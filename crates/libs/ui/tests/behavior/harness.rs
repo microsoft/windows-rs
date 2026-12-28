@@ -66,6 +66,39 @@ fn a_label_can_overrun_its_row_without_leaving_the_window() {
 }
 
 #[test]
+fn scrolling_cannot_reveal_a_label_in_an_off_window_viewport() {
+    for horizontal in [true, false] {
+        let ui = built(move || {
+            let stack = if horizontal { row() } else { column() };
+            stack
+                .child(
+                    row()
+                        .width(Length::Fixed(200.0))
+                        .height(Length::Fixed(200.0)),
+                )
+                .child(
+                    scroll_view(
+                        column()
+                            .width(Length::Fixed(200.0))
+                            .height(Length::Fixed(200.0))
+                            .child(label("Hidden")),
+                    )
+                    .horizontal(horizontal)
+                    .width(Length::Fixed(80.0))
+                    .height(Length::Fixed(80.0)),
+                )
+                .into()
+        })
+        .size(120.0, 120.0);
+        let hits = ui.label_overflows();
+        assert_eq!(hits.len(), 1, "{horizontal}: {hits:?}");
+        assert_eq!(hits[0].text, "Hidden");
+        assert!(hits[0].available.width() == 0.0 || hits[0].available.height() == 0.0);
+        ui.size(300.0, 300.0).assert_labels_fit();
+    }
+}
+
+#[test]
 fn label_overflows_distinguish_truncation_from_trimming_and_scrolling() {
     let ui = app(|_| {
         column()
