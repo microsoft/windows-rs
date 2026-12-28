@@ -208,7 +208,7 @@ impl Component for Calculator {
                     .child(label(text).size(font))
                     .child(row().id("end").width(Length::Fixed(16.0))),
             )
-            .horizontal(true)
+            .follow_horizontal_end()
             .into()
         });
         let mut content = grid()
@@ -270,14 +270,20 @@ fn main() -> Result<()> {
 
 #[test]
 fn entering_more_digits_than_fit_scrolls_to_the_last_digit() {
-    let mut ui = testing::Harness::new(Calculator::default()).size(300.0, 360.0);
-    for _ in 0..40 {
-        ui.key(VirtualKey::NumberPad(8));
+    for width in [300.0, 350.0] {
+        let mut ui = testing::Harness::new(Calculator::default()).size(width, 360.0);
+        for _ in 0..40 {
+            ui.key(VirtualKey::NumberPad(8));
+        }
+        let text = format_display(&ui.component().display);
+        let check = |ui: &testing::Harness<Calculator>, width| {
+            let bounds = ui.find(testing::Query::name(&text)).bounds();
+            assert!(bounds.left < 0.0 && bounds.right <= width, "{bounds:?}");
+            ui.assert_labels_fit();
+        };
+        check(&ui, width);
+        check(&ui.size(300.0, 360.0), 300.0);
     }
-    let text = format_display(&ui.component().display);
-    let bounds = ui.find(testing::Query::name(&text)).bounds();
-    assert!(bounds.left < 0.0 && bounds.right <= 300.0, "{bounds:?}");
-    ui.assert_labels_fit();
 }
 
 #[test]
