@@ -611,6 +611,7 @@ fn rows_built_selected_report_their_selection_only_when_it_moved() {
     ui.update();
     let (tree, events) = present(&mut ui).unwrap();
     let next = row(&tree, "Row 30").unwrap();
+    assert!(events.contains(&AccessEvent::Children(list)), "{events:?}");
     assert!(events.contains(&AccessEvent::Selected(next)), "{events:?}");
 }
 

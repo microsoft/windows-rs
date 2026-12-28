@@ -67,10 +67,9 @@ Release allocation counts cover `Harness::send`, including processing the snapsh
 publishing accessibility data, not generating the input. Reallocations count the new size,
 not the difference. Casts were counted separately. None were flagged as avoidable.
 
-Next, separate accessibility snapshot costs from ordinary updates. In a debug trace of Tree
-sample 6, seven requests of at least 1 KiB to grow the accessibility node vector totaled
-203,200 bytes. The harness requests snapshots. Check desktop cost with and without a client.
-These are not retained bytes or evidence of a CPU bottleneck.
+The harness requests accessibility snapshots. On the desktop, distinguish windows that have
+received a UI Automation request from those that have not. Requested bytes are not retained
+bytes or evidence of a CPU bottleneck.
 
 ### Review by subtraction
 
@@ -426,6 +425,13 @@ core can avoid. In each case, show how the change simplifies the app and library
   patterns. Keep default roles contextual. Extend only for a concrete missing pattern. Text-only
   cells use their text as the name, unlike Explorer's column name and value. Ctrl+Left/Right and
   UIA resize columns; revisit if this conflicts with navigation or screen reader use.
+- **Accessibility snapshots:** Size the node vector and lookup table from the previous node
+  count, not its capacity. After a tree shrinks, the next build uses the smaller count.
+  Compare child IDs in order without collecting them. Snapshot indices can stay the same when
+  keyed rows change. In two x64 release runs of `windows-pulse --demo`, six submissions before
+  the first UI Automation request built no snapshot. With 142 nodes, building and comparing a
+  typical subsequent snapshot went from 261 Rust allocation requests (219,930 bytes) to 223
+  (67,566 bytes). The first build was unchanged. This excludes native provider and event costs.
 - **Text scope:** `text_area` edits plain text; it is not a code editor engine. Reopen it for wrong
   text or carets, crashes, data loss, accessibility or IME failures, or an app that is measurably
   too slow. If wrapping without shaping causes another bug, first consider removing or narrowing
