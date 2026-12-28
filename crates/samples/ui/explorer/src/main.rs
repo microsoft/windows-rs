@@ -330,7 +330,7 @@ impl Component for Explorer {
                     let cells = [
                         label(info.name.clone()).ellipsis(),
                         label(kind(info)).ellipsis(),
-                        label(info.size.map_or_default(size)),
+                        label(info.size.map_or_default(size)).ellipsis(),
                     ];
                     row_columns.tree_row(cx, cells).key(row.id).into()
                 },
@@ -389,7 +389,8 @@ impl Component for Explorer {
                     .child(
                         text_field(self.filter.clone())
                             .placeholder("Filter loaded items")
-                            .width(Length::Fixed(240.0))
+                            .width(Length::Fill(1.0))
+                            .max_width(240.0)
                             .on_change(cx.callback(Message::Filter)),
                     ),
             )
@@ -476,6 +477,9 @@ mod tests {
         harness.key(VirtualKey::Left);
         assert_eq!(names(&harness.component()), ["alpha", "zeta", "beta.txt"]);
         std::fs::remove_dir_all(root).unwrap();
+        harness = harness.size(320.0, 480.0);
+        harness.set_width(Query::name("Size"), 24.0);
+        harness.assert_labels_fit();
     }
 
     #[test]

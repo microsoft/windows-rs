@@ -1,6 +1,52 @@
 use super::*;
 use windows_ui::testing::*;
 
+#[test]
+fn narrowing_the_tree_does_not_draw_over_pids() {
+    let mut ui = demo().size(800.0, 420.0);
+    for header in ui.find_all(&Query::role(Role::ColumnHeader)) {
+        ui.set_width(header, 24.0);
+    }
+    ui.click(Query::name("Tree"));
+    let pids = |ui: &Harness<Monitor>| {
+        let header = ui.find(Query::name("PID")).bounds();
+        let bottom = ui.find(Query::role(Role::Table)).bounds().bottom;
+        let shot = ui.screenshot();
+        (header.bottom as u32..bottom as u32)
+            .flat_map(|y| (header.left as u32..header.right as u32).map(move |x| (x, y)))
+            .map(|(x, y)| shot.pixel(x, y))
+            .collect::<Vec<_>>()
+    };
+    let narrow = pids(&ui);
+    ui.set_width(Query::name("Name"), 320.0);
+    assert!(narrow == pids(&ui));
+}
+
+#[test]
+fn resizing_private_keeps_its_value_out_of_threads() {
+    let frame = |private| {
+        let mut ui = demo();
+        ui.click(Query::name("List"));
+        let mut sample = source::demo(2, 8);
+        sample.processes.truncate(1);
+        sample.processes[0].private_bytes = Some(private);
+        sample.processes[0].threads = 123;
+        ui.send(Message::Sampled(Ok(Some(sample))));
+        ui.set_width(Query::name("Private"), 48.0);
+        ui.set_width(Query::name("Threads"), 24.0);
+        ui.assert_labels_fit();
+        (ui.find(Query::name("123")).bounds(), ui.screenshot())
+    };
+    let (bounds, a) = frame(1023 * 1024 * 1024);
+    let (other, b) = frame(0);
+    assert_eq!(bounds, other);
+    let changed = (bounds.top as u32..bounds.bottom as u32)
+        .flat_map(|y| (bounds.left as u32..bounds.right as u32).map(move |x| (x, y)))
+        .filter(|&(x, y)| a.pixel(x, y) != b.pixel(x, y))
+        .count();
+    assert_eq!(changed, 0);
+}
+
 fn demo() -> Harness<Monitor> {
     let options = Options {
         demo: Some(8),
@@ -1014,6 +1060,7 @@ fn logical_processors_fit_the_default_window_and_reflow_at_minimum_width() {
         .find(Query::name("Performance cores, CPU 3, core 1, 50.0%"))
         .bounds();
     assert!(first.bottom <= fourth.top);
+    ui.assert_labels_fit();
     let efficiency = ui.find(Query::name("Efficiency cores, 50.0%"));
     assert!(efficiency.is_visible());
     let last = ui.find(Query::name("Efficiency cores, CPU 23, core 23, 50.0%"));

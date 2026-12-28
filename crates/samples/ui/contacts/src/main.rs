@@ -135,14 +135,21 @@ impl Component for Contacts {
         let selected = self.selected.and_then(|id| self.index(id));
         let selected_row = selected.and_then(|index| self.visible.binary_search(&index).ok());
 
-        let mut detail = column().width(Length::Fixed(260.0)).spacing(8.0);
+        let mut detail = column()
+            .width(Length::Fill(2.0))
+            .min_width(140.0)
+            .spacing(8.0);
         detail = match selected {
             Some(index) => {
                 let contact = &self.contacts[index];
                 let id = contact.id;
                 detail
-                    .child(label(contact.name.clone()).size(Metric::SubtitleFontSize))
-                    .child(label(contact.email.clone()))
+                    .child(
+                        label(contact.name.clone())
+                            .size(Metric::SubtitleFontSize)
+                            .ellipsis(),
+                    )
+                    .child(label(contact.email.clone()).wrap())
                     .child(label(contact.city))
                     .child(
                         text_field(contact.name.clone())
@@ -175,12 +182,13 @@ impl Component for Contacts {
                     .child(
                         text_field(self.filter.clone())
                             .placeholder("Filter by name or city")
-                            .width(Length::Fill(1.0))
+                            .width(Length::Fill(3.0))
                             .on_change(cx.callback(Message::Filter)),
                     )
                     .child(
                         label(format!("{} of {}", self.visible.len(), self.contacts.len()))
-                            .width(Length::Fixed(260.0)),
+                            .width(Length::Fill(2.0))
+                            .min_width(140.0),
                     ),
             )
             .child(
@@ -197,13 +205,17 @@ impl Component for Contacts {
                                     .key(contact.id)
                                     .padding(6.0)
                                     .spacing(12.0)
-                                    .child(label(contact.name.clone()).width(Length::Fill(1.0)))
-                                    .child(label(contact.city).width(Length::Fixed(100.0)))
+                                    .child(
+                                        label(contact.name.clone())
+                                            .ellipsis()
+                                            .width(Length::Fill(2.0)),
+                                    )
+                                    .child(label(contact.city).ellipsis().width(Length::Fill(1.0)))
                                     .into()
                             },
                         )
                         .name("Contacts")
-                        .width(Length::Fill(1.0))
+                        .width(Length::Fill(3.0))
                         .selected(selected_row)
                         .on_select(cx.callback(Message::Select)),
                     )
@@ -217,6 +229,14 @@ fn main() -> Result<()> {
     Application::new("Contacts")
         .size(720.0, 600.0)
         .run(Contacts::new())
+}
+
+#[test]
+fn narrow_contacts() {
+    let mut ui = testing::Harness::new(Contacts::new()).size(320.0, 480.0);
+    ui.assert_labels_fit();
+    ui.click(testing::Query::name("Avery Abbott"));
+    ui.assert_labels_fit();
 }
 
 #[test]

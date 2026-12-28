@@ -244,7 +244,7 @@ impl Component for App {
                 text_field(value)
                     .id(id)
                     .placeholder(placeholder)
-                    .width(Length::Fixed(280.0))
+                    .width(Length::Fill(1.0))
                     .on_change(cx.callback(move |text: String| Message::Find(change(text))))
             };
             let query = field(FIND, &search.query, "Find", FindMessage::Query)
@@ -257,7 +257,9 @@ impl Component for App {
                 .spacing(8.0)
                 .child(query)
                 .child(button("Previous").on_click(find(FindMessage::Previous)))
-                .child(button("Next").on_click(find(FindMessage::Next)))
+                .child(button("Next").on_click(find(FindMessage::Next)));
+            let options = row()
+                .spacing(8.0)
                 .child(check_box(search.match_case, "Match case").on_change(
                     cx.callback(|match_case| Message::Find(FindMessage::MatchCase(match_case))),
                 ))
@@ -288,6 +290,7 @@ impl Component for App {
                 .on_key(VirtualKey::Escape, find(FindMessage::Close))
                 .child(first)
                 .children(replace)
+                .child(options)
         });
 
         let shortcut = |letter| Shortcut::new(VirtualKey::Letter(letter)).ctrl();
@@ -337,4 +340,17 @@ fn main() -> Result<()> {
         path,
     };
     Application::new("Editor").size(900.0, 640.0).run(app)
+}
+
+#[test]
+fn narrow_replace_bar() {
+    let mut ui = testing::Harness::new(App {
+        editor: Editor::default(),
+        task: None,
+        path: None,
+    })
+    .size(320.0, 480.0);
+    ui.key(Shortcut::new(VirtualKey::Letter(b'H')).ctrl());
+    ui.find(testing::Query::name("Replace all"));
+    ui.assert_labels_fit();
 }

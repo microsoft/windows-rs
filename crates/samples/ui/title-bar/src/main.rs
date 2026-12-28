@@ -63,7 +63,7 @@ impl Component for App {
                     .map(|fruit| button(fruit).on_click(cx.message(Message::Open(fruit)))),
             )
         };
-        window(content).title_bar(title_bar).into()
+        window(scroll_view(content)).title_bar(title_bar).into()
     }
 }
 
@@ -71,4 +71,13 @@ fn main() -> Result<()> {
     Application::new("Fruit")
         .size(560.0, 420.0)
         .run(App::default())
+}
+
+#[test]
+fn narrow_window_can_reach_the_last_fruit() {
+    let mut ui = testing::Harness::new(App::default()).size(480.0, 360.0);
+    ui.assert_labels_fit();
+    ui.wheel(testing::Query::name("Apple"), -10.0);
+    ui.click(testing::Query::name("Pear"));
+    assert_eq!(ui.component().opened, Some("Pear"));
 }
