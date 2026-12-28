@@ -186,7 +186,7 @@ impl<D> Arrange<'_, '_, D> {
     }
 
     /// The part of the panel that can be seen, relative to its top left corner: the panel's
-    /// bounds within the window and every enclosing scroll view. It is empty when none of the
+    /// bounds within the window, layout clips and scroll views. It is empty when none of the
     /// panel can be seen. Scrolling arranges the panel again.
     pub fn visible(&self) -> Rect {
         let visible = intersect(self.visible, self.bounds);

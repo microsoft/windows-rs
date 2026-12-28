@@ -357,6 +357,39 @@ fn a_layout_with_declared_children_can_call_its_builder() {
 }
 
 #[test]
+fn a_panel_sees_its_stack_clip_on_layout_and_on_a_frame() {
+    struct Visible;
+    impl Layout for Visible {
+        type Child = ();
+
+        fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+            Vector2::new(100.0, 40.0)
+        }
+
+        fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+            children.request_frame();
+            children.place(0, children.visible());
+        }
+    }
+
+    let mut ui = app(|_| {
+        column()
+            .align(Align::Start)
+            .child(
+                row().width(Length::Fixed(60.0)).clip_overflow().child(
+                    panel(Visible)
+                        .width(Length::Fixed(100.0))
+                        .child(label("item")),
+                ),
+            )
+            .into()
+    });
+    assert_eq!(ui.find(Query::name("item")).bounds().width(), 60.0);
+    ui.advance(Duration::from_millis(16));
+    assert_eq!(ui.find(Query::name("item")).bounds().width(), 60.0);
+}
+
+#[test]
 fn an_animated_popup_sees_the_window_not_its_anchors_scroll_view() {
     struct Animated;
     impl Layout for Animated {

@@ -692,6 +692,7 @@ impl PopupArea {
 /// Once a node has its bounds, fill in its rows, panel children or popup content. These cannot
 /// change the parent's placement. Collect frame requests on the way back up.
 fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
+    let visible = node.clip.map_or(visible, |clip| intersect(visible, clip));
     // Whether a node that can ask for frames did.
     let mut requested = None;
     if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &mut node.children[..]) {
