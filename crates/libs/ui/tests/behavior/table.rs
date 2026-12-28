@@ -1392,6 +1392,24 @@ fn assistive_technology_sees_levels_and_expands_rows() {
 }
 
 #[test]
+fn narrowing_a_tree_column_keeps_indented_content_out_of_the_next_cell() {
+    let mut ui = groups(vec![1]);
+    ui.send(GroupsMessage::Expand(0, true));
+    let second = |ui: &Harness<Groups>| {
+        let cell = cells(ui, &table_rows(ui)[1])[1].bounds();
+        ink_runs(ui, cell, 1.0)
+            .into_iter()
+            .map(|(start, end)| (start - cell.left, end - cell.left))
+            .collect::<Vec<_>>()
+    };
+    let header = &headers(&ui)[0];
+    ui.set_width(header, 160.0);
+    let wide = second(&ui);
+    ui.set_width(header, 24.0);
+    assert_eq!(second(&ui), wide);
+}
+
+#[test]
 fn fitting_a_tree_column_includes_the_indent_and_chevron() {
     let mut harness = groups(vec![3, 0]);
     let point = chevron(&harness, &harness.find(group(0)));

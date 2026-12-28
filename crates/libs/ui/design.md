@@ -24,9 +24,9 @@ guarantee.
 
 ### Order of work
 
-1. Contain tree cells and Pulse numbers, then simplify sample layouts. Check what users can
-   read and do before and after resizing. Revisit Calculator when the display can distinguish
-   long numbers that differ only in the middle.
+1. Simplify sample layouts. Check what users can read and do before and after resizing.
+   Revisit Calculator when the display can distinguish long numbers that differ only in the
+   middle.
 2. Profile Pulse allocations, COM queries and object lifetimes. Then measure CPU, invalidation
    and repeated work on the same actions without the probes.
 3. Use the profiles and ordinary app changes to pick one subsystem at a time for a removal
@@ -498,6 +498,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   belongs in a list.
 - **Fill space:** Use the same running pixel rounding in measure and arrange. Only keep shares
   when a minimum binds. This saved 1,283 allocations per Pulse update with 18 rows and six columns.
+- **Tree cells:** Indentation and the chevron belong to the first cell. Place them there rather
+  than clipping every stack. A grid also contained the content but requested about 200 more
+  allocations per Pulse update than a two-child panel for 18 rows at 144 DPI.
 - **Text reuse:** Share two single-line trimming formats per thread, not layouts. DirectWrite
   builds the ellipsis even for text that fits. With trimmed numeric cells, sharing the formats
   cut median Pulse layout from 0.89 to 0.72 ms at normal widths and 0.90 to 0.73 ms with all
