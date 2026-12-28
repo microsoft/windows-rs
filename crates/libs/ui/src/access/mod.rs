@@ -451,7 +451,12 @@ impl AccessTree {
         focused: Option<(NodeId, usize)>,
         old: Option<&Self>,
     ) -> Self {
-        let mut tree = Self::default();
+        let count = old.map_or(0, |tree| tree.nodes.len());
+        let mut tree = Self {
+            nodes: Vec::with_capacity(count),
+            index: HashMap::with_capacity(count),
+            ..Self::default()
+        };
         tree.push(AccessNode::new(Self::WINDOW, None, None, window, window, 0));
         tree.walk(root, 0, window, old, 0, Hint::None);
         // A focused element inside an atomic one is reported as the atomic one, and a focused
@@ -882,13 +887,9 @@ impl AccessTree {
                 }
                 continue;
             };
-            let ids = |tree: &Self, node: &AccessNode| -> Vec<NodeId> {
-                node.children
-                    .iter()
-                    .map(|&index| tree.nodes[index].id)
-                    .collect()
-            };
-            if ids(self, node) != ids(old, before) {
+            let children = node.children.iter().map(|&i| self.nodes[i].id);
+            let previous = before.children.iter().map(|&i| old.nodes[i].id);
+            if children.ne(previous) {
                 events.push(AccessEvent::Children(node.id));
             }
             if node.name != before.name {
