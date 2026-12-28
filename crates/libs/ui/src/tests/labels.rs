@@ -20,6 +20,22 @@ fn text_size(flow: Flow, width: f32) -> Vector2 {
 }
 
 #[test]
+fn alternating_trimmed_labels_keep_their_own_font_and_size() {
+    let measure = |family, size| {
+        let mut shape = Shape::line(family, size);
+        shape.trim = true;
+        TextSystem.shape("iiiiiiii", &shape, &[]).size()
+    };
+    let body = measure("Segoe UI", 14.0);
+    let caption = measure("Segoe UI", 12.0);
+    assert!(caption.y < body.y);
+    assert_eq!(measure("Segoe UI", 14.0), body);
+    assert!(measure("Consolas", 14.0).x > body.x);
+    assert_eq!(measure("Segoe UI", 12.0), caption);
+    assert_eq!(measure("Segoe UI", 14.0), body);
+}
+
+#[test]
 fn labels_wrap_trim_and_clamp_within_their_width() {
     let line = text_size(Flow::Line, 150.0);
     assert!(line.x > 300.0);
