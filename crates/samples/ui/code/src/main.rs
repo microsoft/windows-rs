@@ -141,7 +141,7 @@ impl Component for Code {
             text_field(value)
                 .id(id)
                 .placeholder(placeholder)
-                .width(Length::Fixed(240.0))
+                .width(Length::Fill(1.0))
                 .on_change(cx.callback(change))
         };
         let find = field(FIND, &self.find, "Find", Message::Find)
@@ -152,16 +152,24 @@ impl Component for Code {
             );
         let replace = field(REPLACE, &self.replacement, "Replace", Message::Replacement)
             .on_key(VirtualKey::Enter, cx.message(Message::Replace));
-        let bar = row()
+        let bar = column()
             .padding_xy(12.0, 6.0)
             .spacing(8.0)
             .on_key(VirtualKey::Escape, cx.message(Message::Close))
-            .child(find)
-            .child(button("Previous").on_click(cx.message(Message::Previous)))
-            .child(button("Next").on_click(cx.message(Message::Next)))
-            .child(replace)
-            .child(button("Replace").on_click(cx.message(Message::Replace)))
-            .child(button("Replace all").on_click(cx.message(Message::ReplaceAll)));
+            .child(
+                row()
+                    .spacing(8.0)
+                    .child(find)
+                    .child(button("Previous").on_click(cx.message(Message::Previous)))
+                    .child(button("Next").on_click(cx.message(Message::Next))),
+            )
+            .child(
+                row()
+                    .spacing(8.0)
+                    .child(replace)
+                    .child(button("Replace").on_click(cx.message(Message::Replace)))
+                    .child(button("Replace all").on_click(cx.message(Message::ReplaceAll))),
+            );
 
         let mut code = text_input(self.text.clone())
             .id(CODE)
@@ -287,7 +295,10 @@ mod tests {
         assert_eq!(text(&harness), "let ab = 1;\nlet b = a;\nb + a\n");
         assert_eq!(selection(&harness), Some(4..5));
 
-        harness.click(Query::name("Replace all"));
+        let replace_all = harness.find(Query::name("Replace all"));
+        harness.assert_labels_fit();
+        assert!(replace_all.bounds().right <= 800.0);
+        harness.click(replace_all);
         assert_eq!(text(&harness), "let abb = 1;\nlet b = ab;\nb + ab\n");
         harness.find(Query::name("Replaced 3 matches"));
         harness.focus(Query::id(CODE));

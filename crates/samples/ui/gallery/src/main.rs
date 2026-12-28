@@ -220,7 +220,7 @@ impl Component for Buttons {
                     .on_click(cx.message(ButtonsMessage::Click)),
             )
             .child(button("Disabled").enabled(false))
-            .child(label(count));
+            .child(label(count).wrap());
         section()
             .child(heading("Buttons"))
             // Right-click the buttons, or press Shift+F10 or the Menu key on one.
@@ -370,13 +370,15 @@ impl Component for Choices {
             .child(heading("Values"))
             .child(
                 row()
+                    .width(Length::Fill(1.0))
+                    .max_width(340.0)
                     .spacing(12.0)
                     .align(Align::Center)
                     .child(
                         slider(self.volume, 0.0..=100.0)
                             .step(5.0)
                             .name("Volume")
-                            .width(Length::Fixed(240.0))
+                            .width(Length::Fill(1.0))
                             .on_change(cx.callback(ChoicesMessage::Volume)),
                     )
                     .child(label(format!("Volume {}", self.volume))),
@@ -399,7 +401,8 @@ impl Component for Choices {
                     self.expanded,
                     label("Expanders show or hide their content.").wrap(),
                 )
-                .width(Length::Fixed(360.0))
+                .width(Length::Fill(1.0))
+                .max_width(360.0)
                 .on_toggle(cx.callback(ChoicesMessage::Expand)),
             )
             .child(heading("Pickers"))
@@ -413,11 +416,11 @@ impl Component for Choices {
                             .width(Length::Fixed(180.0))
                             .on_select(cx.callback(ChoicesMessage::Crust)),
                     )
-                    .child(menu_button("Actions", cx))
-                    .child(label(match self.action {
-                        Some(action) => format!("Last action: {}", ACTIONS[action]),
-                        None => String::new(),
-                    })),
+                    .child(menu_button("Actions", cx)),
+            )
+            .children(
+                self.action
+                    .map(|action| label(format!("Last action: {}", ACTIONS[action]))),
             )
             .into()
     }
@@ -550,13 +553,16 @@ impl Component for Tasks {
                         .width(Length::Fixed(120.0))
                         .on_click(cx.message(TasksMessage::Count)),
                     )
-                    .child(label(match (self.primes, &self.counting) {
-                        (_, Some(_)) => format!("Counting primes below {PRIME_LIMIT}..."),
-                        (Some(primes), None) => {
-                            format!("{primes} primes below {PRIME_LIMIT}")
-                        }
-                        (None, None) => String::new(),
-                    })),
+                    .child(
+                        label(match (self.primes, &self.counting) {
+                            (_, Some(_)) => format!("Counting primes below {PRIME_LIMIT}..."),
+                            (Some(primes), None) => {
+                                format!("{primes} primes below {PRIME_LIMIT}")
+                            }
+                            (None, None) => String::new(),
+                        })
+                        .wrap(),
+                    ),
             )
             .children(self.counting.is_some().then(|| {
                 progress_bar(0.0)
@@ -961,6 +967,19 @@ fn main() -> Result<()> {
     Application::new("Gallery")
         .size(560.0, 640.0)
         .run(Gallery::default())
+}
+
+#[test]
+fn narrow_gallery() {
+    let mut ui = testing::Harness::new(Gallery::default()).size(320.0, 480.0);
+    ui.assert_labels_fit();
+    ui.send(Message::Choices(ChoicesMessage::Action(0)));
+    ui.send(Message::Choices(ChoicesMessage::Volume(100.0)));
+    ui.send(Message::Buttons(ButtonsMessage::Add(1000)));
+    ui.send(Message::Tasks(TasksMessage::Count));
+    ui.assert_labels_fit();
+    ui.click(testing::Query::name("Dense branded style"));
+    ui.assert_labels_fit();
 }
 
 #[test]

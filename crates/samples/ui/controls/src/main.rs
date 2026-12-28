@@ -130,13 +130,11 @@ impl Component for Order {
                 cx.callback(Message::AllExtras),
             ))
             .child(column().padding_xy(28.0, 0.0).children(extras));
-        column()
+        let content = column()
             .padding(24.0)
             .spacing(20.0)
             .child(
-                row()
-                    .spacing(24.0)
-                    .align(Align::End)
+                wrap_panel(24.0)
                     .child(
                         self.quantity
                             .view(&mut cx.child(|order: &Self| &order.quantity, Message::Quantity)),
@@ -159,8 +157,8 @@ impl Component for Order {
                             .on_click(cx.message(Message::Place)),
                     ),
             )
-            .child(bars)
-            .into()
+            .child(bars);
+        scroll_view(content).into()
     }
 }
 
@@ -188,6 +186,13 @@ fn main() -> Result<()> {
 mod tests {
     use super::*;
     use windows_ui::testing::*;
+
+    #[test]
+    fn narrow_order() {
+        Harness::new(Order::new())
+            .size(320.0, 480.0)
+            .assert_labels_fit();
+    }
 
     #[test]
     fn a_draft_commits_when_focus_moves_to_another_control() {

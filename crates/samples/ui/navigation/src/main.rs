@@ -56,10 +56,11 @@ impl Component for Workspace {
         };
         row()
             .height(Length::Fill(1.0))
-            .child(
-                nav_pane(PAGES, self.page, cx.callback(WorkspaceMessage::Navigate))
-                    .width(Length::Fixed(200.0)),
-            )
+            .child(nav_pane(
+                PAGES,
+                self.page,
+                cx.callback(WorkspaceMessage::Navigate),
+            ))
             .child(column().width(Length::Fill(1.0)).padding(24.0).child(page))
             .into()
     }
@@ -173,6 +174,13 @@ mod tests {
         Query::name(name)
             .and(item)
             .inside(Query::name("Navigation"))
+    }
+
+    #[test]
+    fn narrow_workspace() {
+        Harness::new(Workspaces::new())
+            .size(320.0, 480.0)
+            .assert_labels_fit();
     }
 
     #[test]

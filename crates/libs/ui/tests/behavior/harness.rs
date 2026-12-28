@@ -1,6 +1,110 @@
 use super::*;
 
 #[test]
+#[should_panic(expected = "120x200 at scale 1.5: \"Too wide\"")]
+fn a_failed_fit_check_identifies_the_configuration_and_text() {
+    app(|_| {
+        column()
+            .child(label("Too wide").width(Length::Fixed(12.0)))
+            .into()
+    })
+    .size(120.0, 200.0)
+    .scale(1.5)
+    .assert_labels_fit();
+}
+
+#[test]
+#[should_panic(expected = "no current layout")]
+fn a_minimized_window_cannot_pass_a_fit_check() {
+    app(|_| label("Hello").into())
+        .size(0.0, 0.0)
+        .assert_labels_fit();
+}
+
+#[test]
+fn wrapping_does_not_make_the_last_line_reachable() {
+    let ui =
+        app(|_| column().child(label("First line\nLast line").wrap()).into()).size(140.0, 24.0);
+    let hits = ui.label_overflows();
+    assert_eq!(hits.len(), 1);
+    assert!(hits[0].ink.bottom > hits[0].available.bottom);
+}
+
+#[test]
+fn label_overflows_check_popup_content_outside_the_anchor() {
+    let mut ui = app(|_| {
+        column()
+            .align(Align::Start)
+            .child(popup(
+                button("Open").width(Length::Fixed(80.0)),
+                column()
+                    .width(Length::Fixed(160.0))
+                    .child(label("Wider than anchor"))
+                    .child(label("Too wide").width(Length::Fixed(12.0))),
+            ))
+            .into()
+    });
+    assert!(ui.label_overflows().is_empty());
+    ui.click(Query::name("Open"));
+    assert!(ui.find(Query::name("Wider than anchor")).is_visible());
+    let hits = ui.label_overflows();
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0].text, "Too wide");
+}
+
+#[test]
+fn a_label_can_overrun_its_row_without_leaving_the_window() {
+    let ui = app(|_| {
+        row()
+            .child(row().width(Length::Fixed(40.0)).child(label("Replace all")))
+            .child(label("Next"))
+            .into()
+    });
+    let labels = ui.label_overflows();
+    assert_eq!(labels.len(), 1);
+    assert_eq!(labels[0].text, "Replace all");
+}
+
+#[test]
+fn label_overflows_distinguish_truncation_from_trimming_and_scrolling() {
+    let ui = app(|_| {
+        column()
+            .child(label("Not enough space").width(Length::Fixed(20.0)))
+            .child(
+                label("Trimmed on purpose")
+                    .width(Length::Fixed(20.0))
+                    .ellipsis(),
+            )
+            .child(
+                scroll_view(label("Scroll to read the rest").width(Length::Fixed(200.0)))
+                    .horizontal(true)
+                    .width(Length::Fixed(80.0))
+                    .height(Length::Fixed(50.0)),
+            )
+            .child(row().child(label("Outside the window").width(Length::Fixed(240.0))))
+            .into()
+    })
+    .size(120.0, 200.0);
+    let clipped = ui.label_overflows();
+    assert_eq!(
+        clipped
+            .iter()
+            .map(|item| item.text.as_str())
+            .collect::<Vec<_>>(),
+        ["Not enough space", "Outside the window"]
+    );
+    assert!(
+        clipped
+            .iter()
+            .all(|item| item.ink.right > item.available.right)
+    );
+    let ui = ui.size(400.0, 200.0);
+    assert_eq!(ui.label_overflows().len(), 1);
+    let ui = ui.size(0.0, 0.0);
+    assert!(ui.label_overflows().is_empty());
+}
+
+#[test]
 fn exiting_from_a_click_completes_an_unshown_file_choice() {
     struct Choose(Cell<Option<FileChoice>>);
 

@@ -155,7 +155,7 @@ fn com() -> Result<()> {
 #[derive(Default)]
 pub(crate) struct Images(pub(crate) RefCell<HashMap<usize, (Weak<Pixels>, Option<Bitmap>)>>);
 
-/// DirectWrite text. The process shares one DirectWrite factory, so this holds no state.
+/// DirectWrite text. The process shares one DirectWrite factory.
 #[derive(Clone, Default)]
 pub(crate) struct TextSystem;
 
@@ -210,7 +210,41 @@ impl Typesetter for TextSystem {
             .collect()
     }
 }
+
 fn format(shape: &Shape) -> TextFormat {
+    // DirectWrite builds the ellipsis from the format even when the text fits. Reuse the
+    // last two single-line formats so alternating body and caption text can share their signs.
+    if shape.trim && !shape.wrap {
+        struct Entry {
+            family: String,
+            size: f32,
+            format: TextFormat,
+        }
+        thread_local! {
+            static TRIMMED: RefCell<[Option<Entry>; 2]> = const { RefCell::new([None, None]) };
+        }
+        return TRIMMED.with_borrow_mut(|entries| {
+            if let Some(entry) = entries
+                .iter()
+                .flatten()
+                .find(|entry| entry.size == shape.size && entry.family == shape.family)
+            {
+                return entry.format.clone();
+            }
+            let format = new_format(shape);
+            entries.rotate_right(1);
+            entries[0] = Some(Entry {
+                family: shape.family.to_owned(),
+                size: shape.size,
+                format: format.clone(),
+            });
+            format
+        });
+    }
+    new_format(shape)
+}
+
+fn new_format(shape: &Shape) -> TextFormat {
     TextFormat::new(shape.family, shape.size)
         .with_word_wrapping(if shape.wrap {
             WordWrapping::Wrap

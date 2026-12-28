@@ -622,6 +622,7 @@ fn the_keyboard_scrolls_columns_and_reveals_a_focused_header() {
     assert!(cell.right <= 300.0 && cell.left >= 0.0, "{cell:?}");
     let offset = offset_x(&harness, start);
     assert!(offset > 0.0);
+    harness.assert_labels_fit();
 
     // A header out of view to the left scrolls back into it.
     harness.key(Shortcut::new(VirtualKey::Tab).shift());
@@ -1389,6 +1390,27 @@ fn assistive_technology_sees_levels_and_expands_rows() {
     // Expanding an expanded row and a row without children ask for nothing.
     assert_eq!(harness.component().expands, [(0, true), (0, false)]);
     assert_eq!(group_keys(&harness), [0, 1000]);
+}
+
+#[test]
+fn a_narrow_tree_column_keeps_its_ink_out_of_the_next_column() {
+    let mut harness = groups(vec![1]);
+    harness.send(GroupsMessage::Expand(0, true));
+    harness.set_width(&headers(&harness)[0], 24.0);
+    let child = &table_rows(&harness)[1];
+    let second = cells(&harness, child)[1].bounds();
+    let before = ink_runs(&harness, second, 1.0);
+    harness.set_width(&headers(&harness)[0], 160.0);
+    let after = cells(&harness, child)[1].bounds();
+    let relative = |runs: Vec<(f32, f32)>, left: f32| {
+        runs.into_iter()
+            .map(|(a, b)| (a - left, b - left))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        relative(before, second.left),
+        relative(ink_runs(&harness, after, 1.0), after.left)
+    );
 }
 
 #[test]

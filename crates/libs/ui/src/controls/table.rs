@@ -282,6 +282,7 @@ fn header_cell(
 /// Places a cell's content in the column's space before its gap.
 fn cell_of(column: &TableColumn, cell: Element) -> Stack {
     row()
+        .clip_overflow()
         .width(Length::Fill(1.0))
         .justify(column.align)
         .align(Align::Center)
@@ -297,7 +298,8 @@ pub enum SortOrder {
 
 /// A list of rows under a header, with cells in columns. Created with [`table`]. The header stays
 /// in place as the rows scroll, and the header and rows scroll horizontally together when the
-/// columns are wider than the table.
+/// columns are wider than the table. Content wider than its cell is clipped before the gap
+/// to the next column.
 ///
 /// Key rows by item and pass the selected item's current index to [`List::selected`]. Reordering
 /// rows or declaring a selection does not scroll the table. Each column's cell

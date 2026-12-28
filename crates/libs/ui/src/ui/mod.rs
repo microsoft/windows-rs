@@ -1233,6 +1233,15 @@ impl<C: Component> Ui<C> {
         }
     }
 
+    #[cfg(all(feature = "testing", windows))]
+    pub fn laid_out_root(&self, id: WindowId) -> Option<(&Node, Vector2, f32)> {
+        let window = &self.windows[self.find(id)?];
+        if window.stale_layout || !window.has_area() {
+            return None;
+        }
+        Some((window.root.as_ref()?.root(), window.size, window.scale))
+    }
+
     #[cfg(test)]
     pub fn root(&self, id: WindowId) -> &Node {
         let w = self.index(id);

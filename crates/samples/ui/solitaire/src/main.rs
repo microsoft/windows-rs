@@ -371,7 +371,12 @@ impl Component for Solitaire {
             .padding_xy(12.0, HEADER_PADDING)
             .align(Align::Center)
             .child(button("New Game").on_click(cx.message(Message::NewGame)))
-            .child(label(status_line(&self.game)).live(Politeness::Polite));
+            .child(
+                label(status_line(&self.game))
+                    .width(Length::Fill(1.0))
+                    .wrap()
+                    .live(Politeness::Polite),
+            );
         window(cx.responsive(|this: &Self, size, cx| this.board(size, cx)))
             .title_bar(header)
             .into()
@@ -388,6 +393,22 @@ fn main() -> Result<()> {
 mod tests {
     use super::*;
     use windows_ui::testing::*;
+
+    #[test]
+    fn status_fits_beside_the_caption_buttons() {
+        let mut won = Game::new(1);
+        won.tableau = std::array::from_fn(|_| Vec::new());
+        won.face_up = [0; PILES];
+        won.stock.clear();
+        won.foundations = Suit::all().map(|suit| (1..=13).map(|rank| card(rank, suit)).collect());
+        for game in [Game::new(42), won] {
+            let status = status_line(&game);
+            let ui = Harness::new(Solitaire::from(game)).size(360.0, 602.0);
+            let bounds = ui.find(Query::name(&status)).bounds();
+            assert!(bounds.bottom <= ui.find(Query::name("Empty waste")).bounds().top);
+            ui.assert_labels_fit();
+        }
+    }
 
     fn card(rank: u8, suit: Suit) -> Card {
         Card { rank, suit }

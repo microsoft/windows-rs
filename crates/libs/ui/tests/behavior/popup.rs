@@ -943,9 +943,11 @@ fn tab_scrolls_the_popup_content_but_not_the_anchor() {
     harness.click(Query::name("Open"));
     assert_eq!(focused(&harness), "First");
     assert!(!harness.find(Query::name("Last")).is_visible());
+    harness.assert_labels_fit();
     harness.key(VirtualKey::Tab);
     assert_eq!(focused(&harness), "Last");
     assert!(harness.find(Query::name("Last")).is_visible());
+    harness.assert_labels_fit();
     assert_eq!(harness.find(Query::name("Open")).bounds(), anchor);
 }
 

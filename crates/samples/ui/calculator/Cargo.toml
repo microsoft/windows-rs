@@ -5,7 +5,11 @@ edition = "2024"
 publish = false
 
 [dependencies]
+windows-text = { workspace = true }
 windows-ui = { workspace = true, features = ["accessibility"] }
+
+[dev-dependencies]
+windows-ui = { workspace = true, features = ["testing"] }
 
 [lints]
 workspace = true

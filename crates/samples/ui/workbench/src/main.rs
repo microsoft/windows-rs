@@ -178,7 +178,7 @@ impl Component for Workbench {
             .spacing(12.0)
             .child(tabs(PAGES, self.page).on_select(cx.callback(Message::Page)))
             .child(column().height(Length::Fill(1.0)).child(page))
-            .child(label(status).id("status"))
+            .child(label(status).id("status").ellipsis())
             .into()
     }
 }
@@ -193,9 +193,10 @@ impl Workbench {
                 let syncing = project.sync.as_ref().map(|sync| sync.step);
                 let progress: Element = match syncing {
                     Some(step) => progress_bar(step as f32 / SYNC_STEPS as f32)
-                        .width(Length::Fixed(120.0))
+                        .min_width(0.0)
+                        .width(Length::Fill(1.0))
                         .into(),
-                    None => row().width(Length::Fixed(120.0)).into(),
+                    None => row().width(Length::Fill(1.0)).into(),
                 };
                 row()
                     .key(project.id)
@@ -203,10 +204,12 @@ impl Workbench {
                     .padding_xy(8.0, 4.0)
                     .spacing(12.0)
                     .align(Align::Center)
-                    .child(label(project.name.clone()).width(Length::Fill(1.0)))
                     .child(
-                        label(format!("Revision {}", project.revision)).width(Length::Fixed(90.0)),
+                        label(project.name.clone())
+                            .ellipsis()
+                            .width(Length::Fill(2.0)),
                     )
+                    .child(label(format!("Revision {}", project.revision)))
                     .child(progress)
                     .child(
                         button(if syncing.is_some() {
@@ -273,6 +276,14 @@ mod tests {
     fn revision(app: &Workbench, name: &str) -> u32 {
         let project = app.projects.iter().find(|p| p.name == name).unwrap();
         project.revision
+    }
+
+    #[test]
+    fn narrow_projects() {
+        let mut ui = Harness::new(Workbench::new()).size(320.0, 480.0);
+        ui.assert_labels_fit();
+        ui.click(sync("windows"));
+        ui.assert_labels_fit();
     }
 
     #[test]

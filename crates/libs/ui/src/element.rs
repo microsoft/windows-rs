@@ -409,6 +409,7 @@ pub(crate) struct StackProps {
     pub padding: Insets,
     pub align: Align,
     pub justify: Align,
+    pub clip_overflow: bool,
     pub styles: Styles,
     pub elevation: f32,
 }
@@ -421,6 +422,7 @@ impl StackProps {
             padding: Insets::default(),
             align: Align::Stretch,
             justify: Align::Start,
+            clip_overflow: false,
             styles: Styles::default(),
             elevation: 0.0,
         }
@@ -940,6 +942,13 @@ impl Stack {
     /// `Stretch` places them at the start; use `Fill` lengths to fill the stack.
     pub fn justify(mut self, justify: Align) -> Self {
         self.data.props.justify = justify;
+        self
+    }
+
+    /// Clips children that need more room along the stack's direction than remains inside
+    /// its padding. This does not change their measured size or the space given to them.
+    pub fn clip_overflow(mut self) -> Self {
+        self.data.props.clip_overflow = true;
         self
     }
 

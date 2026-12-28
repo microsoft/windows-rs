@@ -70,7 +70,7 @@ impl Calculator {
 impl Component for Calculator {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
         match message {
             Message::Digit(digit) => {
                 let digit = char::from(b'0' + digit);
@@ -146,6 +146,7 @@ impl Component for Calculator {
                 }
             }
         }
+        cx.reveal("end");
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
@@ -190,18 +191,31 @@ impl Component for Calculator {
             keypad = keypad.cell(index / 4, index % 4, key);
         }
 
+        // Keep the keypad still as the number grows. Below body size, scroll instead.
+        let display = cx.responsive(|this: &Self, size, _| {
+            use windows_text::{TextFormat, TextLayout};
+            let text = format_display(&this.display);
+            let metrics = Metrics::STANDARD;
+            let format = TextFormat::new(metrics.font_family, 48.0);
+            let width = TextLayout::new(&text, &format, f32::MAX, f32::MAX)
+                .metrics()
+                .width;
+            let font = (48.0 * (size.x - 32.0) / width).clamp(metrics.font_size, 48.0);
+            scroll_view(
+                row()
+                    .align(Align::Center)
+                    .justify(Align::End)
+                    .child(label(text).size(font))
+                    .child(row().id("end").width(Length::Fixed(16.0))),
+            )
+            .horizontal(true)
+            .into()
+        });
         let mut content = grid()
             .columns([Length::Fill(1.0)])
-            .rows([Length::Auto, Length::Auto, Length::Fill(1.0)])
+            .rows([Length::Auto, Length::Fixed(96.0), Length::Fill(1.0)])
             .cell(0, 0, label("Calculator").size(Metric::SubtitleFontSize))
-            .cell(
-                1,
-                0,
-                row()
-                    .padding(16.0)
-                    .justify(Align::End)
-                    .child(label(format_display(&self.display)).size(48.0)),
-            )
+            .cell(1, 0, display)
             .cell(2, 0, keypad);
         let shortcuts = (0..10)
             .map(|digit| (VirtualKey::NumberPad(digit), Digit(digit)))
@@ -252,4 +266,40 @@ fn main() -> Result<()> {
     Application::new("Calculator")
         .size(350.0, 500.0)
         .run(Calculator::default())
+}
+
+#[test]
+fn entering_more_digits_than_fit_scrolls_to_the_last_digit() {
+    let mut ui = testing::Harness::new(Calculator::default()).size(300.0, 360.0);
+    for _ in 0..40 {
+        ui.key(VirtualKey::NumberPad(8));
+    }
+    let text = format_display(&ui.component().display);
+    let bounds = ui.find(testing::Query::name(&text)).bounds();
+    assert!(bounds.left < 0.0 && bounds.right <= 300.0, "{bounds:?}");
+    ui.assert_labels_fit();
+}
+
+#[test]
+fn the_last_digit_changes_the_display_at_the_default_size() {
+    use windows_ui::testing::*;
+
+    let frame = |digit| {
+        let mut ui = Harness::new(Calculator::default()).size(350.0, 500.0);
+        for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, digit] {
+            ui.key(VirtualKey::NumberPad(n));
+        }
+        let display = Query::name(&format!("1,234,567,890,12{digit}"));
+        ui.find(display.clone());
+        let shot = ui.screenshot();
+        ui.assert_labels_fit();
+        let ui = ui.size(300.0, 360.0).scale(1.25);
+        ui.assert_labels_fit();
+        let bounds = ui.find(display).bounds();
+        assert!(bounds.left >= 0.0 && bounds.right <= 300.0);
+        shot
+    };
+    let a = frame(3);
+    let b = frame(4);
+    assert!((0..a.height()).any(|y| (0..a.width()).any(|x| a.pixel(x, y) != b.pixel(x, y))));
 }

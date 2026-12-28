@@ -179,7 +179,7 @@ fn heat(text: String, (r, g, b): (u8, u8, u8), percent: f64) -> Element {
             (percent * 10.0).min(72.0) as u8,
             Contrast::Transparent,
         )))
-        .child(label(text))
+        .child(label(text).ellipsis())
         .into()
 }
 
@@ -200,9 +200,9 @@ fn cell(item: &Item, column: Column, entries: &metadata::Batch, memory: Option<u
             charts::MEMORY,
             memory.map_or(0.0, |total| value as f64 / total as f64 * 100.0),
         ),
-        Column::Private => label(byte_size(value)).into(),
-        Column::Pid => caption(value.to_string()).into(),
-        _ => label(value.to_string()).into(),
+        Column::Private => label(byte_size(value)).ellipsis().into(),
+        Column::Pid => caption(value.to_string()).ellipsis().into(),
+        _ => label(value.to_string()).ellipsis().into(),
     }
 }
 
