@@ -32,6 +32,7 @@
 //! let mut harness = Harness::new(Counter(0));
 //! harness.click(Query::name("Add"));
 //! assert_eq!(harness.find(Query::id("count")).name(), "Count: 1");
+//! harness.assert_labels_fit();
 //! ```
 //!
 //! One window is driven at a time: the first declared, or the one chosen with
@@ -461,6 +462,56 @@ impl<C: Component> Harness<C> {
         } else {
             Event::FocusOut
         });
+    }
+
+    /// Checks that the driven window has no [`label_overflows`](Self::label_overflows).
+    /// Call after reaching the state and window size you want to check.
+    ///
+    /// # Panics
+    ///
+    /// If a label overflows or there is no current layout to check.
+    #[track_caller]
+    pub fn assert_labels_fit(&self) {
+        let Some((size, scale, hits)) = self.inspect_labels() else {
+            panic!("no current layout to check");
+        };
+        if let Some(hit) = hits.first() {
+            panic!(
+                "{}x{} at scale {scale}: {:?} has ink {:?} outside {:?}",
+                size.x, size.y, hit.text, hit.ink, hit.available
+            );
+        }
+    }
+
+    /// Labels whose glyph ink extends beyond their available space by at least
+    /// half a device pixel.
+    ///
+    /// Checks the driven window's laid-out labels, including those inside buttons and open
+    /// popups. Counts space reachable by scrolling. Checks ink after wrapping and trimming. Does
+    /// not test occlusion by other elements, custom drawings or unbuilt list rows.
+    /// A label can paint outside a row or column without being clipped. Inspect the results
+    /// at the sizes and scales the app supports; overflow can be intentional. Returns an
+    /// empty list if there is no window with a current layout.
+    pub fn label_overflows(&self) -> Vec<LabelOverflow> {
+        self.inspect_labels()
+            .map(|(_, _, hits)| hits)
+            .unwrap_or_default()
+    }
+
+    fn inspect_labels(&self) -> Option<(Vector2, f32, Vec<LabelOverflow>)> {
+        let driver = self.shell.driver.borrow();
+        let (root, size, scale) = driver.ui.laid_out_root(driver.platform.driven?)?;
+        let mut result = Vec::new();
+        let window = Rect::from_xywh(0.0, 0.0, size.x, size.y);
+        for (popup, root) in root.layers() {
+            let area = if popup.is_some() {
+                intersect(window, root.bounds)
+            } else {
+                window
+            };
+            inspect_labels(root, area, scale, &mut result);
+        }
+        Some((size, scale, result))
     }
 
     /// The last frame as painted, in device pixels.
@@ -1091,6 +1142,75 @@ pub enum Keyboard {
     Char(char),
     /// Presses Alt, or releases it.
     Alt(bool),
+}
+
+/// A label reported by [`Harness::label_overflows`]. Both rectangles are in window DIPs.
+#[derive(Debug)]
+pub struct LabelOverflow {
+    /// The label's text before trimming, which can differ from its accessible name.
+    pub text: String,
+    /// The bounding rectangle of the glyph ink before clipping.
+    pub ink: Rect,
+    /// The area available to the label, including space reachable by scrolling.
+    pub available: Rect,
+}
+
+fn inspect_labels(node: &Node, mut area: Rect, scale: f32, result: &mut Vec<LabelOverflow>) {
+    if let Some(slot) = node.clip {
+        area = intersect(area, slot);
+    }
+    if matches!(node.kind, NodeKind::Stack(..)) {
+        area = intersect(area, node.bounds);
+    }
+    if let NodeKind::Label { text, .. } = &node.kind
+        && let Some(line) = text.built()
+        && let Some(ink) = line.ink()
+    {
+        let origin = Text::origin(node.bounds, line);
+        let ink = ink.offset(origin.x, origin.y);
+        if paint::overflows(line, node.bounds) {
+            area = intersect(area, node.bounds);
+        }
+        let tolerance = 0.5 / scale;
+        if ink.left <= area.left - tolerance
+            || ink.right >= area.right + tolerance
+            || ink.top <= area.top - tolerance
+            || ink.bottom >= area.bottom + tolerance
+        {
+            result.push(LabelOverflow {
+                text: text.string.clone(),
+                ink,
+                available: area,
+            });
+        }
+    }
+    let mut children = node.layer_children();
+    if let Some((scroll, extent)) = node.scroll() {
+        // A pinned header scrolls with the rows horizontally, but not vertically.
+        let reachable = |viewport| {
+            let mut clip = intersect(area, viewport);
+            clip.left -= scroll.offset_x as f32;
+            clip.right += (scroll.max_offset_x() - scroll.offset_x) as f32;
+            clip
+        };
+        if let NodeKind::List(list) = &node.kind
+            && let (Some(header), rows) = list.split(children)
+        {
+            inspect_labels(
+                header,
+                reachable(list.header_band(node.bounds)),
+                scale,
+                result,
+            );
+            children = rows;
+        }
+        area = reachable(scroll.viewport);
+        area.top -= scroll.offset as f32;
+        area.bottom += (scroll.max_offset(extent) - scroll.offset) as f32;
+    }
+    for child in children {
+        inspect_labels(child, area, scale, result);
+    }
 }
 
 /// A frame as [`Harness::screenshot`] read it.

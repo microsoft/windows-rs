@@ -622,6 +622,7 @@ fn the_keyboard_scrolls_columns_and_reveals_a_focused_header() {
     assert!(cell.right <= 300.0 && cell.left >= 0.0, "{cell:?}");
     let offset = offset_x(&harness, start);
     assert!(offset > 0.0);
+    harness.assert_labels_fit();
 
     // A header out of view to the left scrolls back into it.
     harness.key(Shortcut::new(VirtualKey::Tab).shift());

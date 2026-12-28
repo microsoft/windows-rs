@@ -621,7 +621,7 @@ fn paint_box(
 
 /// Whether a label's layout is larger than the label. As in WinUI, text is clipped only then, so
 /// glyph ink that overhangs a layout that fits is drawn.
-fn overflows(line: &TextLine, bounds: Rect) -> bool {
+pub(crate) fn overflows(line: &TextLine, bounds: Rect) -> bool {
     let size = line.size();
     size.x > bounds.width() || size.y > bounds.height()
 }

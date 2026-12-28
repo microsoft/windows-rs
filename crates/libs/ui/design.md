@@ -90,6 +90,12 @@ the work the app must do to keep them correct before adding a mechanism.
 
 ### 3. Learn the model by building small apps
 
+Keep label fit checks opt-in. A click can reach a partly clipped button and two different
+accessible names can paint the same digits. Check the laid-out ink, including after wrapping
+and trimming, rather than inferring fit from the access tree. The app chooses the states and
+sizes where all labels should fit. A narrow tree column can clip its indent and name on purpose.
+There the contract is that changing one cell does not change the pixels in the next.
+
 Give each sample one idea and no shared sample framework. A shortcut for a static window
 stops helping at the first edit. Keep the same `Component` from [hello](../../samples/ui/hello)
 onward. A message can be the value itself (`String` or `Appearance`); use an enum when the
