@@ -418,15 +418,15 @@ core can avoid. In each case, show how the change simplifies the app and library
   belongs in a list.
 - **Table cells:** Clip overflowing children in the cell's stack. A panel per cell cost 32 bytes
   per built cell and 157 extra allocations per Pulse update with 18 rows and six columns.
-  Divide `Fill` space with the same running pixel rounding in measure and arrange. Only keep
-  shares when a minimum binds. This saved 1,283 allocations per update in the same table.
+- **Fill space:** Use the same running pixel rounding in measure and arrange. Only keep shares
+  when a minimum binds. This saved 1,283 allocations per Pulse update with 18 rows and six columns.
 - **Text reuse:** Share two single-line trimming formats per thread, not layouts. DirectWrite
   builds the ellipsis even for text that fits. With trimmed numeric cells, sharing the formats
   cut median Pulse layout from 0.89 to 0.72 ms at normal widths and 0.90 to 0.73 ms with all
   columns at 24 DIPs (eight alternating release runs, WARP, 144 DPI). Shaping without trimming
   first made narrow columns slower because overflowing text had to be shaped twice.
-  Reusing DirectWrite layouts between paragraphs with the same text
-  and format cut median layout time per frame from 0.88 to 0.67 ms in Pulse, 2.08 to 1.87 ms in its
+  Reusing DirectWrite layouts between paragraphs with the same text and format cut median layout
+  time per frame from 0.88 to 0.67 ms in Pulse, 2.08 to 1.87 ms in its
   streaming demo and 0.54 to 0.32 ms scrolling Contacts, over nine alternating live runs each. CPU
   use stayed within noise except perhaps in Contacts. It cost two caches, about 90 lines and 3-7 MB.
   Reopen layout reuse for an app measurably slow in text layout.

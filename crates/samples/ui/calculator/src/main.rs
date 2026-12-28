@@ -290,16 +290,17 @@ fn the_last_digit_changes_the_display_at_the_default_size() {
             ui.key(VirtualKey::NumberPad(n));
         }
         let display = Query::name(&format!("1,234,567,890,12{digit}"));
-        ui.find(display.clone());
+        let bounds = ui.find(display.clone()).bounds();
         let shot = ui.screenshot();
+        let width = shot.width() as usize;
+        let pixels =
+            shot.pixels()[bounds.top as usize * width..bounds.bottom as usize * width].to_vec();
         ui.assert_labels_fit();
         let ui = ui.size(300.0, 360.0).scale(1.25);
         ui.assert_labels_fit();
         let bounds = ui.find(display).bounds();
         assert!(bounds.left >= 0.0 && bounds.right <= 300.0);
-        shot
+        pixels
     };
-    let a = frame(3);
-    let b = frame(4);
-    assert!((0..a.height()).any(|y| (0..a.width()).any(|x| a.pixel(x, y) != b.pixel(x, y))));
+    assert!(frame(3) != frame(4));
 }
