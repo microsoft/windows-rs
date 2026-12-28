@@ -126,10 +126,8 @@ impl TableColumns {
                 ),
             None => toggle,
         };
-        let first = row()
+        let first = panel(TreeCell(INDENT * item.depth as f32))
             .width(Length::Fill(1.0))
-            .align(Align::Center)
-            .child(row().width(Length::Fixed(INDENT * item.depth as f32)))
             .child(toggle)
             .child(first);
         self.row(std::iter::once(first.into()).chain(cells))
@@ -172,6 +170,33 @@ fn slot(column: &TableColumn, index: usize) -> Stack {
     match column.width {
         ColumnWidth::Fixed(width) => slot.width(Length::Fixed(width + GAP)),
         ColumnWidth::Fill(weight) => slot.width(Length::Fill(weight)).min_width(MIN_WIDTH + GAP),
+    }
+}
+
+/// The chevron and content share the space after the indent. Either can exceed the column
+/// when it is narrowed, so place both within the cell.
+struct TreeCell(f32);
+
+impl Layout for TreeCell {
+    type Child = ();
+
+    fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+        let mut size = Vector2::new(children.rounding().ceil(self.0), 0.0);
+        for index in 0..children.len() {
+            let child = children.measure(index, width - size.x);
+            size.x += child.x;
+            size.y = size.y.max(child.y);
+        }
+        size
+    }
+
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+        let mut x = children.rounding().ceil(self.0);
+        for index in 0..children.len() {
+            let slot = Rect::from_xywh(x, 0.0, (size.x - x).max(0.0), size.y);
+            children.place_in(index, slot, Align::Start, Align::Center);
+            x += children.desired(index).x;
+        }
     }
 }
 
