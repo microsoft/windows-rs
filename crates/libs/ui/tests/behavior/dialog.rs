@@ -146,6 +146,87 @@ fn focus_moves_into_a_dialog_stays_there_and_returns() {
 }
 
 #[test]
+fn inserting_a_secondary_action_keeps_focus_on_cancel() {
+    let mut ui = flag(|saving| {
+        let mut prompt = dialog("Discard?", label("Body"))
+            .primary_button("Save", Callback::new(|()| panic!()))
+            .close_button("Cancel")
+            .default_button(DialogButton::Close);
+        if !saving {
+            prompt = prompt.secondary_button("Discard", Callback::new(|()| panic!()));
+        }
+        column().child(prompt).into()
+    })
+    .size(600.0, 400.0);
+    assert!(ui.find(Query::name("Cancel")).is_focused());
+    ui.send(false);
+    assert_eq!(ui.focused().unwrap().name(), "Cancel");
+    ui.key(VirtualKey::Enter);
+    ui.send(true);
+    assert_eq!(ui.focused().unwrap().name(), "Cancel");
+}
+
+#[test]
+fn a_default_close_button_keeps_winui_content_dialog_order() {
+    let mut ui = built(|| {
+        column()
+            .child(
+                dialog(
+                    "Discard?",
+                    sized("reference", 40.0, 20.0).style(Style::new().fill(Color::Accent)),
+                )
+                .primary_button("Discard", Callback::new(|()| panic!()))
+                .close_button("Cancel")
+                .default_button(DialogButton::Close),
+            )
+            .into()
+    })
+    .size(600.0, 400.0);
+    let discard = ui.find(Query::name("Discard")).bounds();
+    let cancel = ui.find(Query::name("Cancel")).bounds();
+    assert!(discard.right < cancel.left);
+    assert_eq!(discard.height(), 32.0);
+    assert_eq!(cancel.height(), discard.height());
+    assert!(ui.find(Query::name("Cancel")).is_focused());
+    let frame = ui.screenshot();
+    let fill = |r: Rect| frame.pixel(r.left as u32 + 10, r.top as u32 + 10);
+    let accent = fill(ui.find(Query::name("reference")).bounds());
+    assert_eq!(fill(cancel), accent);
+    assert_ne!(fill(discard), accent);
+    ui.key(VirtualKey::Enter);
+    ui.key(VirtualKey::Left);
+    assert!(ui.find(Query::name("Discard")).is_focused());
+}
+
+#[test]
+fn winui_content_dialog_default_yields_to_focusable_content_and_handled_enter() {
+    let calls = Rc::new(Cell::new(0));
+    let count = calls.clone();
+    let mut ui = built(move || {
+        let count = count.clone();
+        column()
+            .child(
+                dialog("Edit", text_field("Notes").id("notes"))
+                    .primary_button("Save", Callback::new(|()| panic!()))
+                    .secondary_button("Other", Callback::new(move |()| count.set(count.get() + 1)))
+                    .default_button(DialogButton::Secondary),
+            )
+            .into()
+    })
+    .size(600.0, 400.0);
+    assert!(ui.find(Query::id("notes")).is_focused());
+    ui.key(VirtualKey::Enter);
+    assert_eq!(calls.get(), 1);
+    ui.key(VirtualKey::Tab);
+    assert!(ui.find(Query::name("Save")).is_focused());
+    ui.key(VirtualKey::Right);
+    ui.key(VirtualKey::Right);
+    assert!(ui.find(Query::name("Close")).is_focused());
+    ui.key(VirtualKey::Enter);
+    assert_eq!(calls.get(), 1);
+}
+
+#[test]
 fn left_and_right_move_between_the_buttons_without_wrapping() {
     let mut harness = page();
     harness.send(Step::WithSecondary);

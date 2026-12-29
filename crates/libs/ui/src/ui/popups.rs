@@ -124,7 +124,13 @@ impl WindowState {
             let stop = match node {
                 Some(node) if node.is_focusable() => saved,
                 Some(node) => next_stop(content, node),
-                None if id.is_some() => layer_stop(content, |node| modal || node.is_selected()),
+                None if modal => layer_stop(content, |node| {
+                    !node
+                        .behaviors
+                        .iter()
+                        .any(|b| matches!(b, Behavior::DeferModalFocus))
+                }),
+                None if id.is_some() => layer_stop(content, Node::is_selected),
                 None => None,
             };
             if settled && saved.map(|(id, _)| id) == current {
