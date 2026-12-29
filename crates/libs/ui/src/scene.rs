@@ -12,7 +12,7 @@ thread_local! {
     pub(crate) static COMPARES: Cell<usize> = const { Cell::new(0) };
 }
 
-/// Disjoint rectangles in device pixels, or `None` for the whole frame.
+/// Disjoint rectangles in device pixels, empty to keep the current pixels, `None` for a full draw.
 pub(crate) type Damage = Option<Vec<[i32; 4]>>;
 
 /// A frame's commands. Text and drawings are released once drawn, leaving what identifies them.
@@ -242,8 +242,15 @@ impl Scene {
 
     /// Draws the frame. Given the frame on screen, draws only the pixels that differ from it and
     /// returns the rectangles holding them, or `None` if it drew everything.
-    pub fn draw(&self, last: Option<&Self>, surface: &Surface) -> Damage {
+    pub fn draw(&self, last: Option<&Self>, surface: &Surface, pace: bool) -> Damage {
         let mut damage = last.and_then(|last| self.damage(last));
+        // An animation needs a submission to pace its next frame even if no pixel changed.
+        if pace
+            && let Some(rects) = &mut damage
+            && rects.is_empty()
+        {
+            rects.push([0, 0, 1, 1]);
+        }
         let mut commands = self.commands.borrow_mut();
         let mut blocks = Vec::new();
         if let Some(rects) = &damage
@@ -368,9 +375,6 @@ impl Scene {
             }
             i += gone.len();
             j += added.len();
-        }
-        if rects.is_empty() {
-            rects.push([0, 0, 1, 1]);
         }
         Some(rects)
     }

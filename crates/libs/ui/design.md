@@ -512,6 +512,19 @@ core can avoid. In each case, show how the change simplifies the app and library
   Keep memory pressure out of shared tests. A limited hardware probe faulted in the NVIDIA driver.
 - **Frames:** a turn to poll a newly started timer need not draw. Use paint deadlines for
   drawings, arrange only requesting layouts and keep drawing resources while declared.
+- **Window pacing:** share the GPU device, not the frame queue. Each window has a waitable
+  composition chain from its first frame. A busy chain waits for a wake without holding up
+  the other windows. If the pixels match, check `EndDraw` and publish the hit targets and
+  accessibility tree, but keep the frame permit. An animation still submits to pace its next
+  frame. Losing the shared device retires every chain, including those waiting to draw.
+  In two alternating release pairs against `ceb5f29fb0` at 144 DPI, Pulse demo with 20
+  Properties windows used 71-72 MiB of private commit and 27-29 threads instead of 384-387 MiB
+  and 443-445 threads. Changing the search submitted one window instead of 21. Updating all
+  windows still took 9.0-9.5 ms per turn against 8.0-9.6 ms. A single window used about 60 MiB
+  either way. Recheck continuous animation CPU and small window counts: at 60 submissions/s
+  Circles had overlapping cycle counts but often higher reported CPU time. In top-left Pulse
+  drags at 60 and 120 steps/s the Pause glyph stayed aligned with the caption buttons in all
+  432 desktop captures against 429 of 429. This measures composition, not physical display.
 - **Drawing:** paint records commands in a `Scene`, which compares them with the last frame's and
   draws disjoint rectangles in one submission. Merge overlapping ink and skip blocks of commands
   outside each repair, including inside viewport clips. Count the clipped pixel rectangles sent

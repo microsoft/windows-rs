@@ -154,7 +154,7 @@ impl Draw<'_> {
         };
         paint(&local);
         self.repaint.set(local.repaint.get());
-        scene.draw(None, surface);
+        scene.draw(None, surface, false);
     }
 
     /// The host's time for this frame.

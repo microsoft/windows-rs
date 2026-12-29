@@ -455,7 +455,7 @@ fn windows(fixture: &Fixture) -> Vec<IUIAutomationElement> {
 
 /// Waits until the fixture has `count` windows, as nothing signals a window being shown or
 /// destroyed.
-fn wait_for_windows(fixture: &Fixture, count: usize) -> Vec<IUIAutomationElement> {
+pub(super) fn wait_for_windows(fixture: &Fixture, count: usize) -> Vec<IUIAutomationElement> {
     let deadline = Instant::now() + TIMEOUT;
     loop {
         let windows = windows(fixture);
@@ -511,6 +511,32 @@ fn declared_windows_open_close_and_share_the_model() {
             "Name [A]".into(),
         ));
 
+        // Visits change only the inspector's accessibility tree. Each new name must reach
+        // the client even if there is nothing to present, and the next edit must still draw.
+        for visits in 1..=2 {
+            fixture.sync();
+            fixture.log.wait(&Observed::Property(
+                "inspector-editor".into(),
+                UIA_NamePropertyId,
+                format!("Name, {visits} visits"),
+            ));
+        }
+
+        // Resize the secondary chain between submissions. The next edit must still reach
+        // both windows without input in the resized window.
+        for width in [500, 600, 550] {
+            SetWindowPos(
+                hwnd.cast(),
+                core::ptr::null_mut(),
+                0,
+                0,
+                width,
+                300,
+                (SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
+            )
+            .ok()
+            .unwrap();
+        }
         // An edit in the main window shows in the other, which draws the same model.
         let value: IUIAutomationValuePattern = fixture
             .find("name")
