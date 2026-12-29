@@ -39,6 +39,9 @@ Use `Pool` for a private pool and `Pool::scope` for borrowing tasks. Dropping a 
 work to finish. Avoid waiting on tasks queued to the same constrained pool, and handle expected
 failures inside callbacks rather than panicking.
 
+Use `Wait` to run a callback when a Windows handle is signaled. It takes ownership of the handle.
+Arm it once per notification. Canceling or dropping it waits for running callbacks to finish.
+
 Use a dedicated thread for work requiring a stable thread identity or apartment.
 The [pool sample](https://github.com/microsoft/windows-rs/tree/master/crates/samples/threading/pool)
 shows scoped work and thread limits.

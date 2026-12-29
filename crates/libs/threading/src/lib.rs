@@ -8,6 +8,9 @@ use bindings::*;
 mod pool;
 pub use pool::*;
 
+mod wait;
+pub use wait::*;
+
 extern crate alloc;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
