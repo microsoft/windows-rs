@@ -75,7 +75,17 @@ pub(super) fn view(state: &Properties, app: &Monitor, cx: &ViewContext<Monitor>)
         .child(field("Image path", path))
         .child(field("Command line", state.command.clone()))
         .child(stats)
-        .child(caption(status))
+        .child(
+            row()
+                .align(Align::Center)
+                .child(caption(status).width(Length::Fill(1.0)))
+                .children(app.can_end(p.id).then(|| {
+                    let id = p.id;
+                    button("End process")
+                        .enabled(!state.exited && app.end.is_none())
+                        .on_click(cx.callback(move |()| Message::AskEnd(key, id)))
+                })),
+        )
         .child(plot(
             "CPU",
             charts::percent(p.cpu_tenths.map(|v| f64::from(v) / 10.0)),
@@ -96,7 +106,8 @@ pub(super) fn view(state: &Properties, app: &Monitor, cx: &ViewContext<Monitor>)
             io,
             (184, 112, 12),
             Chart::Scaled,
-        ));
+        ))
+        .children(app.end_prompt(key, cx));
     window(content)
         .key(key)
         .title(format!("{} ({}) - Properties", p.name, p.id.pid))
