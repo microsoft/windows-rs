@@ -465,6 +465,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   the first UI Automation request built no snapshot. With 142 nodes, building and comparing a
   typical subsequent snapshot went from 261 Rust allocation requests (219,930 bytes) to 223
   (67,566 bytes). The first build was unchanged. This excludes native provider and event costs.
+  Disconnect at `WM_DESTROY`, not at the client's last release. A UI Automation client held
+  providers for all 150 closed Inspector windows. Discard the published snapshot and queued
+  requests on close, and check the window under the queue lock before posting a request.
 - **Text scope:** `text_area` edits plain text; it is not a code editor engine. Reopen it for wrong
   text or carets, crashes, data loss, accessibility or IME failures, or an app that is measurably
   too slow. If wrapping without shaping causes another bug, first consider removing or narrowing
