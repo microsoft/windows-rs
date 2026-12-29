@@ -246,6 +246,20 @@ fn scrolling_to_the_caret_or_a_text_range_does_not_request_another_reveal() {
 }
 
 #[test]
+fn a_pending_animation_catches_up_when_its_surface_is_ready() {
+    let mut ui = slider();
+    present(&mut ui);
+    ui.tick(at(1010));
+    ui.window_mut(MAIN).waiting = true;
+    for time in [1020, 1040] {
+        ui.tick(at(time));
+        assert_eq!(slid(&ui), 10.0);
+    }
+    present(&mut ui);
+    assert_eq!(slid(&ui), 40.0);
+}
+
+#[test]
 fn a_layout_that_requests_frames_animates_until_it_stops_requesting() {
     let mut ui = slider();
     assert!(ui.animating());

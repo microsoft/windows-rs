@@ -3,35 +3,36 @@
 //! The backend owns its window class, window procedure, and frame loop rather than using
 //! windows-window. The host receives each window's messages from `WM_NCCREATE`, and the loop
 //! renders after every message. The turn order shared with tests is in `driver`; this module
-//! supplies its native side. Task wakers post `WM_APP` to a message-only window that also owns the
-//! clipboard, so neither depends on a declared window; wakes between turns post one message. A
-//! task deadline sets a high-resolution
-//! waitable timer the loop waits on with the message queue, since window timers round to the
-//! 15.6 ms system tick and can fire early; once it fires, the host sets it again even for the
-//! same deadline. The system's move, size, and menu loops never return to the frame loop, so while
-//! one runs a window timer at the minimum period runs turns, checking the deadline without
-//! waiting. Messages a handler causes, such as `WM_SIZE` from `SetWindowPos`, get default
-//! processing rather than reentering the host. The loop ends when the application exits, and
-//! `run` then destroys the remaining windows.
+//! supplies its native side. Tasks and swap chains wake the loop by posting `WM_APP` to a
+//! message-only window that also owns the clipboard. Wakes between turns post one message.
+//! A task deadline sets a high-resolution waitable timer the loop waits on with the message
+//! queue, since window timers round to the 15.6 ms system tick and can fire early. Once it
+//! fires, the host sets it again even for the same deadline. The system's move, size, and menu
+//! loops take over dispatch, so a window timer runs turns at the minimum period during those
+//! loops, checking the deadline without waiting. Messages a handler causes, such as `WM_SIZE`
+//! from `SetWindowPos`, get default processing rather than reentering the host. The loop ends
+//! when the application exits, and `run` then destroys the remaining windows.
 //!
 //! The host keeps a `Native` per [`WindowId`]. The driver can create a window during input to
 //! lay it out for a request. The frame loop draws its first frame before `ShowWindow`. A saved
 //! placement is applied twice before the window is shown, so a size saved on a monitor with
-//! another DPI is not rescaled by `WM_DPICHANGED`. Titles are set after the frame is drawn and
-//! before its UIA events. The pointer shape applies on `WM_SETCURSOR` (client area only) and
-//! after input and frames, since `WM_SETCURSOR` precedes the move it belongs to and stops during
-//! capture.
+//! another DPI is not rescaled by `WM_DPICHANGED`. A busy swap chain defers only that window's
+//! drawing. Titles are set before UIA events. The pointer shape applies on `WM_SETCURSOR`
+//! (client area only) and after input and frames, since `WM_SETCURSOR` precedes the move it
+//! belongs to and stops during capture.
 
 use super::*;
 use crate::driver::Input;
 use bindings::*;
 use std::cell::{Cell, RefCell};
+use std::os::windows::io::{IntoRawHandle, OwnedHandle};
 use std::ptr::NonNull;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::task::Wake;
 use windows_canvas::{AlphaMode, GpuDevice, SwapChain, is_device_lost};
 use windows_core::{PCWSTR, w};
+use windows_threading::Wait;
 
 /// Posted by task wakers so the frame loop runs the tasks.
 const WM_WAKE: i32 = WM_APP;
@@ -84,9 +85,14 @@ fn turn<C: Component>(shell: &Rc<Shell<C, Win32>>, fired: bool) -> Next {
         if fired {
             driver.platform.timer.fired();
         }
-        driver.platform.wake.posted.store(false, Ordering::Release);
+        // Acquire readiness published by a callback that coalesced its wake with another.
+        driver.platform.wake.posted.swap(false, Ordering::AcqRel);
     }
-    shell.frame()
+    let next = shell.frame();
+    if next == Next::Wait {
+        return shell.driver.borrow().platform.wake.before_wait();
+    }
+    next
 }
 
 /// A turn from the timer a system modal loop dispatches, checking the deadline timer that the
@@ -142,11 +148,99 @@ struct WindowShared {
 }
 
 struct Graphics {
+    wait: FrameWait,
     device: GpuDevice,
     chain: SwapChain,
     images: Images,
     /// The DPI the swap chain draws at.
     dpi: f32,
+}
+
+impl Graphics {
+    fn new(
+        device: GpuDevice,
+        wake: Arc<WakeWindow>,
+        native: &Native,
+        hwnd: HWND,
+        width: u32,
+        height: u32,
+    ) -> Result<Self> {
+        // Only a title bar with content needs transparency for the system buttons.
+        let alpha = if native.shared.style.get().title_bar {
+            AlphaMode::Premultiplied
+        } else {
+            AlphaMode::Ignore
+        };
+        // SAFETY: the window is live here. If paint destroys it, we end the drawing
+        // session without presenting and retire the chain with Native.
+        let (chain, handle) = unsafe {
+            device.create_waitable_composition_swap_chain_for_hwnd(
+                hwnd.cast(),
+                width,
+                height,
+                alpha,
+            )?
+        };
+        Ok(Self {
+            wait: FrameWait::new(handle, wake),
+            device,
+            chain,
+            images: Images::default(),
+            dpi: 0.0,
+        })
+    }
+}
+
+// Poll first: an idle window normally has a frame available, so it need not schedule a callback.
+struct FrameWait {
+    wait: Wait,
+    ready: Arc<AtomicBool>,
+    state: WaitState,
+}
+
+enum WaitState {
+    Idle,
+    Armed,
+    Acquired,
+}
+
+impl FrameWait {
+    fn new(handle: OwnedHandle, wake: Arc<WakeWindow>) -> Self {
+        let ready = Arc::new(AtomicBool::new(false));
+        let signal = ready.clone();
+        // SAFETY: DXGI returns an owned waitable handle. Only the wait closes it.
+        let wait = unsafe {
+            Wait::from_raw_handle(handle.into_raw_handle(), move || {
+                signal.store(true, Ordering::Release);
+                wake.wake_by_ref();
+            })
+        };
+        Self {
+            wait,
+            ready,
+            state: WaitState::Idle,
+        }
+    }
+
+    fn acquire(&mut self) -> bool {
+        match self.state {
+            WaitState::Acquired => return true,
+            WaitState::Armed if !self.ready.swap(false, Ordering::AcqRel) => return false,
+            WaitState::Idle if !self.wait.try_wait() => {
+                self.state = WaitState::Armed;
+                self.wait.arm();
+                return false;
+            }
+            _ => {}
+        }
+        // DXGI signals once per presentation, not once per attempt to draw.
+        self.state = WaitState::Acquired;
+        true
+    }
+
+    fn submitted(&mut self) {
+        self.state = WaitState::Idle;
+    }
 }
 
 /// Native calls that can send messages, made with the driver free.
@@ -181,6 +275,13 @@ enum WindowCall {
 }
 
 impl Win32 {
+    fn lost(&mut self) -> Drawn {
+        for native in &mut self.natives {
+            native.graphics = None;
+        }
+        Drawn::Lost
+    }
+
     fn native(&self, id: WindowId) -> Option<(HWND, &Native)> {
         let native = self.natives.iter().find(|native| native.id == id)?;
         Some((native.shared.hwnd.get()?.as_ptr(), native))
@@ -528,54 +629,42 @@ impl Platform for Win32 {
         create: bool,
         paint: &mut dyn FnMut(&Surface, bool) -> Damage,
     ) -> Drawn {
-        let Some((hwnd, native)) = self.native_mut(id) else {
+        let Some(index) = self.natives.iter().position(|n| n.id == id) else {
             return Drawn::Skipped;
         };
+        let native = &self.natives[index];
+        let Some(hwnd) = native.shared.hwnd.get() else {
+            return Drawn::Skipped;
+        };
+        let hwnd = hwnd.as_ptr();
         let width = (size.x * scale).round() as u32;
         let height = (size.y * scale).round() as u32;
         let dpi = (scale * 96.0).round();
-        let retained = native.graphics.as_ref().is_some_and(|graphics| {
-            graphics.dpi == dpi
-                && graphics.chain.width() == width
-                && graphics.chain.height() == height
-        });
         if native.graphics.is_none() {
             if !create {
                 return Drawn::Skipped;
             }
-            // A transparent surface costs more to compose, so only a title bar with content, whose
-            // system buttons show through, has one.
-            let alpha = if native.shared.style.get().title_bar {
-                AlphaMode::Premultiplied
-            } else {
-                AlphaMode::Ignore
+            let device = match self.natives.iter().find_map(|n| n.graphics.as_ref()) {
+                Some(other) => Ok(other.device.clone()),
+                None => GpuDevice::new(),
             };
-            let graphics = GpuDevice::new().and_then(|device| {
-                // SAFETY: the window is live here. If paint destroys it, we end the
-                // drawing session without presenting and retire the chain with Native.
-                let chain = unsafe {
-                    device.create_composition_swap_chain_for_hwnd(
-                        hwnd.cast(),
-                        width,
-                        height,
-                        alpha,
-                    )?
-                };
-                Ok(Graphics {
-                    device,
-                    chain,
-                    images: Images::default(),
-                    dpi: 0.0,
-                })
-            });
-            match graphics {
-                Ok(graphics) => native.graphics = Some(graphics),
-                Err(error) if is_device_lost(error.code()) => return Drawn::Lost,
+            match device.and_then(|device| {
+                Graphics::new(device, self.wake.clone(), native, hwnd, width, height)
+            }) {
+                Ok(graphics) => self.natives[index].graphics = Some(graphics),
+                Err(error) if is_device_lost(error.code()) => return self.lost(),
                 Err(error) => panic!("{error:?}"),
             }
         }
 
+        let native = &mut self.natives[index];
         let graphics = native.graphics.as_mut().unwrap();
+        if !graphics.wait.acquire() {
+            return Drawn::Pending;
+        }
+        let retained = graphics.dpi == dpi
+            && graphics.chain.width() == width
+            && graphics.chain.height() == height;
         if graphics.dpi != dpi {
             graphics.chain.set_dpi(dpi, dpi);
             graphics.dpi = dpi;
@@ -616,11 +705,16 @@ impl Platform for Win32 {
                 chain.end_draw_result()?;
                 return Ok(Drawn::Skipped);
             }
+            if damage.as_ref().is_some_and(Vec::is_empty) {
+                chain.end_draw_result()?;
+                return Ok(Drawn::Retained);
+            }
             let presented = match damage {
                 Some(rects) => chain.present_rects_pixels(&rects),
                 None => chain.present(),
             }?;
             Ok(if presented {
+                graphics.wait.submitted();
                 Drawn::Presented
             } else {
                 Drawn::Lost
@@ -631,10 +725,7 @@ impl Platform for Win32 {
         // happen, unlike device loss, which recreates the graphics on the next frame.
         match result {
             Err(error) if !is_device_lost(error.code()) => panic!("{error:?}"),
-            Ok(Drawn::Lost) | Err(_) => {
-                native.graphics = None;
-                Drawn::Lost
-            }
+            Ok(Drawn::Lost) | Err(_) => self.lost(),
             Ok(drawn) => drawn,
         }
     }
@@ -1299,6 +1390,15 @@ struct WakeWindow {
 }
 
 impl WakeWindow {
+    fn before_wait(&self) -> Next {
+        // A nested message loop during this turn may have dispatched WM_WAKE already.
+        if self.posted.load(Ordering::Acquire) {
+            Next::Frame
+        } else {
+            Next::Wait
+        }
+    }
+
     fn new(hwnd: HWND) -> Self {
         Self {
             hwnd: AtomicUsize::new(hwnd as usize),
@@ -1997,30 +2097,87 @@ mod tests {
         shell.step(|driver| driver.platform.destroy(id));
     }
 
-    fn destroy_during_paint(paint: impl Fn(&Surface)) -> Drawn {
+    fn paint_on_warp(paint: impl Fn(HWND, &Surface) -> Damage) -> Drawn {
         let (shell, id, _) = hidden_window(Page);
-        shell.step(|driver| {
+        let drawn = shell.step(|driver| {
+            let wake = driver.platform.wake.clone();
             let (hwnd, native) = driver.platform.native_mut(id).unwrap();
             let device = GpuDevice::new_warp().unwrap();
-            native.graphics = Some(Graphics {
-                chain: device.create_swap_chain(100, 100).unwrap(),
-                device,
-                images: Images::default(),
-                dpi: 96.0,
-            });
+            native.graphics = Some(Graphics::new(device, wake, native, hwnd, 100, 100).unwrap());
             driver.platform.draw(
                 id,
                 Vector2::new(100.0, 100.0),
                 1.0,
                 false,
-                &mut |surface, _| {
-                    paint(surface);
-                    unsafe { DestroyWindow(hwnd).ok().unwrap() };
-                    // DXGI rejects a partial first frame if the host tries to submit it.
-                    Some(vec![[0, 0, 8, 8]])
-                },
+                &mut |surface, _| paint(hwnd, surface),
             )
+        });
+        shell.step(|driver| driver.platform.destroy(id));
+        drawn
+    }
+
+    fn destroy_during_paint(paint: impl Fn(&Surface)) -> Drawn {
+        paint_on_warp(|hwnd, surface| {
+            paint(surface);
+            unsafe { DestroyWindow(hwnd).ok().unwrap() };
+            // DXGI rejects a partial first frame if the host tries to submit it.
+            Some(vec![[0, 0, 8, 8]])
         })
+    }
+
+    fn fail_end_draw(surface: &Surface) {
+        // Drawing a bitmap into itself defers D2DERR_BITMAP_BOUND_AS_TARGET to EndDraw.
+        let session = surface.session;
+        let bitmap = session.create_bitmap_target_with_size(8, 8).unwrap();
+        session.with_target(&bitmap, || session.draw_image(&bitmap));
+    }
+
+    #[test]
+    fn a_second_window_shares_the_device_and_a_paint_loss_retires_both_chains() {
+        let (shell, first, _) = hidden_window(Page);
+        let second = WindowId(first.0 + 1);
+        create(&shell, second, String::new(), WindowStyle::default(), None).unwrap();
+        shell.step(|driver| {
+            let platform = &mut driver.platform;
+            let wake = platform.wake.clone();
+            let (hwnd, native) = platform.native_mut(first).unwrap();
+            let device = GpuDevice::new_warp().unwrap();
+            native.graphics =
+                Some(Graphics::new(device.clone(), wake, native, hwnd, 100, 100).unwrap());
+            let drawn = platform.draw(
+                second,
+                Vector2::new(100.0, 100.0),
+                1.0,
+                true,
+                &mut |surface, _| {
+                    assert_eq!(surface.device.d3d_device(), device.d3d_device());
+                    surface.fail(windows_canvas::device_lost_error());
+                    None
+                },
+            );
+            assert!(matches!(drawn, Drawn::Lost));
+            assert!(!platform.has_surface(first));
+            assert!(!platform.has_surface(second));
+            platform.destroy(second);
+            platform.destroy(first);
+        });
+    }
+
+    #[test]
+    fn empty_damage_does_not_submit() {
+        assert!(matches!(
+            paint_on_warp(|_, _| Some(Vec::new())),
+            Drawn::Retained
+        ));
+    }
+
+    #[test]
+    #[should_panic(expected = "0x88990025")]
+    fn empty_damage_does_not_hide_an_end_draw_error() {
+        paint_on_warp(|_, surface| {
+            fail_end_draw(surface);
+            Some(Vec::new())
+        });
     }
 
     #[test]
@@ -2031,12 +2188,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "0x88990025")]
     fn destruction_during_paint_does_not_hide_an_end_draw_error() {
-        destroy_during_paint(|surface| {
-            // Drawing a bitmap into itself defers D2DERR_BITMAP_BOUND_AS_TARGET to EndDraw.
-            let session = surface.session;
-            let bitmap = session.create_bitmap_target_with_size(8, 8).unwrap();
-            session.with_target(&bitmap, || session.draw_image(&bitmap));
-        });
+        destroy_during_paint(fail_end_draw);
     }
 
     #[cfg(feature = "accessibility")]
@@ -2100,15 +2252,51 @@ mod tests {
         }
     }
 
+    fn take_wake(hwnd: HWND) -> bool {
+        let mut message = MSG::default();
+        let range = WM_WAKE as u32;
+        unsafe { PeekMessageW(&mut message, hwnd, range, range, PM_REMOVE as u32).as_bool() }
+    }
+
+    #[test]
+    fn a_frame_wait_transfers_each_signal_once_and_can_be_retired_armed() {
+        use std::os::windows::io::BorrowedHandle;
+        let hwnd = window::create_message_only().unwrap();
+        let wake = Arc::new(WakeWindow::new(hwnd));
+        let mut timer = DeadlineTimer::new().unwrap();
+        let handle = unsafe { BorrowedHandle::borrow_raw(timer.handle) };
+        let mut wait = FrameWait::new(handle.try_clone_to_owned().unwrap(), wake.clone());
+        for _ in 0..2 {
+            assert!(!wait.acquire());
+            assert!(!wait.acquire());
+            timer.set(Some(Instant::now()));
+            let until = Instant::now() + Duration::from_secs(5);
+            while !take_wake(hwnd) {
+                assert!(Instant::now() < until);
+                unsafe {
+                    MsgWaitForMultipleObjectsEx(0, core::ptr::null(), 5000, QS_ALLINPUT as u32, 0);
+                }
+            }
+            // The nested loop consumed the only message before the frame loop went to sleep.
+            assert_eq!(wake.before_wait(), Next::Frame);
+            wake.posted.swap(false, Ordering::AcqRel);
+            assert_eq!(wake.before_wait(), Next::Wait);
+            assert!(wait.acquire());
+            // No submission consumes the signal when the pixels are unchanged.
+            assert!(wait.acquire());
+            wait.submitted();
+            timer.fired();
+        }
+        assert!(!wait.acquire());
+        drop(wait);
+        unsafe { DestroyWindow(hwnd).ok().unwrap() };
+    }
+
     #[test]
     fn a_wake_from_another_thread_posts_to_the_message_window() {
         let hwnd = window::create_message_only().unwrap();
         let wake = Arc::new(WakeWindow::new(hwnd));
-        let posted = || {
-            let mut message = MSG::default();
-            let range = WM_WAKE as u32;
-            unsafe { PeekMessageW(&mut message, hwnd, range, range, PM_REMOVE as u32).as_bool() }
-        };
+        let posted = || take_wake(hwnd);
         let waker = Waker::from(wake.clone());
         std::thread::spawn(move || {
             waker.wake_by_ref();

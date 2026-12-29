@@ -54,6 +54,10 @@ pub(crate) enum Next {
 /// What drawing a frame did.
 pub(crate) enum Drawn {
     Presented,
+    /// The pixels already match. Publish the new hit targets and accessibility snapshot.
+    Retained,
+    /// The platform will wake the loop when this surface can be drawn.
+    Pending,
     /// Nothing was submitted, as when the window has no surface or was destroyed during paint.
     Skipped,
     /// The device was lost and the frame discarded.
@@ -119,7 +123,8 @@ pub(crate) trait Platform: Sized {
     fn has_surface(&self, id: WindowId) -> bool;
     /// Draws and presents a frame. A surface is created only when `create` is set. Device loss is
     /// [Drawn::Lost]; any other failure panics. Pass `true` to `paint` only when the host can
-    /// present just the returned pixel rectangles. `None` means the entire frame was painted.
+    /// present just the returned pixel rectangles. `None` means the entire frame was painted;
+    /// an empty list keeps the last frame without submitting.
     fn draw(
         &mut self,
         id: WindowId,
@@ -381,7 +386,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
         }
         let drawn = self.process(publish);
         self.drain();
-        if !matches!(drawn, Drawn::Lost) {
+        if !matches!(drawn, Drawn::Lost | Drawn::Pending) {
             self.reveal(id);
         }
     }
@@ -587,11 +592,13 @@ impl<C: Component, P: Platform> Driver<C, P> {
     }
 
     fn needs_frame(&self) -> bool {
-        self.ui.busy()
+        self.ui.needs_turn(|| self.all_shown())
             || self.ui.animating()
             || self.windows.len() != self.ui.windows().count()
             || self.ui.windows().any(|id| {
-                !self.shown(id) || self.ui.window(id).stale_native || self.ui.needs_frame(id)
+                let window = self.ui.window(id);
+                window.stale_native
+                    || !window.waiting && (!self.shown(id) || self.ui.needs_frame(id))
             })
     }
 
@@ -640,12 +647,15 @@ impl<C: Component, P: Platform> Driver<C, P> {
         self.sync_caption(id);
     }
 
+    fn all_shown(&self) -> bool {
+        self.windows.iter().all(|w| w.show.is_none()) && self.uncreated().is_none()
+    }
+
     /// Brings the window a `Context::activate` request asks for to the foreground.
     fn activate(&mut self) {
         self.ui.prepare_view();
         // Showing any new window can take the foreground from the requested one.
-        if self.windows.iter().all(|w| w.show.is_none())
-            && self.uncreated().is_none()
+        if self.all_shown()
             && let Some(id) = self.ui.take_activation()
         {
             self.platform.activate(id);
@@ -747,15 +757,21 @@ impl<C: Component, P: Platform> Driver<C, P> {
                 None
             }
         });
+        ui.window_mut(id).waiting = matches!(drawn, Drawn::Pending);
         match drawn {
-            Drawn::Presented => {
+            Drawn::Presented | Drawn::Retained => {
                 let submitted = ui.submitted(id);
                 platform.publish(id, submitted, scale);
                 // A frame can move content under a stationary pointer.
                 platform.cursor(id, ui.cursor(id));
             }
-            Drawn::Skipped => {}
-            Drawn::Lost => ui.discard(id),
+            Drawn::Skipped | Drawn::Pending => {}
+            Drawn::Lost => {
+                // The platform retires every surface on the lost device, including idle ones.
+                for window in &self.windows {
+                    ui.discard(window.id);
+                }
+            }
         }
         drawn
     }

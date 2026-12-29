@@ -354,7 +354,7 @@ fn sparse_changes_inside_a_viewport_skip_distant_commands() {
     draw(&device, &images, &target, |surface| {
         let (last, current) = (frame(false), frame(true));
         crate::scene::VISITS.set(0);
-        let repairs = current.draw(Some(&last), surface).unwrap();
+        let repairs = current.draw(Some(&last), surface, false).unwrap();
         assert_eq!(repairs.len(), 16);
         // Allow several passes over the grid, but not one per repair.
         let visits = crate::scene::VISITS.get();
@@ -394,7 +394,7 @@ fn scattered_commands_do_not_force_a_scan_per_repair() {
             let last = frame(scattered, Rgba::from_rgb8(0, 0, 0));
             let current = frame(scattered, Rgba::from_rgb8(255, 0, 0));
             crate::scene::VISITS.set(0);
-            let repairs = current.draw(Some(&last), surface);
+            let repairs = current.draw(Some(&last), surface, false);
             let visits = crate::scene::VISITS.get();
             if scattered {
                 assert_eq!(visits, 1024 + 125);
@@ -427,7 +427,7 @@ fn half_the_buffer_stays_partial_at_fractional_scale() {
     draw(&device, &images, &target, |surface| {
         let last = frame(Rgba::from_rgb8(0, 0, 0));
         let current = frame(Rgba::from_rgb8(255, 0, 0));
-        let repairs = current.draw(Some(&last), surface).unwrap();
+        let repairs = current.draw(Some(&last), surface, false).unwrap();
         assert_eq!(repairs, [[0, 0, 25, 100], [28, 0, 53, 100]]);
     });
 }
@@ -454,7 +454,7 @@ fn combined_repairs_stop_comparison_above_half_the_window() {
     draw(&device, &images, &target, |surface| {
         let changed = |width| {
             let last = frame(width, Rgba::from_rgb8(0, 0, 0));
-            frame(width, Rgba::from_rgb8(255, 0, 0)).draw(Some(&last), surface)
+            frame(width, Rgba::from_rgb8(255, 0, 0)).draw(Some(&last), surface, false)
         };
         assert_eq!(changed(25.0).unwrap().len(), 2);
         crate::scene::COMPARES.set(0);
@@ -488,7 +488,7 @@ fn distant_changes_leave_the_pixels_between_them_untouched() {
     let last = frame(red);
     draw(&device, &images, &target, |surface| {
         surface.clear(red);
-        let repairs = frame(white).draw(Some(&last), surface).unwrap();
+        let repairs = frame(white).draw(Some(&last), surface, false).unwrap();
         assert_eq!(repairs.len(), 6);
         for n in 0..6 {
             let x = n * 18;
@@ -524,10 +524,12 @@ fn repairs_exclude_the_extra_pixel_of_a_rounded_out_window() {
     let white = Rgba::from_rgb8(255, 255, 255);
     let last = frame(red, red);
     draw(&device, &images, &target, |surface| {
-        let repairs = frame(white, white).draw(Some(&last), surface).unwrap();
+        let repairs = frame(white, white)
+            .draw(Some(&last), surface, false)
+            .unwrap();
         assert_eq!(repairs, [[7, 7, 14, 14]]);
-        let repairs = frame(red, white).draw(Some(&last), surface).unwrap();
-        assert_eq!(repairs, [[0, 0, 1, 1]]);
+        let repairs = frame(red, white).draw(Some(&last), surface, false).unwrap();
+        assert!(repairs.is_empty());
     });
 }
 
@@ -544,7 +546,7 @@ fn a_fill_past_a_clip_within_its_last_pixel_is_drawn() {
     scene.clear(Rgba::from_rgb8(0, 0, 0));
     scene.clip(clip, &mut || scene.fill(fill, 0.0, red));
     draw(&device, &images, &target, |surface| {
-        scene.draw(None, surface);
+        scene.draw(None, surface, false);
     });
     let recorded = target.read_pixels().unwrap();
     draw(&device, &images, &target, |surface| {
@@ -590,6 +592,25 @@ fn removing_a_sharp_join_leaves_none_of_it() {
         }
     }
     assert!(screen.chunks(4).all(|pixel| pixel == &screen[..4]));
+}
+
+#[test]
+fn identical_pixels_need_no_submission_unless_the_drawing_requests_another_frame() {
+    let device = GpuDevice::new_warp().unwrap();
+    let images = Images::default();
+    let target = device.create_render_target(800, 600).unwrap();
+    let mut ui = swap([|_| {}, |draw| draw.request_frame()]);
+    draw(&device, &images, &target, |surface| ui.paint(MAIN, surface));
+    ui.submitted(MAIN);
+    for animate in [true, false] {
+        ui.queue(());
+        ui.update();
+        draw(&device, &images, &target, |surface| {
+            let repairs = ui.paint_retained(MAIN, surface).unwrap();
+            assert_eq!(!repairs.is_empty(), animate);
+        });
+        ui.submitted(MAIN);
+    }
 }
 
 /// Windows can say that pixels need drawing again though no command changed, such as after a
