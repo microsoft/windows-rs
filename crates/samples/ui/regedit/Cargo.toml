@@ -1,0 +1,16 @@
+[package]
+name = "sample_ui_regedit"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+windows-registry = { workspace = true }
+windows-sys = { workspace = true, features = ["Win32_Globalization", "Win32_Security", "Win32_System_Registry", "Win32_System_Threading"] }
+windows-ui = { workspace = true, features = ["accessibility"] }
+
+[dev-dependencies]
+windows-ui = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

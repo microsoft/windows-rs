@@ -17,7 +17,7 @@ workspace = true
 
 [dev-dependencies.windows-sys]
 workspace = true
-features = ["Win32_Foundation", "Win32_System_Registry"]
+features = ["Win32_Foundation", "Win32_Security", "Win32_System_Registry"]
 
 [dev-dependencies.windows]
 workspace = true

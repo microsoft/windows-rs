@@ -291,6 +291,32 @@ Other Pulse investigations, one at a time:
 - **Latency:** separate input, submission, desktop updates and physical display. Keep workloads,
   recording semantics and measurements in the [Pulse reference](../pulse/plan.md).
 
+### Registry Editor
+
+Use [Registry Editor](../../samples/ui/regedit/readme.md) to test list identity alongside Pulse.
+Sort a selected row out of the viewport, filter it out and back in, then refresh after an
+insertion or deletion. The app can restore a selection by name across reads without letting
+a queued edit target a replacement row. An Undo command has a shorter lifetime than its row:
+after Undo and Redo, the same row offers Undo again but the old command must not run.
+
+Close and reopen Modify on the same row. Text, Save and Cancel from the first dialog must
+not affect the second. The draft owns the write task and has its own id. The browser keeps
+the original value, defers watched snapshots and installs the inverse command on success.
+A child component would still need the id check and a way to report the committed value.
+
+Keep list events indexed. End selects a row before the list builds it, so the visual key
+need not exist yet. Pulse uses numeric element keys but selects a process instance or a group
+name. Regedit's invocation also needs the expansion state from the displayed order. Helpers
+that capture an `Rc` for selection, invocation and expansion still require the app to supply
+the matching order and map rows to commands. Revisit if one declaration can enforce that
+correspondence without building offscreen rows or copying the order on each edit.
+
+While watching a key, insert a value above the one being inspected. The new snapshot must
+reject stale row commands without resetting focus or scroll in the unchanged byte inspector.
+Its element key and the callback's snapshot id have different lifetimes. Cancelling delivery
+also does not interrupt a native wait: the task owns the watched key so closing it signals
+the event even without another write.
+
 ### Test Reactor workloads, not control counts
 
 Use the original repros, including closed issues. A different implementation is not evidence that

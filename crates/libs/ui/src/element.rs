@@ -1826,8 +1826,9 @@ impl List {
     /// frame was drawn, the handler gets the current index of the row with the same key. The
     /// list checks the rows in view and the original index. Key rows that can move or be removed.
     ///
-    /// The index belongs to this view. If an earlier message can reorder or remove items, map
-    /// the index to an item id in the callback, not in [`Component::update`].
+    /// Keyboard navigation can select a row before the list builds it. Map the index through
+    /// the data for this view, not through the built elements. If an earlier message can reorder
+    /// or remove items, map the index to an item id in the callback, not in [`Component::update`].
     pub fn on_select(mut self, callback: Callback<usize>) -> Self {
         self.data.on_select = Some(callback);
         self
@@ -1863,7 +1864,8 @@ impl List {
     /// technology, or with an element in the row that calls
     /// [`expand_row`](ViewContext::expand_row), such as the chevron of a
     /// [`TableColumns::tree_row`](crate::TableColumns::tree_row). As WinUI's `TreeView` raises one
-    /// `Expanding` event for each, this is the only handler.
+    /// `Expanding` event for each, this is the only handler. The index belongs to this view,
+    /// as in [`on_select`](Self::on_select).
     pub fn on_expand(mut self, callback: Callback<(usize, bool)>) -> Self {
         self.data.on_expand = Some(callback);
         self

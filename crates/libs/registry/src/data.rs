@@ -6,6 +6,9 @@ pub struct Data {
     len: usize,
 }
 
+// Data uniquely owns its allocation on the process heap, which can be freed on any thread.
+unsafe impl Send for Data {}
+
 impl Data {
     pub fn new(len: usize) -> Self {
         unsafe {
