@@ -22,6 +22,7 @@ fn main() {
             "D2D1_MAP_OPTIONS_READ",
             "CreateWindowExW",
             "DestroyWindow",
+            "WaitForSingleObject",
             "IDXGISwapChain1::GetDesc1",
             "IDXGISwapChain1::GetHwnd",
             "IDXGISwapChain::GetBuffer",
