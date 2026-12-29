@@ -3,6 +3,7 @@ use super::*;
 mod charts;
 mod performance;
 mod processes;
+mod properties;
 
 pub use charts::Resource;
 pub use processes::COLUMNS;
@@ -190,12 +191,15 @@ pub fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Element {
                 .enabled(app.stopped.is_none())
                 .on_click(cx.callback(|()| Message::Pause)),
         );
-    window(cx.responsive(page).on_key(find, search))
+    let main = window(cx.responsive(page).on_key(find, search))
+        .key(0u64)
         .on_close(cx.callback(Message::Close))
         .title_bar(toolbar)
         .min_width(800.0)
-        .min_height(420.0)
-        .into()
+        .min_height(420.0);
+    windows(
+        std::iter::once(main).chain(app.properties.iter().map(|p| properties::view(p, app, cx))),
+    )
 }
 
 fn page(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Element {

@@ -34,6 +34,7 @@
     GetIfTable2Ex
     GetMessagePos
     GetModuleHandleW
+    GetProcessIoCounters
     GetProcessTimes
     GetSystemCpuSetInformation
     GetWindowRect
@@ -52,6 +53,7 @@
     MB_ICONERROR
     MessageBoxW
     MibIfTableNormalWithoutStatistics
+    NtQueryInformationProcess
     NtQuerySystemInformation
     OpenProcess
     PdhAddEnglishCounterW
@@ -67,6 +69,7 @@
     PDH_MORE_DATA
     PERF_100NSEC_TIMER_INV
     PROCESS_QUERY_LIMITED_INFORMATION
+    ProcessCommandLineInformation
     QueryFullProcessImageNameW
     RegisterClassW
     RGN_DIFF

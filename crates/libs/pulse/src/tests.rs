@@ -13,6 +13,12 @@ fn demo() -> Harness<Monitor> {
     ui
 }
 
+fn selected_pid(ui: &Harness<Monitor>) -> u32 {
+    let app = ui.component();
+    let index = app.model.selected_row().unwrap();
+    app.model.rows[index].item.value(Column::Pid).unwrap() as u32
+}
+
 struct TestKey(String);
 
 impl TestKey {
@@ -201,12 +207,12 @@ fn finding_a_window_reveals_its_process_through_search_and_collapsed_rows() {
     ui.click(Query::name("Performance"));
     ui.send(Message::Found(child));
     assert!(ui.component().model.filter.is_empty());
-    assert!(ui.find(Query::name("PID 184")).is_visible());
+    assert_eq!(selected_pid(&ui), 184);
     assert_eq!(ui.focused().unwrap().selected(), Some(true));
 
     ui.click(Query::name("Groups"));
     ui.send(Message::Found(edge));
-    assert!(ui.find(Query::name("PID 104")).is_visible());
+    assert_eq!(selected_pid(&ui), 104);
     assert_eq!(ui.focused().unwrap().selected(), Some(true));
     ui.send(Message::Search("104".into()));
     ui.send(Message::Found(edge));
@@ -269,7 +275,7 @@ fn typing_on_performance_switches_pages_without_interrupting_search() {
     ui.click(Query::name("Performance"));
     ui.click(Query::name("Search processes"));
     ui.key(VirtualKey::Enter);
-    assert!(ui.find(Query::name("PID 592")).is_visible());
+    assert_eq!(selected_pid(&ui), 592);
 }
 
 #[test]
@@ -388,10 +394,10 @@ fn search_from_the_keyboard_opens_a_result_and_returns_to_the_filter() {
     assert!(ui.find(Query::name("Search processes")).is_focused());
     ui.type_text("worker-123");
     ui.key(VirtualKey::Enter);
-    assert!(ui.find(Query::name("PID 592")).is_visible());
+    assert_eq!(selected_pid(&ui), 592);
     assert_eq!(ui.focused().unwrap().role(), Some(Role::TableRow));
     ui.key(VirtualKey::Escape);
-    assert!(ui.try_find(Query::name("Close details")).is_none());
+    assert!(ui.component().model.selected.is_none());
     assert_eq!(ui.focused().unwrap().role(), Some(Role::Table));
     ui.key(find);
     ui.type_text("worker-009");
@@ -444,7 +450,7 @@ fn search_and_selection_during_churn() {
         assert_eq!(first_row(&ui).position().unwrap().0, position);
     }
     ui.key(VirtualKey::Enter);
-    assert!(ui.find(Query::name("PID 900")).is_visible());
+    assert_eq!(selected_pid(&ui), 900);
     assert_eq!(first_row(&ui).selected(), Some(true));
     assert!(first_row(&ui).name().contains("worker-200.exe"));
 }
@@ -458,7 +464,7 @@ fn enter_in_tree_search_opens_the_match_not_its_ancestor() {
     ui.send(Message::Sampled(Ok(Some(source::demo(2, 8)))));
     assert!(first_row(&ui).name().contains("msedge.exe"));
     ui.key(VirtualKey::Enter);
-    assert!(ui.find(Query::name("PID 592")).is_visible());
+    assert_eq!(selected_pid(&ui), 592);
     assert!(ui.focused().unwrap().name().contains("worker-123.exe"));
 
     ui.key(Shortcut::new(VirtualKey::Letter(b'F')).ctrl());
@@ -488,7 +494,7 @@ fn a_press_follows_its_process_through_a_reorder_but_not_pid_reuse() {
     ui.pointer(Pointer::Up(point));
     assert_eq!(first_row(&ui).position().unwrap().0, position);
     assert_eq!(ui.component().model.selected_row(), Some(position - 2));
-    assert!(ui.find(Query::name(&format!("PID {pid}"))).is_visible());
+    assert_eq!(selected_pid(&ui), pid);
     let mut next = source::demo(3, 8);
     next.processes
         .iter_mut()
@@ -496,10 +502,9 @@ fn a_press_follows_its_process_through_a_reorder_but_not_pid_reuse() {
         .unwrap()
         .created = Some(99999);
     ui.send(Message::Sampled(Ok(Some(next))));
-    assert!(ui.try_find(Query::name("Close details")).is_none());
     assert!(ui.component().model.selected.is_none());
     ui.key(VirtualKey::Down);
-    assert!(ui.find(Query::name("Close details")).is_visible());
+    assert_eq!(ui.focused().unwrap().selected(), Some(true));
 }
 
 #[test]
@@ -532,7 +537,7 @@ fn sorting_reveals_the_selected_process_without_taking_header_focus() {
     ui.click(Query::name("worker-032.exe"));
     ui.click(Query::name("PID, sorted ascending"));
     let check_selection = |ui: &Harness<Monitor>| {
-        assert!(ui.find(Query::name("PID 228")).is_visible());
+        assert_eq!(selected_pid(ui), 228);
         assert!(
             ui.find_all(&Query::role(Role::TableRow))
                 .iter()
@@ -567,7 +572,7 @@ fn search_filters_the_table_not_the_system_totals() {
 }
 
 #[test]
-fn short_window_keeps_room_for_keyboard_navigation_with_details_open() {
+fn short_window_keeps_room_for_keyboard_navigation() {
     let mut ui = demo();
     ui.click(Query::name("List"));
     ui.click(Query::name("PID"));
@@ -587,11 +592,11 @@ fn short_window_keeps_room_for_keyboard_navigation_with_details_open() {
     let selected = ui.focused().unwrap();
     assert_eq!(selected.position().unwrap().0, complete + 1);
     assert!(selected.bounds().bottom <= bottom);
-    assert!(ui.find(Query::name("Close details")).is_visible());
+    assert_eq!(selected.selected(), Some(true));
     let mut ui = ui.size(1080.0, 720.0);
     assert_eq!(ui.focused().unwrap().name(), selected.name());
     ui.key(VirtualKey::Escape);
-    assert!(ui.try_find(Query::name("Close details")).is_none());
+    assert!(ui.component().model.selected.is_none());
 }
 
 #[test]
@@ -742,23 +747,162 @@ fn idle_time_is_not_a_workload() {
 }
 
 #[test]
-fn selection_shows_details_and_follows_the_process() {
+fn properties_distinguish_pending_metadata_from_an_unavailable_path() {
+    let mut app = Monitor::new(Options {
+        frames: Some(0),
+        ..Default::default()
+    });
+    let mut sample = source::demo(1, 8);
+    sample.processes.truncate(1);
+    sample.processes[0].pid = std::process::id();
+    app.model.apply(sample).unwrap();
+    let id = *app.model.processes.keys().next().unwrap();
+    let mut ui = Harness::new(app);
+    ui.send(Message::Properties(id));
+    assert_eq!(
+        ui.find(Query::name("Image path")).text(),
+        Some("Loading...")
+    );
+    ui.send(Message::Loaded([(id, None)].into()));
+    assert_eq!(
+        ui.find(Query::name("Image path")).text(),
+        Some("Unavailable")
+    );
+}
+
+#[test]
+fn process_io_uses_elapsed_time_and_does_not_bridge_missing_or_reset_counters() {
+    let mut ui = demo();
+    ui.send(Message::Search("worker-123".into()));
+    ui.double_click(Query::name("worker-123.exe"));
+    for (sequence, bytes, rate) in [
+        (2, None, None),
+        (3, Some(400), None),
+        (4, Some(300), None),
+        (5, Some(300), Some(0)),
+        (7, Some(500), Some(100)),
+    ] {
+        let mut sample = source::demo(sequence, 8);
+        sample.processes[123].io_bytes = bytes;
+        ui.send(Message::Sampled(Ok(Some(sample))));
+        assert_eq!(
+            ui.component().properties[0].history.back().unwrap().rate,
+            rate
+        );
+    }
+}
+
+#[test]
+fn live_properties_load_for_the_open_window_and_survive_process_exit() {
+    let mut ui = Harness::new(Monitor::new(Options {
+        frames: Some(1),
+        ..Default::default()
+    }));
+    ui.wait_until(Duration::from_secs(10), |app| {
+        app.model.history.latest.is_some()
+    });
+    let pid = std::process::id();
+    let id = *ui
+        .component()
+        .model
+        .processes
+        .keys()
+        .find(|p| p.pid == pid)
+        .unwrap();
+    ui.send(Message::Properties(id));
+    ui.key(VirtualKey::Escape);
+    assert!(ui.component().properties.is_empty());
+    ui.send(Message::Properties(id));
+    ui.wait_until(Duration::from_secs(10), |app| {
+        let window = &app.properties[0];
+        window.path.is_some() && window.command != "Loading..."
+    });
+    let exe = std::env::current_exe().unwrap();
+    let command = String::from(&ui.component().properties[0].command);
+    assert!(command.contains(exe.file_name().unwrap().to_str().unwrap()));
+    let path = String::from(ui.component().properties[0].path.as_ref().unwrap());
+    assert_eq!(std::path::Path::new(&path), exe);
+    let mut next = source::demo(2, 8);
+    next.processes.clear();
+    next.system = None;
+    ui.send(Message::Sampled(Ok(Some(next))));
+    assert!(ui.find(Query::name("Process exited")).is_visible());
+    assert_eq!(
+        ui.find(Query::name("Image path")).text(),
+        Some(path.as_str())
+    );
+    assert_eq!(
+        ui.find(Query::name("Command line")).text(),
+        Some(command.as_str())
+    );
+}
+
+#[test]
+fn properties_windows_follow_instances_not_selection_or_reused_pids() {
+    let mut ui = demo().size(800.0, 420.0);
+    let open = |ui: &mut Harness<Monitor>, name: &str| {
+        ui.send(Message::Search(name.into()));
+        ui.double_click(Query::name(name));
+        assert_eq!(
+            ui.find(Query::name("Command line")).text().unwrap(),
+            format!("{name} --demo")
+        );
+    };
+    open(&mut ui, "worker-123.exe");
+    ui.window(0u64);
+    open(&mut ui, "worker-124.exe");
+    let second = ui.component().properties[1].process.key;
+    ui.window(0u64);
+    open(&mut ui, "worker-123.exe");
+    assert_eq!(ui.component().properties.len(), 2);
+    assert!(ui.try_find(Query::name("Close")).is_none());
+    let mut next = source::demo(2, 8);
+    next.processes
+        .iter_mut()
+        .find(|p| p.pid == 592)
+        .unwrap()
+        .created = Some(99999);
+    ui.send(Message::Sampled(Ok(Some(next))));
+    assert!(ui.find(Query::name("Process exited")).is_visible());
+    ui.key(VirtualKey::Escape);
+    ui.window(second);
+    assert!(ui.find(Query::name("125.0 KiB/s")).is_visible());
+    ui.window(0u64);
+    ui.send(Message::Search("worker-124.exe".into()));
+    ui.click(Query::name("worker-124.exe"));
+    ui.key(VirtualKey::Enter);
+    assert!(ui.find(Query::name("90.0 MiB")).is_visible());
+    assert!(ui.find(Query::name("125.0 KiB/s")).is_visible());
+    assert!(ui.try_find(Query::name("Process exited")).is_none());
+    ui.key(VirtualKey::Escape);
+    assert!(ui.component().properties.is_empty());
+    ui.window(0u64);
+    ui.key(VirtualKey::Enter);
+    assert!(ui.find(Query::name("90.0 MiB")).is_visible());
+    assert!(ui.try_find(Query::name("125.0 KiB/s")).is_none());
+}
+
+#[test]
+fn selection_follows_the_process_without_moving_the_table() {
     let mut ui = demo().size(800.0, 520.0);
     ui.click(Query::name("Search processes"));
     ui.type_text("worker-123");
+    let bounds = ui.find(Query::role(Role::Table)).bounds();
     ui.click(Query::name("worker-123.exe"));
-    assert!(ui.find(Query::name("PID 592")).is_visible());
+    assert_eq!(ui.find(Query::role(Role::Table)).bounds(), bounds);
+    assert!(ui.component().properties.is_empty());
+    assert_eq!(selected_pid(&ui), 592);
     ui.advance(Duration::from_secs(1));
     ui.wait_until(Duration::from_secs(10), |app| {
         app.model.history.points.len() == 2
     });
-    assert!(ui.find(Query::name("PID 592")).is_visible());
-    ui.click(Query::name("Close details"));
-    assert!(ui.find_all(&Query::name("PID 592")).is_empty());
+    assert_eq!(selected_pid(&ui), 592);
+    ui.key(VirtualKey::Escape);
+    assert!(ui.component().model.selected.is_none());
 }
 
 #[test]
-fn long_process_details_fit_at_minimum_size() {
+fn long_paths_are_read_only_and_copyable_at_minimum_size() {
     let mut app = Monitor::new(Options {
         demo: Some(8),
         frames: Some(0),
@@ -784,36 +928,43 @@ fn long_process_details_fit_at_minimum_size() {
     );
     let mut ui = Harness::new(app).size(800.0, 420.0).scale(1.5);
     ui.wait_until(Duration::from_secs(10), |app| app.stopped.is_some());
-    ui.click(Query::name(&name));
-    let row = ui.find(Query::role(Role::TableRow));
-    let close = ui.find(Query::name("Close details"));
-    let pid = ui.find(Query::name("PID 100"));
-    let file = ui.find(Query::name(&path));
-    let title = ui
-        .find_all(&Query::name(&name))
-        .into_iter()
-        .find(|label| label.bounds().top >= row.bounds().bottom)
-        .unwrap();
-    assert_eq!(title.help_text(), name);
-    assert!(title.bounds().right <= pid.bounds().left);
-    assert!(
-        row.is_visible() && row.bounds().top >= ui.find(Query::role(Role::Header)).bounds().bottom
+    ui.double_click(Query::name(&name));
+    let mut ui = ui.size(520.0, 540.0);
+    let file = ui.find(Query::name("Image path"));
+    assert!(file.is_visible() && file.bounds().right <= 520.0);
+    ui.click(file);
+    let ctrl = |key| Shortcut::new(VirtualKey::Letter(key)).ctrl();
+    ui.key(ctrl(b'A'));
+    ui.key(ctrl(b'C'));
+    ui.type_text("replacement");
+    assert_eq!(
+        ui.find(Query::name("Image path")).text(),
+        Some(path.as_str())
     );
-    assert!(
-        row.bounds().bottom <= pid.bounds().top,
-        "{:?} {:?}",
-        row.bounds(),
-        pid.bounds()
-    );
-    assert!(close.bounds().right <= 800.0 && close.bounds().bottom <= 420.0);
-    assert!(file.bounds().right <= ui.find(Query::name("Handles")).bounds().left);
-    assert_eq!(file.help_text(), path);
-    ui.click(close);
-    assert!(ui.try_find(Query::name("Close details")).is_none());
+    ui.key(VirtualKey::Tab);
+    let command = ui.find(Query::name("Command line"));
+    assert!(command.is_focused() && command.bounds().right <= 520.0);
+    let mut bottom = command.bounds().bottom;
+    for name in [
+        "CPU history",
+        "Working set history",
+        "I/O read + write history",
+    ] {
+        let bounds = ui.find(Query::name(name)).bounds();
+        assert!(bounds.top >= bottom && bounds.height() >= 64.0);
+        bottom = bounds.bottom;
+    }
+    assert!(bottom <= 540.0);
+    ui.key(VirtualKey::Escape);
+    assert!(ui.component().properties.is_empty());
+    ui.window(0u64);
+    ui.click(Query::name("Search processes"));
+    ui.key(ctrl(b'V'));
+    assert_eq!(ui.component().model.filter, path);
 }
 
 #[test]
-fn opening_details_keeps_the_last_visible_row_in_view() {
+fn double_click_opens_the_last_visible_row_without_scrolling() {
     let mut ui = demo().size(800.0, 520.0);
     let name = ui
         .find_all(&Query::role(Role::TableRow))
@@ -822,9 +973,28 @@ fn opening_details_keeps_the_last_visible_row_in_view() {
         .unwrap()
         .name()
         .to_string();
-    ui.click(Query::name(&name));
-    assert!(ui.find(Query::name(&name)).is_visible());
-    assert!(ui.find(Query::name("Close details")).is_visible());
+    let bounds = ui.find(Query::name(&name)).bounds();
+    ui.double_click(Query::name(&name));
+    assert!(ui.find(Query::name("Command line")).is_visible());
+    ui.window(0u64);
+    assert_eq!(ui.find(Query::name(&name)).bounds(), bounds);
+}
+
+#[test]
+fn invoking_a_group_toggles_its_members_without_opening_properties() {
+    let mut ui = demo();
+    ui.click(Query::name("Name"));
+    let group = first_row(&ui);
+    assert!(group.name().contains("msedge.exe"));
+    ui.double_click(group);
+    assert_eq!(first_row(&ui).expanded(), Some(true));
+    ui.key(VirtualKey::Enter);
+    assert_eq!(first_row(&ui).expanded(), Some(false));
+    assert!(ui.component().properties.is_empty());
+    ui.send(Message::Search("msedge".into()));
+    ui.double_click(first_row(&ui));
+    ui.send(Message::Search(String::new()));
+    assert_eq!(first_row(&ui).expanded(), Some(false));
 }
 
 #[test]

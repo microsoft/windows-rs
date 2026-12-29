@@ -19,6 +19,7 @@ pub struct Observation {
     pub threads: u32,
     pub sampled_at: u64,
     pub cpu_ticks: Option<u64>,
+    pub io_bytes: Option<u64>,
     pub working_set: Option<u64>,
     pub private_bytes: Option<u64>,
     pub unavailable: Option<String>,
@@ -215,7 +216,7 @@ impl SystemObservation {
 }
 
 pub const SECOND: u64 = 10_000_000;
-const HISTORY_CAPACITY: usize = 60;
+pub const HISTORY_CAPACITY: usize = 60;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct HistoryPoint {
@@ -609,9 +610,15 @@ pub struct Model {
     /// The collapsed processes of the tree; the tree starts expanded.
     collapsed: HashSet<ProcessId>,
     groups: HashMap<String, GroupState>,
-    /// The sample time and CPU ticks of each process in the previous snapshot.
-    previous: HashMap<ProcessId, (u64, u64)>,
+    // Keep changing counters out of Process so unchanged rows can reuse their Rc.
+    pub readings: HashMap<ProcessId, ProcessReading>,
     next_key: u64,
+}
+
+pub struct ProcessReading {
+    pub time: u64,
+    ticks: Option<u64>,
+    pub bytes: Option<u64>,
 }
 
 impl Default for Model {
@@ -630,7 +637,7 @@ impl Default for Model {
             selected: None,
             collapsed: HashSet::new(),
             groups: HashMap::new(),
-            previous: HashMap::new(),
+            readings: HashMap::new(),
             next_key: 0,
         }
     }
@@ -663,23 +670,31 @@ impl Model {
                 },
             };
             let mut cpu_tenths = None;
-            if let Some(ticks) = item.cpu_ticks {
-                if let Some(&(previous_time, previous_ticks)) = self.previous.get(&id) {
-                    let elapsed = item
-                        .sampled_at
-                        .checked_sub(previous_time)
-                        .filter(|elapsed| *elapsed > 0);
-                    let (Some(elapsed), Some(delta)) = (elapsed, ticks.checked_sub(previous_ticks))
-                    else {
-                        return Err(format!("Invalid counter interval for PID {}", id.pid));
-                    };
-                    cpu_tenths = Some(
-                        (delta as f64 / elapsed as f64 / f64::from(snapshot.processors) * 1000.0)
-                            .round() as u32,
-                    );
-                }
-                counters.insert(id, (item.sampled_at, ticks));
+            if let Some(ticks) = item.cpu_ticks
+                && let Some(previous) = self.readings.get(&id)
+                && let Some(previous_ticks) = previous.ticks
+            {
+                let elapsed = item
+                    .sampled_at
+                    .checked_sub(previous.time)
+                    .filter(|elapsed| *elapsed > 0);
+                let (Some(elapsed), Some(delta)) = (elapsed, ticks.checked_sub(previous_ticks))
+                else {
+                    return Err(format!("Invalid counter interval for PID {}", id.pid));
+                };
+                cpu_tenths = Some(
+                    (delta as f64 / elapsed as f64 / f64::from(snapshot.processors) * 1000.0)
+                        .round() as u32,
+                );
             }
+            counters.insert(
+                id,
+                ProcessReading {
+                    time: item.sampled_at,
+                    ticks: item.cpu_ticks,
+                    bytes: item.io_bytes,
+                },
+            );
             let old = self.processes.get(&id);
             let process = Process {
                 id,
@@ -714,7 +729,7 @@ impl Model {
         }
         self.sequence = snapshot.sequence;
         self.next_key = next_key;
-        self.previous = counters;
+        self.readings = counters;
         self.processes = processes;
         self.update_groups();
         self.additional_matches

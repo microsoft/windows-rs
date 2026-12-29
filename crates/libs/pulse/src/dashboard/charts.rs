@@ -17,11 +17,18 @@ pub(super) struct Timeline {
 
 impl Timeline {
     pub(super) fn new(app: &Monitor) -> Rc<Self> {
-        let history = &app.model.history.points;
-        let mut ages = Vec::with_capacity(history.len());
-        if let Some(latest) = history.back() {
-            for point in history.iter().rev() {
-                let age = latest.sampled_at - point.sampled_at;
+        Self::from_times(
+            app.model.history.points.iter().rev().map(|p| p.sampled_at),
+            app.history_age,
+        )
+    }
+
+    pub(super) fn from_times(times: impl Iterator<Item = u64>, age: Option<usize>) -> Rc<Self> {
+        let mut ages = Vec::with_capacity(times.size_hint().0);
+        let mut times = times.peekable();
+        if let Some(&latest) = times.peek() {
+            for time in times {
+                let age = latest - time;
                 // Don't draw across a pause longer than the entire plot.
                 if ages.last().is_some_and(|&last| age - last > WINDOW) {
                     break;
@@ -34,7 +41,7 @@ impl Timeline {
             }
         }
         // Snap to an actual observation within 750 ms, never to an interpolated value.
-        let target = app.history_age.unwrap_or(0) as u64 * SECOND;
+        let target = age.unwrap_or(0) as u64 * SECOND;
         let selected = ages
             .iter()
             .enumerate()
@@ -49,18 +56,13 @@ impl Timeline {
         app: &Monitor,
         read: impl Fn(&HistoryPoint) -> Option<f64>,
     ) -> Samples {
-        let points = app
-            .model
-            .history
-            .points
-            .iter()
-            .rev()
-            .take(self.ages.len())
-            .map(read)
-            .collect();
+        self.series(app.model.history.points.iter().rev().map(read))
+    }
+
+    pub(super) fn series(self: &Rc<Self>, values: impl Iterator<Item = Option<f64>>) -> Samples {
         Samples {
             timeline: Rc::clone(self),
-            points,
+            points: values.take(self.ages.len()).collect(),
         }
     }
 }
@@ -93,6 +95,7 @@ pub(super) enum Chart {
     Preview,
     RatePreview,
     Plot,
+    Scaled,
     Throughput(Samples, Option<f64>),
     Sparkline,
 }
@@ -137,9 +140,20 @@ pub(super) fn chart(
             && app.stopped.is_none()
             && values.points.iter().any(Option::is_some)
     });
+    graph(values, (red, green, blue), style, age, start)
+}
+
+pub(super) fn graph(
+    values: Samples,
+    (red, green, blue): (u8, u8, u8),
+    style: Chart,
+    age: Option<usize>,
+    start: Option<Instant>,
+) -> Drawing {
     let (grid, scale) = match &style {
         Chart::Preview | Chart::Sparkline => (false, 1.0),
         Chart::Plot => (true, 1.0),
+        Chart::Scaled => (true, rate_scale(values.peak())),
         Chart::RatePreview => (false, rate_scale(values.peak())),
         Chart::Throughput(_, peak) => (true, rate_scale(*peak)),
     };
