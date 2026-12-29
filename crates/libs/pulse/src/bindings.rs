@@ -27,6 +27,7 @@ windows_core::link!("kernel32.dll" "system" fn GetSystemCpuSetInformation(inform
 windows_core::link!("user32.dll" "system" fn GetWindowRect(hwnd : HWND, lprect : LPRECT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn GetWindowThreadProcessId(hwnd : HWND, lpdwprocessid : LPDWORD) -> DWORD);
 windows_core::link!("kernel32.dll" "system" fn GlobalMemoryStatusEx(lpbuffer : LPMEMORYSTATUSEX) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn IsProcessCritical(hprocess : HANDLE, critical : PBOOL) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn MessageBoxW(hwnd : HWND, lptext : windows_core::PCWSTR, lpcaption : windows_core::PCWSTR, utype : UINT) -> i32);
 windows_core::link!("ntdll.dll" "system" fn NtQueryInformationProcess(processhandle : HANDLE, processinformationclass : PROCESSINFOCLASS, processinformation : PVOID, processinformationlength : ULONG, returnlength : PULONG) -> windows_core::NTSTATUS);
 windows_core::link!("ntdll.dll" "system" fn NtQuerySystemInformation(systeminformationclass : SYSTEM_INFORMATION_CLASS, systeminformation : PVOID, systeminformationlength : ULONG, returnlength : PULONG) -> windows_core::NTSTATUS);
@@ -44,6 +45,7 @@ windows_core::link!("shell32.dll" "system" fn SHDefExtractIconW(psziconfile : wi
 windows_core::link!("user32.dll" "system" fn SetLayeredWindowAttributes(hwnd : HWND, crkey : COLORREF, balpha : BYTE, dwflags : DWORD) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SetWindowRgn(hwnd : HWND, hrgn : HRGN, bredraw : windows_core::BOOL) -> i32);
 windows_core::link!("user32.dll" "system" fn ShowWindow(hwnd : HWND, ncmdshow : i32) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn TerminateProcess(hprocess : HANDLE, uexitcode : UINT) -> windows_core::BOOL);
 windows_core::link!("version.dll" "system" fn VerQueryValueW(pblock : LPCVOID, lpsubblock : windows_core::PCWSTR, lplpbuffer : *mut LPVOID, pulen : PUINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn WindowFromPoint(point : POINT) -> HWND);
 pub const ALL_PROCESSOR_GROUPS: i32 = 65535;
@@ -1423,6 +1425,7 @@ impl NET_LUID_LH_0 {
         self._bitfield = (self._bitfield & !(65535 << 48)) | ((value & 65535) << 48);
     }
 }
+pub type PBOOL = *mut i32;
 pub const PDH_CSTATUS_NEW_DATA: i32 = 1;
 pub const PDH_CSTATUS_VALID_DATA: i32 = 0;
 #[repr(C)]
@@ -1486,6 +1489,7 @@ pub type PPDH_RAW_COUNTER = *mut PDH_RAW_COUNTER;
 pub type PPDH_RAW_COUNTER_ITEM_W = *mut PDH_RAW_COUNTER_ITEM_W;
 pub type PROCESSINFOCLASS = i32;
 pub const PROCESS_QUERY_LIMITED_INFORMATION: i32 = 4096;
+pub const PROCESS_TERMINATE: i32 = 1;
 pub type PSYSTEM_CPU_SET_INFORMATION = *mut _SYSTEM_CPU_SET_INFORMATION;
 pub type PUINT = *mut u32;
 pub type PULONG = *mut u32;

@@ -5,8 +5,11 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use windows_core::{PCWSTR, PWSTR};
 
 pub fn open(pid: u32) -> io::Result<OwnedHandle> {
-    let handle =
-        unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION as u32, false.into(), pid) };
+    open_with(pid, PROCESS_QUERY_LIMITED_INFORMATION)
+}
+
+fn open_with(pid: u32, access: i32) -> io::Result<OwnedHandle> {
+    let handle = unsafe { OpenProcess(access as u32, false.into(), pid) };
     if handle.is_null() {
         Err(io::Error::last_os_error())
     } else {
@@ -40,19 +43,41 @@ pub fn created(handle: &OwnedHandle) -> io::Result<u64> {
     Ok(ticks(created))
 }
 
-fn verified(id: ProcessId) -> io::Result<OwnedHandle> {
+fn verified(id: ProcessId, access: i32) -> io::Result<OwnedHandle> {
     let expected = id
         .created
         .ok_or_else(|| io::Error::other("Process identity is unavailable"))?;
-    let handle = open(id.pid)?;
+    let handle = open_with(id.pid, PROCESS_QUERY_LIMITED_INFORMATION | access)?;
     if created(&handle)? != expected {
         return Err(io::Error::other("Process exited or its PID was reused"));
     }
     Ok(handle)
 }
 
+/// Request termination on the same handle used to verify the sampled instance.
+/// The next sample, not a successful request, establishes that the process exited.
+pub fn end_process(id: ProcessId) -> io::Result<()> {
+    if id.pid == std::process::id() {
+        return Err(io::Error::other("Pulse cannot end itself."));
+    }
+    let handle = verified(id, PROCESS_TERMINATE)?;
+    let mut critical = 0;
+    if !unsafe { IsProcessCritical(handle.as_raw_handle(), &mut critical) }.as_bool() {
+        return Err(io::Error::last_os_error());
+    }
+    if critical != 0 {
+        return Err(io::Error::other(
+            "Windows needs this critical process to keep running.",
+        ));
+    }
+    if !unsafe { TerminateProcess(handle.as_raw_handle(), 1) }.as_bool() {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
 pub fn command_line(id: ProcessId) -> Option<String> {
-    let handle = verified(id).ok()?;
+    let handle = verified(id, 0).ok()?;
     // The returned UNICODE_STRING and its UTF-16 text share the caller's buffer.
     let mut buffer = vec![0u16; size_of::<UNICODE_STRING>() / 2 + 32768];
     let mut length = 0;
@@ -83,7 +108,7 @@ pub fn command_line(id: ProcessId) -> Option<String> {
 }
 
 pub fn image_path(id: ProcessId) -> io::Result<String> {
-    let handle = verified(id)?;
+    let handle = verified(id, 0)?;
     let mut buffer = vec![0u16; 32_768];
     let mut length = buffer.len() as u32;
     if !unsafe {

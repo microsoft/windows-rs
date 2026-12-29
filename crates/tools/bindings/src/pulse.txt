@@ -44,6 +44,7 @@
     IDXGIAdapter1::GetDesc1
     IDXGIFactory1::{EnumAdapters1, IsCurrent}
     IfOperStatusUp
+    IsProcessCritical
     IWICImagingFactory::CreateBitmapFromHICON
     IWICBitmapSource::GetSize
     IWICBitmapSource::CopyPixels
@@ -69,6 +70,7 @@
     PDH_MORE_DATA
     PERF_100NSEC_TIMER_INV
     PROCESS_QUERY_LIMITED_INFORMATION
+    PROCESS_TERMINATE
     ProcessCommandLineInformation
     QueryFullProcessImageNameW
     RegisterClassW
@@ -81,6 +83,7 @@
     SystemProcessInformation
     SW_SHOWNOACTIVATE
     SYSTEM_PROCESS_INFORMATION
+    TerminateProcess
     VerQueryValueW
     WICBitmapDitherTypeNone
     WICBitmapPaletteTypeMedianCut

@@ -8,15 +8,6 @@ mod properties;
 pub use charts::Resource;
 pub use processes::COLUMNS;
 
-pub const THEME: Theme = Theme {
-    metrics: Metrics {
-        font_size: 13.0,
-        corner_radius: 6.0,
-        ..Metrics::COMPACT
-    },
-    ..Theme::FLUENT
-};
-
 fn panel() -> Stack {
     column().width(Length::Fill(1.0)).corner_radius(12.0).style(
         Style::new()
@@ -215,5 +206,5 @@ fn page(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Element {
     if let Some(status) = &app.stopped {
         page = page.child(label(status.clone()).wrap());
     }
-    page.into()
+    page.children(app.end_prompt(0, cx)).into()
 }

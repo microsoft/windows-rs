@@ -9,6 +9,7 @@
 )]
 mod bindings;
 mod dashboard;
+mod end;
 mod finder;
 mod inspect;
 mod metadata;
@@ -61,6 +62,9 @@ enum Message {
     Select(Option<Selection>),
     Properties(model::ProcessId),
     CloseProperties(u64),
+    AskEnd(u64, model::ProcessId),
+    ConfirmEnd(model::ProcessId),
+    DismissEnd,
     CommandLine(u64, Option<String>),
     Inspect(Option<usize>),
     Expand(Selection, bool),
@@ -78,6 +82,7 @@ struct Monitor {
     settings: Option<String>,
     catalog: metadata::Catalog,
     properties: Vec<properties::Properties>,
+    end: Option<end::Prompt>,
     history_age: Option<usize>,
     performance: bool,
     resource: dashboard::Resource,
@@ -113,6 +118,7 @@ impl Monitor {
             settings: None,
             catalog: metadata::Catalog::default(),
             properties: Vec::new(),
+            end: None,
             history_age: None,
             performance: false,
             resource: dashboard::Resource::Processor,
@@ -198,10 +204,6 @@ impl Monitor {
 impl Component for Monitor {
     type Message = Message;
 
-    fn theme(&self) -> &Theme {
-        &dashboard::THEME
-    }
-
     fn start(&mut self, cx: &mut Context<Self>) {
         self.sample(Duration::ZERO, cx);
     }
@@ -238,7 +240,15 @@ impl Component for Monitor {
                     cx.activate(process.key);
                 }
             }
-            Message::CloseProperties(key) => self.properties.retain(|p| p.process.key != key),
+            Message::CloseProperties(key) => {
+                if self.end.as_ref().is_some_and(|prompt| prompt.owner == key) {
+                    self.end = None;
+                }
+                self.properties.retain(|p| p.process.key != key);
+            }
+            Message::AskEnd(owner, id) => self.ask_end(owner, id),
+            Message::ConfirmEnd(id) => self.confirm_end(id),
+            Message::DismissEnd => self.end = None,
             Message::CommandLine(key, line) => {
                 if let Some(window) = self.properties.iter_mut().find(|p| p.process.key == key) {
                     window.loaded(line);

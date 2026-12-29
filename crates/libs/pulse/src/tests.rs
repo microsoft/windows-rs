@@ -747,6 +747,141 @@ fn idle_time_is_not_a_workload() {
 }
 
 #[test]
+fn end_process_confirms_the_clicked_instance_not_the_previous_selection() {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    // Each child waits on its own pipe and exits on EOF even if an assertion fails.
+    let worker = || {
+        Command::new("cmd.exe")
+            .args(["/d", "/q"])
+            .creation_flags(0x08000000) // CREATE_NO_WINDOW
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap()
+    };
+    let mut first = worker();
+    let mut second = worker();
+    let mut sampler = system::Sampler::new();
+    let mut sample = sampler.process_snapshot().unwrap();
+    sample
+        .processes
+        .retain(|p| [first.id(), second.id()].contains(&p.pid));
+    assert_eq!(sample.processes.len(), 2);
+    let mut app = Monitor::new(Options {
+        frames: Some(0),
+        ..Default::default()
+    });
+    let mut reused = sample.clone();
+    reused.sequence += 1;
+    for p in &mut reused.processes {
+        p.cpu_ticks = None;
+        if p.pid == first.id() {
+            p.created = Some(p.created.unwrap() + 1);
+        }
+    }
+    app.model.apply(sample).unwrap();
+    let mut ui = Harness::new(app).size(800.0, 420.0);
+    ui.wait_until(Duration::from_secs(10), |app| app.stopped.is_some());
+    let group = first_row(&ui);
+    ui.right_click(group);
+    assert!(ui.try_find(Query::name("End process")).is_none());
+    ui.click(Query::name("List"));
+    let pid = |id: u32| Query::name(&id.to_string());
+    ui.click(pid(first.id()));
+    ui.right_click(pid(second.id()));
+    assert_eq!(selected_pid(&ui), second.id());
+    ui.click(Query::name("End process"));
+    let target = format!("End cmd.exe (PID {})?", second.id());
+    assert!(
+        ui.find(Query::role(Role::Dialog).and(Query::name(&target)))
+            .is_visible()
+    );
+    assert!(ui.find(Query::name("Cancel")).is_focused());
+    let cancel = ui.find(Query::name("Cancel")).bounds();
+    let end = ui.find(Query::name("End process")).bounds();
+    assert!(end.right < cancel.left);
+    assert_eq!(end.height(), 32.0);
+    assert_eq!(cancel.height(), end.height());
+    ui.key(VirtualKey::Enter);
+    assert!(ui.try_find(Query::role(Role::Dialog)).is_none());
+    assert!(second.try_wait().unwrap().is_none());
+
+    ui.key(VirtualKey::Delete);
+    assert!(
+        ui.find(Query::role(Role::Dialog).and(Query::name(&target)))
+            .is_visible()
+    );
+    ui.key(VirtualKey::Escape);
+    ui.right_click(pid(first.id()));
+    ui.click(Query::name("End process"));
+    ui.send(Message::Sampled(Ok(Some(reused))));
+    assert!(ui.find(Query::name("Process exited.")).is_visible());
+    assert!(ui.try_find(Query::name("End process")).is_none());
+    ui.key(VirtualKey::Escape);
+
+    // The table now has a stale creation time for a real, live worker.
+    ui.right_click(pid(first.id()));
+    ui.click(Query::name("End process"));
+    ui.click(Query::name("End process"));
+    assert!(
+        ui.find(Query::name("Process exited or its PID was reused"))
+            .is_visible()
+    );
+    ui.click(Query::name("Close"));
+    assert!(first.try_wait().unwrap().is_none());
+
+    ui.double_click(pid(second.id()));
+    assert_eq!(ui.find(Query::name("End process")).bounds().height(), 32.0);
+    ui.click(Query::name("End process"));
+    assert!(
+        ui.find(Query::role(Role::Dialog).and(Query::name(&target)))
+            .is_visible()
+    );
+    ui.key(VirtualKey::Left);
+    assert_eq!(ui.focused().unwrap().name(), "End process");
+    ui.key(VirtualKey::Enter);
+    let start = Instant::now();
+    while second.try_wait().unwrap().is_none() {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        std::thread::yield_now();
+    }
+    assert!(first.try_wait().unwrap().is_none());
+    assert!(
+        ui.find(Query::name(
+            "End requested. The process list is not updating."
+        ))
+        .is_visible()
+    );
+    let mut next = sampler.process_snapshot().unwrap();
+    next.sequence += 1;
+    next.processes
+        .retain(|p| [first.id(), second.id()].contains(&p.pid));
+    ui.send(Message::Sampled(Ok(Some(next))));
+    assert!(ui.find(Query::name("Process exited.")).is_visible());
+    ui.click(Query::name("Close"));
+    assert!(ui.find(Query::name("Process exited")).is_visible());
+    assert!(!ui.find(Query::name("End process")).is_enabled());
+    drop(first.stdin.take());
+    first.wait().unwrap();
+}
+
+#[test]
+fn demo_never_offers_to_end_a_process() {
+    let mut ui = demo();
+    ui.send(Message::Search("worker-123".into()));
+    let process = Query::name("worker-123.exe");
+    ui.right_click(process.clone());
+    assert!(ui.try_find(Query::name("End process")).is_none());
+    ui.key(VirtualKey::Delete);
+    assert!(ui.try_find(Query::role(Role::Dialog)).is_none());
+    ui.double_click(process);
+    assert!(ui.find(Query::name("Command line")).is_visible());
+    assert!(ui.try_find(Query::name("End process")).is_none());
+}
+
+#[test]
 fn properties_distinguish_pending_metadata_from_an_unavailable_path() {
     let mut app = Monitor::new(Options {
         frames: Some(0),

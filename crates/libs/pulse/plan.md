@@ -39,6 +39,14 @@ and use the shared sampler. Check read and write transfer counts against `GetPro
 not disk activity. Query the command line on demand through the handle used to verify creation
 time. Demo must not open live processes.
 
+End process targets the instance that opened the prompt, not the current selection. Request
+termination rights only on confirmation. Check the creation time and critical status on the
+same handle used to end the process. Leave exit detection to the sampler.
+
+For a live check, start a disposable worker and verify its PID in the row, Properties title
+and confirmation. Check that Enter cancels, then explicitly confirm and check both the worker's
+exit and the "Process exited" status in Properties. Never target a search result by position.
+
 Restore live preferences before the first sample. Read `HKEY_CURRENT_USER\Software\Windows Pulse`
 at launch and write preferences on close, not on resize or sampling. Keep column overrides by
 name. Missing or invalid settings must not prevent startup, and a failed save must not prevent

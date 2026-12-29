@@ -1,6 +1,6 @@
 # Windows Pulse
 
-Pulse is a read-only process and performance monitor built with
+Pulse is a process and performance monitor built with
 [windows-ui](https://github.com/microsoft/windows-rs/tree/master/crates/libs/ui). Search processes
 by name or PID, follow a process through its parent tree, or inspect CPU, memory, disk, network
 and GPU activity over the last 30 seconds.
@@ -23,6 +23,10 @@ Double-click a process or press Enter on its row to open Properties. Open severa
 CPU, working set and I/O side by side. The graphs start when you open the window. Pause applies
 to all windows. If a process exits, its window keeps the last readings. Press Escape to close it.
 You can select and copy the image path and command line when Windows allows access to them.
+
+In live mode, right-click a process and choose End process, press Delete on a selected row,
+or choose End process in Properties. Check the name and PID before confirming. This forcibly
+ends that process, not its children. Unsaved work will be lost.
 
 When you close Pulse, it remembers the selected tab (Processes or Performance), window position,
 size and maximized state, process arrangement, sort order, column widths and Smooth graphs setting.

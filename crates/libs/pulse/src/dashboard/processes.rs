@@ -189,7 +189,18 @@ fn process_table(app: &Monitor, cx: &ViewContext<Monitor>, selection: Option<usi
             } else {
                 cells.row(values)
             };
-            row.key(item.key()).into()
+            if let Item::Process(p) = item
+                && app.can_end(p.id)
+            {
+                let id = p.id;
+                let end = menu_item("End process")
+                    .shortcut("Del")
+                    .enabled(app.end.is_none())
+                    .on_click(cx.callback(move |()| Message::AskEnd(0, id)));
+                context_menu(row, [end]).key(p.key).into()
+            } else {
+                row.key(item.key()).into()
+            }
         })
         .name("Processes")
         .selected(selection)
@@ -223,7 +234,7 @@ fn process_table(app: &Monitor, cx: &ViewContext<Monitor>, selection: Option<usi
         .iter()
         .position(|(column, _)| *column == model.sort)
         .unwrap();
-    table(&columns, list)
+    let mut table = table(&columns, list)
         .id("processes")
         .key(app.search_generation)
         .sorted(
@@ -237,6 +248,16 @@ fn process_table(app: &Monitor, cx: &ViewContext<Monitor>, selection: Option<usi
         .on_sort(cx.callback(|index: usize| Message::Sort(COLUMNS[index].0)))
         .on_resize(cx.callback(|(index, width)| Message::Resize(index, width)))
         .width(Length::Fill(1.0))
-        .height(Length::Fill(1.0))
-        .into()
+        .height(Length::Fill(1.0));
+    if let Some(index) = selection
+        && let Item::Process(p) = &model.rows[index].item
+        && app.can_end(p.id)
+    {
+        let id = p.id;
+        table = table.on_key(
+            VirtualKey::Delete,
+            cx.callback(move |()| Message::AskEnd(0, id)),
+        );
+    }
+    table.into()
 }
