@@ -26,6 +26,7 @@ use super::*;
 use crate::driver::Input;
 use bindings::*;
 use std::cell::{Cell, RefCell};
+use std::os::windows::io::{AsRawHandle, OwnedHandle};
 use std::ptr::NonNull;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -84,9 +85,14 @@ fn turn<C: Component>(shell: &Rc<Shell<C, Win32>>, fired: bool) -> Next {
         if fired {
             driver.platform.timer.fired();
         }
-        driver.platform.wake.posted.store(false, Ordering::Release);
+        // Acquire readiness published by a callback that coalesced its wake with another.
+        driver.platform.wake.posted.swap(false, Ordering::AcqRel);
     }
-    shell.frame()
+    let next = shell.frame();
+    if next == Next::Wait {
+        return shell.driver.borrow().platform.wake.before_wait();
+    }
+    next
 }
 
 /// A turn from the timer a system modal loop dispatches, checking the deadline timer that the
@@ -142,11 +148,155 @@ struct WindowShared {
 }
 
 struct Graphics {
+    wait: Option<FrameWait>,
     device: GpuDevice,
     chain: SwapChain,
     images: Images,
     /// The DPI the swap chain draws at.
     dpi: f32,
+}
+
+impl Graphics {
+    fn new(host: &Win32, native: &Native, hwnd: HWND, width: u32, height: u32) -> Result<Self> {
+        let device = match host.natives.iter().find_map(|n| n.graphics.as_ref()) {
+            Some(other) => other.device.clone(),
+            None => GpuDevice::new()?,
+        };
+        // Only a title bar with content needs transparency for the system buttons.
+        let alpha = if native.shared.style.get().title_bar {
+            AlphaMode::Premultiplied
+        } else {
+            AlphaMode::Ignore
+        };
+        // SAFETY: the window is live here. If paint destroys it, we end the drawing
+        // session without presenting and retire the chain with Native.
+        let (chain, wait) = unsafe {
+            if host.natives.len() > 1 {
+                let (chain, handle) = device.create_waitable_composition_swap_chain_for_hwnd(
+                    hwnd.cast(),
+                    width,
+                    height,
+                    alpha,
+                )?;
+                (chain, Some(FrameWait::new(handle, host.wake.clone())))
+            } else {
+                (
+                    device.create_composition_swap_chain_for_hwnd(
+                        hwnd.cast(),
+                        width,
+                        height,
+                        alpha,
+                    )?,
+                    None,
+                )
+            }
+        };
+        Ok(Self {
+            wait,
+            device,
+            chain,
+            images: Images::default(),
+            dpi: 0.0,
+        })
+    }
+
+    fn into_waitable(mut self, wake: Arc<WakeWindow>) -> Result<Self> {
+        let (chain, handle) = self.chain.into_waitable(&self.device)?;
+        self.chain = chain;
+        self.wait = Some(FrameWait::new(handle, wake));
+        self.dpi = 0.0;
+        Ok(self)
+    }
+}
+
+// Poll first: an idle window normally has a frame available, so it need not schedule a callback.
+struct FrameWait {
+    handle: OwnedHandle,
+    wait: PTP_WAIT,
+    signal: Arc<FrameSignal>,
+    state: WaitState,
+}
+
+enum WaitState {
+    Idle,
+    Armed,
+    Acquired,
+}
+
+struct FrameSignal {
+    ready: AtomicBool,
+    wake: Arc<WakeWindow>,
+}
+
+impl FrameWait {
+    fn new(handle: OwnedHandle, wake: Arc<WakeWindow>) -> Self {
+        unsafe extern "system" fn ready(
+            _: PTP_CALLBACK_INSTANCE,
+            context: PVOID,
+            _: PTP_WAIT,
+            _: TP_WAIT_RESULT,
+        ) {
+            // Drop drains callbacks before releasing the signal or closing the handle.
+            let signal = unsafe { &*context.cast::<FrameSignal>() };
+            signal.ready.store(true, Ordering::Release);
+            signal.wake.wake_by_ref();
+        }
+        let signal = Arc::new(FrameSignal {
+            ready: AtomicBool::new(false),
+            wake,
+        });
+        let wait = unsafe {
+            CreateThreadpoolWait(
+                Some(ready),
+                Arc::as_ptr(&signal).cast_mut().cast(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert!(!wait.is_null(), "{}", Error::from_thread());
+        Self {
+            handle,
+            wait,
+            signal,
+            state: WaitState::Idle,
+        }
+    }
+
+    fn acquire(&mut self) -> bool {
+        match self.state {
+            WaitState::Acquired => return true,
+            WaitState::Armed if !self.signal.ready.swap(false, Ordering::AcqRel) => return false,
+            WaitState::Armed => {}
+            WaitState::Idle => {
+                let handle = self.handle.as_raw_handle();
+                match unsafe { WaitForSingleObject(handle, 0) } {
+                    0 => {}
+                    result if result == WAIT_TIMEOUT as u32 => {
+                        self.state = WaitState::Armed;
+                        unsafe { SetThreadpoolWait(self.wait, handle, core::ptr::null_mut()) };
+                        return false;
+                    }
+                    _ => panic!("{}", Error::from_thread()),
+                }
+            }
+        }
+        // DXGI signals once per presentation, not once per attempt to draw.
+        self.state = WaitState::Acquired;
+        true
+    }
+
+    fn submitted(&mut self) {
+        self.state = WaitState::Idle;
+    }
+}
+
+impl Drop for FrameWait {
+    fn drop(&mut self) {
+        unsafe {
+            SetThreadpoolWait(self.wait, core::ptr::null_mut(), core::ptr::null_mut());
+            WaitForThreadpoolWaitCallbacks(self.wait, true.into());
+            CloseThreadpoolWait(self.wait);
+        }
+    }
 }
 
 /// Native calls that can send messages, made with the driver free.
@@ -181,6 +331,13 @@ enum WindowCall {
 }
 
 impl Win32 {
+    fn lost(&mut self) -> Drawn {
+        for native in &mut self.natives {
+            native.graphics = None;
+        }
+        Drawn::Lost
+    }
+
     fn native(&self, id: WindowId) -> Option<(HWND, &Native)> {
         let native = self.natives.iter().find(|native| native.id == id)?;
         Some((native.shared.hwnd.get()?.as_ptr(), native))
@@ -528,54 +685,45 @@ impl Platform for Win32 {
         create: bool,
         paint: &mut dyn FnMut(&Surface, bool) -> Damage,
     ) -> Drawn {
-        let Some((hwnd, native)) = self.native_mut(id) else {
+        let Some(index) = self.natives.iter().position(|n| n.id == id) else {
             return Drawn::Skipped;
         };
+        let native = &self.natives[index];
+        let Some(hwnd) = native.shared.hwnd.get() else {
+            return Drawn::Skipped;
+        };
+        let hwnd = hwnd.as_ptr();
         let width = (size.x * scale).round() as u32;
         let height = (size.y * scale).round() as u32;
         let dpi = (scale * 96.0).round();
-        let retained = native.graphics.as_ref().is_some_and(|graphics| {
-            graphics.dpi == dpi
-                && graphics.chain.width() == width
-                && graphics.chain.height() == height
-        });
-        if native.graphics.is_none() {
-            if !create {
-                return Drawn::Skipped;
+        let replacement = match &native.graphics {
+            None if !create => return Drawn::Skipped,
+            None => Some(Graphics::new(self, native, hwnd, width, height)),
+            // Switch the original chain only when it draws alongside another window.
+            Some(g) if self.natives.len() > 1 && g.wait.is_none() => {
+                let graphics = self.natives[index].graphics.take().unwrap();
+                Some(graphics.into_waitable(self.wake.clone()))
             }
-            // A transparent surface costs more to compose, so only a title bar with content, whose
-            // system buttons show through, has one.
-            let alpha = if native.shared.style.get().title_bar {
-                AlphaMode::Premultiplied
-            } else {
-                AlphaMode::Ignore
-            };
-            let graphics = GpuDevice::new().and_then(|device| {
-                // SAFETY: the window is live here. If paint destroys it, we end the
-                // drawing session without presenting and retire the chain with Native.
-                let chain = unsafe {
-                    device.create_composition_swap_chain_for_hwnd(
-                        hwnd.cast(),
-                        width,
-                        height,
-                        alpha,
-                    )?
-                };
-                Ok(Graphics {
-                    device,
-                    chain,
-                    images: Images::default(),
-                    dpi: 0.0,
-                })
-            });
+            Some(_) => None,
+        };
+        if let Some(graphics) = replacement {
             match graphics {
-                Ok(graphics) => native.graphics = Some(graphics),
-                Err(error) if is_device_lost(error.code()) => return Drawn::Lost,
+                Ok(graphics) => self.natives[index].graphics = Some(graphics),
+                Err(error) if is_device_lost(error.code()) => return self.lost(),
                 Err(error) => panic!("{error:?}"),
             }
         }
 
+        let native = &mut self.natives[index];
         let graphics = native.graphics.as_mut().unwrap();
+        if let Some(wait) = &mut graphics.wait
+            && !wait.acquire()
+        {
+            return Drawn::Pending;
+        }
+        let retained = graphics.dpi == dpi
+            && graphics.chain.width() == width
+            && graphics.chain.height() == height;
         if graphics.dpi != dpi {
             graphics.chain.set_dpi(dpi, dpi);
             graphics.dpi = dpi;
@@ -616,11 +764,18 @@ impl Platform for Win32 {
                 chain.end_draw_result()?;
                 return Ok(Drawn::Skipped);
             }
+            if damage.as_ref().is_some_and(Vec::is_empty) {
+                chain.end_draw_result()?;
+                return Ok(Drawn::Retained);
+            }
             let presented = match damage {
                 Some(rects) => chain.present_rects_pixels(&rects),
                 None => chain.present(),
             }?;
             Ok(if presented {
+                if let Some(wait) = &mut graphics.wait {
+                    wait.submitted();
+                }
                 Drawn::Presented
             } else {
                 Drawn::Lost
@@ -631,10 +786,7 @@ impl Platform for Win32 {
         // happen, unlike device loss, which recreates the graphics on the next frame.
         match result {
             Err(error) if !is_device_lost(error.code()) => panic!("{error:?}"),
-            Ok(Drawn::Lost) | Err(_) => {
-                native.graphics = None;
-                Drawn::Lost
-            }
+            Ok(Drawn::Lost) | Err(_) => self.lost(),
             Ok(drawn) => drawn,
         }
     }
@@ -1299,6 +1451,15 @@ struct WakeWindow {
 }
 
 impl WakeWindow {
+    fn before_wait(&self) -> Next {
+        // A nested message loop during this turn may have dispatched WM_WAKE already.
+        if self.posted.load(Ordering::Acquire) {
+            Next::Frame
+        } else {
+            Next::Wait
+        }
+    }
+
     fn new(hwnd: HWND) -> Self {
         Self {
             hwnd: AtomicUsize::new(hwnd as usize),
@@ -1997,12 +2158,13 @@ mod tests {
         shell.step(|driver| driver.platform.destroy(id));
     }
 
-    fn destroy_during_paint(paint: impl Fn(&Surface)) -> Drawn {
+    fn paint_on_warp(paint: impl Fn(HWND, &Surface) -> Damage) -> Drawn {
         let (shell, id, _) = hidden_window(Page);
-        shell.step(|driver| {
+        let drawn = shell.step(|driver| {
             let (hwnd, native) = driver.platform.native_mut(id).unwrap();
             let device = GpuDevice::new_warp().unwrap();
             native.graphics = Some(Graphics {
+                wait: None,
                 chain: device.create_swap_chain(100, 100).unwrap(),
                 device,
                 images: Images::default(),
@@ -2013,14 +2175,44 @@ mod tests {
                 Vector2::new(100.0, 100.0),
                 1.0,
                 false,
-                &mut |surface, _| {
-                    paint(surface);
-                    unsafe { DestroyWindow(hwnd).ok().unwrap() };
-                    // DXGI rejects a partial first frame if the host tries to submit it.
-                    Some(vec![[0, 0, 8, 8]])
-                },
+                &mut |surface, _| paint(hwnd, surface),
             )
+        });
+        shell.step(|driver| driver.platform.destroy(id));
+        drawn
+    }
+
+    fn destroy_during_paint(paint: impl Fn(&Surface)) -> Drawn {
+        paint_on_warp(|hwnd, surface| {
+            paint(surface);
+            unsafe { DestroyWindow(hwnd).ok().unwrap() };
+            // DXGI rejects a partial first frame if the host tries to submit it.
+            Some(vec![[0, 0, 8, 8]])
         })
+    }
+
+    fn fail_end_draw(surface: &Surface) {
+        // Drawing a bitmap into itself defers D2DERR_BITMAP_BOUND_AS_TARGET to EndDraw.
+        let session = surface.session;
+        let bitmap = session.create_bitmap_target_with_size(8, 8).unwrap();
+        session.with_target(&bitmap, || session.draw_image(&bitmap));
+    }
+
+    #[test]
+    fn empty_damage_does_not_submit() {
+        assert!(matches!(
+            paint_on_warp(|_, _| Some(Vec::new())),
+            Drawn::Retained
+        ));
+    }
+
+    #[test]
+    #[should_panic(expected = "0x88990025")]
+    fn empty_damage_does_not_hide_an_end_draw_error() {
+        paint_on_warp(|_, surface| {
+            fail_end_draw(surface);
+            Some(Vec::new())
+        });
     }
 
     #[test]
@@ -2031,12 +2223,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "0x88990025")]
     fn destruction_during_paint_does_not_hide_an_end_draw_error() {
-        destroy_during_paint(|surface| {
-            // Drawing a bitmap into itself defers D2DERR_BITMAP_BOUND_AS_TARGET to EndDraw.
-            let session = surface.session;
-            let bitmap = session.create_bitmap_target_with_size(8, 8).unwrap();
-            session.with_target(&bitmap, || session.draw_image(&bitmap));
-        });
+        destroy_during_paint(fail_end_draw);
     }
 
     #[cfg(feature = "accessibility")]
@@ -2098,6 +2285,43 @@ mod tests {
                 Win32::perform(&shell, call);
             }
         }
+    }
+
+    #[test]
+    fn a_frame_wait_transfers_each_signal_once_and_can_be_retired_armed() {
+        use std::os::windows::io::FromRawHandle;
+        let hwnd = window::create_message_only().unwrap();
+        let wake = Arc::new(WakeWindow::new(hwnd));
+        let mut timer = std::mem::ManuallyDrop::new(DeadlineTimer::new().unwrap());
+        let handle = unsafe { OwnedHandle::from_raw_handle(timer.handle) };
+        let mut wait = FrameWait::new(handle, wake.clone());
+        for _ in 0..2 {
+            assert!(!wait.acquire());
+            assert!(!wait.acquire());
+            timer.set(Some(Instant::now()));
+            let mut msg = MSG::default();
+            let range = WM_WAKE as u32;
+            let until = Instant::now() + Duration::from_secs(5);
+            while !unsafe { PeekMessageW(&mut msg, hwnd, range, range, PM_REMOVE as u32).as_bool() }
+            {
+                assert!(Instant::now() < until);
+                unsafe {
+                    MsgWaitForMultipleObjectsEx(0, core::ptr::null(), 5000, QS_ALLINPUT as u32, 0);
+                }
+            }
+            // The nested loop consumed the only message before the frame loop went to sleep.
+            assert_eq!(wake.before_wait(), Next::Frame);
+            wake.posted.swap(false, Ordering::AcqRel);
+            assert_eq!(wake.before_wait(), Next::Wait);
+            assert!(wait.acquire());
+            // No submission consumes the signal when the pixels are unchanged.
+            assert!(wait.acquire());
+            wait.submitted();
+            timer.fired();
+        }
+        assert!(!wait.acquire());
+        drop(wait);
+        unsafe { DestroyWindow(hwnd).ok().unwrap() };
     }
 
     #[test]

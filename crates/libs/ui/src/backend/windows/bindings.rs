@@ -3,6 +3,8 @@ windows_core::link!("kernel32.dll" "system" fn CancelWaitableTimer(htimer : HAND
 windows_core::link!("user32.dll" "system" fn ClientToScreen(hwnd : HWND, lppoint : LPPOINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn CloseClipboard() -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn CloseHandle(hobject : HANDLE) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn CloseThreadpoolWait(pwa : PTP_WAIT));
+windows_core::link!("kernel32.dll" "system" fn CreateThreadpoolWait(pfnwa : PTP_WAIT_CALLBACK, pv : PVOID, pcbe : PTP_CALLBACK_ENVIRON) -> PTP_WAIT);
 windows_core::link!("kernel32.dll" "system" fn CreateWaitableTimerExW(lptimerattributes : LPSECURITY_ATTRIBUTES, lptimername : windows_core::PCWSTR, dwflags : DWORD, dwdesiredaccess : DWORD) -> HANDLE);
 windows_core::link!("user32.dll" "system" fn CreateWindowExW(dwexstyle : DWORD, lpclassname : windows_core::PCWSTR, lpwindowname : windows_core::PCWSTR, dwstyle : DWORD, x : i32, y : i32, nwidth : i32, nheight : i32, hwndparent : HWND, hmenu : HMENU, hinstance : HINSTANCE, lpparam : LPVOID) -> HWND);
 windows_core::link!("user32.dll" "system" fn DefWindowProcW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
@@ -71,6 +73,7 @@ windows_core::link!("user32.dll" "system" fn SetClipboardData(uformat : UINT, hm
 windows_core::link!("user32.dll" "system" fn SetCursor(hcursor : HCURSOR) -> HCURSOR);
 windows_core::link!("user32.dll" "system" fn SetForegroundWindow(hwnd : HWND) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SetProcessDpiAwarenessContext(value : DPI_AWARENESS_CONTEXT) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn SetThreadpoolWait(pwa : PTP_WAIT, h : HANDLE, pfttimeout : PFILETIME));
 windows_core::link!("user32.dll" "system" fn SetTimer(hwnd : HWND, nidevent : UINT_PTR, uelapse : UINT, lptimerfunc : TIMERPROC) -> UINT_PTR);
 windows_core::link!("kernel32.dll" "system" fn SetWaitableTimer(htimer : HANDLE, lpduetime : *const LARGE_INTEGER, lperiod : LONG, pfncompletionroutine : PTIMERAPCROUTINE, lpargtocompletionroutine : LPVOID, fresume : windows_core::BOOL) -> windows_core::BOOL);
 #[cfg(target_arch = "x86")]
@@ -91,6 +94,7 @@ windows_core::link!("user32.dll" "system" fn TrackPopupMenu(hmenu : HMENU, uflag
 windows_core::link!("user32.dll" "system" fn TranslateMessage(lpmsg : *const MSG) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn ValidateRect(hwnd : HWND, lprect : *const RECT) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(hhandle : HANDLE, dwmilliseconds : DWORD) -> DWORD);
+windows_core::link!("kernel32.dll" "system" fn WaitForThreadpoolWaitCallbacks(pwa : PTP_WAIT, fcancelpendingcallbacks : windows_core::BOOL));
 windows_core::link!("icuuc.dll" "C" fn ubrk_close(bi : *mut UBreakIterator));
 windows_core::link!("icuuc.dll" "C" fn ubrk_first(bi : *mut UBreakIterator) -> int32_t);
 windows_core::link!("icuuc.dll" "C" fn ubrk_next(bi : *mut UBreakIterator) -> int32_t);
@@ -159,6 +163,12 @@ pub const DWMWA_COLOR_DEFAULT: u32 = 4294967295;
 pub const DWMWA_USE_IMMERSIVE_DARK_MODE: DWMWINDOWATTRIBUTE = 20;
 pub type DWMWINDOWATTRIBUTE = i32;
 pub type DWORD = u32;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct FILETIME {
+    pub dwLowDateTime: DWORD,
+    pub dwHighDateTime: DWORD,
+}
 pub const GCS_COMPSTR: i32 = 8;
 pub const GCS_CURSORPOS: i32 = 128;
 pub const GCS_RESULTSTR: i32 = 2048;
@@ -312,6 +322,7 @@ impl Default for MSG {
 }
 pub const MWMO_INPUTAVAILABLE: i32 = 4;
 pub const NI_COMPOSITIONSTR: i32 = 21;
+pub type PFILETIME = *mut FILETIME;
 pub const PM_REMOVE: i32 = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -324,6 +335,23 @@ pub type PTIMERAPCROUTINE = Option<
         lpargtocompletionroutine: LPVOID,
         dwtimerlowvalue: DWORD,
         dwtimerhighvalue: DWORD,
+    ),
+>;
+pub type PTP_CALLBACK_ENVIRON = *mut TP_CALLBACK_ENVIRON_V3;
+pub type PTP_CALLBACK_INSTANCE = *mut _TP_CALLBACK_INSTANCE;
+pub type PTP_CLEANUP_GROUP = *mut _TP_CLEANUP_GROUP;
+pub type PTP_CLEANUP_GROUP_CANCEL_CALLBACK =
+    Option<unsafe extern "system" fn(objectcontext: PVOID, cleanupcontext: PVOID)>;
+pub type PTP_POOL = *mut _TP_POOL;
+pub type PTP_SIMPLE_CALLBACK =
+    Option<unsafe extern "system" fn(instance: PTP_CALLBACK_INSTANCE, context: PVOID)>;
+pub type PTP_WAIT = *mut _TP_WAIT;
+pub type PTP_WAIT_CALLBACK = Option<
+    unsafe extern "system" fn(
+        instance: PTP_CALLBACK_INSTANCE,
+        context: PVOID,
+        wait: PTP_WAIT,
+        waitresult: TP_WAIT_RESULT,
     ),
 >;
 pub type PVOID = *mut core::ffi::c_void;
@@ -386,6 +414,64 @@ pub const TME_LEAVE: i32 = 2;
 pub const TPM_RETURNCMD: i32 = 256;
 pub const TPM_RIGHTBUTTON: i32 = 2;
 #[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TP_CALLBACK_ENVIRON_V3 {
+    pub Version: TP_VERSION,
+    pub Pool: PTP_POOL,
+    pub CleanupGroup: PTP_CLEANUP_GROUP,
+    pub CleanupGroupCancelCallback: PTP_CLEANUP_GROUP_CANCEL_CALLBACK,
+    pub RaceDll: PVOID,
+    pub ActivationContext: *mut _ACTIVATION_CONTEXT,
+    pub FinalizationCallback: PTP_SIMPLE_CALLBACK,
+    pub u: TP_CALLBACK_ENVIRON_V3_0,
+    pub CallbackPriority: TP_CALLBACK_PRIORITY,
+    pub Size: DWORD,
+}
+impl Default for TP_CALLBACK_ENVIRON_V3 {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union TP_CALLBACK_ENVIRON_V3_0 {
+    pub Flags: DWORD,
+    pub s: TP_CALLBACK_ENVIRON_V3_0_0,
+}
+impl Default for TP_CALLBACK_ENVIRON_V3_0 {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct TP_CALLBACK_ENVIRON_V3_0_0 {
+    pub _bitfield: u32,
+}
+impl TP_CALLBACK_ENVIRON_V3_0_0 {
+    pub fn LongFunction(&self) -> DWORD {
+        (self._bitfield) & 1
+    }
+    pub fn set_LongFunction(&mut self, value: DWORD) {
+        self._bitfield = (self._bitfield & !1) | (value & 1);
+    }
+    pub fn Persistent(&self) -> DWORD {
+        (self._bitfield >> 1) & 1
+    }
+    pub fn set_Persistent(&mut self, value: DWORD) {
+        self._bitfield = (self._bitfield & !(1 << 1)) | ((value & 1) << 1);
+    }
+    pub fn Private(&self) -> DWORD {
+        self._bitfield >> 2
+    }
+    pub fn set_Private(&mut self, value: DWORD) {
+        self._bitfield = (self._bitfield & !(1073741823 << 2)) | ((value & 1073741823) << 2);
+    }
+}
+pub type TP_CALLBACK_PRIORITY = i32;
+pub type TP_VERSION = u32;
+pub type TP_WAIT_RESULT = u32;
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TRACKMOUSEEVENT {
     pub cbSize: DWORD,
@@ -430,6 +516,7 @@ pub const VK_TAB: i32 = 9;
 pub const VK_UP: i32 = 38;
 pub const WAIT_FAILED: DWORD = 4294967295;
 pub const WAIT_OBJECT_0: windows_core::NTSTATUS = windows_core::NTSTATUS(0x0_u32 as _);
+pub const WAIT_TIMEOUT: i32 = 258;
 pub const WHEEL_DELTA: i32 = 120;
 pub const WHEEL_PAGESCROLL: u32 = 4294967295;
 #[repr(C)]
@@ -525,4 +612,19 @@ pub const WS_EX_TOPMOST: i32 = 8;
 pub const WS_MAXIMIZE: i32 = 16777216;
 pub const WS_MINIMIZEBOX: i32 = 131072;
 pub const WS_OVERLAPPEDWINDOW: i32 = 13565952;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct _ACTIVATION_CONTEXT(pub u8);
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct _TP_CALLBACK_INSTANCE(pub u8);
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct _TP_CLEANUP_GROUP(pub u8);
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct _TP_POOL(pub u8);
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct _TP_WAIT(pub u8);
 pub type int32_t = i32;

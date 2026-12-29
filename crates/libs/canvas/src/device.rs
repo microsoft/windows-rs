@@ -151,7 +151,33 @@ impl GpuDevice {
         height: u32,
         alpha: AlphaMode,
     ) -> Result<SwapChain> {
-        SwapChain::new_composition_for_hwnd(self, hwnd, width, height, alpha)
+        SwapChain::new_composition_for_hwnd(self, hwnd, width, height, alpha, 0)
+    }
+
+    /// Like [`Self::create_composition_swap_chain_for_hwnd`], but with a frame queue
+    /// independent of the device's other swap chains. The returned handle signals when the
+    /// chain can accept a frame. Wait for it before drawing each frame, including the first.
+    /// The same handle applies after a resize.
+    ///
+    /// # Safety
+    ///
+    /// The window must meet the requirements of [`Self::create_composition_swap_chain_for_hwnd`].
+    pub unsafe fn create_waitable_composition_swap_chain_for_hwnd(
+        &self,
+        hwnd: *mut core::ffi::c_void,
+        width: u32,
+        height: u32,
+        alpha: AlphaMode,
+    ) -> Result<(SwapChain, std::os::windows::io::OwnedHandle)> {
+        let chain = SwapChain::new_composition_for_hwnd(
+            self,
+            hwnd,
+            width,
+            height,
+            alpha,
+            DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT as u32,
+        )?;
+        chain.with_wait_handle()
     }
 
     /// Returns the underlying Direct3D device for interop.

@@ -36,6 +36,7 @@ struct Fake {
     scale: f32,
     /// How many frames to lose to device loss before presenting.
     lose: usize,
+    blocked: Option<WindowId>,
     /// The caret blink interval and whether animation is on, which `motion` reports.
     blink: Option<Duration>,
     animate: bool,
@@ -67,6 +68,7 @@ impl Fake {
             pixels: Vector2::new(200.0, 100.0),
             scale: 1.0,
             lose: 0,
+            blocked: None,
             blink: None,
             animate: false,
             elapsed: Duration::ZERO,
@@ -275,6 +277,9 @@ impl Platform for Fake {
         if !self.surfaces.contains(&id) {
             self.surfaces.push(id);
         }
+        if self.blocked == Some(id) {
+            return Drawn::Pending;
+        }
         let frame = self
             .offscreen
             .draw(size, scale, |surface| {
@@ -286,7 +291,7 @@ impl Platform for Fake {
         assert_eq!(alpha == 0, self.framed.contains(&id));
         if self.lose > 0 {
             self.lose -= 1;
-            self.surfaces.retain(|surface| *surface != id);
+            self.surfaces.clear();
             self.log.borrow_mut().push(format!("lost {}", id.0));
             return Drawn::Lost;
         }
@@ -329,6 +334,7 @@ enum ProbeMessage {
     Hook,
     Exit,
     Title,
+    Activate,
     TitleBar(bool),
     Choose(Option<u64>),
     SaveChoice(Rc<Cell<Option<FileChoice>>>),
@@ -370,6 +376,7 @@ impl Component for Probe {
                 cx.exit();
             }
             ProbeMessage::Title => self.titles = true,
+            ProbeMessage::Activate => cx.activate(0u64),
             ProbeMessage::TitleBar(shown) => self.title_bar = shown,
             ProbeMessage::Choose(owner) => {
                 let mut dialog = FileDialog::open();
@@ -810,6 +817,57 @@ fn a_hidden_window_retries_with_the_current_title_bar_before_show() {
         assert!(at("style 0") < at("draw 0"));
         assert!(at("draw 0") < at("show 0"));
     }
+}
+
+#[test]
+fn a_busy_chain_keeps_its_frame_without_spinning_or_holding_back_another_window() {
+    let (shell, log, _) = probe(2);
+    let other = WindowId(1);
+    shell.driver.borrow_mut().platform.blocked = Some(other);
+    post(&shell, ProbeMessage::Activate);
+    assert_eq!(shell.frame(), Next::Wait);
+    let first = take(&log);
+    assert!(first.iter().any(|s| s == "show 0"));
+    assert!(!first.iter().any(|s| s == "show 1"));
+    assert!(!first.iter().any(|s| s == "activate 0"));
+    shell.deliver(MAIN, Input::Paint);
+    assert_eq!(shell.frame(), Next::Wait);
+    assert_eq!(lines(&log, "draw"), ["draw 0"]);
+    take(&log);
+    shell.driver.borrow_mut().platform.blocked = None;
+    assert_eq!(run(&shell), Next::Wait);
+    let log = take(&log);
+    let at = |line: &str| log.iter().position(|s| s == line).unwrap();
+    assert!(at("draw 1") < at("show 1"));
+    assert!(at("show 1") < at("activate 0"));
+}
+
+#[test]
+fn device_loss_on_a_secondary_window_repaints_the_idle_window_too() {
+    let (shell, log, _) = probe(2);
+    run(&shell);
+    take(&log);
+    shell.driver.borrow_mut().platform.lose = 1;
+    shell.deliver(WindowId(1), Input::Paint);
+    assert_eq!(run(&shell), Next::Wait);
+    assert_eq!(lines(&log, "draw"), ["draw 0", "draw 1"]);
+}
+
+#[test]
+fn device_loss_cancels_a_siblings_wait_before_its_first_show() {
+    let (shell, log, _) = probe(2);
+    shell.driver.borrow_mut().platform.blocked = Some(MAIN);
+    assert_eq!(shell.frame(), Next::Wait);
+    take(&log);
+    shell.driver.borrow_mut().platform.lose = 1;
+    shell.deliver(WindowId(1), Input::Paint);
+    assert_eq!(shell.frame(), Next::Frame);
+    shell.driver.borrow_mut().platform.blocked = None;
+    assert_eq!(run(&shell), Next::Wait);
+    let log = take(&log);
+    let at = |line: &str| log.iter().position(|s| s == line).unwrap();
+    assert!(at("lost 1") < at("draw 0"));
+    assert!(at("draw 0") < at("show 0"));
 }
 
 #[test]

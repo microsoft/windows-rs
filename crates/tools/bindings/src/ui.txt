@@ -11,6 +11,10 @@
     ClientToScreen
     CloseClipboard
     CloseHandle
+    CloseThreadpoolWait
+    CreateThreadpoolWait
+    SetThreadpoolWait
+    WaitForThreadpoolWaitCallbacks
     COLOR_GRAYTEXT
     COLOR_HIGHLIGHT
     COLOR_HIGHLIGHTTEXT
@@ -198,6 +202,7 @@
     VK_UP
     WAIT_FAILED
     WAIT_OBJECT_0
+    WAIT_TIMEOUT
     WHEEL_DELTA
     WHEEL_PAGESCROLL
     WINDOWPLACEMENT

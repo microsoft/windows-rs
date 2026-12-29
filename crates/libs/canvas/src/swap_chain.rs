@@ -1,4 +1,5 @@
 use super::*;
+use std::os::windows::io::{FromRawHandle, OwnedHandle};
 
 /// Manages a DXGI swap chain.
 pub struct SwapChain {
@@ -18,21 +19,23 @@ enum Target {
         resized: Cell<bool>,
         alpha: AlphaMode,
         /// Shows a composition swap chain in the window while it is held.
-        _composition: Option<WindowComposition>,
+        composition: Option<WindowComposition>,
     },
 }
 
 /// The composition tree that places a swap chain in a window.
 struct WindowComposition {
+    flags: u32,
     _target: IDCompositionTarget,
-    _visual: IDCompositionVisual,
-    _device: IDCompositionDevice,
+    visual: IDCompositionVisual,
+    device: IDCompositionDevice,
+    pending: Cell<bool>,
 }
 
 impl SwapChain {
     pub(crate) fn new(device: &GpuDevice, width: u32, height: u32) -> Result<Self> {
         let swap_chain =
-            Self::create_for_composition(device, width, height, AlphaMode::Premultiplied)?;
+            Self::create_for_composition(device, width, height, AlphaMode::Premultiplied, 0)?;
         Self::from_swap_chain(device, swap_chain, Target::Composition)
     }
 
@@ -41,6 +44,7 @@ impl SwapChain {
         width: u32,
         height: u32,
         alpha: AlphaMode,
+        flags: u32,
     ) -> Result<IDXGISwapChain1> {
         let desc = DXGI_SWAP_CHAIN_DESC1 {
             Width: width,
@@ -52,6 +56,7 @@ impl SwapChain {
             },
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
             BufferCount: 2,
+            Flags: flags,
             SwapEffect: DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
             AlphaMode: match alpha {
                 AlphaMode::Premultiplied => DXGI_ALPHA_MODE_PREMULTIPLIED,
@@ -73,8 +78,9 @@ impl SwapChain {
         width: u32,
         height: u32,
         alpha: AlphaMode,
+        flags: u32,
     ) -> Result<Self> {
-        let swap_chain = Self::create_for_composition(device, width, height, alpha)?;
+        let swap_chain = Self::create_for_composition(device, width, height, alpha, flags)?;
         let composition = unsafe {
             let dxgi_device: IDXGIDevice = device.d3d_device().cast()?;
             let mut composition: Option<IDCompositionDevice> = None;
@@ -91,9 +97,11 @@ impl SwapChain {
             target.SetRoot(&visual).ok()?;
             composition.Commit().ok()?;
             WindowComposition {
+                flags,
                 _target: target,
-                _visual: visual,
-                _device: composition,
+                visual,
+                device: composition,
+                pending: Cell::new(false),
             }
         };
         Self::from_swap_chain(
@@ -102,9 +110,42 @@ impl SwapChain {
             Target::Window {
                 resized: Cell::new(false),
                 alpha,
-                _composition: Some(composition),
+                composition: Some(composition),
             },
         )
+    }
+
+    pub(crate) fn with_wait_handle(self) -> Result<(Self, OwnedHandle)> {
+        let dxgi: IDXGISwapChain2 = self.to_interface()?;
+        let ready = unsafe { dxgi.GetFrameLatencyWaitableObject() };
+        if ready.is_null() {
+            return Err(Error::from_hresult(E_FAIL));
+        }
+        // DXGI transfers ownership of the wait handle to the caller.
+        Ok((self, unsafe { OwnedHandle::from_raw_handle(ready) }))
+    }
+
+    /// Replaces the buffers of a window composition chain with an independent frame queue.
+    /// Pass the device that created the chain. The visual keeps its last content until the
+    /// first successful presentation. Wait for the handle before each frame, including the
+    /// first, and redraw the first frame in full. The new buffers start at 96 DPI.
+    pub fn into_waitable(mut self, device: &GpuDevice) -> Result<(Self, OwnedHandle)> {
+        self.end_draw_result()?;
+        let Target::Window {
+            alpha,
+            composition: Some(tree),
+            ..
+        } = &mut self.target
+        else {
+            return Err(Error::from_hresult(E_INVALIDARG));
+        };
+        tree.flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT as u32;
+        let chain =
+            Self::create_for_composition(device, self.width, self.height, *alpha, tree.flags)?;
+        // Leave the committed visual alone until the replacement has a frame.
+        unsafe { tree.visual.SetContent(&chain).ok()? };
+        tree.pending.set(true);
+        Self::from_swap_chain(device, chain, self.target)?.with_wait_handle()
     }
 
     pub(crate) fn new_for_hwnd(
@@ -146,7 +187,7 @@ impl SwapChain {
             Target::Window {
                 resized: Cell::new(false),
                 alpha: AlphaMode::Ignore,
-                _composition: None,
+                composition: None,
             },
         )
     }
@@ -192,10 +233,18 @@ impl SwapChain {
         if width == 0 || height == 0 {
             return Ok(());
         }
+        // ResizeBuffers cannot change whether the chain has a frame latency waitable object.
+        let flags = match &self.target {
+            Target::Window {
+                composition: Some(composition),
+                ..
+            } => composition.flags,
+            _ => 0,
+        };
         let result = unsafe {
             self.d2d_context.SetTarget(None);
             self.swap_chain
-                .ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0)
+                .ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, flags)
                 .ok()
         };
         if let Err(error) = result {
@@ -294,7 +343,22 @@ impl SwapChain {
             return Ok(false);
         }
         result.ok()?;
-        if let Target::Window { resized, .. } = &self.target {
+        if let Target::Window {
+            resized,
+            composition,
+            ..
+        } = &self.target
+        {
+            if let Some(tree) = composition
+                && tree.pending.get()
+            {
+                let result = unsafe { tree.device.Commit() };
+                if is_device_lost(result) {
+                    return Ok(false);
+                }
+                result.ok()?;
+                tree.pending.set(false);
+            }
             resized.set(false);
         }
         Ok(true)
@@ -418,6 +482,54 @@ fn system_cleartype() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "system")]
+    #[test]
+    fn waitable_composition_chain_signals_before_drawing_and_after_resize() {
+        use std::os::windows::io::AsRawHandle;
+
+        let window = windows_window::Window::new("")
+            .visible(false)
+            .create()
+            .unwrap();
+        let device = GpuDevice::new_warp().unwrap();
+        let mut original = unsafe {
+            device.create_composition_swap_chain_for_hwnd(window.hwnd(), 64, 64, AlphaMode::Ignore)
+        }
+        .unwrap();
+        original.begin_draw().unwrap().clear(ColorF::BLUE);
+        assert!(original.present().unwrap());
+        let (mut chain, ready) = original.into_waitable(&device).unwrap();
+        assert_eq!(
+            unsafe { WaitForSingleObject(ready.as_raw_handle(), 5000) },
+            0
+        );
+        chain.begin_draw().unwrap().clear(ColorF::BLUE);
+        assert!(chain.present().unwrap());
+        drop(chain);
+        drop(ready);
+
+        let (mut chain, ready) = unsafe {
+            device.create_waitable_composition_swap_chain_for_hwnd(
+                window.hwnd(),
+                64,
+                64,
+                AlphaMode::Ignore,
+            )
+        }
+        .unwrap();
+        for size in [64, 80, 80] {
+            assert_eq!(
+                unsafe { WaitForSingleObject(ready.as_raw_handle(), 5000) },
+                0
+            );
+            if chain.width() != size {
+                chain.resize(size, size).unwrap();
+            }
+            chain.begin_draw().unwrap().clear(ColorF::BLUE);
+            assert!(chain.present().unwrap());
+        }
+    }
 
     #[cfg(feature = "system")]
     #[test]

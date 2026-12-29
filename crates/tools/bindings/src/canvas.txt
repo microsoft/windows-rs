@@ -131,7 +131,9 @@
     IDXGIObject::GetParent
     IDXGISwapChain::{Present, GetBuffer, ResizeBuffers}
     IDXGISwapChain1::Present1
-    IDXGISwapChain2::SetMatrixTransform
+    IDXGISwapChain2::{GetFrameLatencyWaitableObject, SetMatrixTransform}
+    DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT
+    WaitForSingleObject
     SPI_GETFONTSMOOTHING
     SPI_GETFONTSMOOTHINGTYPE
     SystemParametersInfoW

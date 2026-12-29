@@ -182,6 +182,7 @@ impl Component for Controls {
                         cx.responsive(|this: &Self, _, cx| {
                             text_field(this.name.clone())
                                 .id("inspector-editor")
+                                .name(format!("Name, {} visits", this.visits))
                                 .on_change(cx.callback(Message::Name))
                                 .into()
                         })

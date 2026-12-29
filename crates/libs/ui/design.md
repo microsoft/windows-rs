@@ -278,6 +278,67 @@ checks the native frame. Still to do:
 
 ### Pulse
 
+**Presentation.** At 21 windows on a T1000, separate devices cost about 380 MiB private and
+445 threads. Sharing the device brought that down to about 72 MiB and 27 threads but stalled
+inside DXGI (104 ms per sample instead of 8 ms). Pacing only secondary windows still let the
+first window hold up the thread for 45 ms during rapid edits. Check mixed displays, minimize
+and restore, and device removal while a frame is pending. A submitted frame is not evidence
+of physical display.
+
+Pulse release demo, T1000 at 144 DPI, one paired run per count. Compare separate devices
+with lazy sharing, both submitting a pixel for unchanged windows. Sample private commit
+and thread count after filling the charts. Time the driver through submission, median of
+12 updates after four warmups, with updates scheduled 65 ms apart. Each measured update
+had a turn submitting all windows. Some warmups split submissions across turns. These are
+not CPU times or a bound on input latency.
+
+| Extra windows | Private MiB | Threads | Sample ms | Search ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 60.9 -> 62.3 | 24 -> 36 | 2.28 -> 2.28 | 2.35 -> 2.37 |
+| 1 | 77.0 -> 60.5 | 46 -> 26 | 2.77 -> 2.94 | 2.46 -> 3.32 |
+| 5 | 141.1 -> 63.9 | 129 -> 27 | 4.29 -> 6.06 | 3.67 -> 4.84 |
+| 10 | 224.0 -> 66.8 | 236 -> 27 | 5.33 -> 8.16 | 4.94 -> 4.84 |
+| 20 | 384.8 -> 71.8 | 448 -> 29 | 8.81 -> 11.09 | 6.09 -> 10.53 |
+
+At 21 windows, 16 search edits scheduled 1 ms apart took 220 -> 63 ms from the first update
+marker through the last submission, with 16 -> 4 all-window submissions. The app processed
+all edits. Closing the 20 windows took 272 -> 42 ms in the driver. Single-window thread counts
+varied between runs even with the same chain policy.
+
+**Unchanged windows.** On a main-window search edit, 20 of the 21 scenes had no damage.
+The same held for a command-line result applied to one Properties window. In two runs with
+per-stage timers, checking readiness across the 21 windows took 0.013-0.015 ms per sample.
+The cost was in ending the draw and presenting, not checking readiness. A shared sample
+changed all 21 scenes. Keep it separate from local edits when profiling.
+
+Two release runs in opposite orders with the shared device, without per-stage timers. Sum
+the driver time of drawing turns per update, using the same spacing and medians. Count
+submissions by window, not by turn. Deliver the command-line result as a message without
+timing the process query.
+
+| 21 windows | One-pixel repair, ms | Keep unchanged pixels, ms | Windows submitted |
+| --- | ---: | ---: | ---: |
+| Shared sample | 9.61-9.81 | 9.38-9.89 | 21 -> 21 |
+| Main search edit | 5.86-7.50 | 4.18-4.20 | 21 -> 1 |
+| One command-line result | 4.87-5.56 | 2.92-3.37 | 21 -> 1 |
+
+The same 16-edit burst took 33-38 -> 39-43 ms through the final main-window submission.
+Keeping a frame signal lets the other 20 windows record and compare on every edit (320
+unchanged draws). In three instrumented runs those 320 draws spent 0.13 ms in session and
+brush setup, 2.5-2.7 ms recording and comparing, and 7.2-9.3 ms finishing, including `EndDraw`.
+
+**Deferred drawing experiment.** Starting the window draw pass only at replay cut the time
+spent finishing those 320 draws from 8.3-9.1 to 0.03 ms in two instrumented pairs in opposite
+orders. The main search edit took 3.73-4.12 -> 3.03-3.31 ms and one command-line result took
+2.76-3.68 -> 1.78-1.79 ms. Time through the last main-window submission in the burst varied
+from 39-43 -> 31-39 ms. One pair showed no improvement there.
+
+Keep `DrawingSession` an active pass. The probe handed out a session before `BeginDraw` and
+relied on the caller to start it. Instead, investigate separating recording resources from the
+replay target in the UI backend. Recording needs the device and bitmap limit and can run
+offscreen canvas draws. Preserve their errors, check every started pass, and publish geometry
+even without replay. Do not delay another window's input or drawing to coalesce the work.
+
 Keep the flat processor grid on multi-group or multi-node systems until the PDH mapping is
 verified there. A NUMA node is not a processor group. Do not infer core type from numbering
 or SMT. Compare with [Argus](https://argustask.com/en/docs/architecture/core/hardware/) before
@@ -366,6 +427,12 @@ core can avoid. In each case, show how the change simplifies the app and library
   and the caption bounds available before show. A change to the buttons after show triggers
   layout, not a retry of missing requests. The host supplies time. Dropping a `Task` cancels its
   future.
+- **Window graphics.** Share the device, not the frame queue. Start with an ordinary chain.
+  When windows draw together, each gets a waitable chain. Keep the old visual until
+  the first replacement frame submits. A busy chain defers drawing, not input or another
+  window's frame. Publish hit targets and accessibility changes when the pixels have been
+  submitted or match the last submission. A lost device retires all its chains and waits
+  together.
 - **Shutdown.** Callbacks do not own the message queue. No task is polled after an update requests
   exit. An ordinary close can wait for the driver. `WM_ENDSESSION` cannot: Windows can terminate
   the process on return. When free, deliver all close requests with placements and their updates
@@ -518,8 +585,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   to the swap chain. Draw everything if they cover more than half the buffer, number more than
   256 or intersect more blocks in total than 16 passes over the scene. Alternating draws at
   opposite corners can make every block intersect every repair. Also draw everything after
-  creation, a resize, `WM_PAINT` or a settings change,
-  since font smoothing changes pixels without changing a command. Only `Scene` tracks changes.
+  creation, a resize, `WM_PAINT` or a settings change, since font smoothing changes pixels
+  without changing a command. Only `Scene` tracks changes. With no damage, check `EndDraw`
+  but keep the pixels and the acquired frame signal. An animation requesting the next frame
+  still submits one pixel to pace the loop.
   Visible plain drawings and text color runs are called for every frame, caret
   blinks included; canvases and viewport drawings reuse their images. The reason is separation,
   not speed: over ten live runs each, a hover frame took 0.79 ms to draw and present instead of

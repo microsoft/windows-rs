@@ -15,6 +15,7 @@ use windows_text::{
 };
 
 #[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
+#[expect(dead_code, reason = "unused bitfield accessors on TP_CALLBACK_ENVIRON")]
 mod bindings;
 pub mod canvas;
 pub(crate) use canvas::DrawingTarget;

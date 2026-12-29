@@ -2,6 +2,7 @@ windows_core::link!("d2d1.dll" "system" fn D2D1CreateFactory(factorytype : D2D1_
 windows_core::link!("d3d11.dll" "system" fn D3D11CreateDevice(padapter : *mut core::ffi::c_void, drivertype : D3D_DRIVER_TYPE, software : HMODULE, flags : UINT, pfeaturelevels : *const D3D_FEATURE_LEVEL, featurelevels : UINT, sdkversion : UINT, ppdevice : *mut *mut core::ffi::c_void, pfeaturelevel : *mut D3D_FEATURE_LEVEL, ppimmediatecontext : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("dcomp.dll" "system" fn DCompositionCreateDevice(dxgidevice : *mut core::ffi::c_void, iid : *const IID, dcompositiondevice : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("user32.dll" "system" fn SystemParametersInfoW(uiaction : UINT, uiparam : UINT, pvparam : PVOID, fwinini : UINT) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(hhandle : HANDLE, dwmilliseconds : DWORD) -> DWORD);
 pub type BYTE = u8;
 pub const CLSID_D2D1Shadow: windows_core::GUID =
     windows_core::GUID::from_u128(0xc67ea361_1863_4e69_89db_695d3e9a5b6b);
@@ -280,6 +281,8 @@ pub struct DXGI_SWAP_CHAIN_DESC1 {
     pub AlphaMode: DXGI_ALPHA_MODE,
     pub Flags: UINT,
 }
+pub type DXGI_SWAP_CHAIN_FLAG = i32;
+pub const DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT: DXGI_SWAP_CHAIN_FLAG = 64;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DXGI_SWAP_CHAIN_FULLSCREEN_DESC {
@@ -300,6 +303,7 @@ pub type FLOAT = f32;
 pub const GENERIC_READ: u32 = 2147483648;
 pub const GUID_WICPixelFormat32bppPBGRA: windows_core::GUID =
     windows_core::GUID::from_u128(0x6fddc324_4e03_4bfe_b185_3d77768dc910);
+pub type HANDLE = *mut core::ffi::c_void;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct HINSTANCE__ {
@@ -2904,6 +2908,13 @@ windows_core::imp::interface_hierarchy!(
     IDXGISwapChain1
 );
 impl IDXGISwapChain2 {
+    pub(crate) unsafe fn GetFrameLatencyWaitableObject(&self) -> HANDLE {
+        unsafe {
+            (windows_core::Interface::vtable(self).GetFrameLatencyWaitableObject)(
+                windows_core::Interface::as_raw(self),
+            )
+        }
+    }
     pub(crate) unsafe fn SetMatrixTransform(
         &self,
         pmatrix: *const DXGI_MATRIX_3X2_F,
@@ -2923,7 +2934,7 @@ pub struct IDXGISwapChain2_Vtbl {
     GetSourceSize: usize,
     SetMaximumFrameLatency: usize,
     GetMaximumFrameLatency: usize,
-    GetFrameLatencyWaitableObject: usize,
+    pub GetFrameLatencyWaitableObject: unsafe extern "system" fn(*mut core::ffi::c_void) -> HANDLE,
     pub SetMatrixTransform: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *const DXGI_MATRIX_3X2_F,

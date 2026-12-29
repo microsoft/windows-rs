@@ -124,6 +124,8 @@ pub(crate) struct WindowState {
     frames: u64,
     /// The host must apply the window style, title and theme even when minimized.
     pub stale_native: bool,
+    /// A surface wake, not an immediate frame, will retry the pending drawing.
+    pub waiting: bool,
     stale_layout: bool,
     stale_frame: bool,
 }
@@ -194,6 +196,10 @@ impl WindowState {
         self.repaint.is_some_and(|at| at <= now)
     }
 
+    fn animating(&self, now: Instant) -> bool {
+        self.repaint_due(now) || !self.animated.is_empty()
+    }
+
     fn new(id: WindowId) -> Self {
         let mut input = Input::default();
         input.layers.push((None, None));
@@ -226,6 +232,7 @@ impl WindowState {
             painted_access: None,
             frames: 0,
             stale_native: true,
+            waiting: false,
             stale_layout: true,
             stale_frame: true,
         }
@@ -385,7 +392,6 @@ impl<C: Component> Ui<C> {
     }
 
     /// The state of a declared window.
-    #[cfg(test)]
     pub fn window_mut(&mut self, id: WindowId) -> &mut WindowState {
         let w = self.index(id);
         &mut self.windows[w]
@@ -547,8 +553,7 @@ impl<C: Component> Ui<C> {
     pub fn animating(&self) -> bool {
         (self.windows.iter()).any(|window| {
             window.measuring
-                || ((window.repaint_due(self.executor.now()) || !window.animated.is_empty())
-                    && window.has_area())
+                || (window.animating(self.executor.now()) && !window.waiting && window.has_area())
         })
     }
 
@@ -768,13 +773,18 @@ impl<C: Component> Ui<C> {
 
     /// Whether messages, tasks, or an activation request are waiting for another
     /// [`update`](Self::update) or frame.
+    #[cfg(any(test, feature = "testing"))]
     pub fn busy(&self) -> bool {
+        self.needs_turn(|| true)
+    }
+
+    pub fn needs_turn(&self, can_activate: impl FnOnce() -> bool) -> bool {
         !self.requests.exit.get()
             && (!self.queue.borrow().is_empty()
                 || self.executor.busy()
                 || self.has_requests()
                 || !self.requests.files.borrow().is_empty()
-                || self.requests.activate.get().is_some())
+                || self.requests.activate.get().is_some() && can_activate())
     }
 
     /// Brings the retained trees and layouts up to date.
@@ -1127,12 +1137,12 @@ impl<C: Component> Ui<C> {
             scene.clip(buttons, &mut || scene.clear(Rgba::TRANSPARENT));
         }
         let last = window.shown.take().filter(|_| retained);
-        let damage = scene.draw(last.as_ref(), surface);
+        let damage = scene.draw(last.as_ref(), surface, window.animating(painter.now));
         window.shown = Some(scene);
         damage
     }
 
-    /// Publishes the geometry of the last painted frame once it has been submitted. Once
+    /// Publishes geometry once the pixels were submitted or matched the last submission. Once
     /// assistive technology has asked for a snapshot, also returns the frame's snapshot and what
     /// changed since the last one.
     pub fn submitted(&mut self, id: WindowId) -> Option<(Arc<AccessTree>, Vec<AccessEvent>)> {
@@ -1160,6 +1170,7 @@ impl<C: Component> Ui<C> {
             return;
         };
         self.windows[w].painted.clear();
+        self.windows[w].waiting = false;
         self.windows[w].painted_access = None;
         self.windows[w].shown = None;
         self.windows[w].stale_frame = true;

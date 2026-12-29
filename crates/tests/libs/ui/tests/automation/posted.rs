@@ -77,7 +77,18 @@ fn a_double_press_opens_the_row_under_it() {
 
 #[test]
 fn wheel_rotation_scrolls_the_view_under_the_pointer() {
+    wheel_scroll(Fixture::start());
+}
+
+#[test]
+fn wheel_rotation_after_a_second_window_opens() {
     let fixture = Fixture::start();
+    invoke_element(&fixture.find("inspect"));
+    lifecycle::wait_for_windows(&fixture, 2);
+    wheel_scroll(fixture);
+}
+
+fn wheel_scroll(fixture: Fixture) {
     let rows = fixture.find("rows");
     let percents = || -> Vec<f64> {
         fixture
@@ -103,6 +114,13 @@ fn wheel_rotation_scrolls_the_view_under_the_pointer() {
         scroll.SetScrollPercent(-1.0, 50.0).ok().unwrap();
     }
     fixture.sync();
+    // Both actions can share a frame. The visits label precedes the list in the tree,
+    // so its notification can arrive before the scroll notification from that frame.
+    fixture.log.wait_for("rows scrolled halfway", |event| {
+        matches!(event, Observed::Property(id, property, value)
+            if id == "rows" && *property == UIA_ScrollVerticalScrollPercentPropertyId
+                && value.parse::<f64>().unwrap() == 50.0)
+    });
     assert_eq!(percents().last(), Some(&50.0));
     // UIA SetScrollPercent focuses the list before scrolling. The wheel leaves focus
     // on the button, which UIA should still report when it goes offscreen.
