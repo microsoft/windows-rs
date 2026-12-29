@@ -11,5 +11,9 @@ doctest = false
 [dev-dependencies.windows-threading]
 workspace = true
 
+[dev-dependencies.windows-sys]
+workspace = true
+features = ["Win32_Security", "Win32_System_Threading"]
+
 [lints]
 workspace = true

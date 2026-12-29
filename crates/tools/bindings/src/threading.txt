@@ -17,6 +17,15 @@
     CreateThreadpoolTimer
     SetThreadpoolTimer
     CloseThreadpoolTimer
+    CreateThreadpoolWait
+    SetThreadpoolWait
+    WaitForThreadpoolWaitCallbacks
+    CloseThreadpoolWait
+    CloseHandle
+    GetLastError
+    WaitForSingleObject
+    WAIT_OBJECT_0
+    WAIT_TIMEOUT
     CreateThreadpoolWork
     SubmitThreadpoolWork
     WaitForThreadpoolWorkCallbacks
