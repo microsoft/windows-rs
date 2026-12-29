@@ -103,6 +103,7 @@ pub fn demo(sequence: u64, processors: u32) -> Snapshot {
                 threads: 1 + index % 8,
                 sampled_at: sequence * SECOND,
                 cpu_ticks: Some(ticks),
+                io_bytes: Some(sequence * (pid + 1) * 1024),
                 working_set: Some((20 + (pid * 7 + sequence) % 400) * 1_048_576),
                 private_bytes: Some((30 + pid * 3) * 1_048_576),
                 unavailable: None,

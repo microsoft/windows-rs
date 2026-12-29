@@ -207,6 +207,14 @@ fn processes(buffer: &[u64], sampled_at: u64) -> Vec<Observation> {
                 threads: entry.NumberOfThreads,
                 sampled_at,
                 cpu_ticks: Some(times.cpu),
+                // Reserved7 contains three operation counts followed by read, write and
+                // other transfer counts. Process I/O includes more than disk traffic.
+                io_bytes: unsafe {
+                    entry.Reserved7[3]
+                        .QuadPart
+                        .checked_add(entry.Reserved7[4].QuadPart)
+                        .and_then(|bytes| bytes.try_into().ok())
+                },
                 working_set: Some(entry.WorkingSetSize as u64),
                 private_bytes: Some(entry.PrivatePageCount as u64),
                 unavailable: None,
@@ -843,7 +851,14 @@ mod tests {
     }
 
     #[test]
-    fn system_processes_match_process_times() {
+    fn system_processes_match_process_times_and_io() {
+        let io = || {
+            let mut counters = IO_COUNTERS::default();
+            unsafe { GetProcessIoCounters(GetCurrentProcess(), &mut counters) }
+                .ok()
+                .unwrap();
+            counters.ReadTransferCount + counters.WriteTransferCount
+        };
         let times = || {
             let [mut created, mut exit, mut kernel, mut user] = [FILETIME::default(); 4];
             unsafe {
@@ -863,7 +878,9 @@ mod tests {
             (value(created), value(kernel) + value(user))
         };
         let before = times();
+        let start_bytes = io();
         let buffer = system_processes(0).unwrap();
+        let end_bytes = io();
         let after = times();
         let pid = std::process::id();
         let current = entries(&buffer)
@@ -880,6 +897,7 @@ mod tests {
                 .any(|process| process.pid == 0 && process.name == "System Idle Process")
         );
         let current = observed.iter().find(|process| process.pid == pid).unwrap();
+        assert!((start_bytes..=end_bytes).contains(&current.io_bytes.unwrap()));
         let exe = std::env::current_exe().unwrap();
         assert_eq!(current.name, exe.file_name().unwrap().to_str().unwrap());
         assert!(current.threads > 0 && current.working_set.is_some_and(|bytes| bytes > 0));

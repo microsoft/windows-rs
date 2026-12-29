@@ -13,6 +13,7 @@ mod finder;
 mod inspect;
 mod metadata;
 mod model;
+mod properties;
 mod settings;
 mod source;
 mod system;
@@ -57,8 +58,10 @@ enum Message {
     OpenFirst,
     Search(String),
     Arrange(usize),
-    Select(Selection),
-    CloseDetails,
+    Select(Option<Selection>),
+    Properties(model::ProcessId),
+    CloseProperties(u64),
+    CommandLine(u64, Option<String>),
     Inspect(Option<usize>),
     Expand(Selection, bool),
     Sort(Column),
@@ -74,6 +77,7 @@ struct Monitor {
     mode: Mode,
     settings: Option<String>,
     catalog: metadata::Catalog,
+    properties: Vec<properties::Properties>,
     history_age: Option<usize>,
     performance: bool,
     resource: dashboard::Resource,
@@ -108,6 +112,7 @@ impl Monitor {
             },
             settings: None,
             catalog: metadata::Catalog::default(),
+            properties: Vec::new(),
             history_age: None,
             performance: false,
             resource: dashboard::Resource::Processor,
@@ -171,6 +176,9 @@ impl Monitor {
             return;
         }
 
+        for window in &mut self.properties {
+            window.update(&self.model);
+        }
         let first = self.received.is_none();
         if observed || first {
             self.received = Some(cx.now());
@@ -201,7 +209,10 @@ impl Component for Monitor {
     fn update(&mut self, message: Message, cx: &mut Context<Self>) {
         if !matches!(
             message,
-            Message::Sampled(_) | Message::Loaded(_) | Message::Inspect(_)
+            Message::Sampled(_)
+                | Message::Loaded(_)
+                | Message::Inspect(_)
+                | Message::CommandLine(..)
         ) {
             self.unavailable = false;
         }
@@ -213,7 +224,30 @@ impl Component for Monitor {
                 cx.exit();
             }
             Message::Sampled(result) => self.sampled(result, cx),
+            Message::Properties(id) => {
+                if id.created.is_some()
+                    && let Some(process) = self.model.processes.get(&id)
+                {
+                    if !self.properties.iter().any(|p| p.process.key == process.key) {
+                        self.properties.push(properties::Properties::new(
+                            Rc::clone(process),
+                            self,
+                            cx,
+                        ));
+                    }
+                    cx.activate(process.key);
+                }
+            }
+            Message::CloseProperties(key) => self.properties.retain(|p| p.process.key != key),
+            Message::CommandLine(key, line) => {
+                if let Some(window) = self.properties.iter_mut().find(|p| p.process.key == key) {
+                    window.loaded(line);
+                }
+            }
             Message::Loaded(batch) => {
+                for window in &mut self.properties {
+                    window.metadata(&batch);
+                }
                 self.catalog.install(batch, &mut self.model);
                 // Processes may have arrived during the read, even on the last sample.
                 if self.mode == Mode::Live {
@@ -293,15 +327,7 @@ impl Component for Monitor {
                 self.model.arrange(Arrangement::ALL[index]);
                 cx.reveal("processes");
             }
-            Message::Select(item) => {
-                self.model.selected = Some(item);
-                // Opening details reduces the viewport after the pointer hit the row.
-                cx.reveal("processes");
-            }
-            Message::CloseDetails => {
-                self.model.selected = None;
-                cx.focus("processes");
-            }
+            Message::Select(item) => self.model.selected = item,
             Message::Inspect(age) => self.history_age = age,
             Message::Expand(item, open) => self.model.expand(&item, open),
             Message::Sort(column) => {

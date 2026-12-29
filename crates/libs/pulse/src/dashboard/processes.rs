@@ -70,56 +70,10 @@ pub(super) fn view(app: &Monitor, cx: &ViewContext<Monitor>, inset: f32) -> (Sta
     } else {
         body = body.child(process_table(app, cx, selected));
     }
-    if let Some(index) = selected {
-        body = body.on_key(VirtualKey::Escape, cx.callback(|()| Message::CloseDetails));
-        body = body.child(details(&model.rows[index].item, app, cx).padding_xy(14.0, inset / 2.0));
+    if selected.is_some() {
+        body = body.on_key(VirtualKey::Escape, cx.callback(|()| Message::Select(None)));
     }
     (cards, body)
-}
-
-fn details(item: &Item, monitor: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
-    let app = metadata::lookup(&monitor.catalog.entries, item);
-    let (name, identity) = match item {
-        Item::Process(process) => (&process.name, format!("PID {}", process.id.pid)),
-        Item::Group(group) => (&group.name, format!("{} processes", group.members.len())),
-    };
-    let field = |column: Column| {
-        let text = match item.value(column) {
-            Some(bytes) if column == Column::PeakWorkingSet => byte_size(bytes),
-            Some(value) => value.to_string(),
-            None => "--".into(),
-        };
-        column_value(column.label(), text)
-    };
-    row()
-        .spacing(24.0)
-        .align(Align::Center)
-        .style(Style::new().fill(Color::SubtleFillHover))
-        .corner_radius(8.0)
-        .child(
-            column()
-                .width(Length::Fill(1.0))
-                .spacing(3.0)
-                .child(
-                    row()
-                        .align(Align::Center)
-                        .spacing(8.0)
-                        .child(
-                            label(name.clone())
-                                .ellipsis()
-                                .tooltip(name.clone())
-                                .width(Length::Fill(1.0)),
-                        )
-                        .child(caption(identity)),
-                )
-                .children(
-                    app.filter(|_| monitor.mode == Mode::Live)
-                        .map(|a| caption(a.path.clone()).ellipsis().tooltip(a.path.clone())),
-                ),
-        )
-        .child(field(Column::Handles))
-        .child(field(Column::PeakWorkingSet))
-        .child(button("Close details").on_click(cx.callback(|()| Message::CloseDetails)))
 }
 
 fn name_cell(item: &Item, entries: &metadata::Batch) -> Element {
@@ -218,6 +172,7 @@ fn process_table(app: &Monitor, cx: &ViewContext<Monitor>, selection: Option<usi
     }));
     let cells = columns.clone();
     let selected = Rc::clone(&model.rows);
+    let invoked = Rc::clone(&model.rows);
     let memory = model
         .history
         .latest
@@ -239,8 +194,19 @@ fn process_table(app: &Monitor, cx: &ViewContext<Monitor>, selection: Option<usi
         .name("Processes")
         .selected(selection)
         .on_select(
-            cx.callback(move |index: usize| Message::Select(selected[index].item.selection())),
-        );
+            cx.callback(move |index: usize| {
+                Message::Select(Some(selected[index].item.selection()))
+            }),
+        )
+        .on_invoke(cx.callback(move |index: usize| {
+            let row = &invoked[index];
+            match (&row.item, row.expanded) {
+                (Item::Process(p), _) => Message::Properties(p.id),
+                (Item::Group(_), Some(open)) => Message::Expand(row.item.selection(), !open),
+                // Search already exposes all matching members without changing expansion.
+                (Item::Group(_), None) => Message::Select(Some(row.item.selection())),
+            }
+        }));
     if model.arrangement != Arrangement::Flat {
         let tree = Rc::clone(&model.rows);
         let expanded = Rc::clone(&model.rows);

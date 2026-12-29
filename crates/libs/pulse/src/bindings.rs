@@ -21,12 +21,14 @@ windows_core::link!("iphlpapi.dll" "system" fn GetIfEntry2(row : PMIB_IF_ROW2) -
 windows_core::link!("iphlpapi.dll" "system" fn GetIfTable2Ex(level : MIB_IF_TABLE_LEVEL, table : *mut PMIB_IF_TABLE2) -> windows_core::NTSTATUS);
 windows_core::link!("user32.dll" "system" fn GetMessagePos() -> DWORD);
 windows_core::link!("kernel32.dll" "system" fn GetModuleHandleW(lpmodulename : windows_core::PCWSTR) -> HMODULE);
+windows_core::link!("kernel32.dll" "system" fn GetProcessIoCounters(hprocess : HANDLE, lpiocounters : PIO_COUNTERS) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn GetProcessTimes(hprocess : HANDLE, lpcreationtime : LPFILETIME, lpexittime : LPFILETIME, lpkerneltime : LPFILETIME, lpusertime : LPFILETIME) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn GetSystemCpuSetInformation(information : PSYSTEM_CPU_SET_INFORMATION, bufferlength : ULONG, returnedlength : PULONG, process : HANDLE, flags : ULONG) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn GetWindowRect(hwnd : HWND, lprect : LPRECT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn GetWindowThreadProcessId(hwnd : HWND, lpdwprocessid : LPDWORD) -> DWORD);
 windows_core::link!("kernel32.dll" "system" fn GlobalMemoryStatusEx(lpbuffer : LPMEMORYSTATUSEX) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn MessageBoxW(hwnd : HWND, lptext : windows_core::PCWSTR, lpcaption : windows_core::PCWSTR, utype : UINT) -> i32);
+windows_core::link!("ntdll.dll" "system" fn NtQueryInformationProcess(processhandle : HANDLE, processinformationclass : PROCESSINFOCLASS, processinformation : PVOID, processinformationlength : ULONG, returnlength : PULONG) -> windows_core::NTSTATUS);
 windows_core::link!("ntdll.dll" "system" fn NtQuerySystemInformation(systeminformationclass : SYSTEM_INFORMATION_CLASS, systeminformation : PVOID, systeminformationlength : ULONG, returnlength : PULONG) -> windows_core::NTSTATUS);
 windows_core::link!("kernel32.dll" "system" fn OpenProcess(dwdesiredaccess : DWORD, binherithandle : windows_core::BOOL, dwprocessid : DWORD) -> HANDLE);
 windows_core::link!("pdh.dll" "system" fn PdhAddEnglishCounterW(hquery : PDH_HQUERY, szfullcounterpath : windows_core::PCWSTR, dwuserdata : DWORD_PTR, phcounter : *mut PDH_HCOUNTER) -> PDH_STATUS);
@@ -972,6 +974,16 @@ pub type IFTYPE = u32;
 pub type IF_OPER_STATUS = i32;
 pub type IID = windows_core::GUID;
 pub type INT = i32;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct IO_COUNTERS {
+    pub ReadOperationCount: ULONGLONG,
+    pub WriteOperationCount: ULONGLONG,
+    pub OtherOperationCount: ULONGLONG,
+    pub ReadTransferCount: ULONGLONG,
+    pub WriteTransferCount: ULONGLONG,
+    pub OtherTransferCount: ULONGLONG,
+}
 windows_core::imp::define_interface!(
     IWICBitmap,
     IWICBitmap_Vtbl,
@@ -1460,6 +1472,7 @@ pub struct PDH_RAW_COUNTER_ITEM_W {
 pub type PDH_STATUS = i32;
 pub type PDWORD = *mut u32;
 pub const PERF_100NSEC_TIMER_INV: i32 = 558957824;
+pub type PIO_COUNTERS = *mut IO_COUNTERS;
 pub type PMIB_IF_ROW2 = *mut MIB_IF_ROW2;
 pub type PMIB_IF_TABLE2 = *mut MIB_IF_TABLE2;
 #[repr(C)]
@@ -1471,11 +1484,13 @@ pub struct POINT {
 pub type PPDH_FMT_COUNTERVALUE = *mut PDH_FMT_COUNTERVALUE;
 pub type PPDH_RAW_COUNTER = *mut PDH_RAW_COUNTER;
 pub type PPDH_RAW_COUNTER_ITEM_W = *mut PDH_RAW_COUNTER_ITEM_W;
+pub type PROCESSINFOCLASS = i32;
 pub const PROCESS_QUERY_LIMITED_INFORMATION: i32 = 4096;
 pub type PSYSTEM_CPU_SET_INFORMATION = *mut _SYSTEM_CPU_SET_INFORMATION;
 pub type PUINT = *mut u32;
 pub type PULONG = *mut u32;
 pub type PVOID = *mut core::ffi::c_void;
+pub const ProcessCommandLineInformation: PROCESSINFOCLASS = 60;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct RECT {

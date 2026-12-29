@@ -6,7 +6,7 @@ and interaction, not as a design to copy or a measure of framework speed.
 
 ## Scope
 
-Processes, rich rows, linked charts and a read-only inspector use public windows-ui APIs.
+Processes, rich rows, linked charts and Properties windows use public windows-ui APIs.
 Keep the stock search field and virtualized table, including its keyboard handling and
 accessibility. Draw graphs, not rows. Track work in the [windows-ui plan](../ui/design.md).
 
@@ -23,11 +23,21 @@ Pulse excludes idle time (PID 0) from the workload list and totals.
 
 ## Interaction
 
-Ctrl+F from either page selects the search text. Enter opens the first match, skipping tree
-ancestors shown only for context. Escape clears the search in the field or closes details in
+Ctrl+F from either page selects the search text. Enter selects the first match, skipping tree
+ancestors shown only for context. Escape clears the search in the field or the selection in
 the table. New queries start at the top. Explicit sort and arrangement changes reveal the
 selection; periodic samples leave the viewport alone. List uses flat rows without tree levels.
-The inspector follows the process instance, not a reused PID. Long names and paths have tooltips.
+Double-click or Enter on a row opens Properties for a process or toggles a group. Filtering
+shows matching members without changing group expansion.
+
+In `--demo`, open Properties for `worker-123.exe` and `worker-124.exe`, then open the first
+again. Its existing window should come forward. Close it and check that the other window keeps
+its history. Reopen the first and close the main window. Both windows should close with Pulse.
+
+Properties follows a process instance, not a reusable PID. Keep history only for open windows
+and use the shared sampler. Check read and write transfer counts against `GetProcessIoCounters`,
+not disk activity. Query the command line on demand through the handle used to verify creation
+time. Demo must not open live processes.
 
 Restore live preferences before the first sample. Read `HKEY_CURRENT_USER\Software\Windows Pulse`
 at launch and write preferences on close, not on resize or sampling. Keep column overrides by
@@ -95,6 +105,33 @@ ranges. Separate paused, demo and live work. Neither CPU cycles nor successful s
 measure physical display, compositor or GPU cost.
 Replay measurements below describe historical builds with file recording. Use `--demo` for
 repeatable rendering comparisons, not as a substitute for measuring live collection.
+
+### Properties
+
+Release at `e0f62e6ab3` with and without Properties, i9-12900K, UHD 770 and T1000, 144 DPI.
+Two live Processes/List runs per build in ABBA order, about seven seconds each. With no
+Properties open, master vs feature: 50.8-52.3 vs 52.5-53.8 M cycles/s, 11.9-13.9 vs
+17.9-18.0 CPU ms/s, 65.2-67.2 vs 64.9-66.1 MiB private commit. The CPU difference did not
+repeat in reverse order with five seconds of warmup and 30 seconds per run: master vs feature
+52.8-54.2 vs 50.4-51.3 M cycles/s, 16.7-17.3 vs 16.8 CPU ms/s, 65.2-66.6 vs 65.1-65.9 MiB.
+
+One live run with two sleeping workers. Clear the PID search after each activation. GPU time
+sums the process's engine running times, not desktop composition or elapsed frame time.
+
+| Open | Private MiB | M cycles/s | CPU ms/s | GPU engine ms/s |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 66.9 | 45.8 | 11.9 | 0.15 |
+| 1 | 67.7 | 44.4 | 13.9 | 0.29 |
+| 2 | 68.7 | 48.5 | 14.0 | 0.30 |
+| Both closed | 68.5 | 49.0 | 19.8 | 0.16 |
+
+Pause `--demo`, select List, filter to PID 592 and repeatedly invoke the row through UI
+Automation. Find "Paused" in each Properties window, post `WM_CLOSE` and check destruction
+and disappearance through UI Automation. Collect the .NET client every 100 cycles. From
+cycle 100 to 600, private commit grew from 65.46 to 75.40 MiB with snapshots held until
+provider release, vs 63.22 to 66.70 MiB with snapshots discarded at window destruction.
+Without querying the secondary window through UI Automation, commit settled at 62.4 MiB
+from cycles 125 to 200. Private commit alone does not identify live objects.
 
 ### Processes
 

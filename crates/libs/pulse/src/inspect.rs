@@ -40,8 +40,7 @@ pub fn created(handle: &OwnedHandle) -> io::Result<u64> {
     Ok(ticks(created))
 }
 
-/// Query the same handle whose creation time matched the sampled process, not just its PID.
-pub fn image_path(id: ProcessId) -> io::Result<String> {
+fn verified(id: ProcessId) -> io::Result<OwnedHandle> {
     let expected = id
         .created
         .ok_or_else(|| io::Error::other("Process identity is unavailable"))?;
@@ -49,6 +48,42 @@ pub fn image_path(id: ProcessId) -> io::Result<String> {
     if created(&handle)? != expected {
         return Err(io::Error::other("Process exited or its PID was reused"));
     }
+    Ok(handle)
+}
+
+pub fn command_line(id: ProcessId) -> Option<String> {
+    let handle = verified(id).ok()?;
+    // The returned UNICODE_STRING and its UTF-16 text share the caller's buffer.
+    let mut buffer = vec![0u16; size_of::<UNICODE_STRING>() / 2 + 32768];
+    let mut length = 0;
+    let status = unsafe {
+        NtQueryInformationProcess(
+            handle.as_raw_handle(),
+            ProcessCommandLineInformation,
+            buffer.as_mut_ptr().cast(),
+            size_of_val(buffer.as_slice()) as u32,
+            &mut length,
+        )
+    };
+    if status.0 < 0 || (length as usize) < size_of::<UNICODE_STRING>() {
+        return None;
+    }
+    let text = unsafe { buffer.as_ptr().cast::<UNICODE_STRING>().read_unaligned() };
+    let offset = text.Buffer.0.addr().checked_sub(buffer.as_ptr().addr())?;
+    let end = offset.checked_add(usize::from(text.Length))?;
+    if offset < size_of::<UNICODE_STRING>()
+        || end > length as usize
+        || offset % 2 != 0
+        || text.Length % 2 != 0
+        || text.Length == 0
+    {
+        return None;
+    }
+    Some(String::from_utf16_lossy(buffer.get(offset / 2..end / 2)?))
+}
+
+pub fn image_path(id: ProcessId) -> io::Result<String> {
+    let handle = verified(id)?;
     let mut buffer = vec![0u16; 32_768];
     let mut length = buffer.len() as u32;
     if !unsafe {
@@ -119,7 +154,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn image_path_verifies_creation_time() {
+    fn inspection_verifies_creation_time() {
         let pid = std::process::id();
         let time = created(&open(pid).unwrap()).unwrap();
         let id = ProcessId {
@@ -129,12 +164,16 @@ mod tests {
         };
         assert!(image_path(id).is_ok());
         assert!(
-            image_path(ProcessId {
-                created: Some(time + 1),
-                ..id
-            })
-            .is_err()
+            command_line(id)
+                .unwrap()
+                .contains(&std::env::args().next().unwrap())
         );
+        let reused = ProcessId {
+            created: Some(time + 1),
+            ..id
+        };
+        assert!(image_path(reused).is_err());
+        assert!(command_line(reused).is_none());
     }
 
     #[test]

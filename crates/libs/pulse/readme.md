@@ -17,7 +17,12 @@ windows-pulse
 ```
 
 Search by name or PID in the title bar on either page. Typing in the field or pressing Ctrl+F
-opens Processes. Press Enter to inspect a match and Escape to clear the search or close details.
+opens Processes. Press Enter to select the first match or Escape to clear the search.
+
+Double-click a process or press Enter on its row to open Properties. Open several to compare
+CPU, working set and I/O side by side. The graphs start when you open the window. Pause applies
+to all windows. If a process exits, its window keeps the last readings. Press Escape to close it.
+You can select and copy the image path and command line when Windows allows access to them.
 
 When you close Pulse, it remembers the selected tab (Processes or Performance), window position,
 size and maximized state, process arrangement, sort order, column widths and Smooth graphs setting.
