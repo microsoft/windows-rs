@@ -1,4 +1,5 @@
 use super::*;
+use std::os::windows::io::{FromRawHandle, OwnedHandle};
 
 /// Shared Direct3D, Direct2D, and DXGI device state.
 #[derive(Clone)]
@@ -151,7 +152,41 @@ impl GpuDevice {
         height: u32,
         alpha: AlphaMode,
     ) -> Result<SwapChain> {
-        SwapChain::new_composition_for_hwnd(self, hwnd, width, height, alpha)
+        SwapChain::new_composition_for_hwnd(self, hwnd, width, height, alpha, 0)
+    }
+
+    /// Like [`Self::create_composition_swap_chain_for_hwnd`], but with a frame queue independent
+    /// of other swap chains on the device.
+    ///
+    /// Wait for the returned handle before drawing each frame, including the first. A signal
+    /// means the chain can accept a frame, not that the previous frame has been displayed.
+    /// Keep using the same handle after [`SwapChain::resize`].
+    ///
+    /// # Safety
+    ///
+    /// The window must meet the requirements of [`Self::create_composition_swap_chain_for_hwnd`].
+    pub unsafe fn create_waitable_composition_swap_chain_for_hwnd(
+        &self,
+        hwnd: *mut core::ffi::c_void,
+        width: u32,
+        height: u32,
+        alpha: AlphaMode,
+    ) -> Result<(SwapChain, OwnedHandle)> {
+        let chain = SwapChain::new_composition_for_hwnd(
+            self,
+            hwnd,
+            width,
+            height,
+            alpha,
+            DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT as u32,
+        )?;
+        let dxgi: IDXGISwapChain2 = chain.to_interface()?;
+        let ready = unsafe { dxgi.GetFrameLatencyWaitableObject() };
+        if ready.is_null() {
+            return Err(Error::from_hresult(E_FAIL));
+        }
+        // DXGI transfers ownership of the wait handle to the caller.
+        Ok((chain, unsafe { OwnedHandle::from_raw_handle(ready) }))
     }
 
     /// Returns the underlying Direct3D device for interop.

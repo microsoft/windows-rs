@@ -6,6 +6,7 @@ pub struct SwapChain {
     d2d_context: ID2D1DeviceContext,
     target: Target,
     end_draw_result: Cell<HRESULT>,
+    flags: u32,
     width: u32,
     height: u32,
     dpi_x: f32,
@@ -32,8 +33,8 @@ struct WindowComposition {
 impl SwapChain {
     pub(crate) fn new(device: &GpuDevice, width: u32, height: u32) -> Result<Self> {
         let swap_chain =
-            Self::create_for_composition(device, width, height, AlphaMode::Premultiplied)?;
-        Self::from_swap_chain(device, swap_chain, Target::Composition)
+            Self::create_for_composition(device, width, height, AlphaMode::Premultiplied, 0)?;
+        Self::from_swap_chain(device, swap_chain, Target::Composition, 0)
     }
 
     fn create_for_composition(
@@ -41,6 +42,7 @@ impl SwapChain {
         width: u32,
         height: u32,
         alpha: AlphaMode,
+        flags: u32,
     ) -> Result<IDXGISwapChain1> {
         let desc = DXGI_SWAP_CHAIN_DESC1 {
             Width: width,
@@ -53,6 +55,7 @@ impl SwapChain {
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
             BufferCount: 2,
             SwapEffect: DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
+            Flags: flags,
             AlphaMode: match alpha {
                 AlphaMode::Premultiplied => DXGI_ALPHA_MODE_PREMULTIPLIED,
                 AlphaMode::Ignore => DXGI_ALPHA_MODE_IGNORE,
@@ -73,8 +76,9 @@ impl SwapChain {
         width: u32,
         height: u32,
         alpha: AlphaMode,
+        flags: u32,
     ) -> Result<Self> {
-        let swap_chain = Self::create_for_composition(device, width, height, alpha)?;
+        let swap_chain = Self::create_for_composition(device, width, height, alpha, flags)?;
         let composition = unsafe {
             let dxgi_device: IDXGIDevice = device.d3d_device().cast()?;
             let mut composition: Option<IDCompositionDevice> = None;
@@ -104,6 +108,7 @@ impl SwapChain {
                 alpha,
                 _composition: Some(composition),
             },
+            flags,
         )
     }
 
@@ -148,6 +153,7 @@ impl SwapChain {
                 alpha: AlphaMode::Ignore,
                 _composition: None,
             },
+            desc.Flags,
         )
     }
 
@@ -155,6 +161,7 @@ impl SwapChain {
         device: &GpuDevice,
         swap_chain: IDXGISwapChain1,
         target: Target,
+        flags: u32,
     ) -> Result<Self> {
         let d2d_context = unsafe {
             device
@@ -167,6 +174,7 @@ impl SwapChain {
             d2d_context,
             target,
             end_draw_result: Cell::new(HRESULT(0)),
+            flags,
             width: 0,
             height: 0,
             dpi_x: 96.0,
@@ -194,8 +202,9 @@ impl SwapChain {
         }
         let result = unsafe {
             self.d2d_context.SetTarget(None);
+            // DXGI does not allow changing frame latency waitability on resize.
             self.swap_chain
-                .ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0)
+                .ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, self.flags)
                 .ok()
         };
         if let Err(error) = result {

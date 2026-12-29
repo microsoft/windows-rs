@@ -1352,6 +1352,45 @@ mod tests {
     }
 
     #[test]
+    fn waitable_chains_signal_independently_before_drawing_and_across_resizes() {
+        use std::os::windows::io::AsRawHandle;
+
+        let device = GpuDevice::new_warp().unwrap();
+        let windows = [hidden_window(), hidden_window()];
+        let create = |window: HWND, alpha| {
+            // SAFETY: the chains are dropped before the windows.
+            unsafe {
+                device.create_waitable_composition_swap_chain_for_hwnd(window.cast(), 64, 64, alpha)
+            }
+            .unwrap()
+        };
+        let mut chains = [
+            create(windows[0], AlphaMode::Ignore),
+            create(windows[1], AlphaMode::Premultiplied),
+        ];
+        for size in [64, 80, 80, 64, 64] {
+            // Both queues must grant a frame before either window presents.
+            for (_, ready) in &chains {
+                assert_eq!(
+                    unsafe { WaitForSingleObject(ready.as_raw_handle(), 5000) },
+                    0
+                );
+            }
+            for (chain, _) in &mut chains {
+                if chain.width() != size {
+                    chain.resize(size, size).unwrap();
+                }
+                chain.begin_draw().unwrap().clear(ColorF::BLUE);
+                assert!(chain.present().unwrap());
+            }
+        }
+        drop(chains);
+        for window in windows {
+            unsafe { DestroyWindow(window).unwrap() };
+        }
+    }
+
+    #[test]
     fn a_window_has_one_composition_target_at_a_time() {
         let window = hidden_window();
         let device = GpuDevice::new_warp().unwrap();
