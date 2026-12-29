@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 use windows_registry::*;
+use windows_sys::Win32::Globalization::{CSTR_EQUAL, CompareStringOrdinal};
 use windows_ui::Rope;
 
 pub const HIVES: [&str; 5] = [
@@ -165,6 +166,23 @@ fn read<T>(path: &str, f: impl FnOnce(&Key) -> Result<T>) -> Result<T> {
         f(root)
     } else {
         f(&root.open(subkey)?)
+    }
+}
+
+pub fn same_path(left: &str, right: &str) -> bool {
+    if left.is_ascii() && right.is_ascii() {
+        return left.eq_ignore_ascii_case(right);
+    }
+    let left: Vec<_> = left.encode_utf16().collect();
+    let right: Vec<_> = right.encode_utf16().collect();
+    unsafe {
+        CompareStringOrdinal(
+            left.as_ptr(),
+            left.len().try_into().unwrap(),
+            right.as_ptr(),
+            right.len().try_into().unwrap(),
+            1,
+        ) == CSTR_EQUAL
     }
 }
 

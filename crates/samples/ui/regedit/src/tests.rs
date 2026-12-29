@@ -284,6 +284,19 @@ fn edit_validates_before_save_and_undo_refuses_an_external_change() {
 }
 
 #[test]
+fn navigation_matches_windows_for_non_ascii_key_names() {
+    let (temporary, key, _) = fixture();
+    key.options().create().volatile().open("Café").unwrap();
+    key.open("CAFÉ").unwrap();
+    let mut ui = Harness::new(Browser::new()).size(1000.0, 600.0);
+    ui.key(Shortcut::new(VirtualKey::Letter(b'L')).ctrl());
+    ui.type_text(&format!(r"HKCU\{}\CAFÉ", temporary.0));
+    ui.key(VirtualKey::Enter);
+    ui.wait_until(TIMEOUT, |app| app.loads.is_empty() && app.read.is_none());
+    assert_eq!(ui.component().current().name(), "Café");
+}
+
+#[test]
 fn keyboard_path_to_value_and_parent() {
     let mut ui = Harness::new(Browser::new()).size(760.0, 360.0);
     ui.key(Shortcut::new(VirtualKey::Letter(b'L')).ctrl());

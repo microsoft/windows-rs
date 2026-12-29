@@ -230,7 +230,7 @@ impl Browser {
             let Some(index) = self
                 .keys
                 .iter()
-                .position(|key| key.path.eq_ignore_ascii_case(&prefix))
+                .position(|key| registry::same_path(&key.path, &prefix))
             else {
                 self.navigation_error = Some(format!("Key not found: {prefix}"));
                 return;
