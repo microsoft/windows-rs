@@ -1,14 +1,22 @@
 use super::*;
 
+/// A button in a [`Dialog`], in display order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DialogButton {
+    Primary,
+    Secondary,
+    Close,
+}
+
 /// A modal dialog with a title, content, and buttons, shown over the window while it is declared.
 /// Created with [`dialog`].
 ///
 /// The dialog is a [`modal`](crate::modal) overlay: it closes when the view stops declaring it,
 /// so its button handlers usually raise messages that do. The close button and Escape invoke
 /// [`on_close`](Self::on_close). Focus starts on the first focusable element in the content, or
-/// on the first button. Left and Right move between the buttons, stopping at either end, and Up
-/// and Down do not move focus, as in WinUI's `ContentDialog`. Frame properties such as the key
-/// and size apply to the dialog.
+/// on the [default button](Self::default_button) or first button. Left and Right move between
+/// the buttons, stopping at either end. Up and Down do not move focus, as in WinUI's
+/// `ContentDialog`. Frame properties such as the key and size apply to the dialog.
 ///
 /// The dialog is a card between 320 and 548 DIPs wide at elevation 64, with its buttons in
 /// WinUI `ContentDialog` order: primary, secondary, close. A window narrower than 320 clips it.
@@ -21,6 +29,7 @@ use super::*;
 /// let confirm = dialog("Delete file?", label("This cannot be undone.").wrap())
 ///     .primary_button("Delete", confirm)
 ///     .close_button("Cancel")
+///     .default_button(DialogButton::Close)
 ///     .on_close(cancel);
 /// ```
 pub struct Dialog {
@@ -31,6 +40,7 @@ pub struct Dialog {
     secondary: Option<(String, Callback<()>)>,
     close: String,
     on_close: Option<Callback<()>>,
+    default: Option<DialogButton>,
 }
 
 /// Creates a dialog showing `content` below `title`, with a close button.
@@ -43,6 +53,7 @@ pub fn dialog(title: impl Into<String>, content: impl Into<Element>) -> Dialog {
         secondary: None,
         close: "Close".into(),
         on_close: None,
+        default: None,
     }
 }
 
@@ -53,7 +64,7 @@ impl Framed for Dialog {
 }
 
 impl Dialog {
-    /// Adds an accent button before the close button, invoking `callback` when clicked.
+    /// Adds a button before the other buttons, invoking `callback` when clicked.
     pub fn primary_button(mut self, text: impl Into<String>, callback: Callback<()>) -> Self {
         self.primary = Some((text.into(), callback));
         self
@@ -72,6 +83,14 @@ impl Dialog {
         self
     }
 
+    /// Accents this button and focuses it on opening unless the content takes focus.
+    /// Enter invokes it unless a control handles Enter first. Without a default, the primary
+    /// button has the accent but does not take Enter from the content.
+    pub fn default_button(mut self, button: DialogButton) -> Self {
+        self.default = Some(button);
+        self
+    }
+
     /// Sets the handler invoked when the close button is clicked or Escape is pressed.
     pub fn on_close(mut self, callback: Callback<()>) -> Self {
         self.on_close = Some(callback);
@@ -82,22 +101,32 @@ impl Dialog {
 impl From<Dialog> for Element {
     fn from(value: Dialog) -> Self {
         let mut buttons = row().spacing(8.0);
-        if let Some((text, callback)) = value.primary {
-            let primary = raised(row().justify(Align::Center))
+        let mut enter = None;
+        let mut action = |kind, text: String, callback: Option<Callback<()>>| {
+            let mut button = raised(row().justify(Align::Center))
                 .width(Length::Fill(1.0))
                 .child(label(text));
-            buttons = buttons.child(primary_colors(pressable(primary, Some(callback))));
+            if value.default == Some(kind) {
+                enter.clone_from(&callback);
+            } else if value.default.is_some() {
+                button = button.defer_modal_focus();
+            }
+            if value.default.unwrap_or(DialogButton::Primary) == kind {
+                button = default_colors(button);
+            }
+            pressable(button, callback).key(kind as u64)
+        };
+        if let Some((text, callback)) = value.primary {
+            buttons = buttons.child(action(DialogButton::Primary, text, Some(callback)));
         }
         if let Some((text, callback)) = value.secondary {
-            let secondary = raised(row().justify(Align::Center))
-                .width(Length::Fill(1.0))
-                .child(label(text));
-            buttons = buttons.child(pressable(secondary, Some(callback)));
+            buttons = buttons.child(action(DialogButton::Secondary, text, Some(callback)));
         }
-        let close = raised(row().justify(Align::Center))
-            .width(Length::Fill(1.0))
-            .child(label(value.close));
-        buttons = buttons.child(pressable(close, value.on_close.clone()));
+        buttons = buttons.child(action(
+            DialogButton::Close,
+            value.close,
+            value.on_close.clone(),
+        ));
         // As in WinUI's `ContentDialog`, Left and Right move between the buttons and stop at
         // either end.
         let buttons = buttons.on_key_default(|routed| {
@@ -121,7 +150,7 @@ impl From<Dialog> for Element {
             }
             true
         });
-        let card = surface(
+        let mut card = surface(
             column()
                 .padding(24.0)
                 .spacing(24.0)
@@ -143,6 +172,21 @@ impl From<Dialog> for Element {
         .child(buttons)
         .role(Role::Dialog)
         .name(value.title);
+        if let Some(callback) = enter {
+            card = card.on_key_default(move |routed| {
+                let key = routed.event();
+                if key.key != VirtualKey::Enter
+                    || key.shift
+                    || key.ctrl
+                    || key.alt
+                    || routed.nested_popups() != 0
+                {
+                    return false;
+                }
+                routed.call(&callback, ());
+                true
+            });
+        }
         let mut modal = modal(card);
         if let Some(callback) = value.on_close {
             modal = modal.on_dismiss(callback);
@@ -152,8 +196,7 @@ impl From<Dialog> for Element {
     }
 }
 
-/// Accent colors for a dialog's primary button.
-fn primary_colors(stack: Stack) -> Stack {
+fn default_colors(stack: Stack) -> Stack {
     stack
         .style(
             Style::new()

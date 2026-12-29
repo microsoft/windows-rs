@@ -104,6 +104,7 @@ pub(crate) enum Behavior {
     Focus(Callback<bool>),
     FitGroup(usize),
     Focusable(bool),
+    DeferModalFocus,
     Cursor(Cursor),
     Roving(Roving),
 }
@@ -756,6 +757,13 @@ pub trait Framed: Sized {
     /// Declare each handle on one element at a time; requests use the first in tree order.
     fn focus_handle(mut self, handle: &FocusHandle) -> Self {
         self.frame().handle = Some(handle.clone());
+        self
+    }
+
+    /// Skips this stop when a [modal] opens unless every stop is deferred. Does not change
+    /// Tab order or defer the element's children.
+    fn defer_modal_focus(mut self) -> Self {
+        self.frame().behaviors.push(Behavior::DeferModalFocus);
         self
     }
 
@@ -1567,8 +1575,9 @@ impl From<Popup> for Element {
 ///
 /// A modal overlay takes no space where it is declared, and it closes only when the view stops
 /// declaring it. While it is shown, input and assistive technology requests outside it do nothing
-/// and key bindings outside it do not apply. Focus moves to its first focusable element when it
-/// appears, Tab stays inside it, and focus returns to where it was when it is removed. Unlike a
+/// and key bindings outside it do not apply. Focus moves to the first focusable element that
+/// does not [defer focus](Framed::defer_modal_focus), or the first if all defer. Tab stays
+/// inside it, and focus returns to where it was when it is removed. Unlike a
 /// popup's, its arrow keys move focus only where its content declares them, such as a
 /// [roving](Stack::roving) group. Escape invokes [`on_dismiss`](Self::on_dismiss). Modal overlays
 /// declared later are drawn over earlier ones, and opening one closes the popups outside it. The
