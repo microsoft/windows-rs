@@ -407,6 +407,8 @@ core can avoid. In each case, show how the change simplifies the app and library
   results at delivery, since an earlier message in the same batch can cancel a completed task.
   Discarding a result does not stop background work. Pulse can cancel its sampling delay but
   lets an in-flight read finish because it can consume a replay record or write a recording.
+  The waiting future owns the result slot and waker. A worker checks for a receiver after
+  finishing its work. Cancellation can still race a wake already in progress.
 - **Layout and lists:** use `Layout` with typed child data and keyed rebuilds. Keep the list's
   viewport, single selection, fixed row height and UIA rows together until another virtualizer
   duplicates them or an app needs multiple selection. Layout chooses the visible range. List

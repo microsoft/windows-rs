@@ -192,6 +192,27 @@ fn dropping_a_task_discards_its_result_waiting_in_the_queue() {
 }
 
 #[test]
+fn background_work_finishing_after_cancellation_leaves_the_executor_idle() {
+    use std::sync::mpsc::{RecvTimeoutError, channel};
+
+    let executor = Executor::new(base(), Waker::noop().clone());
+    let (release, gate) = channel();
+    let work = background(move || gate.recv().unwrap());
+    let task = executor.spawn(async move { drop(work.await) });
+    executor.run(base());
+    drop(task);
+
+    // The result owns the only sender. Disconnection means the worker discarded the result.
+    let (result, dropped) = channel::<()>();
+    release.send(result).unwrap();
+    assert_eq!(
+        dropped.recv_timeout(Duration::from_secs(10)),
+        Err(RecvTimeoutError::Disconnected)
+    );
+    assert!(!executor.busy());
+}
+
+#[test]
 fn a_task_that_keeps_waking_is_polled_once_per_turn() {
     let mut ui = clock(&[]);
     let polls = Rc::new(Cell::new(0));

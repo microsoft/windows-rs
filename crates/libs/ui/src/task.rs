@@ -250,9 +250,13 @@ pub struct Background<T> {
 /// [timer](Context::timer), so the task delivers one message for both.
 pub fn background<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Background<T> {
     let state = Arc::new(Mutex::new((None, None::<Waker>)));
-    let shared = Arc::clone(&state);
+    // The worker outlives cancellation, but need not keep the waiting task's waker alive.
+    let shared = Arc::downgrade(&state);
     spawn_background(Box::new(move || {
         let value = work();
+        let Some(shared) = shared.upgrade() else {
+            return;
+        };
         let waker = {
             let mut state = shared.lock().unwrap();
             state.0 = Some(value);
