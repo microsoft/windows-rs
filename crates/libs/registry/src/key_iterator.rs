@@ -35,13 +35,14 @@ impl<'a> KeyIterator<'a> {
             name: vec![0; max_len as usize + 1],
         })
     }
-}
 
-impl Iterator for KeyIterator<'_> {
-    type Item = String;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        self.range.next().and_then(|index| {
+    /// Reads the next key name, reporting errors that [`Iterator::next`] treats as exhaustion.
+    /// Enumeration is not a snapshot: concurrent changes can move, skip or repeat keys.
+    pub fn try_next(&mut self) -> Result<Option<String>> {
+        let Some(index) = self.range.next() else {
+            return Ok(None);
+        };
+        loop {
             let mut len = self.name.len() as u32;
 
             let result = unsafe {
@@ -57,12 +58,26 @@ impl Iterator for KeyIterator<'_> {
                 )
             };
 
-            if result != 0 {
-                debug_assert_eq!(result, ERROR_NO_MORE_ITEMS);
-                None
-            } else {
-                Some(String::from_utf16_lossy(&self.name[0..len as usize]))
+            if result == ERROR_NO_MORE_ITEMS {
+                return Ok(None);
             }
-        })
+            if result == ERROR_MORE_DATA {
+                let larger = Self::new(self.key)?;
+                if larger.name.len() > self.name.len() {
+                    self.name = larger.name;
+                    continue;
+                }
+            }
+            win32_error(result)?;
+            return Ok(Some(String::from_utf16_lossy(&self.name[..len as usize])));
+        }
+    }
+}
+
+impl Iterator for KeyIterator<'_> {
+    type Item = String;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.try_next().ok().flatten()
     }
 }

@@ -37,16 +37,18 @@ impl<'a> ValueIterator<'a> {
             key,
             range: 0..count as usize,
             name: vec![0; name_max_len as usize + 1],
-            data: Data::new(value_max_len as usize),
+            // A null buffer asks for the size only, even if the value has since grown.
+            data: Data::new(value_max_len.max(1) as usize),
         })
     }
-}
 
-impl Iterator for ValueIterator<'_> {
-    type Item = (String, Value);
-
-    fn next(&mut self) -> Option<Self::Item> {
-        self.range.next().and_then(|index| {
+    /// Reads the next value, reporting errors that [`Iterator::next`] treats as exhaustion.
+    /// Enumeration is not a snapshot: concurrent changes can move, skip or repeat values.
+    pub fn try_next(&mut self) -> Result<Option<(String, Value)>> {
+        let Some(index) = self.range.next() else {
+            return Ok(None);
+        };
+        loop {
             let mut ty = 0;
             let mut name_len = self.name.len() as u32;
             let mut data_len = self.data.len() as u32;
@@ -64,19 +66,38 @@ impl Iterator for ValueIterator<'_> {
                 )
             };
 
-            if result != 0 {
-                debug_assert_eq!(result, ERROR_NO_MORE_ITEMS);
-                None
-            } else {
-                let name = String::from_utf16_lossy(&self.name[0..name_len as usize]);
-                Some((
-                    name,
-                    Value {
-                        data: Data::from_slice(&self.data[0..data_len as usize]),
-                        ty: ty.into(),
-                    },
-                ))
+            if result == ERROR_NO_MORE_ITEMS {
+                return Ok(None);
             }
-        })
+            if result == ERROR_MORE_DATA {
+                // Either buffer can be short. RegEnumValueW need not report the name size.
+                let larger = Self::new(self.key)?;
+                if larger.name.len() > self.name.len() || larger.data.len() > self.data.len() {
+                    if larger.name.len() > self.name.len() {
+                        self.name = larger.name;
+                    }
+                    if larger.data.len() > self.data.len() {
+                        self.data = larger.data;
+                    }
+                    continue;
+                }
+            }
+            win32_error(result)?;
+            return Ok(Some((
+                String::from_utf16_lossy(&self.name[..name_len as usize]),
+                Value {
+                    data: Data::from_slice(&self.data[..data_len as usize]),
+                    ty: ty.into(),
+                },
+            )));
+        }
+    }
+}
+
+impl Iterator for ValueIterator<'_> {
+    type Item = (String, Value);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.try_next().ok().flatten()
     }
 }

@@ -3,6 +3,12 @@ use windows_registry::*;
 use windows_strings::*;
 
 #[test]
+fn value_from_worker() {
+    let value = std::thread::spawn(|| Value::from("worker")).join().unwrap();
+    assert_eq!(String::try_from(value).unwrap(), "worker");
+}
+
+#[test]
 fn value() -> Result<()> {
     let test_key = "software\\windows-rs\\tests\\value";
     _ = CURRENT_USER.remove_tree(test_key);

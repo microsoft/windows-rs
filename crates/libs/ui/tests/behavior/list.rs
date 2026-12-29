@@ -2,6 +2,59 @@ use super::*;
 use std::cell::Cell;
 use std::rc::Rc;
 
+#[test]
+fn end_selects_an_unbuilt_row_before_revealing_it() {
+    struct Rows {
+        order: Rc<Vec<String>>,
+        last_built: Rc<Cell<bool>>,
+        selected: Option<String>,
+    }
+
+    impl Component for Rows {
+        type Message = String;
+
+        fn update(&mut self, message: String, _: &mut Context<Self>) {
+            self.selected = Some(message);
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let built = self.last_built.clone();
+            let order = self.order.clone();
+            cx.list(self.order.len(), 30.0, |app, index, _| {
+                if index == app.order.len() - 1 {
+                    app.last_built.set(true);
+                }
+                label(&app.order[index]).key(1000 + index).into()
+            })
+            .selected(
+                self.selected
+                    .as_ref()
+                    .and_then(|s| self.order.iter().position(|v| v == s)),
+            )
+            .on_select(cx.callback(move |index: usize| {
+                assert!(!built.get());
+                order[index].clone()
+            }))
+            .height(Length::Fill(1.0))
+            .into()
+        }
+    }
+
+    let mut ui = Harness::new(Rows {
+        order: Rc::new((0..100).rev().map(|i| format!("Group {i}")).collect()),
+        last_built: Rc::default(),
+        selected: None,
+    })
+    .size(320.0, 160.0);
+    ui.focus(Query::role(Role::List));
+    ui.key(VirtualKey::End);
+    assert_eq!(ui.component().selected.as_deref(), Some("Group 0"));
+    let row = ui.focused().unwrap();
+    assert_eq!(row.name(), "Group 0");
+    assert_eq!(row.selected(), Some(true));
+    assert!(row.is_visible());
+}
+
 #[derive(Default)]
 struct Feed {
     built: Cell<usize>,
