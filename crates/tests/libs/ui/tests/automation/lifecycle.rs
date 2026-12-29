@@ -488,7 +488,7 @@ fn declared_windows_open_close_and_share_the_model() {
             .into_iter()
             .find(|window| window.CurrentName().unwrap() == "Inspector")
             .unwrap();
-        let named = |element: &IUIAutomationElement, id: &str| {
+        let child = |element: &IUIAutomationElement, id: &str| {
             let condition = fixture
                 .client
                 .CreatePropertyCondition(UIA_AutomationIdPropertyId, &string(id))
@@ -496,10 +496,9 @@ fn declared_windows_open_close_and_share_the_model() {
             element
                 .FindFirst(TreeScope_Descendants, &condition)
                 .unwrap()
-                .CurrentName()
-                .unwrap()
         };
-        assert_eq!(named(&inspector, "inspector-name"), "Name []");
+        let name = child(&inspector, "inspector-name");
+        assert_eq!(name.CurrentName().unwrap(), "Name []");
         fixture.watch_names(&inspector);
 
         // The opening update focused the editor built by layout, not the first Tab stop.
@@ -562,7 +561,19 @@ fn declared_windows_open_close_and_share_the_model() {
 
         // It opens again, and closing the main window ends the app with it open.
         invoke(&fixture.find("inspect"));
-        wait_for_windows(&fixture, 2);
+        let windows = wait_for_windows(&fixture, 2);
+        let reopened = windows
+            .iter()
+            .find(|window| window.CurrentName().unwrap() == "Inspector")
+            .unwrap();
+        assert_eq!(
+            child(reopened, "inspector-name").CurrentName().unwrap(),
+            "Name [Ada]"
+        );
+        assert_eq!(
+            name.CurrentName().unwrap_err().code(),
+            UIA_E_ELEMENTNOTAVAILABLE
+        );
     }
     fixture.close();
 }

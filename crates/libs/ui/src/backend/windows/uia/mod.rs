@@ -193,7 +193,12 @@ impl Shared {
 
     /// Disconnects the providers from a destroyed window.
     pub fn close(&self) {
+        // Clients can hold providers long after WM_DESTROY. Retire the snapshot and
+        // serialize disconnection with posting so no request can refill the queue.
+        let mut actions = self.actions.lock().unwrap();
         self.hwnd.store(0, Ordering::Release);
+        *actions = VecDeque::new();
+        *self.tree.lock().unwrap() = Arc::default();
     }
 
     fn tree(&self) -> Arc<AccessTree> {
@@ -221,7 +226,6 @@ impl Shared {
     /// Queues a request for an element that is still present and, unless the request only
     /// changes what is shown, enabled.
     fn act(&self, id: NodeId, action: Action) -> Result<()> {
-        let hwnd = self.hwnd()?;
         match self.tree().get(id) {
             None => return Err(not_available()),
             Some(node) if !node.enabled && !action.reads() => {
@@ -232,7 +236,7 @@ impl Shared {
         // The message is posted with the queue locked and the request queued only if it was
         // posted, so every queued request has its own message.
         let mut actions = self.actions.lock().unwrap();
-        unsafe { PostMessageW(hwnd, WM_ACCESS as u32, 0, 0).ok()? };
+        unsafe { PostMessageW(self.hwnd()?, WM_ACCESS as u32, 0, 0).ok()? };
         actions.push_back((id, action));
         Ok(())
     }
@@ -1663,6 +1667,29 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn held_provider_releases_snapshot_and_requests_on_close() {
+        let mut access = Access::default();
+        let tree = Arc::new(AccessTree::default());
+        let snapshot = Arc::downgrade(&tree);
+        let provider = access.connect(core::ptr::dangling_mut(), 96, || tree);
+        provider
+            .0
+            .actions
+            .lock()
+            .unwrap()
+            .push_back((AccessTree::WINDOW, Action::SetText("pending".into())));
+        assert!(snapshot.upgrade().is_some());
+        drop(access.close());
+        drop(access);
+        assert!(snapshot.upgrade().is_none());
+        assert!(provider.0.take_action().is_none());
+        assert_eq!(
+            provider.0.hwnd().unwrap_err().code(),
+            not_available().code()
+        );
+    }
 
     #[test]
     fn ui_rect_reports_whole_device_pixels() {
