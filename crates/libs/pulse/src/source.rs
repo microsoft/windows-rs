@@ -3,38 +3,28 @@ use crate::model::{
     ProcessorCore, ProcessorId, Reading, SECOND, Snapshot, SystemObservation,
 };
 use crate::system::Sampler;
-use std::fs::{File, OpenOptions};
-use std::io::{BufRead, BufReader, BufWriter, Write};
 
 #[derive(Default)]
 pub struct Options {
     /// Synthetic data for this many logical processors.
     pub demo: Option<u32>,
-    pub replay: Option<String>,
-    pub record: Option<String>,
     /// Stops sampling after this many snapshots.
     pub frames: Option<u64>,
 }
 
 enum Input {
     Live(Box<Sampler>),
-    Replay(BufReader<File>),
     Demo { sequence: u64, processors: u32 },
 }
 
-/// Produces snapshots from the live system, a recording, or a synthetic demo, optionally
-/// recording each one.
 pub struct Source {
     input: Input,
-    recording: Option<BufWriter<File>>,
     remaining: Option<u64>,
 }
 
 impl Source {
-    pub fn open(options: &Options) -> Result<Self, String> {
-        let input = if let Some(path) = &options.replay {
-            Input::Replay(BufReader::new(File::open(path).map_err(|e| e.to_string())?))
-        } else if let Some(processors) = options.demo {
+    pub fn new(options: &Options) -> Self {
+        let input = if let Some(processors) = options.demo {
             Input::Demo {
                 sequence: 0,
                 processors,
@@ -42,40 +32,24 @@ impl Source {
         } else {
             Input::Live(Box::new(Sampler::new()))
         };
-        let recording = options
-            .record
-            .as_ref()
-            .map(|path| {
-                OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .open(path)
-                    .map(BufWriter::new)
-            })
-            .transpose()
-            .map_err(|e| e.to_string())?;
-        Ok(Self {
+        Self {
             input,
-            recording,
             remaining: options.frames,
-        })
+        }
     }
 
-    /// For an unbounded live view, show processes before opening system counters. Recordings
-    /// and bounded runs keep their usual first frame.
+    /// For an unbounded live view, show processes before opening system counters.
     pub fn first_snapshot(&mut self) -> Result<Option<Snapshot>, String> {
         if let Input::Live(sampler) = &mut self.input
-            && self.recording.is_none()
             && self.remaining.is_none()
         {
             let snapshot = sampler.process_snapshot().map_err(|e| e.to_string())?;
-            snapshot.validate()?;
             return Ok(Some(snapshot));
         }
         self.next_snapshot()
     }
 
-    /// Returns the next snapshot, or `None` at the end of a recording or frame limit.
+    /// Returns the next snapshot, or `None` at the frame limit.
     pub fn next_snapshot(&mut self) -> Result<Option<Snapshot>, String> {
         if let Some(remaining) = &mut self.remaining {
             if *remaining == 0 {
@@ -85,7 +59,6 @@ impl Source {
         }
         let snapshot = match &mut self.input {
             Input::Live(sampler) => sampler.snapshot().map_err(|e| e.to_string())?,
-            Input::Replay(reader) => return replay(reader, self.recording.as_mut()),
             Input::Demo {
                 sequence,
                 processors,
@@ -94,32 +67,8 @@ impl Source {
                 demo(*sequence, *processors)
             }
         };
-        snapshot.validate()?;
-        if let Some(recording) = &mut self.recording {
-            serde_json::to_writer(&mut *recording, &snapshot).map_err(|e| e.to_string())?;
-            recording.write_all(b"\n").map_err(|e| e.to_string())?;
-            recording.flush().map_err(|e| e.to_string())?;
-        }
         Ok(Some(snapshot))
     }
-}
-
-fn replay(
-    reader: &mut impl BufRead,
-    recording: Option<&mut impl Write>,
-) -> Result<Option<Snapshot>, String> {
-    let mut line = String::new();
-    if reader.read_line(&mut line).map_err(|e| e.to_string())? == 0 {
-        return Ok(None);
-    }
-    let snapshot: Snapshot = serde_json::from_str(&line).map_err(|e| e.to_string())?;
-    snapshot.validate()?;
-    // Keep the original encoding, including the disk "rates" tag in versions 4 and 5.
-    if let Some(recording) = recording {
-        writeln!(recording, "{}", line.trim_end()).map_err(|e| e.to_string())?;
-        recording.flush().map_err(|e| e.to_string())?;
-    }
-    Ok(Some(snapshot))
 }
 
 /// A synthetic snapshot one second after the previous one, with `processors` logical processors
@@ -198,7 +147,6 @@ pub fn demo(sequence: u64, processors: u32) -> Snapshot {
         }
     };
     Snapshot {
-        version: 7,
         sequence,
         processors,
         processes,
@@ -231,27 +179,27 @@ pub fn demo(sequence: u64, processors: u32) -> Snapshot {
                 available: (12 * 1024 + (sequence * 37) % 4096) * 1024 * 1024,
             }),
             memory_error: None,
-            network: Some(if sequence == 1 {
+            network: if sequence == 1 {
                 Reading::Pending
             } else {
                 Reading::Value(NetworkRates {
                     received_bytes_per_second: (sequence * 17 % 256) * 8192,
                     sent_bytes_per_second: (sequence * 7 % 128) * 1024,
                 })
-            }),
-            gpu: Some(if sequence == 1 {
+            },
+            gpu: if sequence == 1 {
                 Reading::Pending
             } else {
                 Reading::Value((sequence * 13 % 100) as f64)
-            }),
-            disk: Some(if sequence == 1 {
+            },
+            disk: if sequence == 1 {
                 Reading::Pending
             } else {
                 Reading::Value(DiskRates {
                     read_bytes_per_second: (sequence * 37 % 256) * 131_072,
                     write_bytes_per_second: (sequence * 11 % 128) * 65_536,
                 })
-            }),
+            },
         })),
     }
 }
@@ -261,51 +209,48 @@ mod tests {
     use super::*;
     use crate::model::Model;
 
-    fn read_snapshot(reader: &mut impl BufRead) -> Result<Option<Snapshot>, String> {
-        replay(reader, None::<&mut Vec<u8>>)
-    }
-
     #[test]
     fn live_preview_does_not_consume_a_bounded_run() {
-        let mut live = Source::open(&Options::default()).unwrap();
+        let mut live = Source::new(&Options::default());
         let preview = live.first_snapshot().unwrap().unwrap();
         assert!(!preview.processes.is_empty());
         assert!(preview.system.is_none());
 
-        let mut bounded = Source::open(&Options {
+        let mut bounded = Source::new(&Options {
             frames: Some(1),
             ..Default::default()
-        })
-        .unwrap();
+        });
         assert!(bounded.first_snapshot().unwrap().unwrap().system.is_some());
         assert!(bounded.next_snapshot().unwrap().is_none());
     }
 
     #[test]
-    fn rerecording_preserves_legacy_disk_rates() {
-        for version in [4, 5] {
-            let mut frame = demo(2, 8);
-            frame.version = version;
-            let system = frame.system.as_mut().unwrap();
-            if version == 4 {
-                system.network = None;
-                system.gpu = None;
+    fn bounded_demo_matches_the_same_workload_across_processor_groups() {
+        let mut source = Source::new(&Options {
+            demo: Some(128),
+            frames: Some(15),
+        });
+        let mut sampled = Model::default();
+        let mut direct = Model::default();
+        for sequence in 1..=15 {
+            let frame = if sequence == 1 {
+                source.first_snapshot()
+            } else {
+                source.next_snapshot()
             }
-            let mut value = serde_json::to_value(&frame).unwrap();
-            let disk = &mut value["system"]["disk"];
-            *disk = serde_json::json!({"rates": disk["value"]});
-            let line = format!("{value}\n");
-            let mut recorded = Vec::new();
-            let snapshot = replay(&mut line.as_bytes(), Some(&mut recorded))
-                .unwrap()
-                .unwrap();
-            assert_eq!(snapshot.system.unwrap().disk, frame.system.unwrap().disk);
-            assert_eq!(recorded, line.as_bytes());
+            .unwrap()
+            .unwrap();
+            assert_eq!(frame.sequence, sequence);
+            sampled.apply(frame).unwrap();
+            direct.apply(demo(sequence, 128)).unwrap();
+            assert_eq!(sampled.history, direct.history);
+            assert_eq!(sampled.processes, direct.processes);
         }
+        assert!(source.next_snapshot().unwrap().is_none());
     }
 
     #[test]
-    fn replay_uses_the_recorded_topology_and_rejects_ambiguous_owners() {
+    fn topology_follows_logical_ids_and_rejects_ambiguous_owners() {
         let mut frame = demo(2, 24);
         frame
             .system
@@ -315,11 +260,8 @@ mod tests {
             .as_mut()
             .unwrap()
             .reverse();
-        let bytes = serde_json::to_vec(&frame).unwrap();
         let mut model = Model::default();
-        model
-            .apply(read_snapshot(&mut &bytes[..]).unwrap().unwrap())
-            .unwrap();
+        model.apply(frame.clone()).unwrap();
         let cores = model.history.topology();
         assert_eq!(cores[0], ProcessorCore { core: 0, class: 3 });
         assert_eq!(cores[16], ProcessorCore { core: 16, class: 0 });
@@ -330,37 +272,13 @@ mod tests {
             .sum::<f64>()
             / 16.0;
         assert_eq!(point.class_usage(cores, 3), Some(expected));
-        frame.version = 6;
-        assert!(frame.validate().is_err());
-        frame.version = 7;
         let system = frame.system.as_mut().unwrap();
         system.logical_cpus.as_mut().unwrap()[0].id.node = 1;
         assert!(frame.validate().is_err());
-        let mut legacy = demo(3, 24);
-        legacy.version = 6;
-        legacy.system.as_mut().unwrap().topology = None;
-        model.apply(legacy).unwrap();
+        let mut unknown = demo(3, 24);
+        unknown.system.as_mut().unwrap().topology = None;
+        model.apply(unknown).unwrap();
         assert!(model.history.topology().is_empty());
-    }
-
-    #[test]
-    fn replay_round_trip_preserves_data_and_end_of_stream() {
-        let mut bytes = Vec::new();
-        for sequence in 1..=15 {
-            serde_json::to_writer(&mut bytes, &demo(sequence, 128)).unwrap();
-            bytes.push(b'\n');
-        }
-        let mut reader = &bytes[..];
-        let mut replayed = Model::default();
-        let mut direct = Model::default();
-        for sequence in 1..=15 {
-            let frame = read_snapshot(&mut reader).unwrap().unwrap();
-            assert_eq!(frame.sequence, sequence);
-            replayed.apply(frame).unwrap();
-            direct.apply(demo(sequence, 128)).unwrap();
-            assert_eq!(replayed.history, direct.history);
-        }
-        assert!(read_snapshot(&mut reader).unwrap().is_none());
     }
 
     #[test]
@@ -372,55 +290,28 @@ mod tests {
         frame.system = None;
         frame.processes.pop();
         let count = frame.processes.len();
-        let bytes = serde_json::to_vec(&frame).unwrap();
-        model
-            .apply(read_snapshot(&mut &bytes[..]).unwrap().unwrap())
-            .unwrap();
+        model.apply(frame).unwrap();
         assert_eq!(model.processes.len(), count);
         assert_eq!(model.history, previous);
-        frame.version = 5;
-        assert!(frame.validate().is_err());
         model.apply(demo(4, 8)).unwrap();
         assert_eq!(model.history.points.len(), 2);
     }
 
     #[test]
-    fn disk_readings_require_version_four_and_survive_replay() {
+    fn invalid_gpu_readings_do_not_replace_the_last_sample() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        let previous = model.history.clone();
         let mut frame = demo(2, 8);
-        frame.system.as_mut().unwrap().gpu = Some(Reading::Value(101.0));
-        assert!(frame.validate().is_err());
-        frame.system.as_mut().unwrap().gpu = None;
-        assert!(frame.validate().is_err());
-        frame.version = 4;
-        assert!(frame.validate().is_err());
-        frame.system.as_mut().unwrap().network = None;
-        let disk = frame.system.as_ref().unwrap().disk.clone().unwrap();
-        let bytes = serde_json::to_vec(&frame).unwrap();
-        let replay = read_snapshot(&mut &bytes[..]).unwrap().unwrap();
-        assert_eq!(replay.system.unwrap().disk, Some(disk));
-        frame.version = 3;
-        assert!(frame.validate().is_err());
-        frame.system.as_mut().unwrap().disk = None;
-        let bytes = serde_json::to_vec(&frame).unwrap();
-        let replay = read_snapshot(&mut &bytes[..]).unwrap().unwrap();
-        assert!(replay.system.unwrap().disk.is_none());
-        frame.version = 4;
-        assert!(frame.validate().is_err());
+        frame.system.as_mut().unwrap().gpu = Reading::Value(101.0);
+        assert!(model.apply(frame).is_err());
+        assert_eq!(model.history, previous);
     }
 
     #[test]
-    fn version_two_replays_without_invented_logical_data() {
-        let mut value = serde_json::to_value(demo(2, 8)).unwrap();
-        value["version"] = 2.into();
-        value["system"].as_object_mut().unwrap().remove("network");
-        value["system"].as_object_mut().unwrap().remove("gpu");
-        value["system"].as_object_mut().unwrap().remove("disk");
-        value["system"]
-            .as_object_mut()
-            .unwrap()
-            .remove("logical_cpus");
-        let bytes = serde_json::to_vec(&value).unwrap();
-        let frame = read_snapshot(&mut &bytes[..]).unwrap().unwrap();
+    fn aggregate_cpu_does_not_imply_logical_readings() {
+        let mut frame = demo(2, 8);
+        frame.system.as_mut().unwrap().logical_cpus = None;
         let mut model = Model::default();
         model.apply(frame).unwrap();
         assert!(model.history.points.back().unwrap().cpu.is_some());
@@ -428,11 +319,9 @@ mod tests {
     }
 
     #[test]
-    fn malformed_replay_is_not_an_empty_success() {
-        assert!(read_snapshot(&mut &b"{broken\n"[..]).is_err());
+    fn zero_processors_is_not_an_empty_success() {
         let mut sample = demo(1, 8);
         sample.processors = 0;
-        let bytes = serde_json::to_vec(&sample).unwrap();
-        assert!(read_snapshot(&mut &bytes[..]).is_err());
+        assert!(Model::default().apply(sample).is_err());
     }
 }

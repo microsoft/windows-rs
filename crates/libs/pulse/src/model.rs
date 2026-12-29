@@ -7,12 +7,10 @@
 //! to the collapsed row holding it, is kept while only the filter hides it, and is dropped once
 //! the process is gone.
 
-use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Default)]
 pub struct Observation {
     pub pid: u32,
     pub parent_pid: u32,
@@ -24,13 +22,11 @@ pub struct Observation {
     pub working_set: Option<u64>,
     pub private_bytes: Option<u64>,
     pub unavailable: Option<String>,
-    #[serde(default)]
     pub counters: Counters,
 }
 
-/// Optional per-process values. Recordings made before these were captured leave them unset.
-#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
+/// Optional per-process values.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Counters {
     pub session: Option<u32>,
     pub priority: Option<u32>,
@@ -41,14 +37,11 @@ pub struct Counters {
     pub nonpaged_pool: Option<u64>,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug)]
 pub struct Snapshot {
-    pub version: u32,
     pub sequence: u64,
     pub processors: u32,
     pub processes: Vec<Observation>,
-    #[serde(default)]
     pub system: Option<Box<SystemObservation>>,
 }
 
@@ -57,19 +50,8 @@ impl Snapshot {
         if self.processors == 0 || self.sequence == 0 {
             return Err("Invalid snapshot sequence or processor count".into());
         }
-        match (self.version, &self.system) {
-            (1 | 6 | 7, None) => {}
-            (2..=7, Some(system))
-                if (self.version >= 3
-                    || (system.logical_cpus.is_none() && system.logical_cpu_error.is_none()))
-                    && (self.version >= 7 || system.topology.is_none())
-                    && system.disk.is_some() == (self.version >= 4)
-                    && system.network.is_some() == (self.version >= 5)
-                    && system.gpu.is_some() == (self.version >= 5) =>
-            {
-                system.validate(self.processors)?;
-            }
-            _ => return Err("System metrics do not match the snapshot version".into()),
+        if let Some(system) = &self.system {
+            system.validate(self.processors)?;
         }
         let mut pids = HashSet::new();
         for process in &self.processes {
@@ -86,8 +68,7 @@ impl Snapshot {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MemoryObservation {
     pub total: u64,
     pub available: u64,
@@ -99,23 +80,20 @@ impl MemoryObservation {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LogicalCpuObservation {
     pub id: ProcessorId,
     pub percent: Option<f64>,
     pub error: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct ProcessorId {
     pub node: u32,
     pub number: u32,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ProcessorCore {
     pub core: u8,
     pub class: u8,
@@ -137,19 +115,15 @@ impl ProcessorCore {
 }
 
 /// Aggregate physical disk throughput, not process I/O (which includes devices and pipes).
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DiskRates {
     pub read_bytes_per_second: u64,
     pub write_bytes_per_second: u64,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Reading<T> {
     Pending,
-    // Disk readings in early version 4 and 5 recordings used "rates".
-    #[serde(alias = "rates")]
     Value(T),
     Unavailable(String),
 }
@@ -163,41 +137,32 @@ impl<T> Reading<T> {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NetworkRates {
     pub received_bytes_per_second: u64,
     pub sent_bytes_per_second: u64,
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct SystemObservation {
     pub sampled_at: u64,
     pub cpu_percent: Option<f64>,
     pub cpu_error: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logical_cpus: Option<Vec<LogicalCpuObservation>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logical_cpu_error: Option<String>,
     /// Indexed by logical processor number on a single node in a single group.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub topology: Option<Reading<Vec<ProcessorCore>>>,
     pub memory: Option<MemoryObservation>,
     pub memory_error: Option<String>,
-    /// Absent in recordings through version 3.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub disk: Option<Reading<DiskRates>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub network: Option<Reading<NetworkRates>>,
+    pub disk: Reading<DiskRates>,
+    pub network: Reading<NetworkRates>,
     /// Busiest engine across all adapters, in percent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub gpu: Option<Reading<f64>>,
+    pub gpu: Reading<f64>,
 }
 
 impl SystemObservation {
     fn validate(&self, processors: u32) -> Result<(), String> {
-        if let Some(Reading::Value(value)) = &self.gpu
+        if let Reading::Value(value) = &self.gpu
             && !(0.0..=100.0).contains(value)
         {
             return Err("Invalid GPU utilization".into());
@@ -358,8 +323,8 @@ impl History {
             .map(|cpu| (cpu.id, cpu.percent))
             .collect();
         logical_cpus.sort_unstable_by_key(|(id, _)| *id);
-        let disk = sample.disk.as_ref().and_then(Reading::value);
-        let network = sample.network.as_ref().and_then(Reading::value);
+        let disk = sample.disk.value();
+        let network = sample.network.value();
         let point = HistoryPoint {
             sampled_at: sample.sampled_at,
             cpu: sample.cpu_percent,
@@ -368,7 +333,7 @@ impl History {
             disk_write: disk.map(|r| r.write_bytes_per_second),
             received: network.map(|r| r.received_bytes_per_second),
             sent: network.map(|r| r.sent_bytes_per_second),
-            gpu: sample.gpu.as_ref().and_then(Reading::value).copied(),
+            gpu: sample.gpu.value().copied(),
             logical_cpus,
             topology: sample
                 .topology
@@ -601,6 +566,14 @@ pub enum Arrangement {
 
 impl Arrangement {
     pub const ALL: [Self; 3] = [Self::Groups, Self::Tree, Self::Flat];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Groups => "Groups",
+            Self::Tree => "Tree",
+            Self::Flat => "List",
+        }
+    }
 }
 
 /// The sum of the known values, or None if none is known or the total overflows.
@@ -738,8 +711,6 @@ impl Model {
         }
         if let Some(system) = snapshot.system {
             self.history.push(*system);
-        } else if snapshot.version == 1 && self.history.latest.is_some() {
-            self.history = History::default();
         }
         self.sequence = snapshot.sequence;
         self.next_key = next_key;

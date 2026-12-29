@@ -9,7 +9,7 @@ fn reading_status<T>(name: &str, reading: Option<&Reading<T>>, description: &str
             caption(format!("{name}: unavailable")).tooltip(error.clone())
         }
         Some(Reading::Pending) => caption(format!("{name}: awaiting second sample")),
-        None => caption(format!("{name}: not recorded")),
+        None => caption(format!("{name}: awaiting first sample")),
     }
 }
 
@@ -113,17 +113,17 @@ pub(super) fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
         _ if app.received.is_none() => body,
         Resource::Disk => body.child(reading_status(
             "Disk",
-            latest.and_then(|p| p.disk.as_ref()),
+            latest.map(|p| &p.disk),
             "All physical disks",
         )),
         Resource::Network => body.child(reading_status(
             "Network",
-            latest.and_then(|p| p.network.as_ref()),
+            latest.map(|p| &p.network),
             "Active hardware network interfaces",
         )),
         Resource::Gpu => body.child(reading_status(
             "GPU",
-            latest.and_then(|p| p.gpu.as_ref()),
+            latest.map(|p| &p.gpu),
             "Busiest GPU engine across all hardware adapters",
         )),
     };

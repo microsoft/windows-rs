@@ -289,7 +289,7 @@ Other Pulse investigations, one at a time:
   readings do not explain gaps on other charts. Check GPU accuracy and collection cost on other
   drivers and hardware.
 - **Latency:** separate input, submission, desktop updates and physical display. Keep workloads,
-  recording semantics and measurements in the [Pulse reference](../pulse/plan.md).
+  sampling semantics and measurements in the [Pulse reference](../pulse/plan.md).
 
 ### Registry Editor
 
@@ -432,7 +432,7 @@ core can avoid. In each case, show how the change simplifies the app and library
   Drop futures outside the task table borrow: a future can own another task. Check queued
   results at delivery, since an earlier message in the same batch can cancel a completed task.
   Discarding a result does not stop background work. Pulse can cancel its sampling delay but
-  lets an in-flight read finish because it can consume a replay record or write a recording.
+  lets an in-flight read finish because it advances the sampler's counters and frame limit.
   The waiting future owns the result slot and waker. A worker checks for a receiver after
   finishing its work. Cancellation can still race a wake already in progress.
 - **Layout and lists:** use `Layout` with typed child data and keyed rebuilds. Keep the list's

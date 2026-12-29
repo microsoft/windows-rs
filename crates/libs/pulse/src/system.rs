@@ -54,7 +54,6 @@ impl Sampler {
         let sampled_at = self.elapsed();
         self.sequence = self.sequence.checked_add(1).unwrap();
         Ok(Snapshot {
-            version: 7,
             sequence: self.sequence,
             processors,
             processes: processes(&buffer, sampled_at),
@@ -73,7 +72,7 @@ impl Sampler {
 
     fn system(&mut self, processors: u32) -> Option<Box<SystemObservation>> {
         // PDH rate counters need a second between collections. Faster process updates
-        // carry no system observation, so replay preserves the actual collection time.
+        // leave the last system observation and its timestamp intact.
         if self
             .last_system
             .is_some_and(|last| last.elapsed() < crate::SAMPLE_INTERVAL)
@@ -140,9 +139,9 @@ impl Sampler {
             topology,
             memory,
             memory_error,
-            disk: Some(disk),
-            network: Some(network),
-            gpu: Some(gpu),
+            disk,
+            network,
+            gpu,
         }))
     }
 }

@@ -16,10 +16,10 @@ cargo test -p windows-pulse
 cargo clippy -p windows-pulse --all-targets -- -D warnings
 ```
 
-Recording requires a new file. Sampling stops at the frame limit or end of replay, leaving the
-window open. Pause lets an in-flight read finish. Demo uses synthetic churn. Replay never opens
-recorded PIDs. See the [command examples](readme.md).
-Pulse excludes idle time (PID 0) from the workload list and totals, not from recordings.
+Use `--demo` for repeatable process churn and graph updates. Compare the same sample sequence,
+not wall time. Demo does not measure live collection or metadata lookup. Sampling stops at the
+frame limit, leaving the window open. Pause lets an in-flight read finish.
+Pulse excludes idle time (PID 0) from the workload list and totals.
 
 ## Interaction
 
@@ -28,6 +28,11 @@ ancestors shown only for context. Escape clears the search in the field or close
 the table. New queries start at the top. Explicit sort and arrangement changes reveal the
 selection; periodic samples leave the viewport alone. List uses flat rows without tree levels.
 The inspector follows the process instance, not a reused PID. Long names and paths have tooltips.
+
+Restore live preferences before the first sample. Read `HKEY_CURRENT_USER\Software\Windows Pulse`
+at launch and write preferences on close, not on resize or sampling. Keep column overrides by
+name. Missing or invalid settings must not prevent startup, and a failed save must not prevent
+exit. Keep demo independent of local preferences.
 
 To check Find window, start a second Pulse with `--demo`. From Performance in the live instance,
 drag the title bar crosshair to the second window. Check the frame and PID, then release.
@@ -55,13 +60,11 @@ enumerate the same dense range on node 0 in group 0. Higher classes favor perfor
 highest and lowest as performance and efficiency cores and label intermediate classes by number.
 Each class averages logical processor busy time, not physical core capacity. A missing thread
 reading or changed topology leaves a gap in the class history. Keep the flat grid for uniform
-or unknown topology. Version 7 records the mapping with each logical sample, so replay never
-needs the local CPU topology.
+or unknown topology.
 
-Recordings distinguish warmup, unavailable counters and measured zero. Versions 1-3 lack disk
-data and versions 1-4 lack network and GPU data. Per-process I/O includes non-disk activity and
-is not used to estimate disk traffic. Version 6 allows process-only snapshots between system
-collections. These preserve the last system observation and its timestamp.
+Distinguish warmup, unavailable counters and measured zero. Per-process I/O includes non-disk
+activity and is not used to estimate disk traffic. Process-only snapshots between system
+collections preserve the last system observation and its timestamp.
 
 ## Graphs and appearance
 
@@ -69,7 +72,7 @@ Task Manager's CPU plot changed six times in 55 observations over about six seco
 dark mode and Desert. Pulse steps per sample by default. Smooth graphs opts into 30 Hz on
 Performance. `Draw::request_frame_at` schedules up to 29 intermediate paints. Skip missed slots;
 the sample owns the one-second boundary. Other paints can happen sooner. Pause, inspection,
-end of replay and reduced motion stop scrolling.
+the frame limit and reduced motion stop scrolling.
 
 Keep the last 60 system observations and plot 30 seconds by elapsed time. Connect delayed
 readings, but break the line at unavailable values or when an interval exceeds the entire plot.
@@ -88,10 +91,28 @@ at least 3:1 CPU trace contrast against both the panel and the fill in light and
 Local Windows release runs at 144 DPI unless stated otherwise. Ask for a quiet machine before
 benchmarking and an idle desktop before live input or capture. Alternate order and match size,
 focus, theme, visible content, sampling and motion. Report revisions, hardware, medians and
-ranges. Separate paused, replay and live work. Neither CPU cycles nor successful submission
+ranges. Separate paused, demo and live work. Neither CPU cycles nor successful submission
 measure physical display, compositor or GPU cost.
+Replay measurements below describe historical builds with file recording. Use `--demo` for
+repeatable rendering comparisons, not as a substitute for measuring live collection.
 
 ### Processes
+
+Live startup on an i9-12900K with NVIDIA T1000 at 144 DPI, 1620x1080 physical client. Eight
+alternating release launches per build after one warmup each, with executable names swapped
+from the first run. Saved registry settings used the default layout. Medians and ranges:
+
+| Metric | `1d34301d37` | Same base with saved settings |
+| --- | --- | --- |
+| Visible foreground window, ms | 227 (221-236) | 231 (226-238) |
+| Process row text, ms | 261 (259-277) | 273 (260-278) |
+| Private commit 350 ms after rows, MiB | 65.1 (63.1-68.3) | 65.0 (63.5-65.9) |
+
+Detect row text by contrast across a 410x290 desktop patch in the name column. The first run
+also showed a gap (262 vs 275 ms). Rotating settings in the same build did not reproduce it:
+median 269 ms with no key, 268 ms without placement and 263 ms with all settings, six launches
+each. The cause is unresolved. This measures warm launches, not cold startup or steady-state
+memory.
 
 Live preview comparison on an i9-12900K at 144 DPI, about 310 processes. Pulse `eb2412583c`
 and Argus `aa631b7c` with default motion, three alternating release runs. Measure startup at
@@ -143,7 +164,7 @@ fell from 436-465 to 180-199 ms, first model rows from 456-484 to 287-312 ms. Se
 overlapped (72 edits each).
 
 **Show processes before opening counters.** Unbounded live views take a process-only sample,
-then immediately collect the first full sample. Recording, replay, demo and frame-limited runs
+then immediately collect the first full sample. Demo and frame-limited runs
 keep their first frame. Six alternating release pairs at 144 DPI: median launch to populated
 rows in desktop capture fell from 424 to 261 ms (367-479 vs 236-500). Five pairs improved.
 Foreground time did not improve (209 vs 232 ms). This measures desktop pixels, not physical
@@ -191,11 +212,11 @@ replayed at 800x420 matched the system observations, including warmup and four r
 
 ### Network and GPU collection
 
-Version 5 records aggregate receive and send rates for active hardware interfaces, not virtual
+Pulse sums receive and send rates for active hardware interfaces, not virtual
 interfaces, filters or endpoints. A change of interface set or a counter reset starts a new
 interval. GPU shows the largest global node running-time delta across DXGI hardware adapters,
 divided by elapsed time. Refresh the node list when the DXGI factory becomes stale. Missing or
-invalid counters do not count as idle. Record neither interface identities nor GPU instance names.
+invalid counters do not count as idle.
 
 Twelve release intervals after warmup, rotating CPU, disk, network and GPU collection. Alternate
 the two network reads within each interval. Median and range per call, not application cost:
@@ -208,7 +229,7 @@ the two network reads within each interval. Median and range per call, not appli
 | Global GPU nodes (separate run) | 4222 (3345-11286) | 12847 (10562-32962) |
 
 On Intel UHD and NVIDIA T1000, query 26 nodes once per second. A saturated node advanced
-about 10 million ticks per second. In two 29-sample runs, compare the recording with Task
+about 10 million ticks per second. In two 29-sample runs, we compared readings with Task
 Manager's GPU tiles. Sustained Direct3D clears reached 98-100% in both apps. Starting a new
 680 ms GPU workload each second exposed work lost when a process exits between PDH reads:
 Pulse showed under 1% while Task Manager showed 70-75%. With global node times Pulse showed
