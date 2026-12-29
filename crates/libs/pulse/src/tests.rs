@@ -6,11 +6,151 @@ fn demo() -> Harness<Monitor> {
         demo: Some(8),
         ..Default::default()
     };
-    let mut ui = Harness::new(Monitor::new(options).unwrap()).size(1000.0, 680.0);
+    let mut ui = Harness::new(Monitor::new(options)).size(1000.0, 680.0);
     ui.wait_until(Duration::from_secs(10), |app| {
         !app.model.processes.is_empty()
     });
     ui
+}
+
+struct TestKey(String);
+
+impl TestKey {
+    fn new() -> Self {
+        let path = format!(
+            r"Software\Pulse-test-{:?}",
+            windows_core::GUID::new().unwrap()
+        );
+        windows_registry::CURRENT_USER
+            .options()
+            .create()
+            .write()
+            .volatile()
+            .open(&path)
+            .unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for TestKey {
+    fn drop(&mut self) {
+        windows_registry::CURRENT_USER.remove_tree(&self.0).unwrap();
+    }
+}
+
+#[test]
+fn reopening_restores_the_table_and_graphs_before_the_first_sample() {
+    let path = TestKey::new();
+    let mut app = Monitor::new(Options::default());
+    assert!(settings::load(&path.0, &mut app).is_none());
+    let mut ui = Harness::new(app).size(1000.0, 680.0);
+    ui.wait_until(Duration::from_secs(10), |app| {
+        !app.model.processes.is_empty()
+    });
+    ui.click(Query::name("List"));
+    ui.click(Query::name("PID"));
+    ui.set_width(Query::name("Private"), 151.0);
+    ui.click(Query::name("Performance"));
+    ui.click(Query::name("Smooth graphs"));
+    let placement = Placement {
+        x: -1350,
+        y: 40,
+        width: 1250,
+        height: 820,
+        maximized: true,
+    };
+    ui.send(Message::Close(placement));
+    let mut demo = Monitor::new(Options {
+        demo: Some(8),
+        ..Default::default()
+    });
+    assert!(settings::load(&path.0, &mut demo).is_none());
+    assert!(!demo.performance && !demo.smooth);
+    Harness::new(demo).send(Message::Close(placement));
+    let mut reopened = Monitor::new(Options::default());
+    let restored = settings::load(&path.0, &mut reopened);
+    assert_eq!(restored, Some(placement));
+    assert!(reopened.smooth);
+    assert_eq!(reopened.model.arrangement, Arrangement::Flat);
+    assert_eq!(reopened.model.sort, Column::Pid);
+    assert!(reopened.model.ascending);
+    assert_eq!(reopened.widths, ui.component().widths);
+    assert_eq!(reopened.widths[0], ColumnWidth::Fill(1.0));
+    assert!(reopened.performance);
+    let mut ui = Harness::new(reopened).size(1000.0, 680.0);
+    ui.wait_until(Duration::from_secs(10), |app| {
+        app.model.history.latest.is_some() || app.stopped.is_some()
+    });
+    assert!(
+        ui.component().stopped.is_none(),
+        "{:?}",
+        ui.component().stopped
+    );
+    assert!(ui.component().model.rows.len() > 1);
+    assert!(ui.component().model.rows.windows(2).all(|pair| {
+        matches!((&pair[0].item, &pair[1].item),
+            (model::Item::Process(a), model::Item::Process(b)) if a.id.pid < b.id.pid)
+    }));
+    assert_eq!(ui.find(Query::name("Performance")).selected(), Some(true));
+    assert!(ui.find(Query::name("Smooth graphs")).is_visible());
+    ui.click(Query::name("Processes"));
+    ui.send(Message::Close(placement));
+    let mut next = Monitor::new(Options::default());
+    settings::load(&path.0, &mut next);
+    assert!(!next.performance);
+    assert!(next.smooth);
+}
+
+#[test]
+fn a_failed_save_still_exits() {
+    let path = TestKey::new();
+    let invalid = format!("{}\\{}", path.0, "x".repeat(256));
+    let mut app = Monitor::new(Options::default());
+    assert!(settings::load(&invalid, &mut app).is_none());
+    let placement = Placement {
+        x: 0,
+        y: 0,
+        width: 800,
+        height: 600,
+        maximized: false,
+    };
+    assert!(settings::save(&invalid, &app, placement).is_err());
+    let mut ui = Harness::new(app);
+    ui.send(Message::Close(placement));
+    ui.send(Message::Performance(true));
+    assert!(!ui.component().performance);
+}
+
+#[test]
+fn unusable_settings_leave_the_table_renderable() {
+    let path = TestKey::new();
+    let key = windows_registry::CURRENT_USER
+        .options()
+        .write()
+        .open(&path.0)
+        .unwrap();
+    // Handles is an inspector field, not a sortable table header.
+    key.set_string("Sort", "Handles").unwrap();
+    key.set_u32("Ascending", 1).unwrap();
+    key.set_string("Width Name", "invalid").unwrap();
+    key.set_u32("Smooth", 1).unwrap();
+    key.set_u32("X", 0).unwrap();
+    key.set_u32("Y", 0).unwrap();
+    key.set_u32("Height", 720).unwrap();
+    let mut reopened = Monitor::new(Options::default());
+    key.set_u32("Width", 1080).unwrap();
+    assert!(settings::load(&path.0, &mut reopened).is_some());
+    for (name, valid) in [("Width", 1080), ("Height", 720)] {
+        for invalid in [0, u32::MAX, 16385] {
+            key.set_u32(name, invalid).unwrap();
+            assert!(settings::load(&path.0, &mut reopened).is_none());
+        }
+        key.set_u32(name, valid).unwrap();
+    }
+    assert!(reopened.smooth);
+    assert_eq!(reopened.model.sort, Column::Cpu);
+    assert!(!reopened.model.ascending);
+    assert_eq!(reopened.widths[0], ColumnWidth::Fill(1.0));
 }
 
 #[test]
@@ -87,7 +227,7 @@ fn finding_a_window_reveals_its_process_through_search_and_collapsed_rows() {
 
 #[test]
 fn the_live_finder_cancels_without_changing_the_page_or_search() {
-    let mut ui = Harness::new(Monitor::new(Options::default()).unwrap())
+    let mut ui = Harness::new(Monitor::new(Options::default()))
         .size(800.0, 420.0)
         .scale(1.5);
     ui.send(Message::Search("no matches".into()));
@@ -134,7 +274,7 @@ fn typing_on_performance_switches_pages_without_interrupting_search() {
 
 #[test]
 fn a_short_live_pause_keeps_the_next_system_sample_due() {
-    let mut ui = Harness::new(Monitor::new(Options::default()).unwrap());
+    let mut ui = Harness::new(Monitor::new(Options::default()));
     ui.wait_until(Duration::from_secs(10), |app| {
         app.model.history.latest.is_some()
     });
@@ -157,7 +297,7 @@ fn a_short_live_pause_keeps_the_next_system_sample_due() {
 
 #[test]
 fn first_system_sample_already_has_process_cpu_intervals() {
-    let mut ui = Harness::new(Monitor::new(Options::default()).unwrap());
+    let mut ui = Harness::new(Monitor::new(Options::default()));
     ui.wait_until(Duration::from_secs(10), |app| {
         app.model.history.latest.is_some()
     });
@@ -538,8 +678,7 @@ fn late_batch_loads_metadata_for_the_final_sample() {
     let mut app = Monitor::new(Options {
         frames: Some(0),
         ..Default::default()
-    })
-    .unwrap();
+    });
     let pid = std::process::id();
     let created = inspect::created(&inspect::open(pid).unwrap()).unwrap();
     let mut snapshot = source::demo(1, 8);
@@ -623,9 +762,7 @@ fn long_process_details_fit_at_minimum_size() {
     let mut app = Monitor::new(Options {
         demo: Some(8),
         frames: Some(0),
-        ..Default::default()
-    })
-    .unwrap();
+    });
     app.mode = Mode::Live;
     let mut sample = source::demo(1, 8);
     sample.processes.truncate(1);
@@ -697,15 +834,15 @@ fn scrubbing_the_resource_strip_reads_all_five_at_the_same_time() {
         let mut frame = source::demo(sequence, 8);
         if sequence == 16 {
             let system = frame.system.as_mut().unwrap();
-            system.disk = Some(model::Reading::Value(model::DiskRates {
+            system.disk = model::Reading::Value(model::DiskRates {
                 read_bytes_per_second: 1024,
                 write_bytes_per_second: 512,
-            }));
-            system.network = Some(model::Reading::Value(model::NetworkRates {
+            });
+            system.network = model::Reading::Value(model::NetworkRates {
                 received_bytes_per_second: 400,
                 sent_bytes_per_second: 200,
-            }));
-            system.gpu = Some(model::Reading::Value(73.5));
+            });
+            system.gpu = model::Reading::Value(73.5);
         }
         ui.send(Message::Sampled(Ok(Some(frame))));
     }
@@ -740,11 +877,11 @@ fn missing_throughput_is_not_a_measured_zero() {
     let mut ui = demo();
     let mut frame = source::demo(2, 8);
     let system = frame.system.as_mut().unwrap();
-    system.disk = Some(model::Reading::Value(model::DiskRates {
+    system.disk = model::Reading::Value(model::DiskRates {
         read_bytes_per_second: 0,
         write_bytes_per_second: 0,
-    }));
-    system.network = Some(model::Reading::Unavailable("Offline".into()));
+    });
+    system.network = model::Reading::Unavailable("Offline".into());
     ui.send(Message::Sampled(Ok(Some(frame))));
     let disk = ui.find(Query::name("Disk history")).bounds();
     let network = ui.find(Query::name("Network history")).bounds();
@@ -791,10 +928,10 @@ fn an_offscreen_sample_extends_the_line_but_does_not_set_the_peak() {
     ui.click(Query::name("Disk"));
     for sequence in [2, 4, 33, 90] {
         let mut sample = source::demo(sequence, 8);
-        sample.system.as_mut().unwrap().disk = Some(model::Reading::Value(model::DiskRates {
+        sample.system.as_mut().unwrap().disk = model::Reading::Value(model::DiskRates {
             read_bytes_per_second: if sequence == 2 { 900 } else { 400 },
             write_bytes_per_second: 0,
-        }));
+        });
         ui.send(Message::Sampled(Ok(Some(sample))));
         if sequence == 33 {
             assert!(ui.find(Query::name("30 s peak  400 B/s")).is_visible());
@@ -1189,14 +1326,14 @@ fn throughput_uses_one_scale_for_both_directions() {
     for n in 2..=32 {
         let mut frame = source::demo(n, 8);
         let system = frame.system.as_mut().unwrap();
-        system.disk = Some(model::Reading::Value(model::DiskRates {
+        system.disk = model::Reading::Value(model::DiskRates {
             read_bytes_per_second: 4000,
             write_bytes_per_second: 1000,
-        }));
-        system.network = Some(model::Reading::Value(model::NetworkRates {
+        });
+        system.network = model::Reading::Value(model::NetworkRates {
             received_bytes_per_second: 1000,
             sent_bytes_per_second: 4000,
-        }));
+        });
         ui.send(Message::Sampled(Ok(Some(frame))));
     }
     ui.click(Query::name("Performance"));
@@ -1228,10 +1365,10 @@ fn throughput_charts_scrub_both_directions_without_changing_current_rates() {
     let mut ui = demo().size(800.0, 420.0);
     ui.click(Query::name("Performance"));
     let mut frame = source::demo(2, 8);
-    frame.system.as_mut().unwrap().disk = Some(model::Reading::Value(model::DiskRates {
+    frame.system.as_mut().unwrap().disk = model::Reading::Value(model::DiskRates {
         read_bytes_per_second: 123,
         write_bytes_per_second: 456,
-    }));
+    });
     ui.send(Message::Sampled(Ok(Some(frame))));
     ui.send(Message::Sampled(Ok(Some(source::demo(17, 8)))));
     ui.click(Query::name("Disk"));
@@ -1249,6 +1386,34 @@ fn throughput_charts_scrub_both_directions_without_changing_current_rates() {
 }
 
 #[test]
+fn process_preview_waits_for_the_first_system_reading() {
+    let mut app = Monitor::new(Options {
+        demo: Some(8),
+        frames: Some(0),
+    });
+    app.performance = true;
+    let mut ui = Harness::new(app).size(800.0, 420.0);
+    ui.wait_until(Duration::from_secs(10), |app| app.stopped.is_some());
+    let mut preview = source::demo(1, 8);
+    preview.system = None;
+    ui.send(Message::Sampled(Ok(Some(preview))));
+    for resource in ["Disk", "Network", "GPU"] {
+        ui.click(Query::name(resource));
+        assert!(
+            ui.find(Query::name(&format!("{resource}: awaiting first sample")))
+                .is_visible()
+        );
+    }
+    ui.send(Message::Sampled(Ok(Some(source::demo(2, 8)))));
+    assert!(
+        ui.find(Query::name(
+            "Busiest GPU engine across all hardware adapters"
+        ))
+        .is_visible()
+    );
+}
+
+#[test]
 fn physical_disk_rates_distinguish_warmup_zero_and_missing_data() {
     let mut ui = demo().size(800.0, 420.0);
     ui.click(Query::name("Performance"));
@@ -1258,32 +1423,20 @@ fn physical_disk_rates_distinguish_warmup_zero_and_missing_data() {
             .is_visible()
     );
     let mut next = source::demo(2, 8);
-    next.system.as_mut().unwrap().disk = Some(model::Reading::Value(model::DiskRates {
+    next.system.as_mut().unwrap().disk = model::Reading::Value(model::DiskRates {
         read_bytes_per_second: 0,
         write_bytes_per_second: 1_572_864,
-    }));
+    });
     ui.send(Message::Sampled(Ok(Some(next))));
     ui.hover(Query::name("Disk history"));
     for name in ["Read now", "Write now", "0 B/s", "1.5 MiB/s"] {
         assert!(ui.find(Query::name(name)).is_visible());
     }
     let mut next = source::demo(3, 8);
-    next.system.as_mut().unwrap().disk =
-        Some(model::Reading::Unavailable("Counter offline".into()));
+    next.system.as_mut().unwrap().disk = model::Reading::Unavailable("Counter offline".into());
     ui.send(Message::Sampled(Ok(Some(next))));
     assert!(ui.find(Query::name("Disk: unavailable")).is_visible());
     assert!(ui.try_find(Query::name("1.5 MiB/s")).is_none());
-    let mut legacy = source::demo(4, 8);
-    legacy.version = 3;
-    legacy.system.as_mut().unwrap().disk = None;
-    legacy.system.as_mut().unwrap().network = None;
-    legacy.system.as_mut().unwrap().gpu = None;
-    ui.send(Message::Sampled(Ok(Some(legacy))));
-    assert!(ui.find(Query::name("Disk: not recorded")).is_visible());
-    ui.click(Query::name("Network"));
-    assert!(ui.find(Query::name("Network: not recorded")).is_visible());
-    ui.click(Query::name("GPU"));
-    assert!(ui.find(Query::name("GPU: not recorded")).is_visible());
 }
 
 #[test]
@@ -1292,11 +1445,11 @@ fn network_and_gpu_show_latest_values_and_clear_stale_readings() {
     ui.click(Query::name("Performance"));
     let mut next = source::demo(2, 8);
     let system = next.system.as_mut().unwrap();
-    system.network = Some(model::Reading::Value(model::NetworkRates {
+    system.network = model::Reading::Value(model::NetworkRates {
         received_bytes_per_second: 1536,
         sent_bytes_per_second: 256,
-    }));
-    system.gpu = Some(model::Reading::Value(72.5));
+    });
+    system.gpu = model::Reading::Value(72.5);
     ui.send(Message::Sampled(Ok(Some(next))));
     ui.click(Query::name("Network"));
     ui.hover(Query::name("Network history"));
@@ -1308,8 +1461,8 @@ fn network_and_gpu_show_latest_values_and_clear_stale_readings() {
     assert!(ui.find(Query::name("72.5%")).is_visible());
     let mut next = source::demo(3, 8);
     let system = next.system.as_mut().unwrap();
-    system.network = Some(model::Reading::Pending);
-    system.gpu = Some(model::Reading::Unavailable("No counter".into()));
+    system.network = model::Reading::Pending;
+    system.gpu = model::Reading::Unavailable("No counter".into());
     ui.send(Message::Sampled(Ok(Some(next))));
     assert!(ui.try_find(Query::name("72.5%")).is_none());
     assert!(ui.find(Query::name("GPU: unavailable")).is_visible());
@@ -1321,8 +1474,8 @@ fn network_and_gpu_show_latest_values_and_clear_stale_readings() {
     );
     let mut next = source::demo(4, 8);
     let system = next.system.as_mut().unwrap();
-    system.network = Some(model::Reading::Unavailable("Offline".into()));
-    system.gpu = Some(model::Reading::Value(0.0));
+    system.network = model::Reading::Unavailable("Offline".into());
+    system.gpu = model::Reading::Value(0.0);
     ui.send(Message::Sampled(Ok(Some(next))));
     assert!(ui.find(Query::name("Network: unavailable")).is_visible());
     ui.click(Query::name("GPU"));

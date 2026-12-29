@@ -108,7 +108,6 @@ fn status(app: &Monitor) -> String {
     } else {
         match app.mode {
             Mode::Demo => "Demo",
-            Mode::Replay => "Replay",
             Mode::Live => "",
         }
         .into()
@@ -192,6 +191,7 @@ pub fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Element {
                 .on_click(cx.callback(|()| Message::Pause)),
         );
     window(cx.responsive(page).on_key(find, search))
+        .on_close(cx.callback(Message::Close))
         .title_bar(toolbar)
         .min_width(800.0)
         .min_height(420.0)

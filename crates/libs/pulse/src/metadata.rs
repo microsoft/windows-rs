@@ -22,9 +22,6 @@ pub struct Catalog {
 
 impl Catalog {
     pub fn refresh(&mut self, model: &mut Model, mode: Mode, cx: &Context<Monitor>) {
-        if mode == Mode::Replay {
-            return;
-        }
         if self
             .entries
             .keys()

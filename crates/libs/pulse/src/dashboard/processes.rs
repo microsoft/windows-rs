@@ -43,7 +43,7 @@ pub(super) fn view(app: &Monitor, cx: &ViewContext<Monitor>, inset: f32) -> (Sta
         .child(caption(threads).width(Length::Fill(1.0)))
         .child(
             tabs(
-                ["Groups", "Tree", "List"],
+                Arrangement::ALL.map(Arrangement::label),
                 Arrangement::ALL
                     .iter()
                     .position(|a| *a == model.arrangement)

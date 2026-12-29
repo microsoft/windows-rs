@@ -13,6 +13,7 @@ mod finder;
 mod inspect;
 mod metadata;
 mod model;
+mod settings;
 mod source;
 mod system;
 
@@ -29,27 +30,20 @@ const SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
 fn parse(mut args: impl Iterator<Item = String>) -> std::result::Result<Options, String> {
     let mut options = Options::default();
     while let Some(arg) = args.next() {
-        let mut value = || {
-            args.next()
-                .ok_or_else(|| format!("Missing value for {arg}"))
-        };
         match arg.as_str() {
             "--demo" => options.demo = Some(24),
-            "--record" => options.record = Some(value()?),
-            "--replay" => options.replay = Some(value()?),
             "--frames" => {
-                options.frames = Some(value()?.parse().map_err(|_| "Invalid frame count")?);
+                let value = args.next().ok_or("Missing value for --frames")?;
+                options.frames = Some(value.parse().map_err(|_| "Invalid frame count")?);
             }
             _ => return Err(format!("Unknown option {arg}")),
         }
-    }
-    if options.demo.is_some() && options.replay.is_some() {
-        return Err("--demo and --replay cannot be combined".into());
     }
     Ok(options)
 }
 
 enum Message {
+    Close(Placement),
     Sampled(std::result::Result<Option<Snapshot>, String>),
     Loaded(metadata::Batch),
     Pause,
@@ -78,6 +72,7 @@ struct Monitor {
     unavailable: bool,
     search_generation: u64,
     mode: Mode,
+    settings: Option<String>,
     catalog: metadata::Catalog,
     history_age: Option<usize>,
     performance: bool,
@@ -96,13 +91,11 @@ struct Monitor {
 enum Mode {
     Live,
     Demo,
-    Replay,
 }
 
 impl Monitor {
-    fn new(options: Options) -> std::result::Result<Self, String> {
-        let source = Source::open(&options)?;
-        Ok(Self {
+    fn new(options: Options) -> Self {
+        Self {
             model: Model::default(),
             outline: None,
             finder_point: Rc::default(),
@@ -110,24 +103,23 @@ impl Monitor {
             search_generation: 0,
             mode: if options.demo.is_some() {
                 Mode::Demo
-            } else if options.replay.is_some() {
-                Mode::Replay
             } else {
                 Mode::Live
             },
+            settings: None,
             catalog: metadata::Catalog::default(),
             history_age: None,
             performance: false,
             resource: dashboard::Resource::Processor,
             smooth: false,
             received: None,
-            source: Arc::new(Mutex::new(source)),
+            source: Arc::new(Mutex::new(Source::new(&options))),
             sampling: None,
             reading: Rc::default(),
             paused: false,
             stopped: None,
             widths: dashboard::COLUMNS.map(|(_, width)| width),
-        })
+        }
     }
 
     fn show_performance(&mut self, show: bool) {
@@ -214,6 +206,12 @@ impl Component for Monitor {
             self.unavailable = false;
         }
         match message {
+            Message::Close(placement) => {
+                if let Some(path) = &self.settings {
+                    _ = settings::save(path, self, placement);
+                }
+                cx.exit();
+            }
             Message::Sampled(result) => self.sampled(result, cx),
             Message::Loaded(batch) => {
                 self.catalog.install(batch, &mut self.model);
@@ -224,7 +222,7 @@ impl Component for Monitor {
             }
             Message::Pause => {
                 self.paused = !self.paused;
-                // A read already in flight consumes a replay line and may write a recording.
+                // An in-flight read advances the sampler even if we discard its result.
                 if self.paused && !self.reading.get() {
                     self.sampling = None;
                 } else if !self.paused && self.sampling.is_none() && self.stopped.is_none() {
@@ -320,21 +318,24 @@ impl Component for Monitor {
 }
 
 fn main() -> Result<()> {
-    let app = parse(std::env::args().skip(1))
-        .and_then(Monitor::new)
-        .unwrap_or_else(|error| {
-            let text = windows_core::HSTRING::from(error);
-            unsafe {
-                bindings::MessageBoxW(
-                    std::ptr::null_mut(),
-                    windows_core::PCWSTR(text.as_ptr()),
-                    windows_core::w!("Pulse"),
-                    bindings::MB_ICONERROR as u32,
-                );
-            }
-            std::process::exit(2);
-        });
-    Application::new("Pulse").size(1080.0, 720.0).run(app)
+    let options = parse(std::env::args().skip(1)).unwrap_or_else(|error| {
+        let text = windows_core::HSTRING::from(error);
+        unsafe {
+            bindings::MessageBoxW(
+                std::ptr::null_mut(),
+                windows_core::PCWSTR(text.as_ptr()),
+                windows_core::w!("Pulse"),
+                bindings::MB_ICONERROR as u32,
+            );
+        }
+        std::process::exit(2);
+    });
+    let mut app = Monitor::new(options);
+    let mut application = Application::new("Pulse").size(1080.0, 720.0);
+    if let Some(placement) = settings::load(settings::KEY, &mut app) {
+        application = application.placement(placement);
+    }
+    application.run(app)
 }
 
 #[cfg(test)]
