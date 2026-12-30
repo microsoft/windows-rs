@@ -5,13 +5,14 @@ use super::*;
 /// Created with [`tabs`].
 pub struct Tabs {
     frame: Frame,
-    items: Vec<String>,
+    items: Vec<Element>,
     selected: usize,
     on_select: Option<Callback<usize>>,
 }
 
-/// Creates a row of tabs with the tab at `selected` selected.
-pub fn tabs<T: Into<String>>(items: impl IntoIterator<Item = T>, selected: usize) -> Tabs {
+/// Creates a row of tabs with the tab at `selected` selected. Use text or non-interactive
+/// content, such as a row with an icon and a label. The tab handles focus and activation.
+pub fn tabs<T: Into<Element>>(items: impl IntoIterator<Item = T>, selected: usize) -> Tabs {
     Tabs {
         frame: Frame::default(),
         items: items.into_iter().map(Into::into).collect(),
@@ -37,7 +38,7 @@ impl Tabs {
 
 impl From<Tabs> for Element {
     fn from(value: Tabs) -> Self {
-        let tabs = value.items.into_iter().enumerate().map(|(index, text)| {
+        let tabs = value.items.into_iter().enumerate().map(|(index, content)| {
             let selected = index == value.selected;
             let on_click = value
                 .on_select
@@ -75,7 +76,7 @@ impl From<Tabs> for Element {
                         .foreground(Color::TextSecondary),
                 )
                 .disabled(Style::new().foreground(Color::TextDisabled))
-                .child(label(text))
+                .child(content)
                 .child(underline);
             pressable(tab, on_click).role(Role::Tab)
         });

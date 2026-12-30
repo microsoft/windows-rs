@@ -1017,10 +1017,9 @@ pub(crate) fn focus_target(node: &Node) -> &Node {
     }
 }
 
-/// The text of the labels inside a node, separated by spaces.
 /// The name and help text of an element: its declared name, else its content for roles named
-/// by content, else a label's text or a field's placeholder. A tooltip is help when the element
-/// has a name and the name when it does not.
+/// by content, else a label's text or a field's placeholder. A tooltip supplies a missing name
+/// or, if it differs from the name, help text.
 fn name_and_help(node: &Node, role: Role) -> (String, String) {
     let name = node
         .access
@@ -1034,7 +1033,10 @@ fn name_and_help(node: &Node, role: Role) -> (String, String) {
         })
         .filter(|name| !name.is_empty());
     match (name, node.tooltip.clone()) {
-        (Some(name), tip) => (name, tip.unwrap_or_default()),
+        (Some(name), tip) => {
+            let help = tip.filter(|tip| *tip != name).unwrap_or_default();
+            (name, help)
+        }
         (None, tip) => (tip.unwrap_or_default(), String::new()),
     }
 }

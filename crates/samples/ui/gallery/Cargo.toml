@@ -5,6 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+windows-link = { workspace = true }
 windows-ui = { workspace = true, features = ["accessibility"] }
 
 [dev-dependencies]

@@ -256,7 +256,10 @@ fn the_live_finder_cancels_without_changing_the_page_or_search() {
     assert_eq!(bounds, initial);
     assert!(ui.find(Query::name("Paused")).bounds().width() >= 48.0);
     let point = Vector2::new(bounds.left + 10.0, bounds.top + 10.0);
+    // A new drag clears the last screen point at press, before the pointer moves.
+    ui.component().finder_point.set(Some(42));
     ui.pointer(Pointer::Down(point, 1));
+    assert_eq!(ui.component().finder_point.get(), None);
     assert_eq!(ui.cursor(), Some(Cursor::Crosshair));
     ui.key(VirtualKey::Escape);
     ui.pointer(Pointer::Up(point));

@@ -378,6 +378,102 @@ fn winui_content_dialog_default_yields_to_focusable_content_and_handled_enter() 
 }
 
 #[test]
+fn the_content_fills_the_width_of_the_card() {
+    // The card is as wide as its widest part, within its limits, less 24 of padding on each side.
+    for (title, width) in [
+        ("Edit", 272.0),
+        ("A title that is wider than the narrowest card", 0.0),
+    ] {
+        let ui = built(move || {
+            column()
+                .child(dialog(title, text_field("").id("field")))
+                .into()
+        })
+        .size(1000.0, 400.0);
+        let card = ui.find(Query::role(Role::Dialog)).bounds();
+        let field = ui.find(Query::id("field")).bounds();
+        assert_eq!(
+            (field.left, field.right),
+            (card.left + 24.0, card.right - 24.0)
+        );
+        if width > 0.0 {
+            assert_eq!(field.width(), width);
+        } else {
+            assert!(card.width() > 320.0 && card.width() < 548.0, "{card:?}");
+        }
+    }
+}
+
+#[test]
+fn a_short_window_shrinks_the_content_and_keeps_the_buttons() {
+    let mut ui = built(|| {
+        let fields = column()
+            .child(sized("first", 40.0, 400.0))
+            .child(sized("last", 40.0, 20.0));
+        column()
+            .child(dialog(
+                "Edit",
+                scroll_view(fields).height(Length::Fill(1.0)).id("scroll"),
+            ))
+            .into()
+    })
+    .size(600.0, 700.0);
+    // With room, the view is as tall as its content.
+    assert_eq!(ui.find(Query::id("scroll")).bounds().height(), 420.0);
+    ui = ui.size(600.0, 300.0);
+    let close = ui.find(Query::name("Close")).bounds();
+    assert_eq!((close.height(), close.bottom), (32.0, 276.0));
+    assert_eq!(
+        ui.find(Query::id("scroll")).bounds().bottom,
+        close.top - 24.0
+    );
+    ui.wheel(Query::id("scroll"), -20.0);
+    ui.advance(Duration::from_secs(1));
+    assert_eq!(
+        ui.find(Query::name("last")).bounds().bottom,
+        close.top - 24.0
+    );
+}
+
+#[test]
+fn a_tall_title_stops_above_the_buttons() {
+    let ui = built(|| {
+        column()
+            .child(dialog("Title\n".repeat(12), "Content"))
+            .into()
+    })
+    .size(600.0, 300.0);
+    let close = ui.find(Query::name("Close")).bounds();
+    let frame = ui.screenshot();
+    let surface = frame.pixel(close.right as u32 - 10, close.top as u32 - 12);
+    let has_ink = |y| (close.left as u32..close.right as u32).any(|x| frame.pixel(x, y) != surface);
+    let gap = close.top as u32 - 24;
+    assert!((24..gap).any(has_ink));
+    assert!(!(gap..close.top as u32).any(has_ink));
+}
+
+#[test]
+fn content_that_does_not_scroll_is_cut_off_above_the_buttons() {
+    // WinUI's template clips the title and content to the row above the buttons.
+    let ui = built(|| {
+        let block = || sized("block", 200.0, 100.0).style(Style::new().fill(Color::Accent));
+        column()
+            .child(dialog("Edit", column().children((0..6).map(|_| block()))))
+            .into()
+    })
+    .size(600.0, 300.0);
+    let close = ui.find(Query::name("Close")).bounds();
+    assert_eq!((close.height(), close.bottom), (32.0, 276.0));
+    let frame = ui.screenshot();
+    let x = close.left as u32 + 20;
+    let accent = frame.pixel(x, close.top as u32 - 26);
+    let gap = frame.pixel(x, close.top as u32 - 12);
+    let surface = frame.pixel(close.left as u32 + 260, close.top as u32 - 26);
+    assert_ne!(accent, surface);
+    assert_eq!(gap, surface);
+}
+
+#[test]
 fn left_and_right_move_between_the_buttons_without_wrapping() {
     let mut harness = page();
     harness.send(Step::WithSecondary);

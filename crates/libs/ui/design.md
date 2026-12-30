@@ -192,8 +192,8 @@ detail editor and travels with each edit. Filtering out its row keeps the editor
 history; selecting another contact changes the owner even when both names match. Check parent
 inputs (`view` takes none) and repeated automation ids.
 
-Use the number box and date picker in `controls`, `photos`, `feed` and `code` as examples of
-extensions outside the crate. Try a responsive command bar there first.
+Use the "Build your own" pages in [gallery](../../samples/ui/gallery), `photos`, `feed` and `code`
+as examples of extensions outside the crate. Try a responsive command bar there first.
 Before stabilizing the API, have someone outside the project build a real tool with it.
 
 Settle popup focus before revisiting search suggestions. An overlapping grid lets clicks on
