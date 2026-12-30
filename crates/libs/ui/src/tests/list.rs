@@ -56,6 +56,48 @@ pub(super) fn wheel(ui: &mut Ui<impl Component>, amount: WheelAmount) {
 }
 
 #[test]
+fn scrolling_moves_the_row_grid_without_changing_its_pixel_sizes() {
+    let mut ui = rows(24);
+    for scale in [1.0, 1.25, 1.5, 1.75, 2.25] {
+        ui.set_scale(MAIN, scale);
+        ui.prepare();
+        let id = ui.root(MAIN).id;
+        let mut heights = [None; 24];
+        for step in 0..=60 {
+            send(
+                &mut ui,
+                Event::Action {
+                    id,
+                    action: Action::Scroll(Axis::Vertical, Scroll::To(step as f64 * 7.25)),
+                },
+            );
+            ui.prepare();
+            let node = ui.root(MAIN);
+            let NodeKind::List(list) = &node.kind else {
+                unreachable!()
+            };
+            let pixel = |y: f32| (y * scale).round() as i32;
+            let viewport = list.scroll.viewport;
+            let mut edge = pixel(viewport.top);
+            for (index, row) in list.rows(&node.children) {
+                let top = pixel(row.bounds.top);
+                let bottom = pixel(row.bounds.bottom);
+                assert!(bottom > pixel(viewport.top) && top < pixel(viewport.bottom));
+                assert_eq!(top.max(pixel(viewport.top)), edge);
+                let height = bottom - top;
+                assert_eq!(
+                    *heights[index].get_or_insert(height),
+                    height,
+                    "{scale} {step} {index}"
+                );
+                edge = bottom;
+            }
+            assert!(edge >= pixel(viewport.bottom));
+        }
+    }
+}
+
+#[test]
 fn a_button_still_on_screen_receives_a_click_before_the_scrolled_frame() {
     struct Buttons(Vec<usize>);
 

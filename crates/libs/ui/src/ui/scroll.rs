@@ -51,9 +51,9 @@ impl WindowState {
                     continue;
                 }
                 let index = list.row_index(position).unwrap();
-                // Rows are placed from their index, so the target is found in content
-                // coordinates rather than from rounded bounds.
-                let top = index as f64 * list.row_height as f64 + (rect.top - content.top) as f64;
+                let row = list.row_start(index);
+                let inset = rect.top - content.top;
+                let top = row + inset as f64;
                 let extent = list.extent();
                 let scroll = &mut list.scroll;
                 let offset = reveal_offset(scroll.offset, viewport.height(), top, rect.height());
@@ -63,7 +63,7 @@ impl WindowState {
                     scroll.offset = offset;
                     self.stale_layout = true;
                 }
-                let top = viewport.top + (top - offset) as f32;
+                let top = scroll.content_top(row) + inset;
                 rect = Rect::new(rect.left, top, rect.right, top + rect.height());
                 continue;
             }
@@ -87,13 +87,12 @@ impl WindowState {
                 continue;
             };
             let offset = offset.clamp(0.0, scroll.max_offset(view.extent as f64));
-            let delta = (offset - current) as f32;
             if offset != scroll.offset {
                 scroll.glide = None;
                 scroll.offset = offset;
-                rect = rect.offset(0.0, -delta);
                 self.stale_layout = true;
             }
+            rect = rect.offset(0.0, scroll.content_top(0.0) - content.top);
         }
     }
 
@@ -108,12 +107,17 @@ impl WindowState {
             (NodeKind::List(list), Axis::Vertical) => (
                 list.row_height as f64,
                 match scroll {
-                    Scroll::Reveal(index) => Some(reveal_offset(
-                        list.scroll.offset,
-                        viewport,
-                        index as f64 * list.row_height as f64,
-                        list.row_height,
-                    )),
+                    Scroll::Reveal(index) => {
+                        if index >= list.count {
+                            return;
+                        }
+                        let top = list.row_start(index);
+                        let height = (list.row_start(index + 1) - top) as f32;
+                        if height <= 0.0 {
+                            return;
+                        }
+                        Some(reveal_offset(list.scroll.offset, viewport, top, height))
+                    }
                     _ => None,
                 },
             ),
@@ -265,6 +269,6 @@ fn reveal_x(scroll: &mut ScrollState, content: Rect, rect: &mut Rect) -> bool {
     }
     scroll.glide_x = None;
     scroll.offset_x = target;
-    *rect = rect.offset(-(target - current) as f32, 0.0);
+    *rect = rect.offset(scroll.content_left() - content.left, 0.0);
     true
 }
