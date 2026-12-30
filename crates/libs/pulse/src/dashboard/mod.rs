@@ -107,7 +107,7 @@ fn status(app: &Monitor) -> String {
 }
 
 fn search_bar(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Element {
-    let clear = cx.callback(|()| Message::Search(String::new()));
+    let clear = cx.callback(|()| Message::ClearSearch);
     let field = text_input(app.model.filter.clone())
         .id("search")
         .name("Search processes")
@@ -126,6 +126,8 @@ fn search_bar(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Elemen
     } else {
         title_command("Clear search", '\u{E711}')
             .tooltip("Clear search")
+            .role(Role::Button)
+            .focusable(false)
             .on_click(clear)
             .into()
     };

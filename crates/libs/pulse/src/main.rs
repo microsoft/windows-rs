@@ -57,6 +57,7 @@ enum Message {
     Found(model::ProcessId),
     Unavailable,
     OpenFirst,
+    ClearSearch,
     Search(String),
     Arrange(usize),
     Select(Option<Selection>),
@@ -322,13 +323,16 @@ impl Component for Monitor {
                     cx.focus("processes");
                 }
             }
+            Message::ClearSearch => {
+                // Clear as an edit so Ctrl+Z restores the query.
+                let all = std::iter::once(0..self.model.filter.len());
+                cx.replace_text("search", all, "");
+                cx.focus("search");
+            }
             Message::Search(text) => {
                 // A new query starts a fresh viewport. Sampling keeps the current one.
                 if text != self.model.filter {
                     self.show_performance(false);
-                    if text.is_empty() {
-                        cx.focus("search");
-                    }
                     self.search_generation += 1;
                     self.catalog.search(&mut self.model, text);
                 }
