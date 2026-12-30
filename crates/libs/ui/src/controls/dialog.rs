@@ -21,7 +21,7 @@ pub enum DialogButton {
 ///
 /// The dialog is a card between 320 and 548 DIPs wide at elevation 64, with its buttons in
 /// WinUI `ContentDialog` order: primary, secondary, close. A window narrower than 320 clips it.
-/// In a window too short for the dialog, the content is cut off above the buttons, as in WinUI.
+/// In a window too short for the dialog, the title and content are clipped above the buttons.
 /// Put content that can be tall in a [`scroll_view`] with a `Fill` height.
 /// Assistive technology sees a pane marked as a dialog, as browsers expose dialogs.
 ///
@@ -117,11 +117,10 @@ impl Dialog {
     }
 }
 
-/// Fits a dialog's content to the room above the buttons. Unlike a stack, a panel clips a child
-/// taller than its room.
-struct Cut;
+/// A panel clips the whole column when it overflows, including a title taller than the slot.
+struct DialogBody;
 
-impl Layout for Cut {
+impl Layout for DialogBody {
     type Child = ();
 
     fn measure(&mut self, width: f32, children: &mut Measure<()>) -> Vector2 {
@@ -130,7 +129,7 @@ impl Layout for Cut {
 
     fn arrange(&mut self, size: Vector2, children: &mut Arrange<()>) {
         let slot = Rect::from_xywh(0.0, 0.0, size.x, size.y);
-        children.place_in(0, slot, Align::Stretch, Align::Stretch);
+        children.place(0, slot);
     }
 }
 
@@ -192,6 +191,15 @@ impl From<Dialog> for Element {
             }
             true
         });
+        let body = column()
+            .spacing(12.0)
+            .child(
+                label("")
+                    .size(Metric::SubtitleFontSize)
+                    .span(span(&value.title).semibold())
+                    .wrap(),
+            )
+            .child(value.content);
         let mut card = surface(
             column()
                 .padding(24.0)
@@ -200,18 +208,7 @@ impl From<Dialog> for Element {
                 .max_width(548.0)
                 .elevation(64.0),
         )
-        .child(
-            column()
-                .spacing(12.0)
-                .height(Length::Fill(1.0))
-                .child(
-                    label("")
-                        .size(Metric::SubtitleFontSize)
-                        .span(span(&value.title).semibold())
-                        .wrap(),
-                )
-                .child(panel(Cut).height(Length::Fill(1.0)).child(value.content)),
-        )
+        .child(panel(DialogBody).height(Length::Fill(1.0)).child(body))
         .child(buttons)
         .role(Role::Dialog)
         .name(value.title);

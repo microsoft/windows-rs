@@ -436,6 +436,23 @@ fn a_short_window_shrinks_the_content_and_keeps_the_buttons() {
 }
 
 #[test]
+fn a_tall_title_stops_above_the_buttons() {
+    let ui = built(|| {
+        column()
+            .child(dialog("Title\n".repeat(12), "Content"))
+            .into()
+    })
+    .size(600.0, 300.0);
+    let close = ui.find(Query::name("Close")).bounds();
+    let frame = ui.screenshot();
+    let surface = frame.pixel(close.right as u32 - 10, close.top as u32 - 12);
+    let has_ink = |y| (close.left as u32..close.right as u32).any(|x| frame.pixel(x, y) != surface);
+    let gap = close.top as u32 - 24;
+    assert!((24..gap).any(has_ink));
+    assert!(!(gap..close.top as u32).any(has_ink));
+}
+
+#[test]
 fn content_that_does_not_scroll_is_cut_off_above_the_buttons() {
     // WinUI's template clips the title and content to the row above the buttons.
     let ui = built(|| {
