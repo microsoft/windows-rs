@@ -14,6 +14,8 @@ use windows_core::{
     non_snake_case,
     non_upper_case_globals
 )]
+// Only source labels, which release builds leave out, use some of these bindings.
+#[cfg_attr(not(debug_assertions), allow(dead_code))]
 mod bindings;
 
 mod app;
@@ -21,10 +23,16 @@ mod app_shim;
 mod bootstrap;
 mod local;
 mod notifyicon;
+#[cfg(debug_assertions)]
+mod source;
+#[cfg(not(debug_assertions))]
+#[path = "source_off.rs"]
+mod source;
 mod transient_menu;
 mod winui;
 
 pub use app::*;
+pub(crate) use source::*;
 pub use winui::*;
 
 struct PhysicalCoordinates(bindings::DPI_AWARENESS_CONTEXT);

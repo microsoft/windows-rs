@@ -3427,6 +3427,42 @@ windows_core::imp::interface_hierarchy!(
     windows_core::IUnknown,
     windows_core::IInspectable
 );
+impl DependencyProperty {
+    pub(crate) fn RegisterAttached<P3>(
+        name: &str,
+        propertytype: &TypeName,
+        ownertype: &TypeName,
+        defaultmetadata: P3,
+    ) -> windows_core::Result<Self>
+    where
+        P3: windows_core::Param<PropertyMetadata>,
+    {
+        Self::IDependencyPropertyStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RegisterAttached)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(&windows_core::HSTRING::from(name)),
+                core::mem::transmute_copy(propertytype),
+                core::mem::transmute_copy(ownertype),
+                defaultmetadata.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    fn IDependencyPropertyStatics<
+        R,
+        F: FnOnce(&IDependencyPropertyStatics) -> windows_core::Result<R>,
+    >(
+        callback: F,
+    ) -> windows_core::Result<R> {
+        static SHARED: windows_core::imp::FactoryCache<
+            DependencyProperty,
+            IDependencyPropertyStatics,
+        > = windows_core::imp::FactoryCache::new();
+        SHARED.call(callback)
+    }
+}
 impl windows_core::RuntimeType for DependencyProperty {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, IDependencyProperty>();
@@ -9335,6 +9371,25 @@ pub struct IDependencyProperty_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
+    IDependencyPropertyStatics,
+    IDependencyPropertyStatics_Vtbl,
+    0x61ddc651_0383_5d6f_98ce_5c046aaaaa8f
+);
+#[repr(C)]
+pub struct IDependencyPropertyStatics_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    UnsetValue: usize,
+    Register: usize,
+    pub RegisterAttached: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        core::mem::ManuallyDrop<TypeName>,
+        core::mem::ManuallyDrop<TypeName>,
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
     IDesktopAcrylicBackdrop,
     IDesktopAcrylicBackdrop_Vtbl,
     0xbfd9915b_82a6_5df6_aff0_a4824ddc1143
@@ -14558,6 +14613,16 @@ pub struct IProgressRingStatics_Vtbl {
         *mut core::ffi::c_void,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IPropertyMetadata,
+    IPropertyMetadata_Vtbl,
+    0xb3644425_9464_5434_b0ae_aff8d3159fe1
+);
+unsafe impl windows_core::ComposableInterface for IPropertyMetadata {}
+#[repr(C)]
+pub struct IPropertyMetadata_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
     IRadioButton,
@@ -25570,6 +25635,35 @@ impl windows_core::RuntimeName for ProgressRing {
 unsafe impl Send for ProgressRing {}
 unsafe impl Sync for ProgressRing {}
 unsafe impl windows_core::ComposableInterface for ProgressRing {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PropertyMetadata(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(
+    PropertyMetadata,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+impl windows_core::RuntimeType for PropertyMetadata {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IPropertyMetadata>();
+}
+unsafe impl windows_core::Interface for PropertyMetadata {
+    type Vtable = <IPropertyMetadata as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IPropertyMetadata as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl core::ops::Deref for PropertyMetadata {
+    type Target = IPropertyMetadata;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+impl windows_core::RuntimeName for PropertyMetadata {
+    const NAME: &'static str = "Microsoft.UI.Xaml.PropertyMetadata";
+}
+unsafe impl Send for PropertyMetadata {}
+unsafe impl Sync for PropertyMetadata {}
+unsafe impl windows_core::ComposableInterface for PropertyMetadata {}
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct RECT {
@@ -30724,7 +30818,9 @@ impl windows_core::RuntimeType for TreeViewSelectionMode {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct TypeKind(pub i32);
 impl TypeKind {
+    pub const Primitive: Self = Self(0);
     pub const Metadata: Self = Self(1);
+    pub const Custom: Self = Self(2);
 }
 impl windows_core::imp::TypeKind for TypeKind {
     type TypeKind = windows_core::imp::CopyType;

@@ -1,7 +1,7 @@
 use super::*;
 use std::borrow::Cow;
 
-struct VirtualRow;
+pub(crate) struct VirtualRow;
 
 impl Component for VirtualRow {
     type Input = View;

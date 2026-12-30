@@ -7,7 +7,7 @@ mod messaging;
 mod provider;
 mod scope;
 mod tasks;
-mod virtualization;
+pub(crate) mod virtualization;
 mod window;
 
 pub use context::*;

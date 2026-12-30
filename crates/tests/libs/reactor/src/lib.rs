@@ -29,6 +29,7 @@ mod scale;
 mod scroll;
 mod selection;
 mod smoke;
+mod source;
 mod surface;
 mod tab;
 mod text;
@@ -345,6 +346,7 @@ pub fn run(fixture: &str) -> windows_core::Result<()> {
         "rejected-value" => App::run_component::<smoke::RejectedValueFixture>(false)?,
         "rejected-value-mount" => App::run_component::<smoke::RejectedValueFixture>(true)?,
         "scale" => App::run_component::<scale::ScaleFixture>(())?,
+        "source-labels" => source::run()?,
         "surface" => App::run_component::<surface::SurfaceFixture>(())?,
         "pane" => App::run_component::<pane::PaneFixture>(())?,
         "dialog" => App::run_component::<dialog::DialogFixture>(())?,

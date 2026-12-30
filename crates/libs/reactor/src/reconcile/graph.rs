@@ -124,6 +124,7 @@ impl RetainedGraph {
         if current.kind != declaration.kind
             || (compare_key && current.key != declaration.key)
             || current.reference != declaration.reference
+            || current.origin != declaration.origin
             || current.window_title_bar != declaration.window_title_bar
             || current.properties.as_slice() != declaration.properties.as_slice()
             || retained_events(&current.events) != declaration.events.as_slice()

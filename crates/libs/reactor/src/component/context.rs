@@ -289,6 +289,7 @@ impl<C: Component> ViewContext<C> {
     }
 
     #[must_use]
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn window_frame(&mut self, title: impl Into<String>, content: impl Into<View>) -> View {
         let title = title.into();
         self.window_title(title.clone());

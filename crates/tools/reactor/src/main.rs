@@ -1710,7 +1710,7 @@ fn generate_declarations(
             arguments.push(property_argument(property));
         }
         output.push_str(&format!(
-            "pub fn new({}) -> Self {{\n",
+            "#[cfg_attr(debug_assertions, track_caller)]\npub fn new({}) -> Self {{\n",
             arguments.join(", ")
         ));
         output.push_str(&format!(
@@ -2025,7 +2025,8 @@ fn generate_declarations(
 
         if !object.key && object.properties.iter().all(|property| !property.required) {
             output.push_str(&format!(
-                "impl Default for {} {{ fn default() -> Self {{ Self::new() }} }}\n",
+                "impl Default for {} {{ #[cfg_attr(debug_assertions, track_caller)] \
+                 fn default() -> Self {{ Self::new() }} }}\n",
                 object.name
             ));
         }

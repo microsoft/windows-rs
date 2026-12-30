@@ -454,6 +454,16 @@ impl WinUiAdapter {
         }
     }
 
+    pub(super) fn dependency_object(
+        &self,
+        object: ObjectId,
+    ) -> Result<native::IDependencyObject, WinUiError> {
+        match self.handles.get(&object) {
+            Some(Handle::TreeNode(node)) => Ok(node.value.cast()?),
+            _ => Ok(self.ui_element(object)?.cast()?),
+        }
+    }
+
     /// Replaces a data item's native object before Reactor moves it within `Items`. WinUI keeps the
     /// removed entry's container bound to the old object until its next layout pass, and a
     /// selection write in the same batch can prepare a container for the moved item first. The old

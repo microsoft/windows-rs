@@ -119,14 +119,29 @@ impl WinUiAdapter {
     ) -> Result<(), WinUiError> {
         {
             match mutation {
-                Mutation::Create { object, kind } => {
+                Mutation::Create {
+                    object,
+                    kind,
+                    origin,
+                } => {
                     self.create(*object, *kind)?;
+                    origin.publish(*kind, || self.dependency_object(*object));
                     initializing.insert(*object);
                 }
-                Mutation::Replace { object, kind } => {
+                Mutation::Replace {
+                    object,
+                    kind,
+                    origin,
+                } => {
                     self.replace(*object, *kind)?;
+                    origin.publish(*kind, || self.dependency_object(*object));
                     initializing.insert(*object);
                 }
+                Mutation::SetOrigin {
+                    object,
+                    kind,
+                    origin,
+                } => origin.publish(*kind, || self.dependency_object(*object)),
                 Mutation::SetProperties { .. } => unreachable!(),
                 Mutation::SetEvents { object, set, clear } => {
                     self.set_events(*object, set, clear)?;

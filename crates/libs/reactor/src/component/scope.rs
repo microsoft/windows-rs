@@ -65,7 +65,9 @@ impl<C: Component> TypedScope<C> {
             effects: EffectDraft::default(),
             window: WindowPublication::default(),
         };
-        let view = self.component.view(&self.input, &mut context);
+        let view = render_with_owner(&self.component, |component| {
+            component.view(&self.input, &mut context)
+        });
         self.view = Some(view.clone());
         ComponentRender {
             dependencies: context.dependencies,

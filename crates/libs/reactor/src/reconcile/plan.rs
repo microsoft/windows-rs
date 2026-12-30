@@ -82,10 +82,12 @@ impl Planner<'_> {
                 })
                 .collect(),
             virtual_items,
+            origin: declaration.origin,
         };
         self.mutations.push(Mutation::Replace {
             object,
             kind: declaration.kind,
+            origin: declaration.origin,
         });
         let set = properties_before_relations(declaration.kind, declaration.properties.as_slice());
         if !set.is_empty() {
@@ -148,6 +150,7 @@ impl Planner<'_> {
                 })
                 .collect(),
             virtual_items,
+            origin: declaration.origin,
         });
         if let Some(height) = declaration.window_title_bar {
             self.retained.set_window_title_bar(object, height);
@@ -161,6 +164,7 @@ impl Planner<'_> {
         self.mutations.push(Mutation::Create {
             object,
             kind: declaration.kind,
+            origin: declaration.origin,
         });
         let set = properties_before_relations(declaration.kind, declaration.properties.as_slice());
         if !set.is_empty() {
@@ -207,6 +211,14 @@ impl Planner<'_> {
         declaration: &Declaration,
     ) -> ObjectId {
         debug_assert_eq!(self.retained.get(object).unwrap().kind, declaration.kind);
+        if self.retained.get(object).unwrap().origin != declaration.origin {
+            self.retained.get_mut(object).origin = declaration.origin;
+            self.mutations.push(Mutation::SetOrigin {
+                object,
+                kind: declaration.kind,
+                origin: declaration.origin,
+            });
+        }
         if self.retained.get(object).unwrap().reference != declaration.reference {
             if let Some(reference) = self.retained.get_mut(object).reference.take() {
                 self.references

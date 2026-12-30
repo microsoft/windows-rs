@@ -1,6 +1,8 @@
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     windows_reactor_setup::as_self_contained();
+    // WinUI loads the source label fixture's diagnostics class from the executable.
+    println!("cargo:rustc-link-arg-bins=/EXPORT:DllGetClassObject,PRIVATE");
 
     let winmd = "..\\..\\..\\tools\\reactor-metadata\\winmd";
     println!("cargo:rerun-if-changed={winmd}");
@@ -36,6 +38,29 @@ fn main() {
             "CoInitializeEx",
             "CoUninitialize",
             "COINIT_MULTITHREADED",
+        ])
+        .write();
+
+    windows_bindgen::builder()
+        .input(winmd)
+        .input_default()
+        .output(
+            std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("source_bindings.rs"),
+        )
+        .implements([
+            "Windows.Win32.IClassFactory",
+            "Windows.Win32.IObjectWithSite",
+        ])
+        .filters([
+            "GetProcAddress",
+            "IClassFactory",
+            "IObjectWithSite",
+            "IVisualTreeService::GetPropertyValuesChain",
+            "IXamlDiagnostics::GetHandleFromIInspectable",
+            "LoadLibraryW",
+            "Microsoft.UI.Xaml.Input.FocusManager::GotFocus",
+            "Microsoft.UI.Xaml.Input.IFocusManagerGotFocusEventArgs::NewFocusedElement",
+            "Microsoft.UI.Xaml.Media.VisualTreeHelper::{GetChild,GetParent}",
         ])
         .write();
 

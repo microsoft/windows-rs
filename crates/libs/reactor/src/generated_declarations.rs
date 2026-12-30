@@ -2049,6 +2049,7 @@ macro_rules! attached_methods {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextBlock(Declaration);
 impl TextBlock {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::TextBlock);
         Self(declaration)
@@ -2154,6 +2155,7 @@ impl TextBlock {
     visual_methods!();
 }
 impl Default for TextBlock {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -2168,6 +2170,7 @@ pub struct TextBox(Declaration);
 impl Sealed for TextBox {}
 impl ReferenceElement for TextBox {}
 impl TextBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::TextBox);
         Self(declaration)
@@ -2285,6 +2288,7 @@ impl TextBox {
     }
 }
 impl Default for TextBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -2299,6 +2303,7 @@ pub struct Button(Declaration);
 impl Sealed for Button {}
 impl ReferenceElement for Button {}
 impl Button {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Button);
         Self(declaration)
@@ -2386,6 +2391,7 @@ impl Button {
     }
 }
 impl Default for Button {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -2400,6 +2406,7 @@ pub struct CheckBox(Declaration);
 impl Sealed for CheckBox {}
 impl ReferenceElement for CheckBox {}
 impl CheckBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::CheckBox);
         Self(declaration)
@@ -2446,6 +2453,7 @@ impl CheckBox {
     }
 }
 impl Default for CheckBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -2460,6 +2468,7 @@ pub struct Border(Declaration);
 impl Sealed for Border {}
 impl ReferenceElement for Border {}
 impl Border {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Border);
         Self(declaration)
@@ -2756,6 +2765,7 @@ impl Border {
     }
 }
 impl Default for Border {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -2770,6 +2780,7 @@ pub struct Grid(Declaration);
 impl Sealed for Grid {}
 impl ReferenceElement for Grid {}
 impl Grid {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Grid);
         Self(declaration)
@@ -2858,6 +2869,7 @@ impl Grid {
     }
 }
 impl Default for Grid {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -2870,6 +2882,7 @@ impl From<Grid> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct StackPanel(Declaration);
 impl StackPanel {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::StackPanel);
         Self(declaration)
@@ -2928,6 +2941,7 @@ impl StackPanel {
     }
 }
 impl Default for StackPanel {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -2940,6 +2954,7 @@ impl From<StackPanel> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Canvas(Declaration);
 impl Canvas {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Canvas);
         Self(declaration)
@@ -2976,6 +2991,7 @@ impl Canvas {
     }
 }
 impl Default for Canvas {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -2988,6 +3004,7 @@ impl From<Canvas> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ScrollViewer(Declaration);
 impl ScrollViewer {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ScrollViewer);
         Self(declaration)
@@ -3028,6 +3045,7 @@ impl ScrollViewer {
     }
 }
 impl Default for ScrollViewer {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3040,6 +3058,7 @@ impl From<ScrollViewer> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Viewbox(Declaration);
 impl Viewbox {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Viewbox);
         Self(declaration)
@@ -3066,6 +3085,7 @@ impl Viewbox {
     }
 }
 impl Default for Viewbox {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3078,6 +3098,7 @@ impl From<Viewbox> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TitleBar(Declaration);
 impl TitleBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::TitleBar);
         let declaration = declaration.window_title_bar(WindowTitleBarHeight::Standard);
@@ -3181,6 +3202,7 @@ impl TitleBar {
     }
 }
 impl Default for TitleBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3195,6 +3217,7 @@ pub struct Slider(Declaration);
 impl Sealed for Slider {}
 impl ReferenceElement for Slider {}
 impl Slider {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Slider);
         Self(declaration)
@@ -3259,6 +3282,7 @@ impl Slider {
     }
 }
 impl Default for Slider {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3271,6 +3295,7 @@ impl From<Slider> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TreeView(Declaration);
 impl TreeView {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::TreeView);
         Self(declaration)
@@ -3310,6 +3335,7 @@ impl TreeView {
     }
 }
 impl Default for TreeView {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3322,6 +3348,7 @@ impl From<TreeView> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TreeNode(Declaration);
 impl TreeNode {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new(key: impl Into<Key>, text: impl AsRef<str>) -> Self {
         let declaration = Declaration::new(ObjectType::TreeNode);
         let declaration = declaration.key(key);
@@ -3372,6 +3399,7 @@ impl TreeNode {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ListView(Declaration);
 impl ListView {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ListView);
         Self(declaration)
@@ -3458,6 +3486,7 @@ impl ListView {
     }
 }
 impl Default for ListView {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3470,6 +3499,7 @@ impl From<ListView> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct DataItem(Declaration);
 impl DataItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new(key: impl Into<Key>, text: impl AsRef<str>) -> Self {
         let declaration = Declaration::new(ObjectType::DataItem);
         let declaration = declaration.key(key);
@@ -3498,6 +3528,7 @@ pub struct HyperlinkButton(Declaration);
 impl Sealed for HyperlinkButton {}
 impl ReferenceElement for HyperlinkButton {}
 impl HyperlinkButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::HyperlinkButton);
         Self(declaration)
@@ -3528,6 +3559,7 @@ impl HyperlinkButton {
     }
 }
 impl Default for HyperlinkButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3540,6 +3572,7 @@ impl From<HyperlinkButton> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct RepeatButton(Declaration);
 impl RepeatButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::RepeatButton);
         Self(declaration)
@@ -3580,6 +3613,7 @@ impl RepeatButton {
     }
 }
 impl Default for RepeatButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3592,6 +3626,7 @@ impl From<RepeatButton> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct BreadcrumbBar(Declaration);
 impl BreadcrumbBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::BreadcrumbBar);
         Self(declaration)
@@ -3616,6 +3651,7 @@ impl BreadcrumbBar {
     }
 }
 impl Default for BreadcrumbBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3628,6 +3664,7 @@ impl From<BreadcrumbBar> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct VariableSizedWrapGrid(Declaration);
 impl VariableSizedWrapGrid {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::VariableSizedWrapGrid);
         Self(declaration)
@@ -3700,6 +3737,7 @@ impl VariableSizedWrapGrid {
     }
 }
 impl Default for VariableSizedWrapGrid {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3714,6 +3752,7 @@ pub struct AutoSuggestBox(Declaration);
 impl Sealed for AutoSuggestBox {}
 impl ReferenceElement for AutoSuggestBox {}
 impl AutoSuggestBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::AutoSuggestBox);
         Self(declaration)
@@ -3781,6 +3820,7 @@ impl AutoSuggestBox {
     }
 }
 impl Default for AutoSuggestBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3795,6 +3835,7 @@ pub struct PasswordBox(Declaration);
 impl Sealed for PasswordBox {}
 impl ReferenceElement for PasswordBox {}
 impl PasswordBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::PasswordBox);
         Self(declaration)
@@ -3845,6 +3886,7 @@ impl PasswordBox {
     }
 }
 impl Default for PasswordBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3859,6 +3901,7 @@ pub struct NumberBox(Declaration);
 impl Sealed for NumberBox {}
 impl ReferenceElement for NumberBox {}
 impl NumberBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::NumberBox);
         Self(declaration)
@@ -3926,6 +3969,7 @@ impl NumberBox {
     }
 }
 impl Default for NumberBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -3938,6 +3982,7 @@ impl From<NumberBox> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct NavigationView(Declaration);
 impl NavigationView {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::NavigationView);
         Self(declaration)
@@ -4175,6 +4220,7 @@ impl NavigationView {
     }
 }
 impl Default for NavigationView {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4187,6 +4233,7 @@ impl From<NavigationView> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct NavigationViewItem(Declaration);
 impl NavigationViewItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::NavigationViewItem);
         Self(declaration)
@@ -4268,6 +4315,7 @@ impl NavigationViewItem {
     }
 }
 impl Default for NavigationViewItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4280,6 +4328,7 @@ impl From<NavigationViewItem> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SplitView(Declaration);
 impl SplitView {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::SplitView);
         Self(declaration)
@@ -4346,6 +4395,7 @@ impl SplitView {
     }
 }
 impl Default for SplitView {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4358,6 +4408,7 @@ impl From<SplitView> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProgressBar(Declaration);
 impl ProgressBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ProgressBar);
         Self(declaration)
@@ -4403,6 +4454,7 @@ impl ProgressBar {
     visual_methods!();
 }
 impl Default for ProgressBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4417,6 +4469,7 @@ pub struct ToggleSwitch(Declaration);
 impl Sealed for ToggleSwitch {}
 impl ReferenceElement for ToggleSwitch {}
 impl ToggleSwitch {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ToggleSwitch);
         Self(declaration)
@@ -4478,6 +4531,7 @@ impl ToggleSwitch {
     }
 }
 impl Default for ToggleSwitch {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4492,6 +4546,7 @@ pub struct ToggleButton(Declaration);
 impl Sealed for ToggleButton {}
 impl ReferenceElement for ToggleButton {}
 impl ToggleButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ToggleButton);
         Self(declaration)
@@ -4531,6 +4586,7 @@ impl ToggleButton {
     }
 }
 impl Default for ToggleButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4545,6 +4601,7 @@ pub struct RadioButton(Declaration);
 impl Sealed for RadioButton {}
 impl ReferenceElement for RadioButton {}
 impl RadioButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::RadioButton);
         Self(declaration)
@@ -4588,6 +4645,7 @@ impl RadioButton {
     }
 }
 impl Default for RadioButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4600,6 +4658,7 @@ impl From<RadioButton> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct RadioButtons(Declaration);
 impl RadioButtons {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::RadioButtons);
         Self(declaration)
@@ -4654,6 +4713,7 @@ impl RadioButtons {
     }
 }
 impl Default for RadioButtons {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4666,6 +4726,7 @@ impl From<RadioButtons> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ItemsRepeater(Declaration);
 impl ItemsRepeater {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ItemsRepeater);
         Self(declaration)
@@ -4689,6 +4750,7 @@ impl ItemsRepeater {
     }
 }
 impl Default for ItemsRepeater {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4701,6 +4763,7 @@ impl From<ItemsRepeater> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct InfoBadge(Declaration);
 impl InfoBadge {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::InfoBadge);
         Self(declaration)
@@ -4714,6 +4777,7 @@ impl InfoBadge {
     visual_methods!();
 }
 impl Default for InfoBadge {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4726,6 +4790,7 @@ impl From<InfoBadge> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct InfoBar(Declaration);
 impl InfoBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::InfoBar);
         Self(declaration)
@@ -4785,6 +4850,7 @@ impl InfoBar {
     }
 }
 impl Default for InfoBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4797,6 +4863,7 @@ impl From<InfoBar> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PersonPicture(Declaration);
 impl PersonPicture {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::PersonPicture);
         Self(declaration)
@@ -4818,6 +4885,7 @@ impl PersonPicture {
     visual_methods!();
 }
 impl Default for PersonPicture {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4832,6 +4900,7 @@ pub struct ScrollView(Declaration);
 impl Sealed for ScrollView {}
 impl ReferenceElement for ScrollView {}
 impl ScrollView {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ScrollView);
         Self(declaration)
@@ -4902,6 +4971,7 @@ impl ScrollView {
     }
 }
 impl Default for ScrollView {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4916,6 +4986,7 @@ pub struct Image(Declaration);
 impl Sealed for Image {}
 impl ReferenceElement for Image {}
 impl Image {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Image);
         Self(declaration)
@@ -4952,6 +5023,7 @@ impl Image {
     }
 }
 impl Default for Image {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -4964,6 +5036,7 @@ impl From<Image> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProgressRing(Declaration);
 impl ProgressRing {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ProgressRing);
         Self(declaration)
@@ -5003,6 +5076,7 @@ impl ProgressRing {
     visual_methods!();
 }
 impl Default for ProgressRing {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5015,6 +5089,7 @@ impl From<ProgressRing> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ListBox(Declaration);
 impl ListBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ListBox);
         Self(declaration)
@@ -5062,6 +5137,7 @@ impl ListBox {
     }
 }
 impl Default for ListBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5074,6 +5150,7 @@ impl From<ListBox> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Rectangle(Declaration);
 impl Rectangle {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Rectangle);
         Self(declaration)
@@ -5124,6 +5201,7 @@ impl Rectangle {
     visual_methods!();
 }
 impl Default for Rectangle {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5136,6 +5214,7 @@ impl From<Rectangle> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ellipse(Declaration);
 impl Ellipse {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Ellipse);
         Self(declaration)
@@ -5166,6 +5245,7 @@ impl Ellipse {
     visual_methods!();
 }
 impl Default for Ellipse {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5178,6 +5258,7 @@ impl From<Ellipse> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line(Declaration);
 impl Line {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Line);
         Self(declaration)
@@ -5222,6 +5303,7 @@ impl Line {
     visual_methods!();
 }
 impl Default for Line {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5234,6 +5316,7 @@ impl From<Line> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SymbolIcon(Declaration);
 impl SymbolIcon {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::SymbolIcon);
         Self(declaration)
@@ -5245,6 +5328,7 @@ impl SymbolIcon {
     visual_methods!();
 }
 impl Default for SymbolIcon {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5257,6 +5341,7 @@ impl From<SymbolIcon> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImageIcon(Declaration);
 impl ImageIcon {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ImageIcon);
         Self(declaration)
@@ -5272,6 +5357,7 @@ impl ImageIcon {
     visual_methods!();
 }
 impl Default for ImageIcon {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5284,6 +5370,7 @@ impl From<ImageIcon> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct FontIcon(Declaration);
 impl FontIcon {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::FontIcon);
         Self(declaration)
@@ -5315,6 +5402,7 @@ impl FontIcon {
     visual_methods!();
 }
 impl Default for FontIcon {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5327,6 +5415,7 @@ impl From<FontIcon> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct BitmapIcon(Declaration);
 impl BitmapIcon {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::BitmapIcon);
         Self(declaration)
@@ -5342,6 +5431,7 @@ impl BitmapIcon {
     visual_methods!();
 }
 impl Default for BitmapIcon {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5354,6 +5444,7 @@ impl From<BitmapIcon> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PathIcon(Declaration);
 impl PathIcon {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::PathIcon);
         Self(declaration)
@@ -5368,6 +5459,7 @@ impl PathIcon {
     visual_methods!();
 }
 impl Default for PathIcon {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5380,6 +5472,7 @@ impl From<PathIcon> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ListBoxItem(Declaration);
 impl ListBoxItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ListBoxItem);
         Self(declaration)
@@ -5413,6 +5506,7 @@ impl ListBoxItem {
     }
 }
 impl Default for ListBoxItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5427,6 +5521,7 @@ pub struct RatingControl(Declaration);
 impl Sealed for RatingControl {}
 impl ReferenceElement for RatingControl {}
 impl RatingControl {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::RatingControl);
         Self(declaration)
@@ -5467,6 +5562,7 @@ impl RatingControl {
     }
 }
 impl Default for RatingControl {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5479,6 +5575,7 @@ impl From<RatingControl> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Expander(Declaration);
 impl Expander {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Expander);
         Self(declaration)
@@ -5542,6 +5639,7 @@ impl Expander {
     }
 }
 impl Default for Expander {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5556,6 +5654,7 @@ pub struct ComboBox(Declaration);
 impl Sealed for ComboBox {}
 impl ReferenceElement for ComboBox {}
 impl ComboBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ComboBox);
         Self(declaration)
@@ -5618,6 +5717,7 @@ impl ComboBox {
     }
 }
 impl Default for ComboBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5630,6 +5730,7 @@ impl From<ComboBox> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pivot(Declaration);
 impl Pivot {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::Pivot);
         Self(declaration)
@@ -5679,6 +5780,7 @@ impl Pivot {
     }
 }
 impl Default for Pivot {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5691,6 +5793,7 @@ impl From<Pivot> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PivotItem(Declaration);
 impl PivotItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::PivotItem);
         Self(declaration)
@@ -5718,6 +5821,7 @@ impl PivotItem {
     }
 }
 impl Default for PivotItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5730,6 +5834,7 @@ impl From<PivotItem> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct FlipView(Declaration);
 impl FlipView {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::FlipView);
         Self(declaration)
@@ -5783,6 +5888,7 @@ impl FlipView {
     }
 }
 impl Default for FlipView {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5795,6 +5901,7 @@ impl From<FlipView> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SelectorBar(Declaration);
 impl SelectorBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::SelectorBar);
         Self(declaration)
@@ -5841,6 +5948,7 @@ impl SelectorBar {
     }
 }
 impl Default for SelectorBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5853,6 +5961,7 @@ impl From<SelectorBar> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SelectorBarItem(Declaration);
 impl SelectorBarItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::SelectorBarItem);
         Self(declaration)
@@ -5879,6 +5988,7 @@ impl SelectorBarItem {
     visual_methods!();
 }
 impl Default for SelectorBarItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5891,6 +6001,7 @@ impl From<SelectorBarItem> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TabView(Declaration);
 impl TabView {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::TabView);
         Self(declaration)
@@ -5979,6 +6090,7 @@ impl TabView {
     }
 }
 impl Default for TabView {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -5991,6 +6103,7 @@ impl From<TabView> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TabViewItem(Declaration);
 impl TabViewItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::TabViewItem);
         Self(declaration)
@@ -6031,6 +6144,7 @@ impl TabViewItem {
     }
 }
 impl Default for TabViewItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6043,6 +6157,7 @@ impl From<TabViewItem> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TeachingTip(Declaration);
 impl TeachingTip {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::TeachingTip);
         Self(declaration)
@@ -6112,6 +6227,7 @@ impl TeachingTip {
     }
 }
 impl Default for TeachingTip {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6124,6 +6240,7 @@ impl From<TeachingTip> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct DropDownButton(Declaration);
 impl DropDownButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::DropDownButton);
         Self(declaration)
@@ -6152,6 +6269,7 @@ impl DropDownButton {
     }
 }
 impl Default for DropDownButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6166,6 +6284,7 @@ pub struct CommandBar(Declaration);
 impl Sealed for CommandBar {}
 impl ReferenceElement for CommandBar {}
 impl CommandBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::CommandBar);
         Self(declaration)
@@ -6245,6 +6364,7 @@ impl CommandBar {
     }
 }
 impl Default for CommandBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6257,6 +6377,7 @@ impl From<CommandBar> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct AppBarButton(Declaration);
 impl AppBarButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::AppBarButton);
         Self(declaration)
@@ -6292,6 +6413,7 @@ impl AppBarButton {
     }
 }
 impl Default for AppBarButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6304,6 +6426,7 @@ impl From<AppBarButton> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct AppBarSeparator(Declaration);
 impl AppBarSeparator {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::AppBarSeparator);
         Self(declaration)
@@ -6318,6 +6441,7 @@ impl AppBarSeparator {
     visual_methods!();
 }
 impl Default for AppBarSeparator {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6330,6 +6454,7 @@ impl From<AppBarSeparator> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct MenuBar(Declaration);
 impl MenuBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::MenuBar);
         Self(declaration)
@@ -6356,6 +6481,7 @@ impl MenuBar {
     }
 }
 impl Default for MenuBar {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6368,6 +6494,7 @@ impl From<MenuBar> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct MenuBarItem(Declaration);
 impl MenuBarItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::MenuBarItem);
         Self(declaration)
@@ -6382,6 +6509,7 @@ impl MenuBarItem {
     visual_methods!();
 }
 impl Default for MenuBarItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6394,6 +6522,7 @@ impl From<MenuBarItem> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SplitButton(Declaration);
 impl SplitButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::SplitButton);
         Self(declaration)
@@ -6422,6 +6551,7 @@ impl SplitButton {
     }
 }
 impl Default for SplitButton {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6434,6 +6564,7 @@ impl From<SplitButton> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ColorPicker(Declaration);
 impl ColorPicker {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ColorPicker);
         Self(declaration)
@@ -6486,6 +6617,7 @@ impl ColorPicker {
     }
 }
 impl Default for ColorPicker {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6498,6 +6630,7 @@ impl From<ColorPicker> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct DatePicker(Declaration);
 impl DatePicker {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::DatePicker);
         Self(declaration)
@@ -6547,6 +6680,7 @@ impl DatePicker {
     }
 }
 impl Default for DatePicker {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6559,6 +6693,7 @@ impl From<DatePicker> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TimePicker(Declaration);
 impl TimePicker {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::TimePicker);
         Self(declaration)
@@ -6608,6 +6743,7 @@ impl TimePicker {
     }
 }
 impl Default for TimePicker {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6620,6 +6756,7 @@ impl From<TimePicker> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct CalendarDatePicker(Declaration);
 impl CalendarDatePicker {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::CalendarDatePicker);
         Self(declaration)
@@ -6688,6 +6825,7 @@ impl CalendarDatePicker {
     }
 }
 impl Default for CalendarDatePicker {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6700,6 +6838,7 @@ impl From<CalendarDatePicker> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ContentDialog(pub(crate) Declaration, pub(crate) bool);
 impl ContentDialog {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ContentDialog);
         Self(declaration, false)
@@ -6778,6 +6917,7 @@ impl ContentDialog {
     }
 }
 impl Default for ContentDialog {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6785,6 +6925,7 @@ impl Default for ContentDialog {
 #[derive(Clone, Debug, PartialEq)]
 pub struct CalendarView(Declaration);
 impl CalendarView {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::CalendarView);
         Self(declaration)
@@ -6814,6 +6955,7 @@ impl CalendarView {
     }
 }
 impl Default for CalendarView {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6826,6 +6968,7 @@ impl From<CalendarView> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ListViewItem(Declaration);
 impl ListViewItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::ListViewItem);
         Self(declaration)
@@ -6854,6 +6997,7 @@ impl ListViewItem {
     }
 }
 impl Default for ListViewItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6866,6 +7010,7 @@ impl From<ListViewItem> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct GridView(Declaration);
 impl GridView {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::GridView);
         Self(declaration)
@@ -6947,6 +7092,7 @@ impl GridView {
     }
 }
 impl Default for GridView {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6959,6 +7105,7 @@ impl From<GridView> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct GridViewItem(Declaration);
 impl GridViewItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::GridViewItem);
         Self(declaration)
@@ -6987,6 +7134,7 @@ impl GridViewItem {
     }
 }
 impl Default for GridViewItem {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -6999,6 +7147,7 @@ impl From<GridViewItem> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct RelativePanel(Declaration);
 impl RelativePanel {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::RelativePanel);
         Self(declaration)
@@ -7035,6 +7184,7 @@ impl RelativePanel {
     }
 }
 impl Default for RelativePanel {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -7049,6 +7199,7 @@ pub struct RichEditBox(Declaration);
 impl Sealed for RichEditBox {}
 impl ReferenceElement for RichEditBox {}
 impl RichEditBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::RichEditBox);
         Self(declaration)
@@ -7098,6 +7249,7 @@ impl RichEditBox {
     }
 }
 impl Default for RichEditBox {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -7110,6 +7262,7 @@ impl From<RichEditBox> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct RichTextBlock(Declaration);
 impl RichTextBlock {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::RichTextBlock);
         Self(declaration)
@@ -7146,6 +7299,7 @@ impl RichTextBlock {
     visual_methods!();
 }
 impl Default for RichTextBlock {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -7160,6 +7314,7 @@ pub struct WebView2(Declaration);
 impl Sealed for WebView2 {}
 impl ReferenceElement for WebView2 {}
 impl WebView2 {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::WebView2);
         Self(declaration)
@@ -7168,6 +7323,7 @@ impl WebView2 {
     visual_methods!();
 }
 impl Default for WebView2 {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -7182,6 +7338,7 @@ pub struct SwapChainPanel(Declaration);
 impl Sealed for SwapChainPanel {}
 impl ReferenceElement for SwapChainPanel {}
 impl SwapChainPanel {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::SwapChainPanel);
         Self(declaration)
@@ -7190,6 +7347,7 @@ impl SwapChainPanel {
     visual_methods!();
 }
 impl Default for SwapChainPanel {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
@@ -7202,6 +7360,7 @@ impl From<SwapChainPanel> for View {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SystemBackdropElement(Declaration);
 impl SystemBackdropElement {
+    #[cfg_attr(debug_assertions, track_caller)]
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::SystemBackdropElement);
         Self(declaration)
@@ -7228,6 +7387,7 @@ impl SystemBackdropElement {
     visual_methods!();
 }
 impl Default for SystemBackdropElement {
+    #[cfg_attr(debug_assertions, track_caller)]
     fn default() -> Self {
         Self::new()
     }
