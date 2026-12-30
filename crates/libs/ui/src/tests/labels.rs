@@ -2,6 +2,7 @@
 //! hit rects and hover, press, and focus state. The rest are in `tests/behavior/labels.rs`.
 
 use super::*;
+use windows_text::{FontWeight, TextFormat, TextLayout};
 
 pub(super) const PARAGRAPH: &str =
     "The quick brown fox jumps over the lazy dog and keeps running far beyond the edge";
@@ -146,6 +147,39 @@ fn shaped(run: impl FnOnce(&mut Run)) -> (Vector2, Text) {
 }
 
 #[test]
+fn dialog_and_info_bar_titles_use_winui_semibold() {
+    let mut ui = fixed(|_| {
+        column()
+            .child(info_bar(Severity::Error, "Failed", "Try again."))
+            .child(dialog("Remove entry?", label("Body")))
+            .into()
+    });
+    ui.prepare();
+    let mut titles = 0;
+    ui.root(MAIN).visit(&mut |node| {
+        let NodeKind::Label { text, .. } = &node.kind else {
+            return;
+        };
+        let Some(title) = ["Failed", "Remove entry?"]
+            .into_iter()
+            .find(|title| text.string.starts_with(title))
+        else {
+            return;
+        };
+        let format = TextFormat::new(Metrics::STANDARD.font_family, text.size);
+        let mut expected = TextLayout::new(&text.string, &format, f32::MAX, f32::MAX);
+        expected.set_font_weight(0..title.len(), FontWeight::SEMI_BOLD);
+        assert_eq!(
+            text.built().unwrap().size().x,
+            expected.metrics().width_including_trailing_whitespace,
+            "{title}"
+        );
+        titles += 1;
+    });
+    assert_eq!(titles, 2);
+}
+
+#[test]
 fn spans_shape_their_range_and_colors_do_not_reshape() {
     let mut ui = fixed(|_| label("Hello ").span(span("World").bold()).span("!").into());
     ui.prepare();
@@ -158,23 +192,23 @@ fn spans_shape_their_range_and_colors_do_not_reshape() {
         text.runs,
         [Run {
             range: 6..11,
-            bold: true,
+            weight: Weight::Bold,
             ..Run::default()
         }]
     );
 
     let (plain, _) = shaped(|_| {});
-    assert!(shaped(|run| run.bold = true).0.x > plain.x);
+    assert!(shaped(|run| run.weight = Weight::Bold).0.x > plain.x);
     assert_ne!(shaped(|run| run.italic = true).0.x, plain.x);
     assert_ne!(
         shaped(|run| run.font = Some("Consolas".to_string())).0.x,
         plain.x
     );
 
-    let (size, mut text) = shaped(|run| run.bold = true);
-    let recolored = vec![Run {
+    let (mut size, mut text) = shaped(|run| run.weight = Weight::Bold);
+    let mut runs = vec![Run {
         range: 6..11,
-        bold: true,
+        weight: Weight::Bold,
         color: Some(Color::rgb(255, 0, 0)),
         ..Run::default()
     }];
@@ -184,22 +218,28 @@ fn spans_shape_their_range_and_colors_do_not_reshape() {
         None,
         Metrics::STANDARD.font_family,
         Flow::Line,
-        recolored.clone(),
+        runs.clone(),
     );
     assert!(text.built().is_some());
-    assert_eq!(text.runs, recolored);
-    let mut italic = recolored;
-    italic[0].italic = true;
-    text.update(
-        "Hello World".to_string(),
-        Metrics::STANDARD.font_size,
-        None,
-        Metrics::STANDARD.font_family,
-        Flow::Line,
-        italic,
-    );
-    assert!(text.built().is_none());
-    assert_ne!(text.measure(&TextSystem, f32::INFINITY), size);
+    assert_eq!(text.runs, runs);
+    let mut reshape = |runs: Vec<Run>| {
+        text.update(
+            "Hello World".to_string(),
+            Metrics::STANDARD.font_size,
+            None,
+            Metrics::STANDARD.font_family,
+            Flow::Line,
+            runs,
+        );
+        assert!(text.built().is_none());
+        let next = text.measure(&TextSystem, f32::INFINITY);
+        assert_ne!(next, size);
+        size = next;
+    };
+    runs[0].italic = true;
+    reshape(runs.clone());
+    runs[0].weight = Weight::Semibold;
+    reshape(runs);
 }
 
 const BLUE: [u8; 3] = [0, 0, 255];

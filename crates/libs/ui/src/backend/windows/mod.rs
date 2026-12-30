@@ -266,8 +266,10 @@ fn layout(text: &str, format: &TextFormat, shape: &Shape, runs: &[Run]) -> TextL
         if let Some(family) = &run.font {
             layout.set_font_family(range.clone(), family);
         }
-        if run.bold {
-            layout.set_font_weight(range.clone(), FontWeight::BOLD);
+        match run.weight {
+            Weight::Normal => {}
+            Weight::Semibold => layout.set_font_weight(range.clone(), FontWeight::SEMI_BOLD),
+            Weight::Bold => layout.set_font_weight(range.clone(), FontWeight::BOLD),
         }
         if run.italic {
             layout.set_font_style(range.clone(), FontStyle::Italic);
