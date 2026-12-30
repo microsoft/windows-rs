@@ -21,6 +21,8 @@ pub enum DialogButton {
 ///
 /// The dialog is a card between 320 and 548 DIPs wide at elevation 64, with its buttons in
 /// WinUI `ContentDialog` order: primary, secondary, close. A window narrower than 320 clips it.
+/// In a window too short for the dialog, the content is cut off above the buttons, as in WinUI.
+/// Put content that can be tall in a [`scroll_view`] with a `Fill` height.
 /// Assistive technology sees a pane marked as a dialog, as browsers expose dialogs.
 ///
 /// ```no_run
@@ -115,6 +117,23 @@ impl Dialog {
     }
 }
 
+/// Fits a dialog's content to the room above the buttons. Unlike a stack, a panel clips a child
+/// taller than its room.
+struct Cut;
+
+impl Layout for Cut {
+    type Child = ();
+
+    fn measure(&mut self, width: f32, children: &mut Measure<()>) -> Vector2 {
+        children.measure(0, width)
+    }
+
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange<()>) {
+        let slot = Rect::from_xywh(0.0, 0.0, size.x, size.y);
+        children.place_in(0, slot, Align::Stretch, Align::Stretch);
+    }
+}
+
 impl From<Dialog> for Element {
     fn from(value: Dialog) -> Self {
         let mut buttons = row().spacing(8.0);
@@ -184,13 +203,14 @@ impl From<Dialog> for Element {
         .child(
             column()
                 .spacing(12.0)
+                .height(Length::Fill(1.0))
                 .child(
                     label("")
                         .size(Metric::SubtitleFontSize)
                         .span(span(&value.title).semibold())
                         .wrap(),
                 )
-                .child(value.content),
+                .child(panel(Cut).height(Length::Fill(1.0)).child(value.content)),
         )
         .child(buttons)
         .role(Role::Dialog)

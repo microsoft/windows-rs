@@ -5,8 +5,8 @@ use crate::{
     Align, Arrange, Builder, Callback, Color, Component, Cursor, Drag, DragPhase, Draw, Element,
     Frame, Framed, KeyPress, KeyTipPlacement, Layout, Length, List, Measure, Metric, Panel,
     PointerMove, Politeness, Popup, RangeValue, Rect, Role, Rope, Rounding, Routed, Roving, Stack,
-    Style, TextField, Vector2, ViewContext, VirtualKey, column, drawing, icon, label, modal, panel,
-    popup_with, row, scroll_view, span, text_input,
+    Style, TextField, Toggle, Vector2, ViewContext, VirtualKey, column, drawing, icon, label,
+    modal, panel, popup_with, row, scroll_view, span, text_input,
 };
 
 mod button;
@@ -118,6 +118,28 @@ pub fn surface(stack: Stack) -> Stack {
     )
 }
 
+/// A square, [`subtle`] button showing only an icon, such as one that closes or clears. `name` is
+/// its tooltip and what assistive technology reads.
+///
+/// ```no_run
+/// # use windows_ui::*;
+/// # fn clear(on_clear: Callback<()>) -> Stack {
+/// icon_button(icon('\u{E711}').size(12.0), "Clear").on_click(on_clear)
+/// # }
+/// ```
+pub fn icon_button(icon: impl Into<Element>, name: impl Into<String>) -> Stack {
+    let name = name.into();
+    subtle(row())
+        .width(Length::Fixed(32.0))
+        .height(Length::Fixed(32.0))
+        .align(Align::Center)
+        .justify(Align::Center)
+        .role(Role::Button)
+        .name(name.clone())
+        .tooltip(name)
+        .child(icon)
+}
+
 /// Makes `stack` respond to input. Without a handler it still takes focus and shows its states,
 /// like a control whose handler has not been set.
 fn pressable(stack: Stack, on_click: Option<Callback<()>>) -> Stack {
@@ -167,8 +189,9 @@ fn indicator(checked: bool, corner_radius: impl Into<Metric>) -> Stack {
         .align(Align::Center)
 }
 
-/// Accent colors for the indicator of a checked control.
-fn accent(stack: Stack) -> Stack {
+/// The accent colors of a control that is on or most important, such as a checked box, over the
+/// colors of a recipe such as [`raised`].
+pub fn accent(stack: Stack) -> Stack {
     stack
         .style(
             Style::new()
@@ -189,7 +212,8 @@ fn accent(stack: Stack) -> Stack {
         .disabled(
             Style::new()
                 .fill(Color::AccentDisabled)
-                .stroke(Color::AccentDisabled),
+                .stroke(Color::Rgba(0, 0, 0, 0))
+                .foreground(Color::TextOnAccentDisabled),
         )
 }
 

@@ -456,7 +456,7 @@ fn escape_cancels_a_drag() {
 }
 
 /// Buttons with tooltips: two side by side, one disabled, a group with its own tooltip around a
-/// button with a tooltip and one without, and a button whose label has the tooltip.
+/// button with a tooltip and one without, a button whose label has the tooltip, and an icon button.
 struct Tips {
     clicks: usize,
 }
@@ -487,6 +487,7 @@ impl Component for Tips {
                     .on_click(cx.message(()))
                     .child(label("Labeled").tooltip("Label")),
             )
+            .child(icon_button(icon('\u{E711}'), "Clear"))
             .into()
     }
 }
@@ -579,6 +580,7 @@ fn tooltips_show_after_the_pointer_rests() {
         (&[2][..], None),
         (&[3, 0], Some("Inner")),
         (&[3, 1], Some("Group")),
+        (&[5], Some("Clear")),
         (&[4, 0], Some("Label")),
     ] {
         send(&mut ui, Event::PointerLeave);

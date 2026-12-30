@@ -718,3 +718,104 @@ fn a_text_input_lays_out_in_its_declared_font() {
     harness.send(false);
     assert!(caret(&mut harness).start > 4);
 }
+
+#[test]
+fn a_mixed_check_box_shows_its_state_and_asks_to_be_unchecked() {
+    let mut ui = app(|cx| {
+        column()
+            .children(
+                [Toggle::Off, Toggle::Indeterminate, Toggle::On].map(|state| {
+                    check_box(state, format!("{state:?}")).on_change(cx.callback(|on| on as u32))
+                }),
+            )
+            .into()
+    });
+    for (name, state) in [
+        ("Off", Toggle::Off),
+        ("Indeterminate", Toggle::Indeterminate),
+        ("On", Toggle::On),
+    ] {
+        assert_eq!(ui.find(Query::name(name)).toggled(), Some(state));
+        ui.click(Query::name(name));
+    }
+    assert_eq!(ui.component().clicks, [1, 0, 0]);
+
+    // The mark is a dash, which spans the same rows at both ends, unlike a check mark.
+    let bounds = ui.find(Query::name("Indeterminate")).bounds();
+    let (x, y) = (
+        bounds.left as u32 + 10,
+        (bounds.top + bounds.bottom) as u32 / 2,
+    );
+    let shot = ui.screenshot();
+    let marked = |x| {
+        let blank = shot.pixel(x, y - 7);
+        (y - 7..y + 7)
+            .filter(|&y| shot.pixel(x, y) != blank)
+            .collect::<Vec<_>>()
+    };
+    assert!(!marked(x).is_empty());
+    assert_eq!(marked(x - 3), marked(x + 3));
+}
+
+#[test]
+fn a_disabled_check_mark_stands_out_in_the_dark_theme() {
+    let mut ui = app(|_| {
+        check_box(Toggle::Indeterminate, "Off")
+            .enabled(false)
+            .into()
+    });
+    ui.set_appearance(true, None);
+    let shot = ui.screenshot();
+    // WinUI's disabled mark is light on a dim box, though the enabled one is black on the accent.
+    let bounds = ui.find(Query::name("Off")).bounds();
+    let (x, y) = (
+        bounds.left as u32 + 10,
+        (bounds.top + bounds.bottom) as u32 / 2,
+    );
+    let light = |y| shot.pixel(x, y).iter().map(|&c| c as i32).sum::<i32>();
+    let mark = (y - 5..y + 5).map(light).max().unwrap();
+    assert!(mark > light(y - 6) + 50, "{mark} {}", light(y - 6));
+}
+
+#[test]
+fn a_disabled_switch_that_is_on_has_a_light_knob_in_the_dark_theme() {
+    let mut ui = app(|_| toggle_switch(true, "Off").enabled(false).into());
+    ui.set_appearance(true, None);
+    let shot = ui.screenshot();
+    let bounds = ui.find(Query::name("Off")).bounds();
+    let y = (bounds.top + bounds.bottom) as u32 / 2;
+    let light = |x| {
+        let x = bounds.left as u32 + x;
+        shot.pixel(x, y).iter().map(|&c| c as i32).sum::<i32>()
+    };
+    assert!(light(30) > light(12) + 50, "{} {}", light(30), light(12));
+}
+
+#[test]
+fn tabs_hold_any_content_and_are_named_by_its_text() {
+    let mut ui = app(|cx| {
+        let tab = |glyph, text| row().child(icon(glyph)).child(label(text));
+        tabs([tab('\u{E715}', "Mail"), tab('\u{E77B}', "People")], 0)
+            .on_select(cx.callback(|index| index as u32))
+            .into()
+    });
+    assert_eq!(ui.find(Query::name("Mail")).selected(), Some(true));
+    ui.click(Query::name("People"));
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
+fn icon_buttons_are_named_once_for_assistive_technology() {
+    let ui = app(|_| {
+        row()
+            .child(icon_button(icon('\u{E711}'), "Clear"))
+            .child(icon_button(icon('\u{E72C}'), "Refresh").tooltip("Refresh the list"))
+            .into()
+    });
+    let clear = ui.find(Query::name("Clear"));
+    assert_eq!((clear.role(), clear.help_text()), (Some(Role::Button), ""));
+    assert_eq!(
+        ui.find(Query::name("Refresh")).help_text(),
+        "Refresh the list"
+    );
+}

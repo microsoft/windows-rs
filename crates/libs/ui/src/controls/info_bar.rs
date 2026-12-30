@@ -112,17 +112,7 @@ impl From<InfoBar> for Element {
             bar = bar.child(raised(row()).on_click(callback).child(label(text)));
         }
         if let Some(callback) = value.on_close {
-            bar = bar.child(
-                subtle(row())
-                    .align(Align::Center)
-                    .justify(Align::Center)
-                    .width(Length::Fixed(32.0))
-                    .height(Length::Fixed(32.0))
-                    .name("Close")
-                    .tooltip("Close")
-                    .on_click(callback)
-                    .child(icon('\u{E711}').size(12.0)),
-            );
+            bar = bar.child(icon_button(icon('\u{E711}').size(12.0), "Close").on_click(callback));
         }
         value.frame.apply(bar)
     }

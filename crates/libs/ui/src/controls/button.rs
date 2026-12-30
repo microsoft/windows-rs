@@ -48,12 +48,7 @@ impl From<Button> for Element {
 pub(super) fn button_stack(accented: bool) -> Stack {
     let stack = raised(row().justify(Align::Center));
     if accented {
-        accent(stack).disabled(
-            Style::new()
-                .fill(Color::AccentDisabled)
-                .stroke(Color::Rgba(0, 0, 0, 0))
-                .foreground(Color::TextOnAccentDisabled),
-        )
+        accent(stack)
     } else {
         stack.inner_fill()
     }

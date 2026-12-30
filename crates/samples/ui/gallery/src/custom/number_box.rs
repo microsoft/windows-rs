@@ -81,19 +81,13 @@ impl Component for NumberBox {
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let step = |amount: f64| cx.message(NumberBoxMessage::Step(amount));
         let spin = |glyph: char, name: &str, amount: f64, enabled: bool| {
-            // Spin buttons take the pointer but not focus, so the field keeps it. Without focus
-            // they have no role of their own, so they declare one.
-            subtle(row())
-                .align(Align::Center)
-                .justify(Align::Center)
+            // Spin buttons take the pointer but not focus, so the field keeps it.
+            icon_button(icon(glyph).size(10.0), name)
                 .width(Length::Fixed(28.0))
                 .height(Length::Fixed(24.0))
                 .focusable(false)
-                .role(Role::Button)
-                .name(name.to_string())
                 .enabled(enabled)
                 .on_click(step(amount))
-                .child(icon(glyph).size(10.0))
         };
         let (small, large) = (self.small_change, self.large_change);
         let range = RangeValue {

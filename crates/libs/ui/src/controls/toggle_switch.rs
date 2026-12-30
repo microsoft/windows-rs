@@ -39,7 +39,7 @@ impl From<ToggleSwitch> for Element {
         let (track, knob) = if on {
             (
                 accent(row()),
-                dot(12.0, Color::TextOnAccent, Color::TextOnAccent),
+                dot(12.0, Color::TextOnAccent, Color::TextOnAccentDisabled),
             )
         } else {
             (

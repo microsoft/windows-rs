@@ -66,11 +66,11 @@ pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{
     Button, CheckBox, ColumnWidth, ComboBox, Dialog, DialogButton, Expander, Grid, InfoBar,
     MenuBar, MenuItem, ProgressBar, RadioButton, Severity, Slider, SortOrder, SplitButton, Table,
-    TableColumn, TableColumns, Tabs, ToggleSplitButton, ToggleSwitch, button, check_box, combo_box,
-    context_menu, dialog, expander, grid, info_bar, key_tip, menu, menu_bar, menu_item,
-    menu_separator, progress_bar, radio_button, raised, slider, split_button, subtle, surface,
-    table, table_column, tabs, text_area, text_control, text_field, toggle_split_button,
-    toggle_switch, tooltip, wrap_panel,
+    TableColumn, TableColumns, Tabs, ToggleSplitButton, ToggleSwitch, accent, button, check_box,
+    combo_box, context_menu, dialog, expander, grid, icon_button, info_bar, key_tip, menu,
+    menu_bar, menu_item, menu_separator, progress_bar, radio_button, raised, slider, split_button,
+    subtle, surface, table, table_column, tabs, text_area, text_control, text_field,
+    toggle_split_button, toggle_switch, tooltip, wrap_panel,
 };
 pub use element::{
     Align, Builder, Drawing, Element, Frame, Framed, Image, Key, Label, Length, List, Modal, Popup,

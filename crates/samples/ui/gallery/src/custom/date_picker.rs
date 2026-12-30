@@ -3,7 +3,7 @@
 //! closes it. The calendar is one Tab stop: only the focused day takes focus, and the arrow keys
 //! and Page Up and Page Down move that day and focus with it.
 
-use crate::date::*;
+use super::date::*;
 use windows_ui::*;
 
 pub struct DatePicker {
@@ -119,14 +119,8 @@ impl Calendar {
         let start = first.add_days(-(first.weekday() as i64));
         let month = |months: i32, glyph: char, name: &str| {
             let callback = self.month.clone();
-            subtle(row())
-                .align(Align::Center)
-                .justify(Align::Center)
-                .width(Length::Fixed(32.0))
-                .height(Length::Fixed(32.0))
-                .name(name.to_string())
+            icon_button(icon(glyph).size(12.0), name)
                 .on_click(Callback::new(move |()| callback.call((months, false))))
-                .child(icon(glyph).size(12.0))
         };
         let header = row()
             .align(Align::Center)
@@ -205,14 +199,7 @@ impl Calendar {
             text = text.color(Color::TextSecondary);
         }
         if date == self.today {
-            day = day
-                .style(
-                    Style::new()
-                        .fill(Color::Accent)
-                        .foreground(Color::TextOnAccent),
-                )
-                .hover(Style::new().fill(Color::AccentHover))
-                .pressed(Style::new().fill(Color::AccentPressed));
+            day = accent(day);
             text = text.color(Color::TextOnAccent);
         } else if Some(date) == self.selected {
             day = day.style(

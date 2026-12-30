@@ -48,13 +48,9 @@ fn column_value(name: &str, value: String) -> Stack {
 const COMMAND_SIZE: f32 = 28.0;
 
 fn title_command(name: &str, glyph: char) -> Stack {
-    subtle(row())
-        .align(Align::Center)
-        .justify(Align::Center)
+    icon_button(icon(glyph).size(16.0), name)
         .width(Length::Fixed(COMMAND_SIZE))
         .height(Length::Fixed(COMMAND_SIZE))
-        .name(name)
-        .child(icon(glyph).size(16.0))
 }
 
 fn page_tabs(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
@@ -125,7 +121,6 @@ fn search_bar(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Elemen
         row().padding_xy(8.0, 0.0).child(caption("Ctrl+F")).into()
     } else {
         title_command("Clear search", '\u{E711}')
-            .tooltip("Clear search")
             .on_click(clear)
             .into()
     };
@@ -178,7 +173,6 @@ pub fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Element {
         }))
         .child(
             title_command(action, glyph)
-                .tooltip(action)
                 .enabled(app.stopped.is_none())
                 .on_click(cx.callback(|()| Message::Pause)),
         );

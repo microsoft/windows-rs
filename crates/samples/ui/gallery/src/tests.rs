@@ -1,0 +1,138 @@
+use super::*;
+use windows_ui::testing::*;
+
+fn pages() -> impl Iterator<Item = Page> {
+    SECTIONS.into_iter().flat_map(|(_, pages)| pages).copied()
+}
+
+fn nav(page: Page) -> Query {
+    Query::name(page.title()).and(Query::role(Role::ListItem))
+}
+
+fn show(page: Page) -> Harness<Gallery> {
+    let mut ui = Harness::new(Gallery::new()).size(900.0, 680.0);
+    ui.send(Message::Navigate(page));
+    ui
+}
+
+fn select_everything(ui: &mut Harness<Gallery>) {
+    ui.key(Shortcut::new(VirtualKey::Letter(b'A')).ctrl());
+}
+
+#[test]
+fn the_navigation_list_shows_every_page() {
+    let mut ui = Harness::new(Gallery::new()).size(900.0, 680.0);
+    for page in pages() {
+        ui.focus(nav(page));
+        ui.key(VirtualKey::Enter);
+        assert_eq!(ui.component().page, page);
+        let item = ui.find(nav(page));
+        assert_eq!(item.selected(), Some(true));
+        assert!(item.is_focused() && item.is_visible());
+    }
+    ui.key(VirtualKey::Up);
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().page, Page::Chips);
+}
+
+#[test]
+fn every_page_fits_the_narrowest_window() {
+    for page in pages() {
+        let ui = show(page).size(640.0, 3000.0);
+        let inside = Query::matching("anything", |_| true);
+        for found in ui.find_all(&inside) {
+            let bounds = found.bounds();
+            assert!(
+                bounds.right <= 640.0,
+                "{page:?}: {:?} {bounds:?}",
+                found.name()
+            );
+        }
+    }
+}
+
+#[test]
+fn a_short_window_scrolls_to_the_end_of_a_page() {
+    let mut ui = show(Page::Selection).size(640.0, 240.0);
+    let last = || Query::name("More options");
+    assert!(!ui.find(last()).is_visible());
+    ui.focus(last());
+    ui.advance(std::time::Duration::from_secs(1));
+    let bounds = ui.find(last()).bounds();
+    assert!(ui.find(last()).is_visible() && bounds.top >= 0.0 && bounds.bottom <= 240.0);
+}
+
+#[test]
+fn a_page_keeps_its_state_while_another_is_shown() {
+    let mut ui = show(Page::Buttons);
+    ui.click(Query::name("Click me"));
+    ui.click(nav(Page::Text));
+    ui.click(nav(Page::Buttons));
+    ui.find(Query::name("Clicked 1 times"));
+}
+
+#[test]
+fn a_draft_commits_when_focus_moves_to_another_control() {
+    let mut ui = show(Page::NumberBox);
+    let field = |name| Query::role(Role::Edit).and(Query::name(name));
+    ui.click(field("Quantity"));
+    select_everything(&mut ui);
+    ui.type_text("60");
+    assert_eq!(ui.component().quantity.value, 1.0);
+    ui.click(field("Weight"));
+    assert_eq!(ui.component().quantity.value, 60.0);
+    select_everything(&mut ui);
+    ui.type_text("2.5");
+    ui.click(nav(Page::Chips));
+    assert_eq!(ui.component().page, Page::Chips);
+    assert_eq!(ui.component().weight.value, 2.5);
+}
+
+#[test]
+fn all_extras_is_indeterminate_while_some_are_chosen() {
+    let mut ui = show(Page::Selection);
+    let all = || Query::name("All extras").and(Query::role(Role::CheckBox));
+    assert_eq!(ui.find(all()).toggled(), Some(Toggle::Off));
+    ui.click(Query::name("Greeting card"));
+    assert_eq!(ui.find(all()).toggled(), Some(Toggle::Indeterminate));
+    // Clicking an indeterminate box clears every option, as WinUI's example does.
+    ui.click(all());
+    assert_eq!(ui.find(all()).toggled(), Some(Toggle::Off));
+    assert_eq!(ui.component().selection.extras, [false; 3]);
+    ui.invoke(all());
+    assert_eq!(ui.find(all()).toggled(), Some(Toggle::On));
+    assert_eq!(ui.component().selection.extras, [true; 3]);
+}
+
+#[test]
+fn the_chips_are_one_tab_stop() {
+    let mut ui = show(Page::Chips);
+    ui.focus(Query::name("Cheese"));
+    ui.key(VirtualKey::Right);
+    assert_eq!(ui.focused().unwrap().name(), "Olives");
+    ui.key(VirtualKey::Space);
+    let olives = ui.find(Query::name("Olives"));
+    assert_eq!(olives.toggled(), Some(Toggle::On));
+    ui.key(VirtualKey::Tab);
+    assert_eq!(ui.focused().unwrap().role(), Some(Role::ListItem));
+}
+
+#[test]
+fn the_search_filters_the_toppings() {
+    let mut ui = show(Page::SearchBox);
+    ui.click(Query::role(Role::Edit));
+    ui.type_text("ONION");
+    ui.find(Query::name("1 of 12 toppings"));
+    ui.find(Query::name("Onions"));
+    assert!(ui.try_find(Query::name("Garlic")).is_none());
+}
+
+#[test]
+fn the_dense_style_keeps_the_chosen_appearance() {
+    let mut ui = show(Page::Theme);
+    ui.click(Query::name("Dark"));
+    ui.click(Query::name("Dense branded style"));
+    let theme = ui.component().theme.clone();
+    assert_eq!(theme.appearance, Appearance::Dark);
+    assert_eq!(theme.metrics.corner_radius, 0.0);
+}

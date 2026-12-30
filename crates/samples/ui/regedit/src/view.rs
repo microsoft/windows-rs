@@ -1,16 +1,5 @@
 use super::*;
 
-fn command(name: &str, glyph: char) -> Stack {
-    subtle(row())
-        .width(Length::Fixed(32.0))
-        .height(Length::Fixed(32.0))
-        .align(Align::Center)
-        .justify(Align::Center)
-        .name(name)
-        .tooltip(name)
-        .child(icon(glyph).size(16.0))
-}
-
 pub fn browser(app: &Browser, cx: &ViewContext<Browser>) -> Element {
     let refresh = cx.callback(|()| Message::Refresh);
     let position = app.position;
@@ -18,22 +7,22 @@ pub fn browser(app: &Browser, cx: &ViewContext<Browser>) -> Element {
         .align(Align::Center)
         .spacing(4.0)
         .child(
-            command("Back", '\u{E72B}')
+            icon_button(icon('\u{E72B}').size(16.0), "Back")
                 .enabled(position > 0)
                 .on_click(cx.callback(move |()| Message::History(position.saturating_sub(1)))),
         )
         .child(
-            command("Forward", '\u{E72A}')
+            icon_button(icon('\u{E72A}').size(16.0), "Forward")
                 .enabled(position + 1 < app.history.len())
                 .on_click(cx.callback(move |()| Message::History(position + 1))),
         )
         .child(
-            command("Up", '\u{E74A}')
+            icon_button(icon('\u{E74A}').size(16.0), "Up")
                 .enabled(app.current().depth > 0)
                 .on_click(cx.callback(|()| Message::Up)),
         )
         .child(
-            command("Refresh", '\u{E72C}')
+            icon_button(icon('\u{E72C}').size(16.0), "Refresh")
                 .tooltip("Refresh (F5)")
                 .on_click(refresh.clone()),
         )
