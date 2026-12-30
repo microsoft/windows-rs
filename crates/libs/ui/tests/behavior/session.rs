@@ -405,6 +405,112 @@ fn focusing_a_text_area_out_of_view_shows_its_caret_and_a_short_one_whole() {
 }
 
 #[test]
+fn focusing_an_area_taller_than_the_exposed_view_keeps_the_reading_position() {
+    let mut ui = areas(|_| {
+        let content = column()
+            .child(button("Before").height(Length::Fixed(40.0)))
+            .child(
+                text_area("line\n".repeat(5))
+                    .height(Length::Fixed(160.0))
+                    .id("area"),
+            )
+            .child(column().height(Length::Fixed(300.0)));
+        column()
+            .child(scroll_view(content).height(Length::Fixed(200.0)))
+            .into()
+    })
+    .size(300.0, 100.0);
+    ui.wheel(Query::name("Before"), -80.0 / 48.0);
+    assert_eq!(top(&ui, "area"), -40.0);
+    ui.send(());
+    assert_eq!(top(&ui, "area"), -40.0);
+}
+
+#[test]
+fn a_tall_area_below_the_window_is_not_visible_in_a_larger_view() {
+    let mut ui = areas(|_| {
+        let content = column()
+            .child(button("Before").height(Length::Fixed(120.0)))
+            .child(text_area("line\n".repeat(20)).id("area"));
+        column()
+            .child(scroll_view(content).height(Length::Fixed(200.0)))
+            .into()
+    })
+    .size(300.0, 100.0);
+    assert!(!ui.find(Query::id("area")).is_visible());
+    ui.send(());
+    assert!(ui.find(Query::id("area")).is_visible());
+}
+
+#[test]
+fn clipped_overflow_does_not_count_as_a_visible_text_area() {
+    let mut ui = areas(|_| {
+        let field = text_area("line\n".repeat(20))
+            .height(Length::Fixed(300.0))
+            .id("area");
+        let content = column()
+            .child(button("Before").height(Length::Fixed(40.0)))
+            .child(row().height(Length::Fixed(40.0)).child(field))
+            .child(column().height(Length::Fixed(300.0)));
+        column()
+            .child(scroll_view(content).height(Length::Fixed(100.0)))
+            .into()
+    });
+    ui.wheel(Query::name("Before"), -2.0);
+    let area = ui.find(Query::id("area"));
+    assert!(area.bounds().bottom > 100.0 && !area.is_visible());
+    ui.send(());
+    assert_eq!(focused_id(&ui), "area");
+    assert!(ui.find(Query::id("area")).is_visible());
+
+    // The last line is outside the slot. Returning to the field can only show the slot.
+    ui.key(ctrl(VirtualKey::End));
+    ui.key(Shortcut::new(VirtualKey::Tab).shift());
+    assert_eq!(focused(&ui), "Before");
+    ui.wheel(Query::name("Before"), -2.0);
+    assert!(!ui.find(Query::id("area")).is_visible());
+    ui.send(());
+    assert!(ui.find(Query::id("area")).is_visible());
+}
+
+#[test]
+fn a_caret_beyond_the_right_edge_still_reveals_its_line() {
+    let mut ui = areas(|_| {
+        let text = "line\n".repeat(40) + &"long ".repeat(80);
+        let area = text_area(text)
+            .wrap(false)
+            .width(Length::Fixed(1200.0))
+            .id("area");
+        scroll_view(column().child(area)).into()
+    })
+    .size(300.0, 100.0);
+    ui.key(ctrl(VirtualKey::End));
+    let field = ui.find(Query::id("area")).bounds();
+    assert!(field.right > 300.0 && field.top < 0.0, "{field:?}");
+    ui.key(VirtualKey::Home);
+    assert_eq!(top(&ui, "area"), field.top);
+}
+
+#[test]
+fn focusing_an_editor_in_a_list_below_the_window_shows_its_caret() {
+    let mut ui = areas(|cx| {
+        let list = cx.list(5, 150.0, |_, index, _| {
+            if index == 1 {
+                text_area("line\n".repeat(20)).id("area").into()
+            } else {
+                label(format!("Item {index}")).into()
+            }
+        });
+        column().child(list.height(Length::Fixed(300.0))).into()
+    })
+    .size(300.0, 100.0);
+    assert!(!ui.find(Query::id("area")).is_visible());
+    ui.send(());
+    assert_eq!(focused_id(&ui), "area");
+    assert!(ui.find(Query::id("area")).is_visible());
+}
+
+#[test]
 fn a_fractional_view_origin_does_not_expose_the_editor_below_it() {
     let mut ui = areas(|_| {
         let content = column()

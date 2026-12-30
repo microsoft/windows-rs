@@ -1,14 +1,42 @@
 use super::*;
 
-/// Each ancestor and the child containing the target, innermost first. A popup's
-/// content is independent of the views around its anchor.
-fn layer_ancestors<'a>(path: &[&'a Node]) -> impl Iterator<Item = (&'a Node, &'a Node)> {
-    path.windows(2)
+/// A popup's content is independent of the views around its anchor.
+fn layer<'a>(path: &'a [&Node]) -> &'a [&'a Node] {
+    let popup = path.array_windows().rposition(|[node, child]| {
+        node.popup_content()
+            .is_some_and(|content| content.id == child.id)
+    });
+    &path[popup.map_or(0, |i| i + 1)..]
+}
+
+/// Clip to the slots that move with the target. An enclosing scroll view can still
+/// move it, so its current intersection is not a limit on the reveal.
+fn exposed(path: &[&Node], mut rect: Rect, window: Rect) -> Rect {
+    for (i, node) in path.iter().rev().enumerate() {
+        if i != 0 && node.scroll().is_some() {
+            return rect;
+        }
+        if let Some(slot) = node.clip {
+            rect = intersect(rect, slot);
+        }
+    }
+    intersect(rect, window)
+}
+
+/// Each scrolling ancestor, the child holding the target and the exposed viewport,
+/// innermost first.
+fn views<'a>(path: &'a [&Node], window: Rect) -> impl Iterator<Item = (&'a Node, &'a Node, Rect)> {
+    path.array_windows()
+        .enumerate()
         .rev()
-        .map(|pair| (pair[0], pair[1]))
-        .take_while(|(node, child)| {
-            node.popup_content()
-                .is_none_or(|content| content.id != child.id)
+        .filter_map(move |(i, &[node, child])| {
+            let viewport = match &node.kind {
+                NodeKind::List(list) if list.header && node.children[0].id == child.id => {
+                    list.header_band(node.bounds)
+                }
+                _ => node.scroll()?.0.viewport,
+            };
+            Some((node, child, exposed(&path[..=i], viewport, window)))
         })
 }
 
@@ -20,76 +48,81 @@ impl WindowState {
         if !self.has_area() {
             return;
         }
+        let window = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
         let root = self.root.as_mut().unwrap();
         let Some(path) = root.path(id) else {
             return;
         };
-        let ancestors: Vec<_> = layer_ancestors(&path)
-            .filter(|(node, _)| node.scroll().is_some())
-            .map(|(node, child)| (node.id, child.id))
-            .collect();
-        for (ancestor, within) in ancestors {
+        let path = layer(&path);
+        let target = path.last().unwrap();
+        // An empty element can mark a scroll position. Only stop when clipping
+        // removes a target's height, not when it started with none.
+        let marker = rect.height() == 0.0;
+        rect = exposed(path, rect, window);
+        // A caret can have zero width. If a slot hides its line, show the part of
+        // the field the slot can paint instead.
+        if !marker
+            && rect.height() <= 0.0
+            && matches!(&target.kind, NodeKind::TextField(field) if field.multiline)
+        {
+            rect = exposed(path, target.bounds, window);
+        }
+        // Release the path borrow before scrolling. Only nested views need a buffer.
+        let mut ancestors =
+            views(path, window).map(|(node, child, viewport)| (node.id, child.id, viewport));
+        let inner = ancestors.next();
+        let outer: Vec<_> = ancestors.collect();
+        for (ancestor, within, viewport) in inner.into_iter().chain(outer) {
+            if layout::is_empty(viewport) || (!marker && rect.height() <= 0.0) {
+                return;
+            }
             let node = root.find_mut(ancestor).unwrap();
             if let NodeKind::List(list) = &mut node.kind {
                 let position = node.children.iter().position(|child| child.id == within);
                 let position = position.unwrap();
-                let viewport = list.scroll.viewport;
                 // The header and rows scroll horizontally together.
                 let content = node.children[position].bounds;
                 self.stale_layout |= reveal_x(&mut list.scroll, content, &mut rect);
                 if list.header && position == 0 {
                     // The list does not scroll its header down, so only the part in the band
                     // above the rows, where it is painted, can be shown; the band if none is.
-                    let band = list.header_band(node.bounds);
-                    let top = rect.top.clamp(band.top, band.bottom);
-                    let bottom = rect.bottom.clamp(band.top, band.bottom);
-                    rect = if top < bottom {
-                        Rect::new(rect.left, top, rect.right, bottom)
-                    } else {
-                        Rect::new(rect.left, band.top, rect.right, band.bottom)
-                    };
+                    rect = intersect(rect, viewport);
+                    if rect.height() <= 0.0 {
+                        rect.top = viewport.top;
+                        rect.bottom = viewport.bottom;
+                    }
                     continue;
                 }
                 let index = list.row_index(position).unwrap();
                 let row = list.row_start(index);
                 let inset = rect.top - content.top;
-                let top = row + inset as f64;
                 let extent = list.extent();
                 let scroll = &mut list.scroll;
-                let offset = reveal_offset(scroll.offset, viewport.height(), top, rect.height());
-                let offset = offset.clamp(0.0, scroll.max_offset(extent));
-                if offset != scroll.offset {
-                    scroll.glide = None;
-                    scroll.offset = offset;
-                    self.stale_layout = true;
-                }
+                self.stale_layout |=
+                    reveal_y(scroll, extent, viewport, row + inset as f64, rect.height());
                 let top = scroll.content_top(row) + inset;
-                rect = Rect::new(rect.left, top, rect.right, top + rect.height());
+                rect = intersect(
+                    Rect::new(rect.left, top, rect.right, top + rect.height()),
+                    viewport,
+                );
                 continue;
             }
             let NodeKind::Scroll(view) = &mut node.kind else {
                 continue;
             };
             let scroll = &mut view.scroll;
-            let viewport = scroll.viewport;
             let content = node.children[0].bounds;
             if view.horizontal {
                 self.stale_layout |= reveal_x(scroll, content, &mut rect);
             }
             let pending = scroll.place_y(content, 0.0, rect);
             if pending.top >= viewport.top && pending.bottom <= viewport.bottom {
-                rect = pending;
+                rect = intersect(pending, viewport);
                 continue;
             }
             let top = (rect.top - content.top) as f64;
-            let offset = reveal_offset(scroll.offset, viewport.height(), top, rect.height())
-                .clamp(0.0, scroll.max_offset(view.extent as f64));
-            if offset != scroll.offset {
-                scroll.glide = None;
-                scroll.offset = offset;
-                self.stale_layout = true;
-            }
-            rect = scroll.place_y(content, 0.0, rect);
+            self.stale_layout |= reveal_y(scroll, view.extent as f64, viewport, top, rect.height());
+            rect = intersect(scroll.place_y(content, 0.0, rect), viewport);
         }
     }
 
@@ -179,7 +212,7 @@ impl<C: Component> Ui<C> {
         };
         if let NodeKind::TextField(field) = &node.kind
             && field.multiline
-            && let Some(shown) = shown_tall(root, id, node.bounds)
+            && let Some(shown) = shown_tall(root, id, node.bounds, self.windows[w].size)
         {
             if !shown {
                 let caret = field.display_caret();
@@ -201,30 +234,33 @@ impl<C: Component> Ui<C> {
 
 /// The innermost scroll view and the height available above its horizontal scrollbar.
 pub(super) fn paging_view(root: &Node, id: NodeId) -> Option<(NodeId, f32)> {
-    layer_ancestors(&root.path(id)?).find_map(|(node, _)| match &node.kind {
-        NodeKind::Scroll(view) => Some((node.id, view.scroll.viewport.height())),
-        _ => None,
-    })
+    layer(&root.path(id)?)
+        .array_windows()
+        .rev()
+        .find_map(|[node, _]| match &node.kind {
+            NodeKind::Scroll(view) => Some((node.id, view.scroll.viewport.height())),
+            _ => None,
+        })
 }
 
-/// For `rect`, the bounds of node `id`, taller than a list or scroll view around it, whether
-/// part of it shows through all of them; `None` if it fits in each. Views are taken innermost
-/// first, as [`WindowState::reveal_rect`] scrolls them: a pinned list header is clipped to the
-/// band above the rows, as it is painted, though the list does not scroll it down, and views
-/// around a popup do not clip its content.
-fn shown_tall(root: &Tree, id: NodeId, rect: Rect) -> Option<bool> {
+/// Whether a tall editor shows through all its clips at the pending offsets.
+/// `None` if it fits in each exposed viewport.
+fn shown_tall(root: &Tree, id: NodeId, rect: Rect, size: Vector2) -> Option<bool> {
+    let window = Rect::from_xywh(0.0, 0.0, size.x, size.y);
+    let path = root.path(id)?;
+    let path = layer(&path);
     let mut tall = false;
-    let mut shown = rect;
-    for (node, child) in layer_ancestors(&root.path(id)?) {
-        let (scroll, row, viewport) = match &node.kind {
-            NodeKind::Scroll(view) => (&view.scroll, Some(0.0), view.scroll.viewport),
+    let mut shown = exposed(path, rect, window);
+    for (node, child, viewport) in views(path, window) {
+        let (scroll, row) = match &node.kind {
+            NodeKind::Scroll(view) => (&view.scroll, Some(0.0)),
             NodeKind::List(list) if list.header && node.children[0].id == child.id => {
-                (&list.scroll, None, list.header_band(node.bounds))
+                (&list.scroll, None)
             }
             NodeKind::List(list) => {
                 let position = node.children.iter().position(|c| c.id == child.id)?;
                 let row = list.row_start(list.row_index(position)?);
-                (&list.scroll, Some(row), list.scroll.viewport)
+                (&list.scroll, Some(row))
             }
             _ => continue,
         };
@@ -235,7 +271,20 @@ fn shown_tall(root: &Tree, id: NodeId, rect: Rect) -> Option<bool> {
         }
         shown = intersect(shown, viewport);
     }
-    tall.then_some(shown.left < shown.right && shown.top < shown.bottom)
+    tall.then_some(!layout::is_empty(shown))
+}
+
+/// Aim for the exposed part of the viewport without changing the layout's scroll range.
+fn reveal_y(scroll: &mut ScrollState, extent: f64, viewport: Rect, top: f64, height: f32) -> bool {
+    let top = top - (viewport.top - scroll.viewport.top) as f64;
+    let offset = reveal_offset(scroll.offset, viewport.height(), top, height)
+        .clamp(0.0, scroll.max_offset(extent));
+    if offset == scroll.offset {
+        return false;
+    }
+    scroll.glide = None;
+    scroll.offset = offset;
+    true
 }
 
 /// The offset that shows a region at `top` of content, `height` tall, in a viewport at `offset`:
