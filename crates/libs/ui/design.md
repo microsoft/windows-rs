@@ -522,6 +522,16 @@ core can avoid. In each case, show how the change simplifies the app and library
   Keep memory pressure out of shared tests. A limited hardware probe faulted in the NVIDIA driver.
 - **Frames:** a turn to poll a newly started timer need not draw. Use paint deadlines for
   drawings, arrange only requesting layouts and keep drawing resources while declared.
+  A blink, drawing or fade alone keeps the published accessibility snapshot. Input or layout
+  changes in the same frame still publish, even when the pixels match. In five navigation
+  views, ten 16 ms clock advances in the WARP harness took 6-10% less time and made 73-83%
+  fewer Rust allocation requests with accessibility active. In Pulse's Memory view with smooth
+  graphs, 900 ms of simulated motion took 4.34 ms (4.27-4.51) vs 4.09 ms (3.95-4.13) and
+  2900 vs 1226 Rust allocation requests. These are medians of eight alternating release pairs
+  on an i9-12900K, WARP at 1000 by 680, 8 warmup and 24 measured demo samples per run. Sample
+  updates showed no clear timing change. Keep collecting pointer targets:
+  skipping them or reserving space for the last scene's command count cut allocation traffic
+  without a consistent timing improvement.
 - **Window pacing:** share the GPU device, not the frame queue. Each window has a waitable
   composition chain from its first frame. A busy chain waits for a wake without holding up
   the other windows. If the pixels match, check `EndDraw` and publish the hit targets and

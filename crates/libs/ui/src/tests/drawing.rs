@@ -48,6 +48,37 @@ fn a_due_request_needs_one_paint_even_if_the_host_skips_it() {
 }
 
 #[test]
+fn drawing_frames_reuse_the_access_snapshot_until_input_or_layout_changes() {
+    let mut ui = fixed(|_| {
+        column()
+            .child(button("First"))
+            .child(button("Second"))
+            .child(drawing(|draw| draw.request_frame()).height(Length::Fixed(50.0)))
+            .into()
+    });
+    ui.tick(base());
+    send(&mut ui, Event::FocusIn);
+    ui.access(MAIN).unwrap();
+    let (first, _) = present(&mut ui).unwrap();
+    ui.tick(at(16));
+    assert!(ui.needs_frame(MAIN));
+    assert!(present(&mut ui).is_none());
+    assert!(Arc::ptr_eq(&first, &ui.access(MAIN).unwrap()));
+
+    ui.tick(at(32));
+    key(&mut ui, VirtualKey::Tab, false);
+    let (second, events) = present(&mut ui).unwrap();
+    let focus = second.focus.unwrap();
+    assert_eq!(second.get(focus).unwrap().name, "Second");
+    assert!(events.contains(&AccessEvent::Focus(focus)));
+
+    ui.tick(at(48));
+    ui.resize(MAIN, Vector2::new(180.0, 300.0));
+    let (resized, _) = present(&mut ui).unwrap();
+    assert!(resized.get(focus).unwrap().bounds.right < second.get(focus).unwrap().bounds.right);
+}
+
+#[test]
 fn requested_frames_advance_time_without_rebuilding_view_or_layout() {
     struct Animated {
         views: Cell<usize>,
