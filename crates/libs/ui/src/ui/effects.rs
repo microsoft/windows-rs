@@ -31,18 +31,18 @@ impl<C: Component> Ui<C> {
         let mut effects = Effects::default();
         let window = &mut self.windows[w];
         let root = window.root.as_ref().unwrap();
-        let focused = window.input.focused();
+        let focused = window.input.focus();
         if window.input.event(event, root, window.size, &mut effects) {
             window.stale_frame = true;
         }
-        if let Some(id) = window.departing_editor(focused) {
+        if let Some(id) = window.departing_editor(focused.map(|(id, _)| id)) {
             self.edit(w, id, None, &mut effects);
         }
-        if focused != self.windows[w].input.focused()
+        if focused != self.windows[w].input.focus()
             && self.windows[w].input.focus_visible
-            && let Some(id) = self.windows[w].input.focused()
+            && let Some((id, link)) = self.windows[w].input.focus()
         {
-            self.reveal(w, id);
+            self.reveal(w, id, Some(link));
         }
         for (id, axis, scroll) in std::mem::take(&mut effects.scroll) {
             self.windows[w].scroll(id, axis, scroll, self.animate);
@@ -60,8 +60,8 @@ impl<C: Component> Ui<C> {
         for (id, range) in std::mem::take(&mut effects.reveals) {
             self.reveal_text(w, id, range);
         }
-        for id in std::mem::take(&mut effects.shows) {
-            self.reveal(w, id);
+        for (id, link) in std::mem::take(&mut effects.shows) {
+            self.reveal(w, id, link);
         }
         for (id, drag) in std::mem::take(&mut effects.fits) {
             self.fit(w, id, drag, &mut effects);
@@ -295,7 +295,7 @@ impl<C: Component> Ui<C> {
             self.edit(w, id, None, effects);
         }
         if self.windows[w].has_area() {
-            self.reveal(w, target);
+            self.reveal(w, target, Some(0));
         } else {
             self.windows[w].focus_reveal = Some(target);
         }
@@ -309,7 +309,7 @@ impl<C: Component> Ui<C> {
             .enumerate()
             .find_map(|(w, window)| Some((w, window.root.as_ref()?.find_marked(mark)?)));
         if let Some((w, id)) = found {
-            self.reveal(w, id);
+            self.reveal(w, id, None);
         }
     }
 }

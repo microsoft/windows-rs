@@ -419,6 +419,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   Keep Tab entry and Home/End consistent across groups. WinUI's SelectorBar remembers
   unselected focus on re-entry and RadioButtons ignores Home/End. Revisit those differences
   if an app needs them rather than adding a policy for each control.
+- **Focus on shrink:** keep a fully visible keyboard stop in view when a scroll viewport shrinks
+  with its window. Do not pull the user back to a stop they scrolled away from. A focused link's
+  bounds are those of its span, not the whole label. Lists and editors own selection and caret
+  visibility.
 - **Identity:** the app owns the collection and routes messages by the same stable id it uses
   to key the view. An index locates state only within the current view. Ignore messages for
   removed children and do not reuse ids while messages can still arrive. Key a separate editor

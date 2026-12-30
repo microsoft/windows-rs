@@ -442,6 +442,19 @@ fn project_index(rows: &[usize], key: Key) -> Option<usize> {
 }
 
 #[test]
+fn shrinking_keeps_a_focused_row_button_in_the_list_viewport() {
+    let mut ui = projects(None);
+    let list = Query::role(Role::List);
+    let before = ui.find(project_button()).bounds();
+    assert!(before.bottom <= ui.find(list.clone()).bounds().bottom);
+    ui = ui.size(300.0, 160.0);
+    let viewport = ui.find(list).bounds();
+    let button = ui.find(project_button());
+    assert!(button.is_focused() && button.is_visible());
+    assert!(button.bounds().top >= viewport.top && button.bounds().bottom <= viewport.bottom);
+}
+
+#[test]
 fn deleting_a_row_focuses_the_list_not_another_action() {
     for lookup in [None, Some(project_index as ProjectLookup)] {
         let mut ui = projects(lookup);

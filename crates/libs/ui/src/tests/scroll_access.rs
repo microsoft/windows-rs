@@ -215,6 +215,52 @@ fn rows_report_their_position_in_the_whole_list() {
 }
 
 #[test]
+fn reveal_targets_the_requested_link_without_moving_focus() {
+    struct Links;
+    impl Component for Links {
+        type Message = ();
+        fn update(&mut self, (): (), _: &mut Context<Self>) {}
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            let link = |name| span(name).on_click(Callback::new(|()| {}));
+            scroll_view(
+                label("")
+                    .id("links")
+                    .span(link("Start"))
+                    .span("\none\ntwo\nthree\nfour\nfive\nsix\nseven\n")
+                    .span(link("End"))
+                    .wrap(),
+            )
+            .into()
+        }
+    }
+    let mut ui = new_ui(Links);
+    ui.resize(MAIN, Vector2::new(240.0, 80.0));
+    let label = find(&ui.access(MAIN).unwrap(), "links").id;
+    send(&mut ui, Event::FocusIn);
+    send(
+        &mut ui,
+        Event::Action {
+            id: link_id(label, 1),
+            action: Action::Focus,
+        },
+    );
+    for index in [1, 0, 1] {
+        let id = link_id(label, index);
+        send(
+            &mut ui,
+            Event::Action {
+                id,
+                action: Action::Reveal,
+            },
+        );
+        let (tree, _) = present(&mut ui).unwrap();
+        assert_eq!(tree.focus, Some(link_id(label, 1)));
+        let link = tree.get(id).unwrap();
+        assert_eq!(link.visible, link.bounds, "{index}");
+    }
+}
+
+#[test]
 fn reveal_scrolls_lists_and_views_to_show_an_element() {
     let mut ui = scrolling();
     let tree = ui.access(MAIN).unwrap();

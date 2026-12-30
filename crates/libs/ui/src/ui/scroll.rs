@@ -12,7 +12,55 @@ fn layer_ancestors<'a>(path: &[&'a Node]) -> impl Iterator<Item = (&'a Node, &'a
         })
 }
 
+fn link_bounds(node: &Node, index: usize) -> Option<Rect> {
+    let NodeKind::Label { text, links, .. } = &node.kind else {
+        return None;
+    };
+    Some(Text::link_bounds(
+        node.bounds,
+        text.built()?,
+        links.get(index)?.range.clone(),
+    ))
+}
+
 impl WindowState {
+    /// Keep a fully visible keyboard stop in view on shrink. A user may have scrolled away
+    /// from it. Text fields reveal their caret and lists manage their own selection.
+    pub(super) fn visible_keyboard_target(&self) -> Option<NodeId> {
+        let id = self.input.focused()?;
+        if !self.input.shows_focus(id) {
+            return None;
+        }
+        let path = self.root.as_ref()?.path(id)?;
+        let target = path.last()?;
+        let rect = match target.kind {
+            NodeKind::Stack(..) => target.bounds,
+            _ => link_bounds(target, self.input.focused_link())?,
+        };
+        if rect.width() <= 0.0 || rect.height() <= 0.0 {
+            return None;
+        }
+        let mut scrolling = false;
+        for (ancestor, child) in layer_ancestors(&path) {
+            if child.clip.is_some_and(|clip| intersect(rect, clip) != rect) {
+                return None;
+            }
+            let viewport = match &ancestor.kind {
+                NodeKind::Scroll(view) => view.scroll.viewport,
+                NodeKind::List(list) if list.header && ancestor.children[0].id == child.id => {
+                    list.header_band(ancestor.bounds)
+                }
+                NodeKind::List(list) => list.scroll.viewport,
+                _ => continue,
+            };
+            if intersect(rect, viewport) != rect {
+                return None;
+            }
+            scrolling = true;
+        }
+        scrolling.then_some(id)
+    }
+
     /// Scrolls every scroll view containing a node, innermost first, until `rect`, a region of
     /// the node, is in view or as much of it as fits, starting from its top.
     pub(super) fn reveal_rect(&mut self, id: NodeId, mut rect: Rect) {
@@ -169,7 +217,7 @@ impl<C: Component> Ui<C> {
     /// left where it is if any of it shows, as the reader placed it, and otherwise shows its
     /// caret line rather than its first. A list also scrolls to its selected row, which holds
     /// its focus for assistive technology.
-    pub(super) fn reveal(&mut self, w: usize, id: NodeId) {
+    pub(super) fn reveal(&mut self, w: usize, id: NodeId, link: Option<usize>) {
         let Some(root) = self.windows[w].root.as_ref() else {
             return;
         };
@@ -186,7 +234,12 @@ impl<C: Component> Ui<C> {
             }
             return;
         }
-        let rect = node.bounds;
+        // Layout snaps the scrolled content to pixels. Round out so it cannot clip the link.
+        let rect = link
+            .and_then(|index| link_bounds(node, index))
+            .map_or(node.bounds, |bounds| {
+                layout::covering_pixels(bounds, self.windows[w].scale)
+            });
         let selected = match &node.kind {
             NodeKind::List(list) => list.selected,
             _ => None,

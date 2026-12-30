@@ -119,18 +119,13 @@ impl Draws {
             Self::Polygon(points, _) => around(points, 0.0),
         };
         // Clips keep the whole of a pixel their edge rounds to, so compare whole pixels.
-        let pixels = |rect: Rect| {
-            Rect::new(
-                (rect.left * scale).floor() / scale,
-                (rect.top * scale).floor() / scale,
-                (rect.right * scale).ceil() / scale,
-                (rect.bottom * scale).ceil() / scale,
-            )
-        };
         if is_empty(ink) {
             return Rect::default();
         }
-        intersect(pixels(ink), pixels(clip))
+        intersect(
+            layout::covering_pixels(ink, scale),
+            layout::covering_pixels(clip, scale),
+        )
     }
 }
 

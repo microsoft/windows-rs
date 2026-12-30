@@ -728,14 +728,8 @@ impl AccessTree {
             if !matches!(hint, Hint::Row { .. }) {
                 self.nodes[index].focusable = false;
             }
-            let origin = Text::origin(node.bounds, line);
             for (link, range) in links.iter().map(|link| &link.range).enumerate() {
-                let bounds = line
-                    .range_bounds(range.clone())
-                    .into_iter()
-                    .map(|rect| rect.offset(origin.x, origin.y))
-                    .reduce(union)
-                    .unwrap_or(Rect::from_xywh(origin.x, origin.y, 0.0, 0.0));
+                let bounds = Text::link_bounds(node.bounds, line, range.clone());
                 let id = link_id(node.id, link);
                 let visible = intersect(bounds, visible);
                 let element =
@@ -952,15 +946,6 @@ pub(crate) fn link_id(label: NodeId, index: usize) -> NodeId {
 pub(crate) fn split_link(id: NodeId) -> Option<(NodeId, usize)> {
     let link = id.0 >> 48;
     (link != 0).then(|| (NodeId(id.0 & ((1 << 48) - 1)), link as usize - 1))
-}
-
-fn union(a: Rect, b: Rect) -> Rect {
-    Rect::new(
-        a.left.min(b.left),
-        a.top.min(b.top),
-        a.right.max(b.right),
-        a.bottom.max(b.bottom),
-    )
 }
 
 /// The role a node is exposed with, or `None` if only what is inside it is exposed.

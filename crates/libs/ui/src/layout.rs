@@ -873,6 +873,16 @@ fn fill_list(
     }
 }
 
+/// The smallest rectangle of whole device pixels containing `rect`.
+pub(crate) fn covering_pixels(rect: Rect, scale: f32) -> Rect {
+    Rect::new(
+        (rect.left * scale).floor() / scale,
+        (rect.top * scale).floor() / scale,
+        (rect.right * scale).ceil() / scale,
+        (rect.bottom * scale).ceil() / scale,
+    )
+}
+
 pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {
     let left = a.left.max(b.left);
     let top = a.top.max(b.top);

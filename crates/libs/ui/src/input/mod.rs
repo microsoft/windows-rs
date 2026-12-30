@@ -112,7 +112,7 @@ pub(crate) struct Effects {
     /// Ranges of text fields to scroll into view.
     pub reveals: Vec<(NodeId, Range<Shown>)>,
     /// Nodes to scroll into view.
-    pub shows: Vec<NodeId>,
+    pub shows: Vec<(NodeId, Option<usize>)>,
     pub capture: Option<bool>,
     pub track_leave: bool,
     /// Editors whose composition ended locally while the IME may still hold it.
@@ -680,7 +680,7 @@ impl Input {
                     let scope = root.top_popup().map_or(root.root(), |(_, content)| content);
                     if let Some(&first) = self.stops(root, scope).first() {
                         self.focus_stop(first);
-                        effects.shows.push(first.0);
+                        effects.shows.push((first.0, Some(first.1)));
                     }
                 }
             }
@@ -818,7 +818,7 @@ impl Input {
                 return;
             }
             match action {
-                Action::Reveal => effects.shows.push(label),
+                Action::Reveal => effects.shows.push((label, Some(link))),
                 _ if !node.enabled => {}
                 Action::Focus => {
                     self.focus_stop((label, link));
@@ -838,7 +838,7 @@ impl Input {
                         .push((id, Shown::new(range.start)..Shown::new(range.end)));
                 }
             }
-            Action::Reveal => effects.shows.push(id),
+            Action::Reveal => effects.shows.push((id, None)),
             _ if !node.enabled => {}
             Action::Scroll(axis, scroll) => {
                 if let NodeKind::List(_) | NodeKind::Scroll(_) = &node.kind {

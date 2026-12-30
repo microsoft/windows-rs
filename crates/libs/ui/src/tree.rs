@@ -575,6 +575,23 @@ impl Text {
         )
     }
 
+    /// The rectangle enclosing all lines of a link, in window coordinates.
+    pub fn link_bounds(bounds: Rect, line: &TextLine, range: Range<usize>) -> Rect {
+        let origin = Self::origin(bounds, line);
+        line.range_bounds(range)
+            .into_iter()
+            .reduce(|a, b| {
+                Rect::new(
+                    a.left.min(b.left),
+                    a.top.min(b.top),
+                    a.right.max(b.right),
+                    a.bottom.max(b.bottom),
+                )
+            })
+            .unwrap_or_default()
+            .offset(origin.x, origin.y)
+    }
+
     /// The size of the text within `available` width. Wrapped text is as tall as its lines.
     pub fn measure(&mut self, text_system: &TextSystem, available: f32) -> Vector2 {
         self.constrain(text_system, available);

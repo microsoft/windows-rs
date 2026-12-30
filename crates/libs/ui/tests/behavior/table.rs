@@ -594,6 +594,21 @@ fn offset_x(harness: &Harness<Items>, start: f32) -> f32 {
 }
 
 #[test]
+fn shrinking_a_table_keeps_the_focused_header_in_view() {
+    let mut ui = items((0..100).collect());
+    ui.send(ItemsMessage::Resize(0, ColumnWidth::Fixed(300.0)));
+    ui.click(row_of(0));
+    ui.key(Shortcut::new(VirtualKey::Tab).shift());
+    assert_eq!(focused(&ui), "Value");
+    let before = ui.focused().unwrap().bounds();
+    assert!(before.left >= 0.0 && before.right <= 300.0 && before.right > 200.0);
+    ui = ui.size(200.0, 300.0);
+    assert_eq!(focused(&ui), "Value");
+    let after = ui.focused().unwrap().bounds();
+    assert!(after.left >= 0.0 && after.right <= 200.0, "{after:?}");
+}
+
+#[test]
 fn the_keyboard_scrolls_columns_and_reveals_a_focused_header() {
     let mut harness = items((0..100).collect());
     // The columns are wider than the table, so it scrolls horizontally.

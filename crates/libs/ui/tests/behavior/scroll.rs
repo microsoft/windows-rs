@@ -137,6 +137,142 @@ fn keyboard_focus_scrolls_into_view() {
 }
 
 #[test]
+fn shrinking_a_strip_keeps_the_visible_keyboard_target_in_view() {
+    let mut ui = app(|_| {
+        scroll_view(row().roving_axis(Roving::Focus).children(
+            ["First", "Middle", "Last"].map(|name| button(name).width(Length::Fixed(80.0))),
+        ))
+        .horizontal(true)
+        .into()
+    });
+    ui.key(VirtualKey::End);
+    assert_eq!(focused(&ui), "Last");
+    for width in [220.0, 120.0] {
+        ui = ui.size(width, 100.0);
+        let last = ui.focused().unwrap();
+        assert_eq!(last.name(), "Last");
+        assert!(last.is_visible() && last.bounds().right <= width);
+    }
+}
+
+#[test]
+fn tab_reveals_the_next_link_in_the_same_label() {
+    let mut ui = app(|_| {
+        let link = |name| span(name).on_click(Callback::new(|()| {}));
+        scroll_view(
+            column().child(button("Before")).child(
+                label("")
+                    .span(link("Start"))
+                    .span("\none\ntwo\nthree\nfour\nfive\nsix\nseven\n")
+                    .span(link("End"))
+                    .wrap(),
+            ),
+        )
+        .into()
+    })
+    .size(240.0, 80.0);
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "Start");
+    ui.key(VirtualKey::Tab);
+    let link = ui.focused().unwrap();
+    assert_eq!(link.name(), "End");
+    assert!(link.is_visible() && link.bounds().bottom <= 80.0);
+}
+
+#[test]
+fn shrinking_keeps_the_focused_link_in_a_tall_label_visible() {
+    let mut ui = app(|_| {
+        scroll_view(
+            column().child(button("Before")).child(
+                label("one\ntwo\nthree\nfour\nfive\nsix\nseven\n")
+                    .span(span("Help").on_click(Callback::new(|()| {})))
+                    .wrap(),
+            ),
+        )
+        .into()
+    });
+    ui.key(VirtualKey::Tab);
+    let link = ui.focused().unwrap();
+    assert_eq!(link.name(), "Help");
+    assert!(link.is_visible() && link.bounds().top > 80.0);
+    ui = ui.size(240.0, 80.0);
+    let link = ui.focused().unwrap();
+    assert!(link.is_visible() && link.bounds().bottom <= 80.0);
+}
+
+#[test]
+fn successive_resizes_keep_the_whole_link_in_view_at_the_pixel_boundary() {
+    for scale in [1.0, 1.25, 1.5] {
+        let mut ui = app(|_| {
+            scroll_view(
+                column().child(button("Before")).child(
+                    label("one\ntwo\nthree\nfour\nfive\nsix\nseven\n")
+                        .span(span("Help").on_click(Callback::new(|()| {})))
+                        .span("\nmore")
+                        .wrap(),
+                ),
+            )
+            .into()
+        })
+        .scale(scale);
+        ui.key(VirtualKey::Tab);
+        for height in [80.0, 64.0] {
+            ui = ui.size(240.0, height);
+            let link = ui.focused().unwrap();
+            assert_eq!(link.name(), "Help");
+            assert!(link.bounds().top >= 0.0 && link.bounds().bottom <= height);
+        }
+    }
+}
+
+#[test]
+fn shrinking_does_not_scroll_a_visible_link_back_to_the_start_of_its_label() {
+    let mut ui = app(|_| {
+        scroll_view(
+            column()
+                .child(button("Before"))
+                .child(
+                    label("one\ntwo\nthree\nfour\nfive\nsix\nseven\n")
+                        .span(span("Help").on_click(Callback::new(|()| {})))
+                        .wrap(),
+                )
+                .child(row().height(Length::Fixed(400.0))),
+        )
+        .id("view")
+        .into()
+    })
+    .size(240.0, 300.0);
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "Help");
+    ui.wheel(Query::id("view"), -2.0);
+    ui.advance(Duration::from_secs(1));
+    let before = ui.focused().unwrap().bounds();
+    assert!(before.top >= 0.0 && before.bottom < 250.0);
+    ui = ui.size(240.0, 250.0);
+    assert_eq!(ui.focused().unwrap().bounds(), before);
+}
+
+#[test]
+fn shrinking_does_not_undo_scrolling_away_from_keyboard_focus() {
+    let mut ui = app(|_| {
+        scroll_view(
+            column()
+                .children((0..20).map(|i| button(format!("Item {i}")).height(Length::Fixed(40.0)))),
+        )
+        .id("view")
+        .into()
+    });
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "Item 1");
+    ui.wheel(Query::id("view"), -4.0);
+    ui.advance(Duration::from_secs(1));
+    let top = ui.focused().unwrap().bounds().top;
+    assert!(top < -40.0);
+    ui = ui.size(260.0, 180.0);
+    assert_eq!(ui.focused().unwrap().bounds().top, top);
+}
+
+#[test]
 fn keyboard_focus_scrolls_nested_views_innermost_first() {
     let mut harness = scroller(true);
     // The inner view spans 400 to 500 in the outer content. Its last item is at 160 to 200

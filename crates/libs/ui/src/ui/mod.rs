@@ -607,9 +607,17 @@ impl<C: Component> Ui<C> {
         let Some(w) = self.find(id) else {
             return;
         };
-        if self.windows[w].size != size {
-            self.windows[w].size = size;
-            self.windows[w].stale_layout = true;
+        let window = &mut self.windows[w];
+        if window.size != size {
+            if size.x > 0.0
+                && size.y > 0.0
+                && (size.x < window.size.x || size.y < window.size.y)
+                && window.focus_reveal.is_none()
+            {
+                window.focus_reveal = window.visible_keyboard_target();
+            }
+            window.size = size;
+            window.stale_layout = true;
         }
     }
 
@@ -988,7 +996,8 @@ impl<C: Component> Ui<C> {
         if let Some(id) = window.focus_reveal.take()
             && window.input.focused() == Some(id)
         {
-            self.reveal(w, id);
+            let link = window.input.focused_link();
+            self.reveal(w, id, Some(link));
             self.layout_pass(w, reveal_on_rewrap);
         }
         if let Some(id) = self.windows[w].caret_reveal.take()
