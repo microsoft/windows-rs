@@ -91,7 +91,8 @@ pub(crate) struct WindowState {
     painted: Vec<Target>,
     scale: f32,
     blink: Blink,
-    blink_due: bool,
+    /// A blink, drawing or fade needs paint but does not change the accessibility tree.
+    paint_due: bool,
     caret_bounds: Option<Rect>,
     /// The commands of the last painted frame, until drawing or presentation fails.
     pub shown: Option<Scene>,
@@ -118,7 +119,7 @@ pub(crate) struct WindowState {
     style: WindowStyle,
     /// The accessibility snapshot last published, once assistive technology has asked for one.
     access: Option<Arc<AccessTree>>,
-    /// The snapshot of the last painted frame, published when the frame is submitted.
+    /// A replacement snapshot, if the painted frame needs one, pending submission.
     painted_access: Option<AccessTree>,
     /// The frames painted, which state fades compare to know whether a stack was in view.
     frames: u64,
@@ -214,7 +215,7 @@ impl WindowState {
             painted: Vec::new(),
             scale: 1.0,
             blink: Blink::default(),
-            blink_due: false,
+            paint_due: false,
             caret_bounds: None,
             shown: None,
             animated: Vec::new(),
@@ -350,7 +351,7 @@ impl<C: Component> Ui<C> {
             if window.repaint_due(self.executor.now()) {
                 // The frame stays stale until painted, even if the host skips it.
                 window.repaint = None;
-                window.stale_frame = true;
+                window.paint_due = true;
             }
         }
         self.sync_blink();
@@ -370,7 +371,7 @@ impl<C: Component> Ui<C> {
                 self.blink_timeout,
             ) && window.caret_bounds.is_some()
             {
-                window.blink_due = true;
+                window.paint_due = true;
             }
         }
     }
@@ -716,7 +717,7 @@ impl<C: Component> Ui<C> {
         };
         let window = &self.windows[w];
         window.has_area()
-            && (self.stale_view || window.stale_layout || window.stale_frame || window.blink_due)
+            && (self.stale_view || window.stale_layout || window.stale_frame || window.paint_due)
     }
 
     /// The pointer's shape, or `None` when the pointer is outside the window.
@@ -1063,15 +1064,10 @@ impl<C: Component> Ui<C> {
             self.rearrange(w);
         }
         self.prepare_visible_text(w);
-        let now = self.executor.now();
         let window = &mut self.windows[w];
-        // Assistive technology sees nothing of a blink.
-        let blink = window.blink_due
-            && !window.stale_frame
-            && !window.stale_layout
-            && !window.repaint_due(now);
+        let paint_only = window.paint_due && !window.stale_frame && !window.stale_layout;
         window.stale_frame = false;
-        window.blink_due = false;
+        window.paint_due = false;
         window.painted.clear();
         window.painted_access = None;
         window.frames += 1;
@@ -1103,7 +1099,7 @@ impl<C: Component> Ui<C> {
             }
         };
         let damage = self.paint_tree(w, surface, retained);
-        if !blink && self.windows[w].access.is_some() {
+        if !paint_only && self.windows[w].access.is_some() {
             self.windows[w].painted_access = Some(self.build_access(w));
         }
         damage
@@ -1146,9 +1142,8 @@ impl<C: Component> Ui<C> {
         damage
     }
 
-    /// Publishes geometry once the pixels were submitted or matched the last submission. Once
-    /// assistive technology has asked for a snapshot, also returns the frame's snapshot and what
-    /// changed since the last one.
+    /// Publishes geometry once the pixels were submitted or matched the last submission.
+    /// Returns a new accessibility snapshot and its changes only when one was built.
     pub fn submitted(&mut self, id: WindowId) -> Option<(Arc<AccessTree>, Vec<AccessEvent>)> {
         let w = self.find(id)?;
         let window = &mut self.windows[w];
@@ -1181,7 +1176,7 @@ impl<C: Component> Ui<C> {
     }
 
     /// The last published accessibility snapshot. The first call builds one from the current
-    /// layout; from then on, each painted frame builds one, published when it is submitted.
+    /// layout. Frames that only repaint reuse it; other frames publish a new one on submission.
     pub fn access(&mut self, id: WindowId) -> Option<Arc<AccessTree>> {
         self.prepare();
         let w = self.find(id)?;
