@@ -333,7 +333,7 @@ pub struct Table {
 
 /// Creates a table from its columns and a list of rows built with [`TableColumns::row`]. The list
 /// fills the space under the header and keeps its selection, keyboard navigation, and
-/// virtualization.
+/// virtualization. The table inherits the list's width and height unless set on the table.
 pub fn table(columns: &TableColumns, list: List) -> Table {
     Table {
         frame: Frame::default(),
@@ -401,12 +401,8 @@ impl From<Table> for Element {
                 value.on_resize.as_ref(),
             ))
             .child(separator);
-        let list = value
-            .list
-            .header(header)
-            .role(Role::Table)
-            .width(Length::Fill(1.0))
-            .height(Length::Fill(1.0));
-        value.frame.apply(list)
+        value
+            .frame
+            .apply(value.list.header(header).role(Role::Table))
     }
 }

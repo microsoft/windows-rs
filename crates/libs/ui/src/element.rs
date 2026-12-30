@@ -580,6 +580,11 @@ impl Frame {
     }
 }
 
+/// The default for elements that need a viewport before they can produce their content.
+pub(crate) fn fill_space<T: Framed>(element: T) -> T {
+    element.width(Length::Fill(1.0)).height(Length::Fill(1.0))
+}
+
 /// Size and identity methods shared by element builders.
 pub trait Framed: Sized {
     /// The builder's frame.
@@ -1413,8 +1418,8 @@ impl From<Image> for Element {
 
 /// Draws custom content, such as a chart. Created with [`drawing`].
 ///
-/// A drawing has no size of its own: set its [width](Framed::width) and
-/// [height](Framed::height), or give it a [`Length::Fill`] share. Its callback draws with a
+/// A drawing has no size of its own. Its [width](Framed::width) and [height](Framed::height)
+/// default to `Length::Fill(1.0)`. Its callback draws with a
 /// [`Draw`] in device-independent pixels from the drawing's top-left corner, clipped to its
 /// bounds. The callback runs each time the window paints, and each view replaces it, so a drawing
 /// of the component's state is redrawn after a message changes that state. Colors are theme
@@ -1451,13 +1456,13 @@ pub fn drawing(draw: impl Fn(&Draw) + 'static) -> Drawing {
 
 impl Drawing {
     pub(crate) fn new(paint: impl Fn(&Draw, Option<&Place>) + 'static) -> Self {
-        Self {
+        fill_space(Self {
             frame: Frame::default(),
             content: DrawingContent {
                 paint: Box::new(paint),
                 place: None,
             },
-        }
+        })
     }
 
     /// Retains the drawing as an image and moves it without redrawing its contents.
@@ -1859,7 +1864,7 @@ impl From<Window> for Element {
 /// A vertically scrolling list of uniform-height rows. Created with [`ViewContext::list`].
 ///
 /// The list builds the visible rows and can keep rows with keyboard focus or open popups.
-/// Give the list a `Fill` or `Fixed` size; it has no content size.
+/// Its width and height default to `Length::Fill(1.0)`. The rows do not size the list.
 /// A list with a [`header`](Self::header) also scrolls horizontally when the header is wider
 /// than the list.
 pub struct List {
@@ -2025,7 +2030,7 @@ impl<C: Component> ViewContext<C> {
         let rows = self.builder(move |component, (index, tree_row), cx: &Self| {
             row(component, index, &cx.with_tree_row(tree_row))
         });
-        List {
+        fill_space(List {
             frame: Frame::default(),
             data: ListData {
                 count,
@@ -2053,7 +2058,7 @@ impl<C: Component> ViewContext<C> {
                     },
                 }),
             },
-        }
+        })
     }
 }
 

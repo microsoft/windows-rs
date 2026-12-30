@@ -53,8 +53,6 @@ impl Component for Rows {
                         .into()
                 })
                 .name("Items")
-                .width(Length::Fill(1.0))
-                .height(Length::Fill(1.0))
                 .selected(self.selected)
                 .on_select(cx.callback(Message::Select)),
             )

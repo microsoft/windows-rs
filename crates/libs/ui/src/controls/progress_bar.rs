@@ -58,11 +58,9 @@ impl From<ProgressBar> for Element {
     fn from(value: ProgressBar) -> Self {
         let stack = row().align(Align::Center).min_width(100.0).min_height(4.0);
         let stack = if value.indeterminate {
-            stack.role(Role::ProgressBar).child(
-                drawing(sweep)
-                    .width(Length::Fill(1.0))
-                    .height(Length::Fixed(4.0)),
-            )
+            stack
+                .role(Role::ProgressBar)
+                .child(drawing(sweep).height(Length::Fixed(4.0)))
         } else {
             let fraction = if value.fraction.is_nan() {
                 0.0

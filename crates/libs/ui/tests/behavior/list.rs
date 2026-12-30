@@ -197,8 +197,6 @@ impl Component for Rows {
                 label(format!("Row {index}")).into()
             }
         })
-        .height(Length::Fill(1.0))
-        .width(Length::Fill(1.0))
         .selected(self.selected)
         .on_select(cx.callback(|index| index))
         .into()

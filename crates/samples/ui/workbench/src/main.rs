@@ -215,7 +215,6 @@ impl Workbench {
             })
             .name("Projects")
             .find(cx.builder(|app, Key(id), _| app.index(id)))
-            .height(Length::Fill(1.0))
             .selected(selected)
             .on_select(cx.callback(Message::Select));
         column()
