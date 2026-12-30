@@ -406,6 +406,20 @@ fn clearing_search_is_one_undo_step() {
 }
 
 #[test]
+fn the_title_bar_shows_the_pulse_icon() {
+    for scale in [1.0, 1.5, 2.0] {
+        let frame = demo().size(800.0, 420.0).scale(scale).screenshot();
+        // Scan down the left side of the tile, across the white trace.
+        let column = (12.0 * scale) as u32..(24.0 * scale) as u32;
+        let mut pixels = column.map(|y| frame.pixel((15.0 * scale) as u32, y));
+        let teal = |[r, g, b]: [u8; 3]| r < 40 && g > 90 && b > 90;
+        assert!(pixels.any(teal));
+        assert!(pixels.any(|[r, g, b]| r > 220 && g > 220 && b > 220));
+        assert!(pixels.any(teal));
+    }
+}
+
+#[test]
 fn the_title_bar_keeps_the_commands_and_a_drag_area_at_minimum_width() {
     let mut ui = demo().size(800.0, 420.0).scale(1.5);
     ui.click(Query::name("Pause"));

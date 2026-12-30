@@ -269,8 +269,8 @@ checks the native frame. Still to do:
 
 - Decide whether taller strips need taller buttons. The system's are about 30 DIPs high and stay at
   the top, so they sit above the center of a strip that holds a 32 DIP control and padding.
-- Check button alignment and hit testing across DPI changes, Windows 10 and an auto-hide
-  taskbar, which a maximized custom frame can cover.
+- Check window icons, button alignment and hit testing across DPI changes, Windows 10 and an
+  auto-hide taskbar, which a maximized custom frame can cover.
 - Build overflow as a control (#5535), not window policy.
 - Treat Mica, Acrylic and transparency separately.
 

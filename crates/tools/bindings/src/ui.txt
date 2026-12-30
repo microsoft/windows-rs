@@ -27,6 +27,7 @@
     CS_VREDRAW
     CW_USEDEFAULT
     DefWindowProcW
+    DestroyIcon
     DestroyWindow
     DispatchMessageW
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
@@ -89,6 +90,8 @@
     HTCLIENT
     HTTOP
     HWND_MESSAGE
+    ICON_BIG
+    ICON_SMALL
     HWND_NOTOPMOST
     HWND_TOPMOST
     IDC_ARROW
@@ -139,9 +142,12 @@
     SetWindowPlacement
     SetWindowPos
     SetWindowTextW
+    SHDefExtractIconW
     SM_CXDOUBLECLK
     SM_CXDRAG
+    SM_CXICON
     SM_CXPADDEDBORDER
+    SM_CXSMICON
     SM_CYCAPTION
     SM_CYDOUBLECLK
     SM_CYDRAG
@@ -236,6 +242,7 @@
     WM_QUIT
     WM_SETCURSOR
     WM_SETFOCUS
+    WM_SETICON
     WM_SETTINGCHANGE
     WM_SIZE
     WM_SYSCHAR

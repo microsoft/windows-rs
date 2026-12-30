@@ -3,9 +3,55 @@
 use super::*;
 use bindings::*;
 use std::cell::Cell;
+use std::os::windows::ffi::OsStrExt;
 use std::ptr::NonNull;
 use std::sync::OnceLock;
 use windows_core::{Error, PCWSTR};
+
+/// `WM_SETICON` borrows both handles until replacement or window destruction.
+pub(super) struct Icons {
+    pub dpi: u32,
+    pub small: HICON,
+    pub large: HICON,
+}
+
+impl Icons {
+    pub fn load(dpi: u32) -> Option<Self> {
+        let path = std::env::current_exe().ok()?;
+        let path: Vec<_> = path.as_os_str().encode_wide().chain([0]).collect();
+        unsafe {
+            let small = GetSystemMetricsForDpi(SM_CXSMICON, dpi) as u32;
+            let large = GetSystemMetricsForDpi(SM_CXICON, dpi) as u32;
+            let mut icons = Self {
+                dpi,
+                small: core::ptr::null_mut(),
+                large: core::ptr::null_mut(),
+            };
+            // Shell index zero selects the first group, not resource ID 1. S_FALSE means
+            // the executable has no icon. An inaccessible file also leaves the default alone.
+            let result = SHDefExtractIconW(
+                PCWSTR(path.as_ptr()),
+                0,
+                0,
+                &mut icons.large,
+                &mut icons.small,
+                large | (small << 16),
+            );
+            (result == HRESULT(0) && !icons.large.is_null() && !icons.small.is_null())
+                .then_some(icons)
+        }
+    }
+}
+
+impl Drop for Icons {
+    fn drop(&mut self) {
+        for icon in [self.small, self.large] {
+            if !icon.is_null() {
+                unsafe { DestroyIcon(icon).ok().unwrap() };
+            }
+        }
+    }
+}
 
 /// Receives a window's messages, including those that arrive while it is already handling one.
 /// Returns `None` for default processing.
