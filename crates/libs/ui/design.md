@@ -412,6 +412,10 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Control policy:** watch `Stack::fit_group`, `Drag::fit`, list trees and headers, popup
   positioning and table-specific UIA logic. Extract a common rule when another control needs
   it. Move roving focus off `Stack` when a second container needs it.
+- **Scroll placement:** scrolling translates content by whole pixels relative to the viewport.
+  Moving a parent must not change a child's rounding at a half pixel. Round cumulative row
+  boundaries before scrolling so a row keeps its height. Clip to the allocated pixels and
+  use the same boundaries to find the first and last visible rows.
 - **Roving focus:** tabs, Pulse's title bar, the navigation pane and the Settings radio group
   share bounded movement along a stack. Keep it opt-in: the Gallery's wrapping chips sit in a
   column but need both axes. Resolve the group in the focus traversal, not in a key handler:

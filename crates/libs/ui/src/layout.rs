@@ -480,6 +480,20 @@ fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Placement) {
 }
 
 impl ScrollState {
+    /// Snap positions and offsets in content space. Moving the viewport must not change
+    /// the result, and scrolling to a boundary must cancel that boundary exactly.
+    pub fn content_pixels(&self, distance: f64) -> f64 {
+        (distance * self.scale as f64).round_ties_even()
+    }
+
+    pub fn content_left(&self) -> f32 {
+        self.viewport.left - (self.content_pixels(self.offset_x) / self.scale as f64) as f32
+    }
+
+    pub fn content_top(&self, row: f64) -> f32 {
+        self.viewport.top + (row - self.content_pixels(self.offset) / self.scale as f64) as f32
+    }
+
     /// The viewport and horizontal extent. Reserve space for the bar only if it scrolls.
     fn fit_width(mut bounds: Rect, width: f32, fit: &Fit) -> (Rect, f32) {
         if fit.exceeds(width, bounds.width()) {
@@ -527,9 +541,12 @@ fn arrange_scroll(
         viewport.height()
     };
     scroll.clamp_y(view.extent as f64);
-    let left = bounds.left - scroll.offset_x as f32;
-    let top = bounds.top - scroll.offset as f32;
-    let content = Rect::from_xywh(left, top, width, view.extent);
+    let content = Rect::from_xywh(
+        scroll.content_left(),
+        scroll.content_top(0.0),
+        width,
+        view.extent,
+    );
     arrange(child, content, realize);
 }
 
@@ -690,14 +707,7 @@ fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
     } else {
         let scroll = match &mut node.kind {
             NodeKind::List(list) => {
-                fill_list(
-                    node.id,
-                    list,
-                    &mut node.children,
-                    node.bounds.left,
-                    node.enabled,
-                    realize,
-                );
+                fill_list(node.id, list, &mut node.children, node.enabled, realize);
                 Some((&list.scroll, list.header as usize))
             }
             NodeKind::Scroll(view) => Some((&view.scroll, 0)),
@@ -828,7 +838,7 @@ fn arrange_list(
     let viewport = realize.fit.snap(viewport);
     list.scroll.arrange(viewport, width, &realize.fit);
     list.scroll.clamp_y(list.extent());
-    let left = bounds.left - list.scroll.offset_x as f32;
+    let left = list.scroll.content_left();
     if let (Some(header), _) = list.split_mut(children) {
         let height = header.desired.y;
         let place = Rect::from_xywh(left, bounds.top, width, height);
@@ -836,11 +846,22 @@ fn arrange_list(
     }
 }
 
+impl ListState {
+    fn row_slot(&self, index: usize) -> Rect {
+        let left = self.scroll.content_left();
+        Rect::new(
+            left,
+            self.scroll.content_top(self.row_start(index)),
+            left + self.scroll.extent_x,
+            self.scroll.content_top(self.row_start(index + 1)),
+        )
+    }
+}
+
 fn fill_list(
     id: NodeId,
     list: &mut ListState,
     children: &mut Vec<Node>,
-    left: f32,
     enabled: bool,
     realize: &mut Realize,
 ) {
@@ -855,20 +876,17 @@ fn fill_list(
             metrics: realize.metrics,
         },
     );
-    let viewport = list.scroll.viewport;
     let width = list.scroll.extent_x;
-    let left = left - list.scroll.offset_x as f32;
     let (_, rows) = list.split_mut(children);
     let fit = realize.placement.fit;
     for (index, child) in list.indices().zip(rows.iter_mut()) {
         measure(child, width, &fit);
-        let top = viewport.top + list.row_top(index);
-        let bottom = viewport.top + list.row_top(index + 1);
-        let slot = Rect::new(left, top, left + width, bottom);
+        let slot = list.row_slot(index);
         arrange(child, slot, &mut realize.placement);
         // As in a grid cell, a row whose content overflows its slot is clipped to it.
-        if fit.exceeds(child.desired.x, width) || fit.exceeds(child.desired.y, list.row_height) {
-            child.clip = Some(slot);
+        if fit.exceeds(child.desired.x, slot.width()) || fit.exceeds(child.desired.y, slot.height())
+        {
+            child.clip = Some(fit.snap(slot));
         }
     }
 }

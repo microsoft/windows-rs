@@ -381,7 +381,7 @@ impl ListState {
     /// Rows can change without layout while minimized. Keep their height in f64 so large
     /// lists don't lose whole pixels.
     pub fn extent(&self) -> f64 {
-        let height = self.count as f64 * self.row_height as f64;
+        let height = self.row_start(self.count);
         let room = self.scroll.viewport.height() as f64;
         if (height - room) * self.scroll.scale as f64 >= 0.5 {
             height
@@ -435,21 +435,36 @@ impl ListState {
         (Some(header), rows)
     }
 
-    /// Rows that intersect the viewport at the current offset.
+    /// The range spanning the first and last painted rows.
     pub fn visible(&self) -> Range<usize> {
-        if self.row_height <= 0.0 || self.count == 0 {
+        let scale = self.scroll.scale as f64;
+        let pixels = (self.scroll.viewport.height() as f64 * scale).round();
+        if self.row_height <= 0.0 || self.count == 0 || pixels <= 0.0 {
             return 0..0;
         }
-        let height = self.row_height as f64;
-        let first = (self.scroll.offset / height).floor() as usize;
-        let last =
-            ((self.scroll.offset + self.scroll.viewport.height() as f64) / height).ceil() as usize;
+        // Locate the row at the pixel center, resolving a tie with the actual boundary.
+        let row_at = |pixel: f64| {
+            let index = ((pixel + 0.5) / (self.row_height as f64 * scale)) as usize;
+            if self.row_pixel(index) > pixel {
+                index.saturating_sub(1)
+            } else {
+                index
+            }
+        };
+        let offset = self.scroll.content_pixels(self.scroll.offset);
+        let first = row_at(offset);
+        let last = row_at(offset + pixels - 1.0).saturating_add(1);
         first.min(self.count)..last.min(self.count)
     }
 
-    /// Top of a row relative to the top of the viewport.
-    pub fn row_top(&self, index: usize) -> f32 {
-        (index as f64 * self.row_height as f64 - self.scroll.offset) as f32
+    fn row_pixel(&self, index: usize) -> f64 {
+        self.scroll
+            .content_pixels(index as f64 * self.row_height as f64)
+    }
+
+    /// Round cumulative boundaries, not the row height or the scrolled position.
+    pub fn row_start(&self, index: usize) -> f64 {
+        self.row_pixel(index) / self.scroll.scale as f64
     }
 }
 

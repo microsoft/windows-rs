@@ -61,6 +61,61 @@ fn inner_view() -> Query {
     Query::role(Role::ScrollView).inside(Query::role(Role::ScrollView))
 }
 
+#[test]
+fn an_outer_view_uses_the_lists_placed_row_edge() {
+    let mut ui = app(|cx| {
+        let list = cx
+            .list(10, 50.0, |_, i, _| {
+                column()
+                    .child(button(format!("Item {i}")).height(Length::Fill(1.0)))
+                    .into()
+            })
+            .height(Length::Fixed(100.0));
+        scroll_view(
+            column()
+                .child(button("Before").height(Length::Fixed(39.0)))
+                .child(list)
+                .child(column().height(Length::Fixed(100.0))),
+        )
+        .into()
+    })
+    .size(300.0, 100.0);
+    ui.pointer(Pointer::Wheel {
+        at: Vector2::new(50.0, 60.0),
+        amount: WheelAmount::Lines(-0.01),
+        horizontal: false,
+    });
+    let item = Query::role(Role::Button).and(Query::name("Item 1"));
+    assert_eq!(ui.find(item.clone()).bounds().bottom, 139.0);
+    ui.focus(item);
+    assert_eq!(ui.focused().unwrap().bounds().bottom, 100.0);
+}
+
+#[test]
+fn moving_a_view_preserves_its_childs_pixel_alignment() {
+    let mut ui = app(|_| {
+        let inner = scroll_view(
+            column()
+                .child(button("Target").height(Length::Fixed(100.0)))
+                .child(column().height(Length::Fixed(100.0))),
+        )
+        .height(Length::Fixed(100.0));
+        scroll_view(
+            column()
+                .child(button("Before").height(Length::Fixed(40.0)))
+                .child(inner),
+        )
+        .into()
+    })
+    .size(300.0, 100.0);
+    ui.wheel(Query::name("Target"), -0.5 / 48.0);
+    assert_eq!(ui.find(Query::name("Target")).bounds().top, 40.0);
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "Target");
+    let bounds = ui.focused().unwrap().bounds();
+    assert_eq!((bounds.top, bounds.bottom), (0.0, 100.0));
+}
+
 /// How far the outer scroll view, at the top of the window, has scrolled, and the inner one if
 /// nested.
 fn offsets(harness: &Harness<Scroller>) -> Vec<f32> {

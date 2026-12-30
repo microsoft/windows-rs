@@ -924,8 +924,7 @@ fn row_clicks_follow_rows_rounded_to_device_pixels() {
         .chain([(1.25, 0.36)])
     {
         let mut harness = rows(100).scale(scale);
-        // Fractional offsets put row edges between device pixels, so the drawn rows are rounded
-        // up or down from the distance scrolled.
+        // The content moves by a whole number of pixels even at a fractional offset.
         wheel_by(&mut harness, WheelAmount::Lines(-lines));
         assert_ne!(offset(&harness), f64::from(lines * 30.0));
         let drawn: Vec<_> = row_elements(&harness)
@@ -935,8 +934,7 @@ fn row_clicks_follow_rows_rounded_to_device_pixels() {
                 (index, row.bounds())
             })
             .collect();
-        // At 125% after scrolling 0.36 lines, the second row ends at pixel 61.5.
-        // Its bottom and the next row's top must round the same way.
+        // Adjacent rows must share an edge.
         for pair in drawn.windows(2) {
             assert_eq!(pair[0].1.bottom, pair[1].1.top, "{scale} {lines}");
         }
@@ -975,6 +973,108 @@ impl Component for Tall {
         .height(Length::Fill(1.0))
         .into()
     }
+}
+
+#[test]
+fn keyboard_selection_starts_at_the_first_painted_fractional_row() {
+    fn check<const ROW: u32>(scale: f32, lines: u32) {
+        let mut ui = app(|cx| {
+            cx.list(20, ROW as f32 / 10.0, |_, i, _| {
+                label(format!("Item {i}")).into()
+            })
+            .on_select(cx.callback(|i| i as u32))
+            .into()
+        })
+        .scale(scale);
+        wheel_by(&mut ui, WheelAmount::Lines(-(lines as f32)));
+        let item = Query::role(Role::ListItem).and(Query::name(&format!("Item {lines}")));
+        assert_eq!(ui.find(item).bounds().top, 0.0, "{ROW} {scale} {lines}");
+        ui.key(VirtualKey::Down);
+        assert_eq!(ui.component().clicks, [lines]);
+    }
+    for lines in [1, 3] {
+        check::<404>(1.0, lines);
+        check::<405>(1.0, lines);
+        check::<300>(1.25, lines);
+    }
+}
+
+#[test]
+fn revealing_a_row_requires_an_allocated_pixel() {
+    fn check<const INDEX: usize>() -> Harness<App> {
+        let mut ui = app(|cx| {
+            let list = cx
+                .list(1000, 0.5, |_, i, _| label(format!("Row {i}")).into())
+                .selected(Some(INDEX))
+                .height(Length::Fixed(100.0));
+            column().child(button("Before")).child(list).into()
+        });
+        ui.key(VirtualKey::Tab);
+        ui
+    }
+
+    // Row 402 spans pixels 201..202. Both edges of row 403 round to 202.
+    assert!(check::<402>().find(row_named("Row 402")).is_visible());
+    assert!(check::<403>().find(row_named("Row 1")).is_visible());
+}
+
+#[test]
+fn scrolling_translates_fractional_rows_without_resizing_them() {
+    let mut ui = app(|cx| {
+        cx.list(10, 40.5, |_, i, _| {
+            column()
+                .key(i + 1)
+                .child(button(format!("Item {i}")).height(Length::Fill(1.0)))
+                .into()
+        })
+        .into()
+    })
+    .size(300.0, 60.0);
+    let item = Query::role(Role::Button).and(Query::name("Item 1"));
+    let height = ui.find(item.clone()).bounds().height();
+    ui.focus(item.clone());
+    let bounds = ui.find(item).bounds();
+    assert_eq!((bounds.height(), bounds.bottom), (height, 60.0));
+}
+
+#[test]
+fn an_overflowing_row_accepts_clicks_on_its_first_pixel() {
+    let mut ui = app(|cx| {
+        let list = cx.list(4, 40.5, |_, index, cx| {
+            button(format!("Row {index}"))
+                .height(Length::Fixed(60.0))
+                .on_click(cx.message(index as u32))
+                .into()
+        });
+        column()
+            .child(column().height(Length::Fixed(40.0)))
+            .child(list.height(Length::Fill(1.0)))
+            .into()
+    })
+    .scale(1.5);
+    let edge = 121.0 / 1.5;
+    assert_eq!(ui.find(row_named("Row 1")).bounds().top, edge);
+    click_at(&mut ui, Vector2::new(20.0, edge));
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
+fn a_fractional_row_clips_to_its_allocated_pixels() {
+    let ui = app(|cx| {
+        cx.list(4, 40.6, |_, i, _| {
+            let content = column().height(Length::Fixed(41.0));
+            let content = if i == 1 {
+                content.style(Style::new().fill(Color::rgb(255, 0, 0)))
+            } else {
+                content
+            };
+            column().child(content).into()
+        })
+        .into()
+    });
+    let image = ui.screenshot();
+    assert_eq!(image.pixel(150, 80), [255, 0, 0]);
+    assert_ne!(image.pixel(150, 81), [255, 0, 0]);
 }
 
 #[test]
