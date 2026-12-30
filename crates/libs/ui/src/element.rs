@@ -1359,6 +1359,12 @@ impl From<&str> for Element {
     }
 }
 
+impl From<&String> for Element {
+    fn from(value: &String) -> Self {
+        value.as_str().into()
+    }
+}
+
 impl From<String> for Element {
     fn from(value: String) -> Self {
         label(value).into()

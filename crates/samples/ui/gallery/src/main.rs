@@ -1,7 +1,7 @@
 #![windows_subsystem = "windows"]
 
 //! The controls windows-ui provides, and others an application can build from the same parts.
-//! Each file in `custom` is one control that can be copied into an application.
+//! The `custom` module shows how to build controls outside the library.
 
 mod buttons;
 mod custom;
@@ -286,7 +286,7 @@ impl Component for Gallery {
             .child(label(self.page.title()).size(Metric::TitleFontSize))
             .child(label(self.page.about()).color(Color::TextSecondary).wrap())
             .child(self.content(cx));
-        // The key gives each page its own scroll position and focus.
+        // Changing pages resets the scroll position instead of inheriting the last page's.
         let page = scroll_view(page)
             .key(self.page as usize)
             .width(Length::Fill(1.0))

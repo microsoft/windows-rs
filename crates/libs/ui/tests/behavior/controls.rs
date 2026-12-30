@@ -187,7 +187,8 @@ impl Component for Gauges {
 #[test]
 fn winui_selector_bar_stops_at_the_ends_and_ctrl_moves_only_focus() {
     let mut ui = app(|cx| {
-        tabs(["First", "Middle", "Last"], 0)
+        let names = ["First", "Middle", "Last"].map(String::from);
+        tabs(&names, 0)
             .on_select(cx.callback(|index| index as u32))
             .into()
     });
@@ -801,6 +802,25 @@ fn tabs_hold_any_content_and_are_named_by_its_text() {
     });
     assert_eq!(ui.find(Query::name("Mail")).selected(), Some(true));
     ui.click(Query::name("People"));
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
+fn icon_buttons_take_focus_even_without_a_handler() {
+    let mut ui = app(|cx| {
+        row()
+            .child(button("Start"))
+            .child(icon_button(icon('\u{E711}'), "Clear"))
+            .child(icon_button(icon('\u{E72C}'), "Refresh").on_click(cx.message(1)))
+            .into()
+    });
+    ui.focus(Query::name("Start"));
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "Clear");
+    ui.key(VirtualKey::Space);
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "Refresh");
+    ui.key(VirtualKey::Enter);
     assert_eq!(ui.component().clicks, [1]);
 }
 

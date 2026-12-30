@@ -10,8 +10,8 @@ pub struct Tabs {
     on_select: Option<Callback<usize>>,
 }
 
-/// Creates a row of tabs with the tab at `selected` selected. A tab shows text, or any element,
-/// such as a row with an icon and a label.
+/// Creates a row of tabs with the tab at `selected` selected. Use text or non-interactive
+/// content, such as a row with an icon and a label. The tab handles focus and activation.
 pub fn tabs<T: Into<Element>>(items: impl IntoIterator<Item = T>, selected: usize) -> Tabs {
     Tabs {
         frame: Frame::default(),

@@ -129,7 +129,7 @@ pub fn surface(stack: Stack) -> Stack {
 /// ```
 pub fn icon_button(icon: impl Into<Element>, name: impl Into<String>) -> Stack {
     let name = name.into();
-    subtle(row())
+    let stack = subtle(row())
         .width(Length::Fixed(32.0))
         .height(Length::Fixed(32.0))
         .align(Align::Center)
@@ -137,7 +137,8 @@ pub fn icon_button(icon: impl Into<Element>, name: impl Into<String>) -> Stack {
         .role(Role::Button)
         .name(name.clone())
         .tooltip(name)
-        .child(icon)
+        .child(icon);
+    pressable(stack, None)
 }
 
 /// Makes `stack` respond to input. Without a handler it still takes focus and shows its states,
