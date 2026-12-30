@@ -1061,6 +1061,19 @@ pub(crate) fn reconcile_children(
     ids: &mut Ids,
     scope: Scope,
 ) -> Vec<Node> {
+    // With no keys and the same count, every child has a match. Drive the zip from
+    // the old nodes so collect can reuse their allocation.
+    if old.len() == elements.len()
+        && old.iter().all(|node| node.key.is_none())
+        && elements.iter().all(|element| element.key.is_none())
+    {
+        return old
+            .into_iter()
+            .zip(elements)
+            .map(|(node, element)| reconcile(Some(node), element, ids, scope))
+            .collect();
+    }
+
     let mut take = match_siblings(old, |node| node.key, "sibling");
     elements
         .into_iter()
