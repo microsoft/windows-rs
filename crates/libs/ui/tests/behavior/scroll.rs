@@ -269,8 +269,7 @@ fn tab_reveals_the_button_in_the_visible_part_of_a_fixed_view() {
     );
 }
 
-#[test]
-fn tab_stops_a_horizontal_glide_without_realigning_a_spanning_button() {
+fn spanning_button(animate: bool, lines: f32) -> Harness<App> {
     let mut ui = app(|_| {
         let strip = row()
             .child(button("Target").width(Length::Fixed(240.0)))
@@ -285,12 +284,29 @@ fn tab_stops_a_horizontal_glide_without_realigning_a_spanning_button() {
             .into()
     })
     .size(160.0, 160.0);
-    ui.set_animate(true);
+    ui.set_animate(animate);
     ui.pointer(Pointer::Wheel {
         at: Vector2::new(50.0, 75.0),
-        amount: WheelAmount::Lines(-16.0),
+        amount: WheelAmount::Lines(lines),
         horizontal: true,
     });
+    ui
+}
+
+#[test]
+fn tab_leaves_a_button_spanning_the_view_at_a_fractional_offset() {
+    let mut ui = spanning_button(false, -80.2 / 16.0);
+    let bounds = ui
+        .find(Query::role(Role::Button).and(Query::name("Target")))
+        .bounds();
+    assert_eq!(bounds.right, 160.0);
+    ui.key(VirtualKey::Tab);
+    assert_eq!(ui.focused().unwrap().bounds(), bounds);
+}
+
+#[test]
+fn tab_stops_a_horizontal_glide_without_realigning_a_spanning_button() {
+    let mut ui = spanning_button(true, -16.0);
     let target = ui.find(Query::role(Role::Button).and(Query::name("Target")));
     let bounds = target.bounds();
     assert!(bounds.left < 0.0 && bounds.right >= 160.0);

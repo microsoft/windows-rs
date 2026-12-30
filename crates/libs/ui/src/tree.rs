@@ -720,6 +720,11 @@ impl Tree {
         Some(path)
     }
 
+    /// The position of a non-root node in its parent's children.
+    pub fn child_position(&self, id: NodeId) -> usize {
+        self.parents()[&id].1
+    }
+
     /// Reveal changes only offsets and glides, so the parent index stays valid.
     pub fn reveal(&mut self, mut id: NodeId, target: Reveal, client: Rect) -> bool {
         let mut path = Vec::new();

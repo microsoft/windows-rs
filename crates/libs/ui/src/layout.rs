@@ -480,6 +480,15 @@ fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Placement) {
 }
 
 impl ScrollState {
+    /// Where the content (or the row at `row`) will start at the pending offsets.
+    pub fn content_origin(&self, row: f64) -> Vector2 {
+        let rounding = Rounding { scale: self.scale };
+        Vector2::new(
+            rounding.round(self.viewport.left - self.offset_x as f32),
+            rounding.round(self.viewport.top + (row - self.offset) as f32),
+        )
+    }
+
     /// The viewport and horizontal extent. Reserve space for the bar only if it scrolls.
     fn fit_width(mut bounds: Rect, width: f32, fit: &Fit) -> (Rect, f32) {
         if fit.exceeds(width, bounds.width()) {

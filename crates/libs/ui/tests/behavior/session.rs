@@ -405,6 +405,26 @@ fn focusing_a_text_area_out_of_view_shows_its_caret_and_a_short_one_whole() {
 }
 
 #[test]
+fn a_fractional_scroll_does_not_make_an_area_at_the_viewport_edge_visible() {
+    for (scale, offset) in [(1.25, 20.2), (1.0, 20.5)] {
+        let mut ui = areas(|_| {
+            let content = column()
+                .child(button("Before").height(Length::Fixed(120.0)))
+                .child(text_area("line\n".repeat(20)).id("area"));
+            column()
+                .child(column().height(Length::Fixed(40.0)))
+                .child(scroll_view(content).height(Length::Fixed(100.0)))
+                .into()
+        })
+        .scale(scale);
+        ui.wheel(Query::name("Before"), -offset / 48.0);
+        assert_eq!(top(&ui, "area"), 140.0);
+        ui.send(());
+        assert!(ui.find(Query::id("area")).is_visible());
+    }
+}
+
+#[test]
 fn focusing_a_text_area_hidden_between_nested_views_shows_its_caret() {
     fn nested(_: &mut ViewContext<Areas>) -> Element {
         let inner = scroll_view(text_area("line\n".repeat(40)).id("area"));

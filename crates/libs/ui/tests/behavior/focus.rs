@@ -160,6 +160,77 @@ fn a_reveal_request_applies_after_a_focus_request() {
 }
 
 #[test]
+fn a_reveal_can_reverse_a_pending_focus_scroll() {
+    let mut ui = focuser();
+    ui.send(FocusMessage::Reveal("deep"));
+    assert!(ui.find(Query::name("Deep")).is_visible());
+    ui.send(FocusMessage::FocusReveal("inner", "deep"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("inner"));
+    assert!(ui.find(Query::name("Deep")).is_visible());
+}
+
+struct Requests(fn(&mut ViewContext<Self>) -> Element);
+
+impl Component for Requests {
+    type Message = (&'static str, &'static str);
+
+    fn update(&mut self, (focus, reveal): Self::Message, cx: &mut Context<Self>) {
+        cx.focus(focus);
+        cx.reveal(reveal);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        (self.0)(cx)
+    }
+}
+
+#[test]
+fn a_reveal_checks_the_text_area_at_the_pending_scroll_position() {
+    let mut ui = Harness::new(Requests(|_| {
+        scroll_view(
+            column()
+                .child(text_area("line\n".repeat(20)).id("area"))
+                .child(column().height(Length::Fixed(200.0)))
+                .child(button("After").id("after")),
+        )
+        .into()
+    }))
+    .size(320.0, 100.0);
+    ui.send(("after", "area"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("after"));
+    assert!(ui.find(Query::id("area")).is_visible());
+}
+
+#[test]
+fn a_reveal_after_focus_shows_the_whole_retained_row() {
+    let mut ui = Harness::new(Requests(|cx| {
+        cx.list(20, 40.0, |_, i, _| {
+            let item = button(format!("Item {i}")).height(Length::Fixed(40.0));
+            column()
+                .key(i + 1)
+                .child(match i {
+                    2 => item.id("two"),
+                    19 => item.id("last"),
+                    _ => item,
+                })
+                .into()
+        })
+        .into()
+    }))
+    .size(320.0, 100.0);
+    let list = Query::role(Role::List);
+    let item = |name| Query::role(Role::Button).and(Query::name(name));
+    ui.wheel(list.clone(), -100.0);
+    ui.focus(item("Item 19"));
+    // Focus keeps the last row built while the list is back at the top.
+    ui.wheel(list, 100.0);
+    assert_eq!(ui.find(item("Item 0")).bounds().top, 0.0);
+    ui.send(("two", "last"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("two"));
+    assert_eq!(ui.find(item("Item 19")).bounds().bottom, 100.0);
+}
+
+#[test]
 fn focus_requests_find_the_first_focusable_element_with_the_id() {
     let mut harness = focuser();
     harness.send(FocusMessage::Focus("go"));
