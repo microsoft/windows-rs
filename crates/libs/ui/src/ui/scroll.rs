@@ -76,23 +76,20 @@ impl WindowState {
             if view.horizontal {
                 self.stale_layout |= reveal_x(scroll, content, &mut rect);
             }
-            // The content's arranged position, rounded to pixels, rather than the stored offset,
-            // so `rect` and the offset agree.
-            let current = (viewport.top - content.top) as f64;
-            let offset = if rect.top < viewport.top || rect.height() > viewport.height() {
-                current + (rect.top - viewport.top) as f64
-            } else if rect.bottom > viewport.bottom {
-                current + (rect.bottom - viewport.bottom) as f64
-            } else {
+            let pending = scroll.place_y(content, 0.0, rect);
+            if pending.top >= viewport.top && pending.bottom <= viewport.bottom {
+                rect = pending;
                 continue;
-            };
-            let offset = offset.clamp(0.0, scroll.max_offset(view.extent as f64));
+            }
+            let top = (rect.top - content.top) as f64;
+            let offset = reveal_offset(scroll.offset, viewport.height(), top, rect.height())
+                .clamp(0.0, scroll.max_offset(view.extent as f64));
             if offset != scroll.offset {
                 scroll.glide = None;
                 scroll.offset = offset;
                 self.stale_layout = true;
             }
-            rect = rect.offset(0.0, scroll.content_top(0.0) - content.top);
+            rect = scroll.place_y(content, 0.0, rect);
         }
     }
 
@@ -219,15 +216,24 @@ fn shown_tall(root: &Tree, id: NodeId, rect: Rect) -> Option<bool> {
     let mut tall = false;
     let mut shown = rect;
     for (node, child) in layer_ancestors(&root.path(id)?) {
-        if let NodeKind::List(list) = &node.kind
-            && list.header
-            && node.children[0].id == child.id
-        {
-            shown = intersect(shown, list.header_band(node.bounds));
-        } else if let Some((scroll, _)) = node.scroll() {
-            tall |= rect.height() > scroll.viewport.height();
-            shown = intersect(shown, scroll.viewport);
+        let (scroll, row, viewport) = match &node.kind {
+            NodeKind::Scroll(view) => (&view.scroll, Some(0.0), view.scroll.viewport),
+            NodeKind::List(list) if list.header && node.children[0].id == child.id => {
+                (&list.scroll, None, list.header_band(node.bounds))
+            }
+            NodeKind::List(list) => {
+                let position = node.children.iter().position(|c| c.id == child.id)?;
+                let row = list.row_start(list.row_index(position)?);
+                (&list.scroll, Some(row), list.scroll.viewport)
+            }
+            _ => continue,
+        };
+        shown = scroll.place_x(child.bounds, shown);
+        if let Some(row) = row {
+            tall |= rect.height() > viewport.height();
+            shown = scroll.place_y(child.bounds, row, shown);
         }
+        shown = intersect(shown, viewport);
     }
     tall.then_some(shown.left < shown.right && shown.top < shown.bottom)
 }
@@ -247,28 +253,24 @@ pub(super) fn reveal_offset(offset: f64, viewport: f32, top: f64, height: f32) -
 }
 
 /// Scrolls a viewport horizontally the least distance that shows `rect`, unless `rect` spans
-/// the viewport, as a whole list row or the lines of a wrapped text area do, and moves `rect`
-/// with the content. The current offset comes from `content`, the arranged bounds of the child
-/// holding `rect`, rounded to pixels, so `rect` and the offset agree. Returns whether the offset
-/// changed.
+/// the viewport, as a whole list row or the lines of a wrapped text area do.
 fn reveal_x(scroll: &mut ScrollState, content: Rect, rect: &mut Rect) -> bool {
     let viewport = scroll.viewport;
-    let current = (viewport.left - content.left) as f64;
-    let target = if rect.left <= viewport.left && rect.right >= viewport.right {
-        current
-    } else if rect.left < viewport.left || rect.width() > viewport.width() {
-        current + (rect.left - viewport.left) as f64
-    } else if rect.right > viewport.right {
-        current + (rect.right - viewport.right) as f64
-    } else {
-        current
-    };
-    let target = target.clamp(0.0, scroll.max_offset_x());
-    if target == current {
+    let arranged = *rect;
+    *rect = scroll.place_x(content, arranged);
+    if (rect.left <= viewport.left && rect.right >= viewport.right)
+        || (rect.left >= viewport.left && rect.right <= viewport.right)
+    {
+        return false;
+    }
+    let left = (arranged.left - content.left) as f64;
+    let target = reveal_offset(scroll.offset_x, viewport.width(), left, arranged.width())
+        .clamp(0.0, scroll.max_offset_x());
+    if target == scroll.offset_x {
         return false;
     }
     scroll.glide_x = None;
     scroll.offset_x = target;
-    *rect = rect.offset(scroll.content_left() - content.left, 0.0);
+    *rect = scroll.place_x(content, arranged);
     true
 }

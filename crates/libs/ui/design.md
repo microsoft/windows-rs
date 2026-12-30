@@ -415,7 +415,10 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Scroll placement:** scrolling translates content by whole pixels relative to the viewport.
   Moving a parent must not change a child's rounding at a half pixel. Round cumulative row
   boundaries before scrolling so a row keeps its height. Clip to the allocated pixels and
-  use the same boundaries to find the first and last visible rows.
+  use the same boundaries to find the first and last visible rows. Focus and reveal can
+  change offsets before the next layout. Locate a target in the last arrangement, but
+  decide whether it needs to move at the current offsets. Pass its placed bounds out
+  to the next viewport.
 - **Roving focus:** tabs, Pulse's title bar, the navigation pane and the Settings radio group
   share bounded movement along a stack. Keep it opt-in: the Gallery's wrapping chips sit in a
   column but need both axes. Resolve the group in the focus traversal, not in a key handler:

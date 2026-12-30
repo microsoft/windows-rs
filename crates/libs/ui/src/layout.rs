@@ -480,6 +480,28 @@ fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Placement) {
 }
 
 impl ScrollState {
+    /// Translate from the child's last arrangement to the current horizontal offset.
+    pub fn place_x(&self, child: Rect, rect: Rect) -> Rect {
+        let dx = self.content_left() - child.left;
+        let rounding = Rounding { scale: self.scale };
+        Rect {
+            left: rounding.round(rect.left + dx),
+            right: rounding.round(rect.right + dx),
+            ..rect
+        }
+    }
+
+    /// Translate a row or scroll view's content to the current vertical offset.
+    pub fn place_y(&self, child: Rect, row: f64, rect: Rect) -> Rect {
+        let dy = self.content_top(row) - child.top;
+        let rounding = Rounding { scale: self.scale };
+        Rect {
+            top: rounding.round(rect.top + dy),
+            bottom: rounding.round(rect.bottom + dy),
+            ..rect
+        }
+    }
+
     /// Snap positions and offsets in content space. Moving the viewport must not change
     /// the result, and scrolling to a boundary must cancel that boundary exactly.
     pub fn content_pixels(&self, distance: f64) -> f64 {
