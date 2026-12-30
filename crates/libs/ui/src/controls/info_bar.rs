@@ -87,7 +87,7 @@ impl From<InfoBar> for Element {
             ),
         };
         let text = label(String::new())
-            .span(span(value.title.clone()).bold())
+            .span(span(value.title.clone()).semibold())
             .span(span(format!("  {}", value.message)))
             .wrap()
             .width(Length::Fill(1.0));

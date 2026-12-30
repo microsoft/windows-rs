@@ -457,13 +457,21 @@ pub(crate) struct Link {
     pub colored: bool,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Weight {
+    #[default]
+    Normal,
+    Semibold,
+    Bold,
+}
+
 /// The style of a range of a label's text. Fonts and decorations are set when the text is
 /// shaped; the color is resolved when it is painted.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Run {
     pub range: Range<usize>,
     pub font: Option<String>,
-    pub bold: bool,
+    pub weight: Weight,
     pub italic: bool,
     pub underline: bool,
     pub strikethrough: bool,
@@ -475,7 +483,7 @@ impl Run {
     pub fn same_shape(&self, other: &Self) -> bool {
         self.range == other.range
             && self.font == other.font
-            && self.bold == other.bold
+            && self.weight == other.weight
             && self.italic == other.italic
             && self.underline == other.underline
             && self.strikethrough == other.strikethrough
@@ -1245,8 +1253,15 @@ impl Span {
         self
     }
 
+    /// Sets the font weight to semibold (600).
+    pub fn semibold(mut self) -> Self {
+        self.run.weight = Weight::Semibold;
+        self
+    }
+
+    /// Sets the font weight to bold (700).
     pub fn bold(mut self) -> Self {
-        self.run.bold = true;
+        self.run.weight = Weight::Bold;
         self
     }
 

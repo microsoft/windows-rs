@@ -164,7 +164,7 @@ impl From<Dialog> for Element {
                 .child(
                     label("")
                         .size(Metric::SubtitleFontSize)
-                        .span(span(&value.title).bold())
+                        .span(span(&value.title).semibold())
                         .wrap(),
                 )
                 .child(value.content),
