@@ -129,8 +129,10 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    pub(super) fn reveal_field_rect(&mut self, w: usize, id: NodeId, rect: Rect) {
-        self.windows[w].reveal_rect(id, rect);
+    pub(super) fn reveal_field_rect(&mut self, w: usize, id: NodeId, mut rect: Rect) {
+        // An insertion point in a field without padding still paints a caret.
+        rect.right = rect.right.max(rect.left + FieldState::CARET_WIDTH);
+        self.windows[w].reveal_text_rect(id, rect);
         self.layout_pass(w, false);
     }
 

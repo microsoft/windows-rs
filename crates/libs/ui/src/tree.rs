@@ -618,9 +618,16 @@ impl Text {
     }
 }
 
+pub(crate) enum Reveal {
+    Bounds,
+    Text(Rect),
+    // The row need not have been built yet.
+    Row(usize),
+}
+
 /// A window's retained tree, with each node's parent and position, so finding a node or the path
 /// to it follows its parents instead of searching the tree. The first lookup after a change
-/// records them, and any mutable access to the tree discards them.
+/// records them, and handing out a mutable node discards them.
 pub(crate) struct Tree {
     root: Node,
     framed: bool,
@@ -711,6 +718,21 @@ impl Tree {
         let mut path = self.trace(parent)?;
         path.push(&path.last().unwrap().children[position]);
         Some(path)
+    }
+
+    /// Reveal changes only offsets and glides, so the parent index stays valid.
+    pub fn reveal(&mut self, mut id: NodeId, target: Reveal, client: Rect) -> bool {
+        let mut path = Vec::new();
+        while id != self.root.id {
+            let Some(&(parent, position)) = self.parents().get(&id) else {
+                return false;
+            };
+            path.push(position);
+            id = parent;
+        }
+        let mut changed = false;
+        target.walk(&mut self.root, &path, client, client, &mut changed);
+        changed
     }
 }
 

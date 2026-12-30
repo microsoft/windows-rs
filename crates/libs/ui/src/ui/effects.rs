@@ -41,6 +41,10 @@ impl<C: Component> Ui<C> {
         if focused != self.windows[w].input.focused()
             && self.windows[w].input.focus_visible
             && let Some(id) = self.windows[w].input.focused()
+            // An explicit row request replaces the selection still in the declaration.
+            && !effects.scroll.iter().any(|&(target, _, scroll)| {
+                target == id && matches!(scroll, Scroll::Reveal(_))
+            })
         {
             self.reveal(w, id);
         }

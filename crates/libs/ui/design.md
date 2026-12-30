@@ -412,6 +412,10 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Control policy:** watch `Stack::fit_group`, `Drag::fit`, list trees and headers, popup
   positioning and table-specific UIA logic. Extract a common rule when another control needs
   it. Move roving focus off `Stack` when a second container needs it.
+- **Reveal:** the caller chooses the target: a control, a text region or a virtual row.
+  Follow its path once, passing the reachable area down and only the paintable part of the
+  target back up. Clipping reduces what a view can show, not its scroll range. An explicit
+  reveal stops glides on the axes it uses: an outer view can show less than the inner one.
 - **Roving focus:** tabs, Pulse's title bar, the navigation pane and the Settings radio group
   share bounded movement along a stack. Keep it opt-in: the Gallery's wrapping chips sit in a
   column but need both axes. Resolve the group in the focus traversal, not in a key handler:

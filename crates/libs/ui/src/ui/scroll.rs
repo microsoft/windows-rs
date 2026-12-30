@@ -1,123 +1,195 @@
 use super::*;
 
-/// Each ancestor and the child containing the target, innermost first. A popup's
-/// content is independent of the views around its anchor.
+fn popup_boundary(node: &Node, child: &Node) -> bool {
+    node.popup_content()
+        .is_some_and(|popup| popup.id == child.id)
+}
+
+/// A popup's content is independent of the views around its anchor.
 fn layer_ancestors<'a>(path: &[&'a Node]) -> impl Iterator<Item = (&'a Node, &'a Node)> {
     path.windows(2)
         .rev()
         .map(|pair| (pair[0], pair[1]))
-        .take_while(|(node, child)| {
-            node.popup_content()
-                .is_none_or(|content| content.id != child.id)
-        })
+        .take_while(|(node, child)| !popup_boundary(node, child))
+}
+
+fn header_band(node: &Node, child: &Node) -> Option<Rect> {
+    match &node.kind {
+        NodeKind::List(list) if list.header && node.children[0].id == child.id => {
+            Some(list.header_band(node.bounds))
+        }
+        _ => None,
+    }
+}
+
+impl Reveal {
+    /// Pass the reachable area inward and the paintable part of the target back out.
+    /// Offsets can change on the way out because bounds stay put until the next layout.
+    pub(crate) fn walk(
+        &self,
+        node: &mut Node,
+        path: &[usize],
+        client: Rect,
+        clip: Rect,
+        changed: &mut bool,
+    ) -> Option<Rect> {
+        let slot = node.clip;
+        let clip = slot.map_or(clip, |slot| intersect(slot, clip));
+        let Some((&position, rest)) = path.split_last() else {
+            return clip_to_slot(self.bounds(node, clip, changed)?, slot);
+        };
+        let child = &node.children[position];
+        if popup_boundary(node, child) {
+            self.walk(&mut node.children[position], rest, client, client, changed);
+            return None;
+        }
+        let Some((scroll, extent)) = node.scroll() else {
+            let rect = self.walk(&mut node.children[position], rest, client, clip, changed)?;
+            return clip_to_slot(rect, slot);
+        };
+        let header = header_band(node, child);
+        let viewport = scroll.viewport;
+        let visible = intersect(clip, header.unwrap_or(viewport));
+        let content = child.bounds;
+        // Use the arranged, pixel-rounded origin on both legs of the walk. A list's
+        // vertical origin comes from its row indices, not the first realized child.
+        let x = viewport.left - content.left;
+        let y = if matches!(node.kind, NodeKind::List(_)) {
+            scroll.offset
+        } else {
+            (viewport.top - content.top) as f64
+        };
+        let mut reachable = visible;
+        if !layout::is_empty(visible) {
+            reachable.left -= x;
+            reachable.right += scroll.max_offset_x() as f32 - x;
+            if header.is_none() {
+                reachable.top -= y as f32;
+                reachable.bottom += (scroll.max_offset(extent) - y) as f32;
+            }
+        }
+        let child = &mut node.children[position];
+        let rect = intersect(
+            reachable,
+            self.walk(child, rest, client, reachable, changed)?,
+        );
+        if layout::is_empty(rect) {
+            // If a pinned header clips its caret, show the band itself.
+            return (header.is_some() && matches!(self, Self::Text(_))).then_some(visible);
+        }
+        // A spanning row or line stays where it is, even during a wheel glide.
+        let axis = node.scroller_mut(Axis::Horizontal).unwrap();
+        let left = if rect.left <= visible.left && rect.right >= visible.right {
+            let (_, glide, _) = axis;
+            *glide = None;
+            rect.left
+        } else {
+            let current = x as f64;
+            let left = current + (rect.left - visible.left) as f64;
+            visible.left + reveal_axis(axis, current, left, rect.width(), visible.width(), changed)
+        };
+        let top = if header.is_some() {
+            rect.top
+        } else if let NodeKind::List(list) = &mut node.kind {
+            let index = list.row_index(position)?;
+            let inset = rect.top - content.top;
+            list.reveal_row(visible, index, inset, rect.height(), changed)?
+        } else {
+            let top = y + (rect.top - visible.top) as f64;
+            let axis = node.scroller_mut(Axis::Vertical).unwrap();
+            visible.top + reveal_axis(axis, y, top, rect.height(), visible.height(), changed)
+        };
+        Some(intersect(
+            visible,
+            Rect::from_xywh(left, top, rect.width(), rect.height()),
+        ))
+    }
+
+    fn bounds(&self, node: &mut Node, clip: Rect, changed: &mut bool) -> Option<Rect> {
+        match *self {
+            Self::Bounds => Some(node.bounds),
+            Self::Text(rect) => Some(rect),
+            Self::Row(index) => {
+                let NodeKind::List(list) = &mut node.kind else {
+                    return None;
+                };
+                let visible = intersect(clip, list.scroll.viewport);
+                if layout::is_empty(visible) {
+                    return None;
+                }
+                let height = list.row_height;
+                let top = list.reveal_row(visible, index, 0.0, height, changed)?;
+                Some(intersect(
+                    visible,
+                    Rect::from_xywh(visible.left, top, visible.width(), height),
+                ))
+            }
+        }
+    }
+}
+
+fn clip_to_slot(rect: Rect, slot: Option<Rect>) -> Option<Rect> {
+    let rect = slot.map_or(rect, |slot| intersect(slot, rect));
+    (!layout::is_empty(rect)).then_some(rect)
+}
+
+impl ListState {
+    /// Virtual rows are placed from their index, not their rounded bounds.
+    fn reveal_row(
+        &mut self,
+        visible: Rect,
+        index: usize,
+        inset: f32,
+        height: f32,
+        changed: &mut bool,
+    ) -> Option<f32> {
+        let current = self.scroll.offset;
+        let top = index as f64 * self.row_height as f64 + inset as f64
+            - (visible.top - self.scroll.viewport.top) as f64;
+        let max = self.scroll.max_offset(self.extent());
+        if top >= max + visible.height() as f64 || top + height as f64 <= 0.0 {
+            return None;
+        }
+        let axis = (&mut self.scroll.offset, &mut self.scroll.glide, max);
+        Some(visible.top + reveal_axis(axis, current, top, height, visible.height(), changed))
+    }
+}
+
+fn set_offset(offset: &mut f64, glide: &mut Option<Glide>, target: f64) -> bool {
+    *glide = None;
+    let changed = target != *offset;
+    *offset = target;
+    changed
 }
 
 impl WindowState {
-    /// Scrolls every scroll view containing a node, innermost first, until `rect`, a region of
-    /// the node, is in view or as much of it as fits, starting from its top.
-    pub(super) fn reveal_rect(&mut self, id: NodeId, mut rect: Rect) {
+    pub(super) fn reveal_text_rect(&mut self, id: NodeId, rect: Rect) {
+        self.reveal_target(id, Reveal::Text(rect));
+    }
+
+    fn reveal_target(&mut self, id: NodeId, target: Reveal) {
         // Without area the window is not laid out, so its geometry is from before the view.
         if !self.has_area() {
             return;
         }
         let root = self.root.as_mut().unwrap();
-        let Some(path) = root.path(id) else {
-            return;
-        };
-        let ancestors: Vec<_> = layer_ancestors(&path)
-            .filter(|(node, _)| node.scroll().is_some())
-            .map(|(node, child)| (node.id, child.id))
-            .collect();
-        for (ancestor, within) in ancestors {
-            let node = root.find_mut(ancestor).unwrap();
-            if let NodeKind::List(list) = &mut node.kind {
-                let position = node.children.iter().position(|child| child.id == within);
-                let position = position.unwrap();
-                let viewport = list.scroll.viewport;
-                // The header and rows scroll horizontally together.
-                let content = node.children[position].bounds;
-                self.stale_layout |= reveal_x(&mut list.scroll, content, &mut rect);
-                if list.header && position == 0 {
-                    // The list does not scroll its header down, so only the part in the band
-                    // above the rows, where it is painted, can be shown; the band if none is.
-                    let band = list.header_band(node.bounds);
-                    let top = rect.top.clamp(band.top, band.bottom);
-                    let bottom = rect.bottom.clamp(band.top, band.bottom);
-                    rect = if top < bottom {
-                        Rect::new(rect.left, top, rect.right, bottom)
-                    } else {
-                        Rect::new(rect.left, band.top, rect.right, band.bottom)
-                    };
-                    continue;
-                }
-                let index = list.row_index(position).unwrap();
-                // Rows are placed from their index, so the target is found in content
-                // coordinates rather than from rounded bounds.
-                let top = index as f64 * list.row_height as f64 + (rect.top - content.top) as f64;
-                let extent = list.extent();
-                let scroll = &mut list.scroll;
-                let offset = reveal_offset(scroll.offset, viewport.height(), top, rect.height());
-                let offset = offset.clamp(0.0, scroll.max_offset(extent));
-                if offset != scroll.offset {
-                    scroll.glide = None;
-                    scroll.offset = offset;
-                    self.stale_layout = true;
-                }
-                let top = viewport.top + (top - offset) as f32;
-                rect = Rect::new(rect.left, top, rect.right, top + rect.height());
-                continue;
-            }
-            let NodeKind::Scroll(view) = &mut node.kind else {
-                continue;
-            };
-            let scroll = &mut view.scroll;
-            let viewport = scroll.viewport;
-            let content = node.children[0].bounds;
-            if view.horizontal {
-                self.stale_layout |= reveal_x(scroll, content, &mut rect);
-            }
-            // The content's arranged position, rounded to pixels, rather than the stored offset,
-            // so `rect` and the offset agree.
-            let current = (viewport.top - content.top) as f64;
-            let offset = if rect.top < viewport.top || rect.height() > viewport.height() {
-                current + (rect.top - viewport.top) as f64
-            } else if rect.bottom > viewport.bottom {
-                current + (rect.bottom - viewport.bottom) as f64
-            } else {
-                continue;
-            };
-            let offset = offset.clamp(0.0, scroll.max_offset(view.extent as f64));
-            let delta = (offset - current) as f32;
-            if offset != scroll.offset {
-                scroll.glide = None;
-                scroll.offset = offset;
-                rect = rect.offset(0.0, -delta);
-                self.stale_layout = true;
-            }
-        }
+        let client = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
+        self.stale_layout |= root.reveal(id, target, client);
     }
 
     /// Changes a list's or scroll view's offset along an axis against its current layout. A
     /// wheel glides when `animate` allows it.
     pub(super) fn scroll(&mut self, id: NodeId, axis: Axis, scroll: Scroll, animate: bool) {
+        if let Scroll::Reveal(index) = scroll {
+            return self.reveal_target(id, Reveal::Row(index));
+        }
         let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
             return;
         };
         let viewport = node.viewport_length(axis);
-        let (line, reveal) = match (&node.kind, axis) {
-            (NodeKind::List(list), Axis::Vertical) => (
-                list.row_height as f64,
-                match scroll {
-                    Scroll::Reveal(index) => Some(reveal_offset(
-                        list.scroll.offset,
-                        viewport,
-                        index as f64 * list.row_height as f64,
-                        list.row_height,
-                    )),
-                    _ => None,
-                },
-            ),
-            _ => (theme::SCROLL_LINE as f64, None),
+        let line = match (&node.kind, axis) {
+            (NodeKind::List(list), Axis::Vertical) => list.row_height as f64,
+            _ => theme::SCROLL_LINE as f64,
         };
         let Some((offset, glide, max)) = node.scroller_mut(axis) else {
             return;
@@ -142,24 +214,15 @@ impl WindowState {
             return;
         }
         // Keyboard, scrollbar, and reveal moves are immediate.
-        *glide = None;
         let target = match scroll {
-            Scroll::Wheel(_) => return,
+            Scroll::Wheel(_) | Scroll::Reveal(_) => unreachable!(),
             Scroll::By(distance) => *offset + distance,
             Scroll::To(offset) => offset,
             Scroll::Percent(percent) => max * percent / 100.0,
             Scroll::Lines(lines) => *offset + lines * line,
             Scroll::Pages(pages) => *offset + pages * viewport as f64,
-            Scroll::Reveal(_) => match reveal {
-                Some(target) => target,
-                None => return,
-            },
         };
-        let target = target.clamp(0.0, max);
-        if target != *offset {
-            *offset = target;
-            self.stale_layout = true;
-        }
+        self.stale_layout |= set_offset(offset, glide, target.clamp(0.0, max));
     }
 }
 
@@ -167,7 +230,7 @@ impl<C: Component> Ui<C> {
     /// Scrolls every scroll view containing a node, innermost first, until the node is in view
     /// or as much of it as fits, starting from its top. A text area taller than its view is
     /// left where it is if any of it shows, as the reader placed it, and otherwise shows its
-    /// caret line rather than its first. A list also scrolls to its selected row, which holds
+    /// caret line rather than its first. A list reveals its selected row, which holds
     /// its focus for assistive technology.
     pub(super) fn reveal(&mut self, w: usize, id: NodeId) {
         let Some(root) = self.windows[w].root.as_ref() else {
@@ -186,15 +249,11 @@ impl<C: Component> Ui<C> {
             }
             return;
         }
-        let rect = node.bounds;
-        let selected = match &node.kind {
-            NodeKind::List(list) => list.selected,
-            _ => None,
+        let target = match &node.kind {
+            NodeKind::List(list) if let Some(index) = list.selected => Reveal::Row(index),
+            _ => Reveal::Bounds,
         };
-        self.windows[w].reveal_rect(id, rect);
-        if let Some(index) = selected {
-            self.windows[w].scroll(id, Axis::Vertical, Scroll::Reveal(index), false);
-        }
+        self.windows[w].reveal_target(id, target);
     }
 }
 
@@ -208,18 +267,15 @@ pub(super) fn paging_view(root: &Node, id: NodeId) -> Option<(NodeId, f32)> {
 
 /// For `rect`, the bounds of node `id`, taller than a list or scroll view around it, whether
 /// part of it shows through all of them; `None` if it fits in each. Views are taken innermost
-/// first, as [`WindowState::reveal_rect`] scrolls them: a pinned list header is clipped to the
+/// first, as [`WindowState::reveal_target`] scrolls them: a pinned list header is clipped to the
 /// band above the rows, as it is painted, though the list does not scroll it down, and views
 /// around a popup do not clip its content.
 fn shown_tall(root: &Tree, id: NodeId, rect: Rect) -> Option<bool> {
     let mut tall = false;
     let mut shown = rect;
     for (node, child) in layer_ancestors(&root.path(id)?) {
-        if let NodeKind::List(list) = &node.kind
-            && list.header
-            && node.children[0].id == child.id
-        {
-            shown = intersect(shown, list.header_band(node.bounds));
+        if let Some(band) = header_band(node, child) {
+            shown = intersect(shown, band);
         } else if let Some((scroll, _)) = node.scroll() {
             tall |= rect.height() > scroll.viewport.height();
             shown = intersect(shown, scroll.viewport);
@@ -228,43 +284,31 @@ fn shown_tall(root: &Tree, id: NodeId, rect: Rect) -> Option<bool> {
     tall.then_some(shown.left < shown.right && shown.top < shown.bottom)
 }
 
-/// The offset that shows a region at `top` of content, `height` tall, in a viewport at `offset`:
-/// unchanged if it is in view, otherwise moved the least distance, starting from its top when it
-/// does not fit.
-pub(super) fn reveal_offset(offset: f64, viewport: f32, top: f64, height: f32) -> f64 {
-    let bottom = top + height as f64;
-    if top < offset || height > viewport {
-        top
-    } else if bottom > offset + viewport as f64 {
-        bottom - viewport as f64
+/// Move as little as possible, aligning the start if the target does not fit. Return its
+/// new position relative to the visible edge. The arranged offset can be rounded to pixels.
+fn reveal_axis(
+    (offset, glide, max): (&mut f64, &mut Option<Glide>, f64),
+    current: f64,
+    start: f64,
+    length: f32,
+    viewport: f32,
+    changed: &mut bool,
+) -> f32 {
+    let end = start + length as f64;
+    let target = if start < current || length > viewport {
+        start
+    } else if end > current + viewport as f64 {
+        end - viewport as f64
     } else {
-        offset
+        current
     }
-}
-
-/// Scrolls a viewport horizontally the least distance that shows `rect`, unless `rect` spans
-/// the viewport, as a whole list row or the lines of a wrapped text area do, and moves `rect`
-/// with the content. The current offset comes from `content`, the arranged bounds of the child
-/// holding `rect`, rounded to pixels, so `rect` and the offset agree. Returns whether the offset
-/// changed.
-fn reveal_x(scroll: &mut ScrollState, content: Rect, rect: &mut Rect) -> bool {
-    let viewport = scroll.viewport;
-    let current = (viewport.left - content.left) as f64;
-    let target = if rect.left <= viewport.left && rect.right >= viewport.right {
-        current
-    } else if rect.left < viewport.left || rect.width() > viewport.width() {
-        current + (rect.left - viewport.left) as f64
-    } else if rect.right > viewport.right {
-        current + (rect.right - viewport.right) as f64
-    } else {
-        current
-    };
-    let target = target.clamp(0.0, scroll.max_offset_x());
+    .clamp(0.0, max);
     if target == current {
-        return false;
+        // An outer view may show only this region. Stop the glide without writing
+        // the pixel-rounded position back to the stored offset.
+        *glide = None;
+    } else {
+        *changed |= set_offset(offset, glide, target);
     }
-    scroll.glide_x = None;
-    scroll.offset_x = target;
-    *rect = rect.offset(-(target - current) as f32, 0.0);
-    true
+    (start - target) as f32
 }

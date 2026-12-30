@@ -209,6 +209,27 @@ fn rows(count: usize) -> Harness<Rows> {
     rows_in(count).size(300.0, 300.0)
 }
 
+#[test]
+fn selecting_a_visible_row_stops_a_wheel_glide() {
+    let glide = || {
+        let mut ui = rows(100);
+        ui.set_animate(true);
+        ui.focus(Query::role(Role::List));
+        ui.key(VirtualKey::Home);
+        ui.wheel(Query::role(Role::List), -1.0);
+        assert!(offset(&ui) < 30.0);
+        ui
+    };
+    let mut control = glide();
+    control.advance(Duration::from_secs(1));
+    assert_eq!(offset(&control), 90.0);
+    let mut ui = glide();
+    ui.key(VirtualKey::Down);
+    ui.advance(Duration::from_secs(1));
+    assert_eq!(focused(&ui), "Row 1");
+    assert!(ui.focused().unwrap().is_visible());
+}
+
 /// `count` rows in the harness's default 800 by 600 window.
 fn rows_in(count: usize) -> Harness<Rows> {
     Harness::new(Rows {
