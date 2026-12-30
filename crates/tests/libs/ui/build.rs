@@ -1,5 +1,12 @@
+#[path = "../../../libs/pulse/icon.rs"]
+mod icon;
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    icon::embed(
+        "test-ui",
+        include_bytes!("../../../samples/ui/gallery/gallery.ico"),
+    );
     windows_bindgen::builder()
         .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("bindings.rs"))
         .implements([
@@ -145,6 +152,16 @@ fn main() {
             "SWP_NOZORDER",
             "WM_SYSCOMMAND",
             "GetDpiForWindow",
+            "GetSystemMetricsForDpi",
+            "SM_CXICON",
+            "SM_CXSMICON",
+            "WM_GETICON",
+            "ICON_SMALL",
+            "ICON_BIG",
+            "GetIconInfo",
+            "GetObjectW",
+            "BITMAP",
+            "DeleteObject",
             "MK_LBUTTON",
             "MK_SHIFT",
             "ScreenToClient",

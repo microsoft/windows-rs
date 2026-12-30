@@ -164,7 +164,11 @@ pub fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Element {
         .padding_xy(12.0, 4.0)
         .align(Align::Center)
         .spacing(8.0)
-        .child(icon('\u{E9D9}').color(Color::AccentText).size(22.0))
+        .child(
+            image(&app.icon)
+                .width(Length::Fixed(16.0))
+                .height(Length::Fixed(16.0)),
+        )
         .child(page_tabs(app, cx))
         .child(
             cx.responsive(search_bar)

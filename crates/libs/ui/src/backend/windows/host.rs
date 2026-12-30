@@ -142,6 +142,7 @@ struct WindowShared {
     style: Cell<WindowStyle>,
     /// The window's DPI, which converts pointer positions and sizes to DIPs.
     dpi: Cell<u32>,
+    icons: RefCell<Option<window::Icons>>,
     clicks: Cell<Clicks>,
     /// The first half of a surrogate pair delivered by `WM_CHAR`.
     high_surrogate: Cell<Option<u16>>,
@@ -321,6 +322,10 @@ impl Platform for Win32 {
             },
             WindowCall::Size(size) => size_client(hwnd, size).unwrap(),
             WindowCall::Show(maximized) => {
+                shared.set_icons(hwnd, shared.dpi.get());
+                if shared.hwnd.get().is_none() {
+                    return;
+                }
                 let show = if maximized {
                     SW_SHOWMAXIMIZED
                 } else {
@@ -775,6 +780,7 @@ fn create<C: Component>(
         access: RefCell::default(),
         style: Cell::new(style),
         dpi: Cell::new(96),
+        icons: RefCell::default(),
         clicks: Cell::default(),
         high_surrogate: Cell::new(None),
     });
@@ -846,6 +852,18 @@ fn close(native: Native) {
 }
 
 impl WindowShared {
+    fn set_icons(&self, hwnd: HWND, dpi: u32) {
+        if let Some(icons) = window::Icons::load(dpi) {
+            for (kind, icon) in [(ICON_BIG, icons.large), (ICON_SMALL, icons.small)] {
+                if self.hwnd.get().is_none() {
+                    return;
+                }
+                unsafe { SendMessageW(hwnd, WM_SETICON as u32, kind as usize, icon as isize) };
+            }
+            self.icons.replace(Some(icons));
+        }
+    }
+
     fn associate_ime(&self, hwnd: HWND, enable: bool) {
         // A partial commit can start the next clause after cancellation. Give each
         // editor its own context so that clause cannot follow focus to another editor.
@@ -1056,6 +1074,10 @@ impl<C: Component> Port<C> {
                     )
                     .ok()
                     .unwrap();
+                }
+                let installed = self.shared.icons.borrow().as_ref().map(|icons| icons.dpi);
+                if installed.is_some_and(|previous| previous != dpi) {
+                    self.shared.set_icons(hwnd, dpi);
                 }
                 (Some(0), Input::Rescale(dpi as f32 / 96.0))
             }

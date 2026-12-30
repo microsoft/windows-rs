@@ -364,6 +364,95 @@ fn context_requests_open_menus_at_the_pointer_or_the_focus() {
     fixture.close();
 }
 
+fn icons(hwnd: HWND) -> [HICON; 2] {
+    [ICON_SMALL, ICON_BIG]
+        .map(|kind| unsafe { SendMessageW(hwnd, WM_GETICON as u32, kind as usize, 0) as HICON })
+}
+
+fn icon_size(icon: HICON) -> Option<(i32, i32)> {
+    unsafe {
+        let mut info = ICONINFO::default();
+        if !GetIconInfo(icon, &mut info).as_bool() {
+            return None;
+        }
+        let mut bitmap = BITMAP::default();
+        let size = size_of::<BITMAP>() as i32;
+        let read = GetObjectW(info.hbmColor.cast(), size, (&raw mut bitmap).cast());
+        DeleteObject(info.hbmColor.cast()).ok().unwrap();
+        DeleteObject(info.hbmMask.cast()).ok().unwrap();
+        assert_eq!(read, size);
+        Some((bitmap.bmWidth, bitmap.bmHeight))
+    }
+}
+
+#[test]
+fn window_icons_follow_the_dpi() {
+    let plain = Fixture::start_with(env!("CARGO_BIN_EXE_test-ui-modal"));
+    assert!(icons(plain.hwnd()).iter().all(|icon| icon.is_null()));
+    plain.close();
+
+    if !cfg!(target_env = "msvc") {
+        return;
+    }
+    for args in [&[][..], &["--title-bar"]] {
+        let fixture = Fixture::start_args(args);
+        let hwnd = fixture.hwnd();
+        let dpi = unsafe { GetDpiForWindow(hwnd) };
+        let other = if dpi == 96 { 144 } else { 96 };
+        let check = |target| {
+            let expected = [SM_CXSMICON, SM_CXICON].map(|metric| {
+                let pixels = unsafe { GetSystemMetricsForDpi(metric, target) };
+                Some((pixels, pixels))
+            });
+            assert_eq!(icons(hwnd).map(icon_size), expected);
+        };
+        check(dpi);
+        for target in [other, dpi] {
+            let old = icons(hwnd);
+            change_dpi(hwnd, target);
+            check(target);
+            assert_eq!(old.map(icon_size), [None, None]);
+        }
+        fixture.close();
+    }
+}
+
+#[cfg(target_env = "msvc")]
+#[test]
+fn closing_a_window_releases_only_its_icons() {
+    let fixture = Fixture::start();
+    let main = fixture.hwnd();
+    let original = icons(main);
+    invoke_element(&fixture.find("inspect"));
+    let other = lifecycle::wait_for_windows(&fixture, 2)
+        .into_iter()
+        .map(|window| unsafe { window.CurrentNativeWindowHandle().unwrap().cast() })
+        .find(|hwnd| *hwnd != main)
+        .unwrap();
+    let retired = icons(other);
+    assert!(retired.map(icon_size).iter().all(Option::is_some));
+    unsafe { PostMessageW(other, WM_CLOSE as u32, 0, 0).ok().unwrap() };
+    lifecycle::wait_for_windows(&fixture, 1);
+    fixture.sync();
+    assert_eq!(retired.map(icon_size), [None, None]);
+    assert_eq!(icons(main), original);
+    assert!(original.map(icon_size).iter().all(Option::is_some));
+    fixture.close();
+}
+
+fn change_dpi(hwnd: HWND, dpi: u32) {
+    unsafe {
+        let mut rect = RECT::default();
+        GetWindowRect(hwnd, &mut rect).ok().unwrap();
+        SendMessageW(
+            hwnd,
+            WM_DPICHANGED as u32,
+            (dpi << 16 | dpi) as usize,
+            &rect as *const RECT as isize,
+        );
+    }
+}
+
 #[test]
 fn dpi_change_messages_rescale_the_content() {
     let fixture = Fixture::start();
@@ -376,21 +465,11 @@ fn dpi_change_messages_rescale_the_content() {
     };
     let before = height();
     let dpi = unsafe { GetDpiForWindow(hwnd) };
-    let change = |dpi: u32| unsafe {
-        let mut rect = RECT::default();
-        GetWindowRect(hwnd, &mut rect).ok().unwrap();
-        SendMessageW(
-            hwnd,
-            WM_DPICHANGED as u32,
-            (dpi << 16 | dpi) as usize,
-            &rect as *const RECT as isize,
-        );
-    };
     // The window keeps its size, and its content is laid out again at the new scale.
     let other = if dpi == 96 { 144 } else { 96 };
     // The message is sent, so it is handled when this returns, and its frame is published
     // before the later Invoke's.
-    change(other);
+    change_dpi(hwnd, other);
     fixture.sync();
     let expected = before as f64 * other as f64 / dpi as f64;
     let scaled = height();
@@ -398,7 +477,7 @@ fn dpi_change_messages_rescale_the_content() {
         (scaled as f64 - expected).abs() <= 1.0,
         "{scaled} at {other} DPI"
     );
-    change(dpi);
+    change_dpi(hwnd, dpi);
     fixture.sync();
     assert_eq!(height(), before);
     fixture.close();

@@ -74,6 +74,7 @@ enum Message {
 }
 
 struct Monitor {
+    icon: ImageSource,
     model: Model,
     outline: Option<finder::Outline>,
     finder_point: Rc<Cell<Option<u32>>>,
@@ -106,6 +107,8 @@ enum Mode {
 impl Monitor {
     fn new(options: Options) -> Self {
         Self {
+            icon: ImageSource::decode(include_bytes!(concat!(env!("OUT_DIR"), "/pulse.png")))
+                .unwrap(),
             model: Model::default(),
             outline: None,
             finder_point: Rc::default(),

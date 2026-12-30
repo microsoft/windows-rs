@@ -1713,6 +1713,10 @@ impl From<Modal> for Element {
 /// [`windows`]. Without one, the view has one window with the [`Application`] title, and closing
 /// it ends the application.
 ///
+/// Windows uses the executable's first embedded icon for Alt+Tab and the standard title bar.
+/// Include several sizes in the icon so Windows can choose an image for each display scale.
+/// A custom [`Window::title_bar`] draws its own content.
+///
 /// Every window shares the component, its tasks, and the theme, and has its own focus, popups,
 /// and modal overlays. A [focus request](Context::focus) moves focus in the window holding the
 /// element without activating it. Removing a window's declaration drops its content at once, so

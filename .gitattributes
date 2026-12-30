@@ -2,6 +2,7 @@
 *       text eol=lf
 *.png   -text
 *.jpg   -text
+*.ico   -text
 *.winmd -text
 *.lib   -text
 *.a     -text
