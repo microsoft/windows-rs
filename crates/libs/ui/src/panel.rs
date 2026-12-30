@@ -381,6 +381,11 @@ pub fn panel<L: Layout>(layout: L) -> Panel<L> {
 }
 
 impl<L: Layout> Panel<L> {
+    /// Returns the layout being declared, not the layout retained from a previous view.
+    pub fn layout_mut(&mut self) -> &mut L {
+        &mut self.layout.layout
+    }
+
     /// Appends a child with the default data.
     pub fn child(self, child: impl Into<Element>) -> Self {
         self.child_with(L::Child::default(), child)

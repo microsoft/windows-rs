@@ -21,6 +21,8 @@ const CELLS: [&str; 6] = ["c0", "c1", "c2", "c3", "c4", "c5"];
 
 fn tracks() -> Element {
     grid()
+        .cell(0, 0, column().name("c0"))
+        .cell(0, 1, sized("c1", 40.0, 20.0))
         .columns([
             Length::Fixed(50.0),
             Length::Auto,
@@ -28,14 +30,12 @@ fn tracks() -> Element {
             Length::Fill(2.0),
         ])
         .rows([Length::Auto, Length::Fill(1.0), Length::Fixed(30.0)])
-        .spacing(10.0)
-        .padding(5.0)
-        .cell(0, 0, column().name("c0"))
-        .cell(0, 1, sized("c1", 40.0, 20.0))
         .cell(0, 2, column().name("c2"))
         .cell(0, 3, column().name("c3"))
         .cell(1, 0, column().name("c4"))
         .cell(2, 3, column().name("c5"))
+        .spacing(10.0)
+        .padding(5.0)
         .into()
 }
 
