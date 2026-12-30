@@ -233,8 +233,7 @@ pub(super) fn graph(
         if let Chart::Throughput(second, _) = &style {
             trace(second, true);
         }
-    })
-    .width(Length::Fill(1.0));
+    });
     // A preview or sparkline moves as one image. The larger plots have a stationary grid.
     if let Some(start) = start.filter(|_| !grid) {
         graph.viewport(move |view| {
@@ -368,7 +367,7 @@ pub(super) fn resource(
             .name(format!("{title} history"))
             .width(Length::Fill(1.0))
             .height(height)
-            .child(chart(app, values, color, style).height(height))
+            .child(chart(app, values, color, style))
             .on_hover(inspect)
     };
     let heading = app
@@ -484,10 +483,7 @@ fn throughput(
                 .name(format!("{name} history"))
                 .width(Length::Fill(1.0))
                 .height(Length::Fill(1.0))
-                .child(
-                    chart(app, input, color, Chart::Throughput(output, peak))
-                        .height(Length::Fill(1.0)),
-                )
+                .child(chart(app, input, color, Chart::Throughput(output, peak)))
                 .on_hover(inspect),
         )
         .child(axis)

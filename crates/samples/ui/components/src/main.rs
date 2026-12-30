@@ -140,15 +140,12 @@ impl Component for Timers {
                     .child(button("Add timer").on_click(cx.message(Message::Add)))
                     .child(button("Reverse").on_click(cx.message(Message::Reverse))),
             )
-            .child(
-                cx.list(self.timers.len(), 48.0, |app, index, cx| {
-                    let timer = &app.timers[index];
-                    // The index is valid for this view. Messages can outlive it.
-                    let mut cx = cx.child(move |app| &app.timers[index], route(timer.id));
-                    timer.view(&mut cx)
-                })
-                .height(Length::Fill(1.0)),
-            )
+            .child(cx.list(self.timers.len(), 48.0, |app, index, cx| {
+                let timer = &app.timers[index];
+                // The index is valid for this view. Messages can outlive it.
+                let mut cx = cx.child(move |app| &app.timers[index], route(timer.id));
+                timer.view(&mut cx)
+            }))
             .into()
     }
 }

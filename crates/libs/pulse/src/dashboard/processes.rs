@@ -246,9 +246,7 @@ fn process_table(app: &Monitor, cx: &ViewContext<Monitor>, selection: Option<usi
             },
         )
         .on_sort(cx.callback(|index: usize| Message::Sort(COLUMNS[index].0)))
-        .on_resize(cx.callback(|(index, width)| Message::Resize(index, width)))
-        .width(Length::Fill(1.0))
-        .height(Length::Fill(1.0));
+        .on_resize(cx.callback(|(index, width)| Message::Resize(index, width)));
     if let Some(index) = selection
         && let Item::Process(p) = &model.rows[index].item
         && app.can_end(p.id)

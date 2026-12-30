@@ -211,13 +211,13 @@ impl<C: Component> ViewContext<C> {
     /// rows are: once after each view, and again whenever the size changes. The content is an
     /// ordinary element, laid out within the same size, and reconciled by key, so focus and field
     /// state survive a resize. The content depends on the size, so the size cannot depend on the
-    /// content: the panel asks for no room of its own. Give it a size, such as [`Length::Fill`] in
-    /// a stack or a cell of a [`grid`](crate::grid), or a fixed width and height.
+    /// content. Width and height default to `Length::Fill(1.0)`. In a [`grid`](crate::grid),
+    /// use a `Fill` or `Fixed` track since the panel has no size of its own.
     pub fn responsive<F>(&self, build: F) -> Panel<impl Layout>
     where
         F: Fn(&C, Vector2, &Self) -> Element + 'static,
     {
-        controls::responsive(self.builder(build))
+        fill_space(controls::responsive(self.builder(build)))
     }
 }
 

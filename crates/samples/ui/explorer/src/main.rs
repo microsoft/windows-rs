@@ -362,9 +362,7 @@ impl Component for Explorer {
                 },
             )
             .on_sort(cx.callback(Message::Sort))
-            .on_resize(cx.callback(|(index, width)| Message::Resize(index, width)))
-            .width(Length::Fill(1.0))
-            .height(Length::Fill(1.0));
+            .on_resize(cx.callback(|(index, width)| Message::Resize(index, width)));
         let body: Element = match &self.roots {
             Some(Err(error)) => label(format!("Cannot open this folder: {error}"))
                 .wrap()

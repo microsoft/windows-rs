@@ -223,9 +223,7 @@ fn changes(watch: &watch::Watch, cx: &ViewContext<Browser>) -> Table {
         )
         .id("changes")
         .name("Value changes");
-    table(&columns, list)
-        .width(Length::Fill(2.0))
-        .height(Length::Fill(1.0))
+    table(&columns, list).width(Length::Fill(2.0))
 }
 
 fn keys(app: &Browser, cx: &ViewContext<Browser>) -> Table {
@@ -277,8 +275,6 @@ fn keys(app: &Browser, cx: &ViewContext<Browser>) -> Table {
             Message::Expand(invoke[i].id, invoke[i].expanded == Some(false))
         }));
     table(&columns, list)
-        .width(Length::Fill(1.0))
-        .height(Length::Fill(1.0))
 }
 
 fn values(app: &Browser, cx: &ViewContext<Browser>) -> Stack {
@@ -325,8 +321,7 @@ fn values(app: &Browser, cx: &ViewContext<Browser>) -> Stack {
         .key(app.selected)
         .sorted(app.sort, app.order)
         .on_sort(cx.callback(Message::Sort))
-        .on_resize(cx.callback(|(i, width)| Message::Resize(i, width)))
-        .height(Length::Fill(1.0));
+        .on_resize(cx.callback(|(i, width)| Message::Resize(i, width)));
     let preview = selection.map(|_| {
         let current = app.inspection.unwrap();
         let index = current.index;
@@ -404,8 +399,7 @@ fn binary(app: &Browser, cx: &ViewContext<Browser>, current: Inspection, len: us
         .name("Binary data")
         .key(current.key)
         .selected(Some(current.line))
-        .on_select(cx.callback(move |line| Message::Line(id, line)))
-        .height(Length::Fill(1.0));
+        .on_select(cx.callback(move |line| Message::Line(id, line)));
     surface(column())
         .padding(8.0)
         .spacing(4.0)

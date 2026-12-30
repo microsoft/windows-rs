@@ -104,6 +104,61 @@ fn stacks_justify_pad_and_keep_min_sizes() {
 }
 
 #[test]
+fn lists_tables_drawings_and_responsive_panels_share_the_remaining_space() {
+    fn content(cx: &ViewContext<App>, stack: Stack) -> Element {
+        let list = || cx.list(1, 20.0, |_, _, _| label("Item").into());
+        let columns = TableColumns::new([table_column("Column", ColumnWidth::Fill(1.0))]);
+        stack
+            .align(Align::Center)
+            .child(sized("fixed", 60.0, 60.0))
+            .child(list().name("list"))
+            .child(table(&columns, list()).name("table"))
+            .child(drawing(|_| {}).name("drawing"))
+            .child(cx.responsive(|_, _, _| label("responsive").into()))
+            .into()
+    }
+
+    let across = app(|cx| content(cx, row()));
+    let down = app(|cx| content(cx, column()));
+    for (index, name) in ["list", "table", "drawing", "responsive"]
+        .into_iter()
+        .enumerate()
+    {
+        let offset = 60.0 * (index + 1) as f32;
+        assert_eq!(edges(&across, name), (offset, 0.0, 60.0, 300.0), "{name}");
+        assert_eq!(edges(&down, name), (0.0, offset, 300.0, 60.0), "{name}");
+    }
+}
+
+#[test]
+fn explicit_sizes_override_fill_one_axis_at_a_time() {
+    let ui = app(|cx| {
+        let columns = TableColumns::new([table_column("Column", ColumnWidth::Fill(1.0))]);
+        let list = cx
+            .list(0, 20.0, |_, _, _| unreachable!())
+            .width(Length::Fixed(180.0))
+            .height(Length::Fixed(120.0));
+        column()
+            .align(Align::Start)
+            .child(
+                table(&columns, list)
+                    .name("table")
+                    .height(Length::Fixed(90.0)),
+            )
+            .child(drawing(|_| {}).name("drawing").height(Length::Fill(2.0)))
+            .child(
+                cx.responsive(|_, _, _| label("responsive").into())
+                    .width(Length::Auto)
+                    .min_width(80.0),
+            )
+            .into()
+    });
+    assert_eq!(edges(&ui, "table"), (0.0, 0.0, 180.0, 90.0));
+    assert_eq!(edges(&ui, "drawing"), (0.0, 90.0, 300.0, 140.0));
+    assert_eq!(edges(&ui, "responsive"), (0.0, 230.0, 80.0, 70.0));
+}
+
+#[test]
 fn a_fill_child_takes_the_space_left_after_fixed_children_and_spacing() {
     let harness = built(|| {
         row()

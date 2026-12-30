@@ -49,7 +49,7 @@ pub(super) fn view(state: &Properties, app: &Monitor, cx: &ViewContext<Monitor>)
                     .child(label(title).width(Length::Fill(1.0)))
                     .child(label(text).size(15.0)),
             )
-            .child(charts::graph(values, color, style, None, None).height(Length::Fill(1.0)))
+            .child(charts::graph(values, color, style, None, None))
     };
     let points = state.history.iter().rev();
     let cpu = timeline.series(points.clone().map(|p| p.cpu));

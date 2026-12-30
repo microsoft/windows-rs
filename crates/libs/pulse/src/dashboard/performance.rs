@@ -23,7 +23,6 @@ pub(super) fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
         })
         .name("Resources")
         .width(Length::Fixed(216.0))
-        .height(Length::Fill(1.0))
         .selected(Some(app.resource as usize))
         .on_select(cx.callback(|index: usize| Message::Resource(Resource::ALL[index])));
     let latest = app.model.history.latest.as_ref();
@@ -36,7 +35,6 @@ pub(super) fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
     let body = match app.resource {
         Resource::Processor if !app.model.history.groups.is_empty() => body.child(
             cx.responsive(move |app, size, _| processor_groups(app, &timeline, size))
-                .width(Length::Fill(1.0))
                 .height(Length::Fill(1.7)),
         ),
         Resource::Processor => body.child(
@@ -52,11 +50,7 @@ pub(super) fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
                         )
                         .child(caption("NUMA node:CPU")),
                 )
-                .child(
-                    cx.responsive(move |app, size, _| logical_processors(app, &timeline, size))
-                        .width(Length::Fill(1.0))
-                        .height(Length::Fill(1.0)),
-                ),
+                .child(cx.responsive(move |app, size, _| logical_processors(app, &timeline, size))),
         ),
         Resource::Memory => {
             if let Some(memory) = latest.and_then(|p| p.memory.as_ref()) {
@@ -82,8 +76,7 @@ pub(super) fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
                                     Color::Adaptive(r, g, b, 255, Contrast::Text),
                                 );
                             })
-                            .height(Length::Fixed(6.0))
-                            .width(Length::Fill(1.0)),
+                            .height(Length::Fixed(6.0)),
                         )
                         .child(
                             row()

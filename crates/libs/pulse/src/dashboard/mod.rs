@@ -168,7 +168,6 @@ pub fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Element {
         .child(page_tabs(app, cx))
         .child(
             cx.responsive(search_bar)
-                .width(Length::Fill(1.0))
                 .height(Length::Fixed(COMMAND_SIZE)),
         )
         .children((app.mode == Mode::Live).then(|| {
