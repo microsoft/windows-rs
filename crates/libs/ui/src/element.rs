@@ -406,6 +406,7 @@ pub(crate) struct Insets {
 /// Everything a stack declares except its children, retained as-is by its node.
 pub(crate) struct StackProps {
     pub axis: Axis,
+    pub inner_fill: bool,
     pub spacing: f32,
     pub padding: Insets,
     pub align: Align,
@@ -418,6 +419,7 @@ impl StackProps {
     pub fn new(axis: Axis) -> Self {
         Self {
             axis,
+            inner_fill: false,
             spacing: 0.0,
             padding: Insets::default(),
             align: Align::Stretch,
@@ -962,6 +964,13 @@ impl Stack {
     /// Sets the radius of the corners of the background and outline.
     pub fn corner_radius(mut self, radius: impl Into<Metric>) -> Self {
         self.data.corner_radius = radius.into();
+        self
+    }
+
+    /// Insets the background by one DIP so it does not show through a translucent outline,
+    /// as with WinUI's `BackgroundSizing::InnerBorderEdge`. Does not affect layout.
+    pub fn inner_fill(mut self) -> Self {
+        self.data.props.inner_fill = true;
         self
     }
 

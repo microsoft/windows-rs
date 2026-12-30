@@ -493,7 +493,15 @@ fn paint_stack(painter: &Painter, node: &Node, inherited: &mut Inherited) -> Opt
     let from = props.styles.resolve(inherited.from);
     let to = props.styles.resolve(inherited.interaction);
     let radius = props.styles.corner_radius;
-    paint_box(painter, &from, &to, inherited.progress, bounds, radius, 1.0);
+    paint_box(
+        painter,
+        (&from, &to),
+        inherited.progress,
+        bounds,
+        radius,
+        1.0,
+        props.inner_fill,
+    );
     let (old, new) = inherited.foreground;
     inherited.foreground = (from.foreground.unwrap_or(old), to.foreground.unwrap_or(new));
     input.shows_focus(id).then_some(props.styles.corner_radius)
@@ -586,25 +594,33 @@ fn paint_label(painter: &Painter, node: &Node, inherited: Inherited) {
 /// `bottom` pixels thick.
 fn paint_box(
     painter: &Painter,
-    from: &Style,
-    to: &Style,
+    (from, to): (&Style, &Style),
     t: f32,
     bounds: Rect,
     radius: f32,
     bottom: f32,
+    inner_fill: bool,
 ) {
     let Painter {
         surface, palette, ..
     } = *painter;
     if let Some(fill) = palette.blend(from.fill, to.fill, t) {
-        surface.fill(bounds, radius, fill);
+        if !inner_fill {
+            surface.fill(bounds, radius, fill);
+        } else if bounds.width() > 2.0 && bounds.height() > 2.0 {
+            surface.fill(inflate(bounds, -1.0), (radius - 1.0).max(0.0), fill);
+        }
     }
     let outline = inflate(bounds, -0.5);
     let outline_radius = (radius - 0.5).max(0.0);
-    if let Some(stroke) = palette.blend(from.stroke, to.stroke, t) {
+    if let Some(stroke) = palette.blend(from.stroke, to.stroke, t)
+        && stroke.a > 0.0
+    {
         surface.stroke(outline, outline_radius, 1.0, stroke);
     }
-    if let Some(color) = palette.blend(from.bottom_stroke, to.bottom_stroke, t) {
+    if let Some(color) = palette.blend(from.bottom_stroke, to.bottom_stroke, t)
+        && color.a > 0.0
+    {
         let edge = Rect::new(
             bounds.left,
             bounds.bottom - bottom,
@@ -686,7 +702,7 @@ fn paint_list(
             .resolve(interaction);
             let area = inflate(row.bounds, -2.0);
             let radius = painter.metrics.corner_radius;
-            paint_box(painter, &style, &style, 1.0, area, radius, 1.0);
+            paint_box(painter, (&style, &style), 1.0, area, radius, 1.0, false);
             if let Some(color) = styles.indicator.filter(|_| selected) {
                 let middle = (area.top + area.bottom) / 2.0;
                 let height = theme::SELECTION_PILL_HEIGHT.min(area.height());
@@ -780,7 +796,15 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
     };
     let thickness = bottom(from) + (bottom(to) - bottom(from)) * t;
     let radius = field.styles.styles.corner_radius;
-    paint_box(painter, &from.1, &to.1, t, bounds, radius, thickness);
+    paint_box(
+        painter,
+        (&from.1, &to.1),
+        t,
+        bounds,
+        radius,
+        thickness,
+        false,
+    );
     // Text is the theme's text color, dimmed while disabled, unless a style sets it.
     let foreground = |(interaction, style): (Interaction, Style)| {
         style

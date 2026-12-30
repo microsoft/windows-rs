@@ -88,7 +88,8 @@ pub fn raised(stack: Stack) -> Stack {
         .disabled(
             Style::new()
                 .fill(Color::ControlFillDisabled)
-                .bottom_stroke(Color::ControlStroke)
+                .stroke(Color::ControlStrokeDisabled)
+                .bottom_stroke(Color::Rgba(0, 0, 0, 0))
                 .foreground(Color::TextDisabled),
         )
 }

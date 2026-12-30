@@ -32,6 +32,8 @@ pub enum Color {
     TextDisabled,
     /// Text and glyphs drawn over the accent color.
     TextOnAccent,
+    /// Text on a disabled accent button.
+    TextOnAccentDisabled,
     Accent,
     AccentHover,
     AccentPressed,
@@ -53,6 +55,8 @@ pub enum Color {
     /// The outline of a hovered raised control, distinct from [Color::ControlStroke] only in high
     /// contrast.
     ControlStrokeHover,
+    /// The outline of a disabled raised control.
+    ControlStrokeDisabled,
     /// The heavier bottom edge of raised controls.
     ControlStrokeBottom,
     /// The outline of recessed controls.
@@ -188,6 +192,7 @@ impl ActivePalette {
             Color::TextHover => self.text_hover,
             Color::TextDisabled => self.text_disabled,
             Color::TextOnAccent => self.text_on_accent,
+            Color::TextOnAccentDisabled => self.text_on_accent_disabled,
             Color::Accent => self.accent,
             Color::AccentHover => self.accent_hover,
             Color::AccentPressed => self.accent_pressed,
@@ -204,6 +209,7 @@ impl ActivePalette {
             Color::ControlAltFillPressed => self.control_alt_fill_pressed,
             Color::ControlStroke => self.control_stroke,
             Color::ControlStrokeHover => self.control_stroke_hover,
+            Color::ControlStrokeDisabled => self.control_stroke_disabled,
             Color::ControlStrokeBottom => self.control_stroke_bottom,
             Color::ControlStrongStroke => self.control_strong_stroke,
             Color::ControlStrongStrokeDisabled => self.control_strong_stroke_disabled,
