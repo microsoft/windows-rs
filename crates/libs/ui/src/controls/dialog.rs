@@ -14,9 +14,10 @@ pub enum DialogButton {
 /// The dialog is a [`modal`](crate::modal) overlay: it closes when the view stops declaring it,
 /// so its button handlers usually raise messages that do. The close button and Escape invoke
 /// [`on_close`](Self::on_close). Focus starts on the first focusable element in the content, or
-/// on the [default button](Self::default_button) or first button. Left and Right move between
-/// the buttons, stopping at either end. Up and Down do not move focus, as in WinUI's
-/// `ContentDialog`. Frame properties such as the key and size apply to the dialog.
+/// on the [default button](Self::default_button) if enabled, or the first enabled button.
+/// Left and Right move between enabled buttons, stopping at either end. Up and Down do not
+/// move focus, as in WinUI's `ContentDialog`. Frame properties such as the key and size
+/// apply to the dialog.
 ///
 /// The dialog is a card between 320 and 548 DIPs wide at elevation 64, with its buttons in
 /// WinUI `ContentDialog` order: primary, secondary, close. A window narrower than 320 clips it.
@@ -38,6 +39,8 @@ pub struct Dialog {
     content: Element,
     primary: Option<(String, Callback<()>)>,
     secondary: Option<(String, Callback<()>)>,
+    primary_enabled: bool,
+    secondary_enabled: bool,
     close: String,
     on_close: Option<Callback<()>>,
     default: Option<DialogButton>,
@@ -51,6 +54,8 @@ pub fn dialog(title: impl Into<String>, content: impl Into<Element>) -> Dialog {
         content: content.into(),
         primary: None,
         secondary: None,
+        primary_enabled: true,
+        secondary_enabled: true,
         close: "Close".into(),
         on_close: None,
         default: None,
@@ -70,10 +75,22 @@ impl Dialog {
         self
     }
 
+    /// Sets whether the primary button is enabled. The default is `true`.
+    pub fn primary_enabled(mut self, enabled: bool) -> Self {
+        self.primary_enabled = enabled;
+        self
+    }
+
     /// Adds a button between the primary and close buttons, invoking `callback` when clicked,
     /// such as "Don't save" between "Save" and "Cancel".
     pub fn secondary_button(mut self, text: impl Into<String>, callback: Callback<()>) -> Self {
         self.secondary = Some((text.into(), callback));
+        self
+    }
+
+    /// Sets whether the secondary button is enabled. The default is `true`.
+    pub fn secondary_enabled(mut self, enabled: bool) -> Self {
+        self.secondary_enabled = enabled;
         self
     }
 
@@ -83,9 +100,9 @@ impl Dialog {
         self
     }
 
-    /// Accents this button and focuses it on opening unless the content takes focus.
-    /// Enter invokes it unless a control handles Enter first. Without a default, the primary
-    /// button has the accent but does not take Enter from the content.
+    /// Accents this button. If enabled, it takes focus on opening unless the content takes
+    /// focus, and Enter invokes it unless a control handles Enter first. Without a default,
+    /// the primary button has the accent but does not take Enter from the content.
     pub fn default_button(mut self, button: DialogButton) -> Self {
         self.default = Some(button);
         self
@@ -103,16 +120,20 @@ impl From<Dialog> for Element {
         let mut buttons = row().spacing(8.0);
         let mut enter = None;
         let mut action = |kind, text: String, callback: Option<Callback<()>>| {
-            let mut button = raised(row().justify(Align::Center))
+            let enabled = match kind {
+                DialogButton::Primary => value.primary_enabled,
+                DialogButton::Secondary => value.secondary_enabled,
+                DialogButton::Close => true,
+            };
+            let accent = value.default.unwrap_or(DialogButton::Primary) == kind;
+            let mut button = button_stack(accent)
+                .enabled(enabled)
                 .width(Length::Fill(1.0))
                 .child(label(text));
-            if value.default == Some(kind) {
+            if enabled && value.default == Some(kind) {
                 enter.clone_from(&callback);
             } else if value.default.is_some() {
                 button = button.defer_modal_focus();
-            }
-            if value.default.unwrap_or(DialogButton::Primary) == kind {
-                button = default_colors(button);
             }
             pressable(button, callback).key(kind as u64)
         };
@@ -141,8 +162,10 @@ impl From<Dialog> for Element {
                 return false;
             };
             let next = match key {
-                VirtualKey::Left => child.checked_sub(1),
-                VirtualKey::Right => Some(child + 1).filter(|&next| next < routed.child_count()),
+                VirtualKey::Left => (0..child).rev().find(|&i| routed.child_takes_focus(i)),
+                VirtualKey::Right => {
+                    (child + 1..routed.child_count()).find(|&i| routed.child_takes_focus(i))
+                }
                 _ => return false,
             };
             if let Some(next) = next {
@@ -194,33 +217,4 @@ impl From<Dialog> for Element {
         *modal.frame() = value.frame;
         modal.into()
     }
-}
-
-fn default_colors(stack: Stack) -> Stack {
-    stack
-        .style(
-            Style::new()
-                .fill(Color::Accent)
-                .stroke(Color::Accent)
-                .bottom_stroke(Color::Accent)
-                .foreground(Color::TextOnAccent),
-        )
-        .hover(
-            Style::new()
-                .fill(Color::AccentHover)
-                .stroke(Color::AccentHover)
-                .bottom_stroke(Color::AccentHover),
-        )
-        .pressed(
-            Style::new()
-                .fill(Color::AccentPressed)
-                .stroke(Color::AccentPressed)
-                .bottom_stroke(Color::AccentPressed),
-        )
-        .disabled(
-            Style::new()
-                .fill(Color::AccentDisabled)
-                .stroke(Color::AccentDisabled)
-                .bottom_stroke(Color::AccentDisabled),
-        )
 }

@@ -15,7 +15,12 @@ fn controls(_: bool) -> Element {
     column()
         .spacing(4.0)
         .child(button("Go").id("button").on_click(Callback::new(|()| {})))
-        .child(button("Off").id("disabled").enabled(false))
+        .child(
+            row()
+                .spacing(4.0)
+                .child(button("Off").id("disabled").enabled(false))
+                .child(button("Save").accent().id("accent").enabled(false)),
+        )
         .child(
             check_box(true, "On")
                 .id("check")
@@ -149,6 +154,12 @@ fn high_contrast_paints_only_legible_system_color_pairs() {
     let shot = Shot(ui.screenshot());
     shot.shows(bounds("button"), window_text, window, "button");
     shot.shows(bounds("disabled"), gray_text, window, "disabled button");
+    shot.shows(
+        bounds("accent"),
+        window,
+        gray_text,
+        "disabled accent button",
+    );
     shot.shows(bounds("check"), highlight_text, highlight, "checked box");
     shot.shows(bounds("link"), hotlight, window, "link");
 

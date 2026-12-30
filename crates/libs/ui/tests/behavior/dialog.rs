@@ -199,6 +199,157 @@ fn a_default_close_button_keeps_winui_content_dialog_order() {
 }
 
 #[test]
+fn winui_disabled_button_colors() {
+    // A full block gives us solid ink without depending on the shape of a letter.
+    let mut ui = built(|| {
+        column()
+            .child(
+                dialog(
+                    "Title",
+                    button("Block \u{2588}")
+                        .accent()
+                        .enabled(false)
+                        .id("accent"),
+                )
+                .primary_button("Save \u{2588}", Callback::new(|()| panic!()))
+                .primary_enabled(false)
+                .secondary_button("Reset \u{2588}", Callback::new(|()| panic!()))
+                .secondary_enabled(false),
+            )
+            .into()
+    })
+    .size(600.0, 400.0);
+    // WinUI AccentButtonStyle and DefaultButtonStyle over the dialog surface:
+    // fill, text, top edge, bottom edge.
+    for (dark, accent, plain) in [
+        (false, [195, 255, 195, 195], [249, 159, 234, 234]),
+        (true, [77, 171, 77, 77], [53, 127, 59, 59]),
+    ] {
+        ui.set_appearance(dark, None);
+        let frame = ui.screenshot();
+        for (query, expected) in [
+            (Query::name("Save \u{2588}"), accent),
+            (Query::id("accent"), accent),
+            (Query::name("Reset \u{2588}"), plain),
+        ] {
+            let button = ui.find(query);
+            let r = button.bounds();
+            let x = r.left as u32 + 8;
+            let y = ((r.top + r.bottom) / 2.0) as u32;
+            let ink = (x..r.right as u32 - 8)
+                .map(|x| frame.pixel(x, y))
+                .max_by_key(|pixel| pixel[0].abs_diff(expected[0]))
+                .unwrap();
+            let actual = [
+                frame.pixel(x, y),
+                ink,
+                frame.pixel(x, r.top as u32),
+                frame.pixel(x, r.bottom as u32 - 1),
+            ];
+            for (pixel, value) in actual.into_iter().zip(expected) {
+                assert!(
+                    pixel.iter().all(|c| c.abs_diff(value) <= 1),
+                    "{} dark={dark}: {actual:?}, expected {expected:?}",
+                    button.name()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn winui_content_dialog_enables_save_without_disturbing_the_editor() {
+    #[derive(Default)]
+    struct Edit {
+        name: String,
+        saved: Option<String>,
+    }
+
+    enum Message {
+        Name(String),
+        Save,
+    }
+
+    impl Component for Edit {
+        type Message = Message;
+
+        fn update(&mut self, message: Message, _: &mut Context<Self>) {
+            match message {
+                Message::Name(name) => self.name = name,
+                Message::Save => self.saved = Some(self.name.clone()),
+            }
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let field = text_field(self.name.clone())
+                .id("name")
+                .on_change(cx.callback(Message::Name));
+            column()
+                .child(
+                    dialog("Edit", field)
+                        .primary_button("Save", cx.callback(|()| Message::Save))
+                        .primary_enabled(!self.name.is_empty())
+                        .default_button(DialogButton::Primary),
+                )
+                .into()
+        }
+    }
+
+    let mut ui = Harness::new(Edit::default());
+    let save = ui.find(Query::name("Save"));
+    assert!(!save.is_enabled());
+    assert!(ui.find(Query::id("name")).is_focused());
+    ui.key(VirtualKey::Enter);
+    assert!(ui.component().saved.is_none());
+
+    ui.type_text("Ada");
+    assert!(ui.find(&save).is_enabled());
+    let field = ui.find(Query::id("name"));
+    assert!(field.is_focused());
+    assert_eq!(field.selection(), Some(3..3));
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().saved.as_deref(), Some("Ada"));
+
+    ui.key(Shortcut::new(VirtualKey::Letter(b'A')).ctrl());
+    ui.key(VirtualKey::Backspace);
+    assert!(!ui.find(&save).is_enabled());
+    ui.key(VirtualKey::Enter);
+    ui.invoke(&save);
+    ui.click_over(&save);
+    assert_eq!(ui.component().saved.as_deref(), Some("Ada"));
+}
+
+#[test]
+fn winui_content_dialog_skips_disabled_actions() {
+    let mut ui = flag(|primary| {
+        column()
+            .child(
+                dialog("Save?", label("Body"))
+                    .primary_enabled(primary)
+                    .primary_button("Save", Callback::new(|()| panic!()))
+                    .secondary_button("Other", Callback::new(|()| panic!()))
+                    .secondary_enabled(!primary)
+                    .default_button(DialogButton::Secondary),
+            )
+            .into()
+    })
+    .size(600.0, 400.0);
+    assert_eq!(focused(&ui), "Save");
+    let other = ui.find(Query::name("Other"));
+    assert!(!other.is_enabled());
+    ui.key(VirtualKey::Right);
+    assert_eq!(focused(&ui), "Close");
+    ui.key(VirtualKey::Left);
+    assert_eq!(focused(&ui), "Save");
+    ui.send(false);
+    assert_eq!(focused(&ui), "Other");
+    ui.send(true);
+    assert_eq!(focused(&ui), "Close");
+    ui.invoke(&other);
+    ui.click_over(&other);
+}
+
+#[test]
 fn winui_content_dialog_default_yields_to_focusable_content_and_handled_enter() {
     let calls = Rc::new(Cell::new(0));
     let count = calls.clone();
