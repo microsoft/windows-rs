@@ -156,6 +156,22 @@ impl Component for KeyedField {
 }
 
 #[test]
+fn focus_follows_unkeyed_position_when_a_sibling_gains_or_loses_a_key() {
+    let mut harness = flag(|unkeyed| {
+        let first = button("First");
+        column()
+            .child(if unkeyed { first } else { first.key(1u32) })
+            .child(button("Second"))
+            .into()
+    });
+    assert_eq!(focused(&harness), "First");
+    harness.send(false);
+    assert_eq!(focused(&harness), "Second");
+    harness.send(true);
+    assert_eq!(focused(&harness), "First");
+}
+
+#[test]
 fn keyed_children_keep_identity_and_focus_when_reordered() {
     let mut harness = items(&[1, 2, 3]);
     let found: Vec<_> = (1..=3)

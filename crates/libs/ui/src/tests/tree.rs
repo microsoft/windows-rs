@@ -38,6 +38,29 @@ fn rows(count: usize, cells: usize) -> Element {
 }
 
 #[test]
+fn unkeyed_children_reuse_storage_but_only_matching_kinds_keep_state() {
+    let mut ids = Ids::default();
+    let old = reconcile_children(
+        Vec::new(),
+        vec![label("first").into(), label("second").into()],
+        &mut ids,
+        Scope::DEFAULT,
+    );
+    let storage = old.as_ptr();
+    let (first, second) = (old[0].id, old[1].id);
+    let new = reconcile_children(
+        old,
+        vec![column().into(), label("updated").into()],
+        &mut ids,
+        Scope::DEFAULT,
+    );
+    assert_ne!(new[0].id, first);
+    assert_eq!(new[1].id, second);
+    // Guard the allocation saving. Vec can collect in place but does not promise to.
+    assert_eq!(new.as_ptr(), storage);
+}
+
+#[test]
 fn lookups_find_every_node_and_its_path_and_follow_changes() {
     let mut ids_source = Ids::default();
     let node = reconcile(None, rows(3, 4), &mut ids_source, Scope::DEFAULT);
