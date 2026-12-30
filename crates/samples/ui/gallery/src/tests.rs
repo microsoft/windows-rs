@@ -125,6 +125,11 @@ fn the_search_filters_the_toppings() {
     ui.find(Query::name("1 of 12 toppings"));
     ui.find(Query::name("Onions"));
     assert!(ui.try_find(Query::name("Garlic")).is_none());
+    ui.key(VirtualKey::Tab);
+    assert_eq!(ui.focused().unwrap().role(), Some(Role::ListItem));
+    ui.click(Query::name("Clear"));
+    assert!(ui.find(Query::role(Role::Edit)).is_focused());
+    ui.find(Query::name("12 of 12 toppings"));
 }
 
 #[test]

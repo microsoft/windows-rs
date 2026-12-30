@@ -62,6 +62,7 @@ impl Component for SearchBox {
         let clear = icon_button(icon('\u{E711}').size(12.0), "Clear")
             .width(Length::Fixed(28.0))
             .height(Length::Fixed(24.0))
+            .focusable(false)
             .on_click(cx.message(SearchBoxMessage::Clear));
         content.cell(0, 2, clear).into()
     }

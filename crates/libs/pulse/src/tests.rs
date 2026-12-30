@@ -383,6 +383,29 @@ fn title_search_grows_and_clears_without_losing_keyboard_input() {
 }
 
 #[test]
+fn clearing_search_is_one_undo_step() {
+    let mut ui = demo();
+    ui.click(Query::name("Search processes"));
+    ui.type_text("worker-123");
+    ui.key(VirtualKey::Escape);
+    assert!(ui.component().model.filter.is_empty());
+    let undo = Shortcut::new(VirtualKey::Letter(b'Z')).ctrl();
+    ui.key(undo);
+    assert_eq!(ui.component().model.filter, "worker-123");
+
+    ui.key(VirtualKey::Tab);
+    assert!(ui.find(Query::name("Pause")).is_focused());
+    ui.click(Query::name("Clear search"));
+    assert!(ui.find(Query::name("Search processes")).is_focused());
+    assert!(ui.component().model.filter.is_empty());
+    ui.key(undo);
+    assert_eq!(ui.component().model.filter, "worker-123");
+    assert!(ui.find(Query::name("worker-123.exe")).is_visible());
+    ui.key(Shortcut::new(VirtualKey::Letter(b'Y')).ctrl());
+    assert!(ui.component().model.filter.is_empty());
+}
+
+#[test]
 fn the_title_bar_keeps_the_commands_and_a_drag_area_at_minimum_width() {
     let mut ui = demo().size(800.0, 420.0).scale(1.5);
     ui.click(Query::name("Pause"));
