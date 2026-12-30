@@ -1,9 +1,10 @@
 //! Text sessions, text request targets, and focus handles.
 //!
-//! Focusing a text area taller than a list or scroll view around it leaves the
-//! scroll where it is if part of the area shows through all of them, and otherwise reveals its
-//! caret line, so focus after a switch keeps the restored offset. Switching state cancels the
-//! composition and changes the field's generation, which the host reads to cancel the IME's.
+//! Focusing a text area taller than the exposed part of a list or scroll view leaves the
+//! scroll where it is if any of the area is visible. Otherwise focus reveals the caret line,
+//! or the part of the field its slot can show if the slot clips that line. Switching state
+//! cancels the composition and changes the field's generation, which the host reads to cancel
+//! the IME's.
 //! An application value that changed while the session was hidden applies as any declared change
 //! does, clearing the history.
 

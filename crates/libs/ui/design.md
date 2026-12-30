@@ -417,8 +417,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   boundaries before scrolling so a row keeps its height. Clip to the allocated pixels and
   use the same boundaries to find the first and last visible rows. Focus and reveal can
   change offsets before the next layout. Locate a target in the last arrangement, but
-  decide whether it needs to move at the current offsets. Pass its placed bounds out
-  to the next viewport.
+  decide whether it needs to move at the current offsets. For vertical reveal, aim for
+  the part of the viewport exposed by its fixed slots and the window. Stop at the next
+  scrolling ancestor: it can still move the viewport. Pass only the part of the target
+  the inner view can paint to the outer view. Clipping does not change the scroll range.
 - **Roving focus:** tabs, Pulse's title bar, the navigation pane and the Settings radio group
   share bounded movement along a stack. Keep it opt-in: the Gallery's wrapping chips sit in a
   column but need both axes. Resolve the group in the focus traversal, not in a key handler:

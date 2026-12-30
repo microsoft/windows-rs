@@ -185,6 +185,22 @@ impl Component for Requests {
 }
 
 #[test]
+fn reveal_can_scroll_to_a_zero_height_end_marker() {
+    let mut ui = Harness::new(Requests(|_| {
+        let items = column()
+            .child(button("First").id("first"))
+            .child(column().height(Length::Fixed(400.0)))
+            .child(button("Last"))
+            .child(column().height(Length::Fixed(0.0)).id("end"));
+        scroll_view(items).into()
+    }))
+    .size(300.0, 100.0);
+    assert!(!ui.find(Query::name("Last")).is_visible());
+    ui.send(("first", "end"));
+    assert_eq!(ui.find(Query::name("Last")).bounds().bottom, 100.0);
+}
+
+#[test]
 fn revealing_an_already_visible_edge_preserves_a_fractional_glide() {
     let mut ui = Harness::new(Requests(|_| {
         scroll_view(

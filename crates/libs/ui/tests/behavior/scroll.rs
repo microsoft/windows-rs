@@ -61,6 +61,80 @@ fn inner_view() -> Query {
     Query::role(Role::ScrollView).inside(Query::role(Role::ScrollView))
 }
 
+fn fixed_view() -> ScrollView {
+    let items =
+        column().children((0..10).map(|i| button(format!("Item {i}")).height(Length::Fixed(40.0))));
+    scroll_view(items).height(Length::Fixed(240.0))
+}
+
+#[test]
+fn tab_reveals_the_button_in_the_visible_part_of_a_fixed_view() {
+    let mut ui = app(|_| row().padding(40.0).child(fixed_view()).into()).size(320.0, 160.0);
+    for _ in 0..4 {
+        ui.key(VirtualKey::Tab);
+    }
+    let item = ui.focused().unwrap();
+    assert_eq!(focused(&ui), "Item 4");
+    assert!(
+        item.is_visible() && item.bounds().bottom <= 120.0,
+        "{:?}",
+        item.bounds()
+    );
+}
+
+#[test]
+fn outer_view_only_reveals_what_the_inner_view_can_paint() {
+    let mut ui = app(|_| {
+        let inner =
+            scroll_view(button("Tall").height(Length::Fixed(120.0))).height(Length::Fixed(80.0));
+        let items = column()
+            .child(button("Before").height(Length::Fixed(120.0)))
+            .child(inner)
+            .child(button("After").height(Length::Fixed(200.0)));
+        column()
+            .child(scroll_view(items).height(Length::Fixed(300.0)))
+            .into()
+    })
+    .size(320.0, 200.0);
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "Tall");
+    assert_eq!(ui.find(inner_view()).bounds().top, 120.0);
+}
+
+fn hidden_button() -> Stack {
+    column()
+        .height(Length::Fixed(120.0))
+        .child(label("Spacer").height(Length::Fixed(80.0)))
+        .child(button("Target").height(Length::Fixed(40.0)))
+}
+
+#[test]
+fn tab_does_not_scroll_to_content_clipped_by_a_fixed_row() {
+    fn view(child: impl Into<Element>) -> Element {
+        let items = column()
+            .child(button("Before").height(Length::Fixed(120.0)))
+            .child(row().height(Length::Fixed(80.0)).child(child))
+            .child(button("After").height(Length::Fixed(200.0)));
+        column()
+            .child(scroll_view(items).height(Length::Fixed(300.0)))
+            .into()
+    }
+
+    for (ui, visible) in [
+        (
+            app(|_| view(button("Target").height(Length::Fixed(120.0)))),
+            true,
+        ),
+        (app(|_| view(hidden_button())), false),
+    ] {
+        let mut ui = ui.size(320.0, 200.0);
+        ui.key(VirtualKey::Tab);
+        assert_eq!(focused(&ui), "Target");
+        assert_eq!(ui.focused().unwrap().is_visible(), visible);
+        assert_eq!(ui.find(Query::name("Before")).bounds().top, 0.0);
+    }
+}
+
 #[test]
 fn an_outer_view_uses_the_lists_placed_row_edge() {
     let mut ui = app(|cx| {
