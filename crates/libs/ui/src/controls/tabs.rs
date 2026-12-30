@@ -1,7 +1,8 @@
 use super::*;
 
-/// A row of tabs, one of them selected. The tabs are a single Tab stop, and the arrow keys move
-/// the selection. Created with [`tabs`].
+/// A single Tab stop. Left and Right select the previous and next tab, stopping at the ends.
+/// Home and End select the first and last. Hold Ctrl to move focus without selecting.
+/// Created with [`tabs`].
 pub struct Tabs {
     frame: Frame,
     items: Vec<String>,
@@ -27,7 +28,7 @@ impl Framed for Tabs {
 
 impl Tabs {
     /// Sets the handler invoked with the index of a tab when it is clicked, activated with Space
-    /// or Enter, or reached with the arrow keys.
+    /// or Enter, or selected with the keyboard.
     pub fn on_select(mut self, callback: Callback<usize>) -> Self {
         self.on_select = Some(callback);
         self
@@ -81,7 +82,7 @@ impl From<Tabs> for Element {
         let stack = row()
             .spacing(4.0)
             .align(Align::Start)
-            .roving(Roving::Select)
+            .roving_axis(Roving::Select)
             .role(Role::TabList)
             .children(tabs);
         value.frame.apply(stack)

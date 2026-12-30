@@ -177,6 +177,20 @@ mod tests {
     }
 
     #[test]
+    fn winui_side_navigation_moves_focus_until_activation() {
+        let mut ui = Harness::new(Workspaces::new()).size(320.0, 480.0);
+        ui.focus(page("Home"));
+        ui.key(VirtualKey::Right);
+        assert!(ui.find(page("Home")).is_focused());
+        ui.key(VirtualKey::Down);
+        ui.key(VirtualKey::Down);
+        assert!(ui.find(page("Editor")).is_focused());
+        assert_eq!(ui.find(page("Home")).selected(), Some(true));
+        ui.key(VirtualKey::Enter);
+        assert_eq!(ui.find(page("Editor")).selected(), Some(true));
+    }
+
+    #[test]
     fn the_note_survives_navigation_with_its_caret_and_history() {
         let mut harness = Harness::new(Workspaces::new()).size(320.0, 480.0);
         harness.click(page("Editor"));

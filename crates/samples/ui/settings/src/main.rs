@@ -62,7 +62,7 @@ impl Component for Settings {
             .child(label("App theme"))
             .child(
                 column()
-                    .roving(Roving::Select)
+                    .roving_axis(Roving::Select)
                     .children(options.map(|(mode, name)| {
                         radio_button(self.theme.appearance == mode, name)
                             .on_select(cx.message(mode))
@@ -112,6 +112,30 @@ fn theme_changes_immediately_and_survives_restart() {
     assert_eq!(forced_light, light);
     assert_eq!(system, dark);
     assert_eq!(saved, Appearance::System);
+}
+
+#[test]
+fn winui_vertical_radio_buttons_leave_the_theme_alone_while_browsing() {
+    use testing::*;
+
+    let path = format!(r"{KEY}_browse_{}", std::process::id());
+    let key = CURRENT_USER.create(&path).unwrap();
+    let mut ui = Harness::new(Settings::load(key).unwrap());
+    ui.click(Query::name("Dark"));
+    ui.key(VirtualKey::Right);
+    let across = ui.focused().unwrap();
+    ui.key(VirtualKey::Down);
+    let end = ui.focused().unwrap();
+    ui.key(Shortcut::new(VirtualKey::Up).ctrl());
+    let saved = Settings::load(CURRENT_USER.open(&path).unwrap())
+        .unwrap()
+        .theme
+        .appearance;
+    CURRENT_USER.remove_tree(&path).unwrap();
+    assert_eq!(across.name(), "Dark");
+    assert_eq!(end.name(), "Dark");
+    assert_eq!(ui.focused().unwrap().name(), "Light");
+    assert_eq!(saved, Appearance::Dark);
 }
 
 #[test]

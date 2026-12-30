@@ -340,8 +340,16 @@ fn page_tabs_align_with_search_and_select_with_the_arrow_keys() {
         assert_eq!(corner, fill(bounds.left));
     }
     ui.focus(tab("Processes"));
+    ui.key(VirtualKey::Down);
+    assert!(ui.find(tab("Processes")).is_focused());
+    ui.key(Shortcut::new(VirtualKey::Right).ctrl());
+    assert!(ui.find(tab("Performance")).is_focused());
+    assert_eq!(ui.find(tab("Processes")).selected(), Some(true));
     ui.key(VirtualKey::Right);
     assert!(ui.find(tab("Performance")).is_focused());
+    assert_eq!(ui.find(tab("Processes")).selected(), Some(true));
+    ui.key(VirtualKey::Left);
+    ui.key(VirtualKey::Right);
     assert_eq!(ui.find(tab("Performance")).selected(), Some(true));
     assert_eq!(ui.find(tab("Processes")).selected(), Some(false));
     assert!(ui.find(Query::name("Smooth graphs")).is_visible());

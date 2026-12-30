@@ -1133,8 +1133,8 @@ fn roving_stacks_are_one_tab_stop_moved_by_arrows() {
     assert_eq!(focused(&harness), "1");
     assert!(clicks(&harness).is_empty());
 
-    // Arrows skip the disabled item, wrap, and select what they focus.
-    harness.key(VirtualKey::Right);
+    // All four arrows skip disabled items, wrap and select, even with Ctrl.
+    harness.key(Shortcut::new(VirtualKey::Right).ctrl());
     assert_eq!(focused(&harness), "3");
     harness.key(VirtualKey::Down);
     assert_eq!(focused(&harness), "4");
@@ -1204,6 +1204,57 @@ fn roving_stacks_are_one_tab_stop_moved_by_arrows() {
     tab(&mut harness);
     assert_eq!(focused(&harness), "1");
     assert!(clicks(&harness).is_empty());
+}
+
+#[test]
+fn bounded_arrow_preserves_the_focused_link_at_the_end() {
+    let mut ui = app(|_| {
+        let link = |name| span(name).on_click(Callback::new(|()| {}));
+        row()
+            .roving_axis(Roving::Focus)
+            .child(button("Before"))
+            .child(label("").span(link("one")).span(" ").span(link("two")))
+            .into()
+    });
+    ui.key(VirtualKey::Right);
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "two");
+    ui.key(VirtualKey::Right);
+    assert_eq!(focused(&ui), "two");
+}
+
+#[test]
+fn nested_roving_axes_enter_at_selection_and_leave_on_the_other_axis() {
+    let mut ui = app(|_| {
+        let choices = column()
+            .roving_axis(Roving::Focus)
+            .child(button("Top"))
+            .child(button("Disabled").enabled(false))
+            .child(row().name("Bottom").focusable(true).selected(true));
+        column()
+            .child(button("Before"))
+            .child(
+                row()
+                    .roving_axis(Roving::Focus)
+                    .child(button("Left"))
+                    .child(choices)
+                    .child(button("Right")),
+            )
+            .child(button("After"))
+            .into()
+    });
+    ui.focus(Query::name("Left"));
+    for (key, expected) in [
+        (VirtualKey::Right, "Bottom"),
+        (VirtualKey::Up, "Top"),
+        (VirtualKey::Up, "Top"),
+        (VirtualKey::Right, "Right"),
+        (VirtualKey::Left, "Bottom"),
+        (VirtualKey::Tab, "After"),
+    ] {
+        ui.key(key);
+        assert_eq!(focused(&ui), expected, "{key:?}");
+    }
 }
 
 /// A stack with roving focus whose middle item is another such stack.

@@ -1108,7 +1108,7 @@ impl Node {
         })
     }
 
-    pub fn roving(&self) -> Option<Roving> {
+    pub fn roving(&self) -> Option<RovingGroup> {
         self.behavior(|behavior| match behavior {
             Behavior::Roving(roving) => Some(*roving),
             _ => None,
@@ -1417,12 +1417,12 @@ impl Node {
     }
 }
 
-/// The innermost stack with roving focus around the first node of `path`, which runs from that node
-/// outward, and how it roves. Popup content is a separate layer, so a group around its anchor does
-/// not include it.
+/// The innermost group handling this axis, or the innermost group for Tab memory and Home/End.
+/// The path runs outward from the focused node. A popup's content is a separate layer.
 pub(crate) fn roving_group<'a>(
     mut path: impl Iterator<Item = &'a Node>,
-) -> Option<(&'a Node, Roving)> {
+    axis: Option<Axis>,
+) -> Option<(&'a Node, RovingGroup)> {
     let mut inner = path.next()?.id;
     for node in path {
         if node
@@ -1431,7 +1431,9 @@ pub(crate) fn roving_group<'a>(
         {
             return None;
         }
-        if let Some(roving) = node.roving() {
+        if let Some(roving) = node.roving()
+            && (axis.is_none() || roving.axis.is_none() || axis == roving.axis)
+        {
             return Some((node, roving));
         }
         inner = node.id;
