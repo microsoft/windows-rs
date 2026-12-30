@@ -60,6 +60,22 @@ fn tags() -> Panel<Wrap> {
 }
 
 #[test]
+fn changing_the_declared_layout_reflows_existing_children() {
+    let (wrap, _) = probe(
+        || {
+            let mut panel = tags();
+            panel.layout_mut().spacing = 0.0;
+            panel.into()
+        },
+        190.0,
+        Rect::from_xywh(0.0, 0.0, 190.0, 300.0),
+        1.0,
+    );
+    assert_eq!(edges(&wrap, "t2"), (120.0, 0.0, 60.0, 20.0));
+    assert_eq!(edges(&wrap, "t3"), (0.0, 30.0, 20.0, 20.0));
+}
+
+#[test]
 fn layouts_measure_for_the_offered_width_and_place_children() {
     let (wrap, desired) = probe(
         || tags().into(),

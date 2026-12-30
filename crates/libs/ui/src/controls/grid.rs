@@ -27,22 +27,19 @@ use std::ops::Range;
 ///     .into();
 /// ```
 pub struct Grid {
-    frame: Frame,
-    layout: GridLayout,
-    children: Vec<(GridCell, Element)>,
+    panel: Panel<GridLayout>,
 }
 
 impl Framed for Grid {
     fn frame(&mut self) -> &mut Frame {
-        &mut self.frame
+        self.panel.frame()
     }
 }
 
 /// Creates an empty grid.
 pub fn grid() -> Grid {
     Grid {
-        frame: Frame::default(),
-        layout: GridLayout {
+        panel: panel(GridLayout {
             columns: Vec::new(),
             rows: Vec::new(),
             column_spacing: 0.0,
@@ -52,21 +49,20 @@ pub fn grid() -> Grid {
             justify: Align::Stretch,
             widths: Vec::new(),
             inner: None,
-        },
-        children: Vec::new(),
+        }),
     }
 }
 
 impl Grid {
     /// Sets the width of each column, from the left.
     pub fn columns(mut self, columns: impl IntoIterator<Item = Length>) -> Self {
-        self.layout.columns = columns.into_iter().map(checked).collect();
+        self.panel.layout_mut().columns = columns.into_iter().map(checked).collect();
         self
     }
 
     /// Sets the height of each row, from the top.
     pub fn rows(mut self, rows: impl IntoIterator<Item = Length>) -> Self {
-        self.layout.rows = rows.into_iter().map(checked).collect();
+        self.panel.layout_mut().rows = rows.into_iter().map(checked).collect();
         self
     }
 
@@ -77,13 +73,13 @@ impl Grid {
 
     /// Sets the gap between adjacent columns.
     pub fn column_spacing(mut self, spacing: f32) -> Self {
-        self.layout.column_spacing = extent(spacing);
+        self.panel.layout_mut().column_spacing = extent(spacing);
         self
     }
 
     /// Sets the gap between adjacent rows.
     pub fn row_spacing(mut self, spacing: f32) -> Self {
-        self.layout.row_spacing = extent(spacing);
+        self.panel.layout_mut().row_spacing = extent(spacing);
         self
     }
 
@@ -95,19 +91,19 @@ impl Grid {
     /// Sets the space between the grid's left and right edges and its cells, and between its top
     /// and bottom edges and its cells.
     pub fn padding_xy(mut self, x: f32, y: f32) -> Self {
-        self.layout.padding = Vector2::new(extent(x), extent(y));
+        self.panel.layout_mut().padding = Vector2::new(extent(x), extent(y));
         self
     }
 
     /// Sets where children are placed vertically within their cells. The default is `Stretch`.
     pub fn align(mut self, align: Align) -> Self {
-        self.layout.align = align;
+        self.panel.layout_mut().align = align;
         self
     }
 
     /// Sets where children are placed horizontally within their cells. The default is `Stretch`.
     pub fn justify(mut self, justify: Align) -> Self {
-        self.layout.justify = justify;
+        self.panel.layout_mut().justify = justify;
         self
     }
 
@@ -134,21 +130,14 @@ impl Grid {
             rows: rows.clamp(1, MAX_TRACKS - row),
             columns: columns.clamp(1, MAX_TRACKS - column),
         };
-        self.children.push((cell, child.into()));
+        self.panel = self.panel.child_with(cell, child);
         self
     }
 }
 
 impl From<Grid> for Element {
     fn from(value: Grid) -> Self {
-        let mut grid = value
-            .children
-            .into_iter()
-            .fold(panel(value.layout), |grid, (cell, child)| {
-                grid.child_with(cell, child)
-            });
-        *grid.frame() = value.frame;
-        grid.into()
+        value.panel.into()
     }
 }
 
