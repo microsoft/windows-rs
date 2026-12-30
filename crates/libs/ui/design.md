@@ -412,6 +412,13 @@ core can avoid. In each case, show how the change simplifies the app and library
 - **Control policy:** watch `Stack::fit_group`, `Drag::fit`, list trees and headers, popup
   positioning and table-specific UIA logic. Extract a common rule when another control needs
   it. Move roving focus off `Stack` when a second container needs it.
+- **Roving focus:** tabs, Pulse's title bar, the navigation pane and the Settings radio group
+  share bounded movement along a stack. Keep it opt-in: the Gallery's wrapping chips sit in a
+  column but need both axes. Resolve the group in the focus traversal, not in a key handler:
+  `focus_child` enters a nested group at its first focusable child, not its selected one.
+  Keep Tab entry and Home/End consistent across groups. WinUI's SelectorBar remembers
+  unselected focus on re-entry and RadioButtons ignores Home/End. Revisit those differences
+  if an app needs them rather than adding a policy for each control.
 - **Identity:** the app owns the collection and routes messages by the same stable id it uses
   to key the view. An index locates state only within the current view. Ignore messages for
   removed children and do not reuse ids while messages can still arrive. Key a separate editor

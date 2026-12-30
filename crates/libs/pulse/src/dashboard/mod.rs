@@ -82,7 +82,7 @@ fn page_tabs(app: &Monitor, cx: &ViewContext<Monitor>) -> Stack {
     };
     row()
         .role(Role::TabList)
-        .roving(Roving::Select)
+        .roving_axis(Roving::Select)
         .spacing(4.0)
         .child(tab("Processes", false))
         .child(tab("Performance", true))

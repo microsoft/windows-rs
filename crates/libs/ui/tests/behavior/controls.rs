@@ -185,6 +185,29 @@ impl Component for Gauges {
 }
 
 #[test]
+fn winui_selector_bar_stops_at_the_ends_and_ctrl_moves_only_focus() {
+    let mut ui = app(|cx| {
+        tabs(["First", "Middle", "Last"], 0)
+            .on_select(cx.callback(|index| index as u32))
+            .into()
+    });
+    for key in [VirtualKey::Left, VirtualKey::Down, VirtualKey::Up] {
+        ui.key(key);
+        assert_eq!(focused(&ui), "First");
+    }
+    ui.key(Shortcut::new(VirtualKey::Right).ctrl());
+    assert_eq!(focused(&ui), "Middle");
+    assert!(ui.component().clicks.is_empty());
+    ui.key(VirtualKey::Space);
+    ui.key(VirtualKey::End);
+    ui.key(VirtualKey::Right);
+    assert_eq!(focused(&ui), "Last");
+    ui.key(Shortcut::new(VirtualKey::Home).ctrl());
+    assert_eq!(focused(&ui), "First");
+    assert_eq!(ui.component().clicks, [1, 2]);
+}
+
+#[test]
 fn sliders_step_by_keys_and_tabs_and_expanders_follow_their_state() {
     let mut harness = Harness::new(Gauges {
         value: 50.0,

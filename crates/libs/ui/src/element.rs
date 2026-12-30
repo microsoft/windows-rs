@@ -36,7 +36,7 @@ pub(crate) fn extent(value: f32) -> f32 {
 }
 
 /// How the arrow keys move between the focusable elements inside a stack, set with
-/// [`Stack::roving`].
+/// [`Stack::roving`] or [`Stack::roving_axis`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Roving {
     /// The arrow keys move focus.
@@ -44,6 +44,12 @@ pub enum Roving {
     /// The arrow keys move focus and click the element they move to, so that selection follows
     /// focus, as in a set of radio buttons or tabs.
     Select,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct RovingGroup {
+    pub mode: Roving,
+    pub axis: Option<Axis>,
 }
 
 /// Placement of children in a stack, set with [`Stack::align`] across its direction and with
@@ -106,7 +112,7 @@ pub(crate) enum Behavior {
     Focusable(bool),
     DeferModalFocus,
     Cursor(Cursor),
-    Roving(Roving),
+    Roving(RovingGroup),
 }
 
 /// A node's behaviors in declaration order. Most interactive nodes declare one, which is held
@@ -1089,12 +1095,39 @@ impl Stack {
     /// Makes the focusable elements inside the stack a single Tab stop: the
     /// [selected](Self::selected) one, else the one focused last, else the first. The arrow keys
     /// move focus to the previous or next of them, wrapping, and Home and End to the first and
-    /// last. A text field inside keeps the keys it uses, and a list keeps its navigation keys and
+    /// last. For movement along the stack without wrapping, use [`roving_axis`](Self::roving_axis).
+    /// A text field inside keeps the keys it uses, and a list keeps its navigation keys and
     /// keeps Left and Right while it can scroll that way.
     /// Roving is the stack's [default](Framed::on_key_default), so bindings anywhere around the
     /// focused element come first.
-    pub fn roving(self, roving: Roving) -> Self {
-        self.behave(Behavior::Roving(roving))
+    pub fn roving(self, mode: Roving) -> Self {
+        self.behave(Behavior::Roving(RovingGroup { mode, axis: None }))
+    }
+
+    /// Like [`roving`](Self::roving), but Left and Right move through a row, Up and Down
+    /// through a column, and movement stops at the ends. The other arrows can move through
+    /// an enclosing group. Home and End move to the first and last item.
+    ///
+    /// With [`Roving::Select`], hold Ctrl to move focus without selecting. With
+    /// [`Roving::Focus`], moving focus never selects. Space and Enter still activate a
+    /// focused button in either mode.
+    ///
+    /// ```
+    /// use windows_ui::*;
+    ///
+    /// fn sizes(selected: usize, select: Callback<usize>) -> Stack {
+    ///     column().roving_axis(Roving::Select).children(
+    ///         ["Small", "Medium", "Large"].into_iter().enumerate().map(|(index, name)| {
+    ///             let select = select.clone();
+    ///             radio_button(index == selected, name)
+    ///                 .on_select(Callback::new(move |()| select.call(index)))
+    ///         }),
+    ///     )
+    /// }
+    /// ```
+    pub fn roving_axis(self, mode: Roving) -> Self {
+        let axis = Some(self.data.props.axis);
+        self.behave(Behavior::Roving(RovingGroup { mode, axis }))
     }
 
     /// Appends a child.

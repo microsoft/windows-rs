@@ -1,7 +1,7 @@
 use windows_ui::*;
 
 /// A vertical navigation pane, as in WinUI's `NavigationView`: one item selected, shown by an
-/// accent pill and a fill. The items are one Tab stop; the arrow keys move focus among them, and
+/// accent pill and a fill. The items are one Tab stop; Up and Down move focus among them, and
 /// Space, Enter, or a click selects one.
 pub fn nav_pane<'a>(
     items: impl IntoIterator<Item = (char, &'a str)>,
@@ -52,7 +52,7 @@ pub fn nav_pane<'a>(
     column()
         .spacing(4.0)
         .padding(4.0)
-        .roving(Roving::Focus)
+        .roving_axis(Roving::Focus)
         .role(Role::List)
         .name("Navigation")
         .children(items)

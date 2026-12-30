@@ -320,7 +320,15 @@ impl Input {
         let group = path
             .first()
             .filter(|node| Some(node.id) == focused)
-            .and_then(|_| roving_group(path.iter().copied()));
+            .and_then(|_| {
+                let axis = match stroke.key {
+                    VirtualKey::Left | VirtualKey::Right => Some(Axis::Horizontal),
+                    VirtualKey::Up | VirtualKey::Down => Some(Axis::Vertical),
+                    VirtualKey::Home | VirtualKey::End => None,
+                    _ => return None,
+                };
+                roving_group(path.iter().copied(), axis)
+            });
         let select: fn(&Behavior) -> Option<&Listener<_>> = |behavior| match behavior {
             Behavior::KeyDefault(listener) => Some(listener),
             _ => None,
@@ -468,35 +476,29 @@ impl Input {
         stroke: KeyPress,
         focused: &Node,
         group: &Node,
-        roving: Roving,
+        roving: RovingGroup,
         root: &Tree,
         effects: &mut Effects,
     ) -> bool {
-        let key = stroke.key;
-        if !matches!(
-            key,
-            VirtualKey::Left
-                | VirtualKey::Right
-                | VirtualKey::Up
-                | VirtualKey::Down
-                | VirtualKey::Home
-                | VirtualKey::End
-        ) {
-            return false;
-        }
         let id = focused.id;
         let items = self.group_stops(group);
         if let Some(index) = items.iter().position(|&item| item == id) {
             let last = items.len() - 1;
-            let next = items[match key {
+            let bounded = roving.axis.is_some();
+            let next = items[match stroke.key {
                 VirtualKey::Home => 0,
                 VirtualKey::End => last,
+                VirtualKey::Left | VirtualKey::Up if bounded => index.saturating_sub(1),
                 VirtualKey::Left | VirtualKey::Up => index.checked_sub(1).unwrap_or(last),
+                _ if bounded => (index + 1).min(last),
                 _ => (index + 1) % items.len(),
             }];
-            self.focus_stop((next, 0));
+            if !bounded || next != id {
+                self.focus_stop((next, 0));
+            }
             self.focus_visible = true;
-            if roving == Roving::Select && next != id {
+            let focus_only = roving.mode == Roving::Focus || (bounded && stroke.ctrl);
+            if !focus_only && next != id {
                 click(root, next, effects);
             }
         }
@@ -562,7 +564,7 @@ impl Input {
         if let Some((_, saved)) = self.layers.iter_mut().find(|(id, _)| *id == layer) {
             *saved = Some(stop);
         }
-        if let Some((group, _)) = roving_group(path.into_iter().rev()) {
+        if let Some((group, _)) = roving_group(path.into_iter().rev(), None) {
             self.roving.retain(|(other, _)| *other != group.id);
             self.roving.push((group.id, stop.0));
         }
