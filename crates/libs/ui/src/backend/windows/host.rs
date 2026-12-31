@@ -2092,6 +2092,35 @@ mod tests {
     }
 
     #[test]
+    fn changing_resize_borders_keeps_a_fixed_client_size() {
+        let (shell, id, _) = hidden_window(Page);
+        let hwnd = shell.step(|driver| driver.platform.native(id).unwrap().0);
+        let size = Vector2::new(400.0, 240.0);
+        let scale = unsafe { GetDpiForWindow(hwnd) } as f32 / 96.0;
+        let pixels = |dips: f32| (dips * scale).round() as u32;
+        let expected = (pixels(size.x), pixels(size.y));
+        for title_bar in [false, true] {
+            let mut style = WindowStyle {
+                title_bar,
+                min: size,
+                max: size,
+                ..Default::default()
+            };
+            shell.step(|driver| driver.platform.set_style(id, style));
+            size_client(hwnd, Vector2::zero()).unwrap();
+            assert_eq!(client_size(hwnd), expected);
+            for resizable in [false, true] {
+                style.resizable = resizable;
+                shell.step(|driver| driver.platform.set_style(id, style));
+                assert_eq!(client_size(hwnd), expected, "{style:?}");
+                size_client(hwnd, Vector2::new(800.0, 480.0)).unwrap();
+                assert_eq!(client_size(hwnd), expected);
+            }
+        }
+        shell.step(|driver| driver.platform.destroy(id));
+    }
+
+    #[test]
     fn the_custom_title_bar_menu_tracks_size_and_maximize_independently() {
         let (shell, id, _) = hidden_window(Page);
         let hwnd = shell.step(|driver| driver.platform.native(id).unwrap().0);

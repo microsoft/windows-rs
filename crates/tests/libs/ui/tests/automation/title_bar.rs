@@ -9,6 +9,12 @@ fn hit(hwnd: HWND, x: i32, y: i32) -> i32 {
     unsafe { SendMessageW(hwnd, WM_NCHITTEST as u32, 0, pack(POINT { x, y })) as i32 }
 }
 
+fn outer(hwnd: HWND) -> RECT {
+    let mut rect = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut rect).ok().unwrap() };
+    rect
+}
+
 /// The client area in screen pixels, and the scale.
 fn client(hwnd: HWND) -> (RECT, f32) {
     let (_, _, (width, height), scale) = lifecycle::frame(hwnd);
@@ -101,18 +107,13 @@ fn the_system_buttons_and_borders_work_around_title_bar_content() {
 fn the_title_bar_comes_and_goes_with_its_content() {
     let fixture = Fixture::start_args(&["--title-bar"]);
     let hwnd = fixture.hwnd();
-    let outer = || unsafe {
-        let mut rect = RECT::default();
-        GetWindowRect(hwnd, &mut rect).ok().unwrap();
-        rect
-    };
-    let before = outer();
+    let before = outer(hwnd);
     let with = client(hwnd).0;
     assert_eq!(with.top, before.top);
     toggle(&fixture);
     wait_until("the system's title bar", &|| client(hwnd).0.top > with.top);
     assert!(!fixture.try_find("heading"));
-    assert_eq!(outer(), before);
+    assert_eq!(outer(hwnd), before);
     // The system draws and hit tests its own title bar again.
     assert_eq!(hit(hwnd, with.left + 200, with.top + 20), HTCAPTION);
     toggle(&fixture);
@@ -122,13 +123,16 @@ fn the_title_bar_comes_and_goes_with_its_content() {
     fixture.close();
 }
 
+fn double_click_caption(hwnd: HWND) {
+    unsafe {
+        SendMessageW(hwnd, WM_NCLBUTTONDBLCLK as u32, HTCAPTION as usize, 0);
+    }
+}
+
 #[test]
 fn maximize_follows_the_declaration_on_both_title_bars() {
     let fixture = Fixture::start_args(&["--title-bar", "--no-maximize"]);
     let hwnd = fixture.hwnd();
-    let double_click = || unsafe {
-        SendMessageW(hwnd, WM_NCLBUTTONDBLCLK as u32, HTCAPTION as usize, 0);
-    };
     let check = |enabled| {
         wait_until("maximize style", &|| {
             (lifecycle::frame(hwnd).0 & WS_MAXIMIZEBOX as u32 != 0) == enabled
@@ -136,10 +140,10 @@ fn maximize_follows_the_declaration_on_both_title_bars() {
         let style = lifecycle::frame(hwnd).0;
         assert_ne!(style & WS_MINIMIZEBOX as u32, 0);
         assert_ne!(style & WS_THICKFRAME as u32, 0);
-        double_click();
+        double_click_caption(hwnd);
         assert_eq!(unsafe { IsZoomed(hwnd) }.as_bool(), enabled);
         if enabled {
-            double_click();
+            double_click_caption(hwnd);
             assert!(!unsafe { IsZoomed(hwnd) }.as_bool());
         }
     };
@@ -182,19 +186,13 @@ fn resize_borders_follow_the_declaration_on_both_title_bars() {
         wait_until("resize style", &|| {
             (lifecycle::frame(hwnd).0 & WS_THICKFRAME as u32 != 0) == enabled
         });
-        let (style, _, size, scale) = lifecycle::frame(hwnd);
+        let (style, _, _, scale) = lifecycle::frame(hwnd);
         let pixels = |dips: f32| (dips * scale).round() as i32;
-        assert_eq!(size, (pixels(400.0), pixels(200.0)));
         assert_ne!(style & WS_MINIMIZEBOX as u32, 0);
         assert_ne!(style & WS_MAXIMIZEBOX as u32, 0);
-        let mut rect = RECT::default();
-        unsafe { GetWindowRect(hwnd, &mut rect).ok().unwrap() };
-        let x = (rect.left + rect.right) / 2;
-        assert_eq!(hit(hwnd, x, rect.top) == HTTOP, enabled);
-        assert_eq!(hit(hwnd, x, rect.bottom - 1) == HTBOTTOM, enabled);
-
+        let rect = outer(hwnd);
         let point = POINT {
-            x,
+            x: (rect.left + rect.right) / 2,
             y: rect.top + pixels(20.0),
         };
         assert_eq!(hit(hwnd, point.x, point.y), HTCAPTION);
@@ -217,6 +215,18 @@ fn resize_borders_follow_the_declaration_on_both_title_bars() {
         wait_until("no system menu", &|| system_menu().is_null());
         assert_ne!(state, u32::MAX);
         assert_eq!(state & (MF_DISABLED | MF_GRAYED) as u32 == 0, enabled);
+
+        // The posted menu request ran after the frame change. Check the limits before
+        // another sizing operation can repair a client area that shrank too far.
+        let (width, height) = lifecycle::frame(hwnd).2;
+        let minimum = (pixels(400.0), pixels(200.0));
+        assert!(width >= minimum.0 && height >= minimum.1);
+        let rect = outer(hwnd);
+        let x = (rect.left + rect.right) / 2;
+        assert_eq!(hit(hwnd, x, rect.top) == HTTOP, enabled);
+        assert_eq!(hit(hwnd, x, rect.bottom - 1) == HTBOTTOM, enabled);
+        shrink();
+        assert_eq!(lifecycle::frame(hwnd).2, minimum);
     };
     shrink();
     check(false);
@@ -232,15 +242,8 @@ fn resize_borders_follow_the_declaration_on_both_title_bars() {
     fixture.close();
 }
 
-#[test]
-fn a_maximized_title_bar_starts_at_the_top_of_the_monitor() {
-    let fixture = Fixture::start_args(&["--title-bar"]);
+fn check_maximized_caption(fixture: &Fixture) -> RECT {
     let hwnd = fixture.hwnd();
-    let command = |command: i32| unsafe {
-        SendMessageW(hwnd, WM_SYSCOMMAND as u32, command as usize, 0);
-    };
-    let restored = client(hwnd).0;
-    command(SC_MAXIMIZE);
     let work = unsafe {
         let mut info = MONITORINFO {
             cbSize: size_of::<MONITORINFO>() as u32,
@@ -250,25 +253,69 @@ fn a_maximized_title_bar_starts_at_the_top_of_the_monitor() {
         GetMonitorInfoW(monitor, &mut info).ok().unwrap();
         info.rcWork
     };
-    // The system handles its buttons only while the client area starts at the window's top, which
-    // is above the monitor.
     let (rect, scale) = client(hwnd);
+    let [min, ..] = buttons(hwnd);
+    // IsZoomed can be true before the wider title bar is submitted.
+    let heading = || unsafe { fixture.find("heading").CurrentBoundingRectangle().unwrap() };
+    wait_until("the heading beside the maximized buttons", &|| {
+        beside(heading().right, min, scale)
+    });
+    let middle = (work.left + work.right) / 2;
+    assert_eq!(hit(hwnd, middle, work.top), HTCAPTION);
+    assert_eq!(
+        hit(hwnd, center(&fixture.find("heading")).x, work.top),
+        HTCAPTION
+    );
+    assert_eq!(hit(hwnd, work.right - 1, work.top), HTCLOSE);
     assert!(rect.top < work.top);
     assert_eq!(
         (rect.left, rect.right, rect.bottom),
         (work.left, work.right, work.bottom)
     );
-    // Nothing is above it to resize, and the top row of pixels reaches everything in it.
-    let x = |id: &str| center(&fixture.find(id)).x;
-    wait_until("the wider heading", &|| x("heading") > restored.right / 2);
-    assert_eq!(hit(hwnd, x("heading"), work.top), HTCAPTION);
+    work
+}
+
+#[test]
+fn both_title_bars_maximize_and_restore_without_resize_borders() {
+    let fixture = Fixture::start_args(&["--title-bar", "--no-resize"]);
+    let hwnd = fixture.hwnd();
+    let check = |custom| {
+        let restored = client(hwnd).0;
+        assert_eq!(lifecycle::frame(hwnd).0 & WS_THICKFRAME as u32, 0);
+        double_click_caption(hwnd);
+        assert!(unsafe { IsZoomed(hwnd) }.as_bool());
+        if custom {
+            check_maximized_caption(&fixture);
+        }
+        double_click_caption(hwnd);
+        assert!(!unsafe { IsZoomed(hwnd) }.as_bool());
+        assert_eq!(client(hwnd).0, restored);
+    };
+    check(true);
+    let top = client(hwnd).0.top;
+    toggle(&fixture);
+    wait_until("the standard title bar", &|| client(hwnd).0.top > top);
+    check(false);
+    fixture.close();
+}
+
+#[test]
+fn a_maximized_title_bar_starts_at_the_top_of_the_monitor() {
+    let fixture = Fixture::start_args(&["--title-bar"]);
+    let hwnd = fixture.hwnd();
+    let command = |command: i32| unsafe {
+        SendMessageW(hwnd, WM_SYSCOMMAND as u32, command as usize, 0);
+    };
+    let restored = client(hwnd).0;
+    command(SC_MAXIMIZE);
+    let work = check_maximized_caption(&fixture);
+    let rect = client(hwnd).0;
     let menu = unsafe { fixture.find("menu").CurrentBoundingRectangle().unwrap() };
     assert!(menu.top >= work.top, "{menu:?}");
-    assert_eq!(hit(hwnd, x("menu"), menu.top), HTCLIENT);
-    assert_eq!(hit(hwnd, work.right - 1, work.top), HTCLOSE);
-    let [min, ..] = buttons(hwnd);
-    let heading = unsafe { fixture.find("heading").CurrentBoundingRectangle().unwrap() };
-    assert!(beside(heading.right, min, scale), "{heading:?} {min}");
+    assert_eq!(
+        hit(hwnd, center(&fixture.find("menu")).x, menu.top),
+        HTCLIENT
+    );
 
     // Without the title bar and with it again, it covers the same area.
     toggle(&fixture);
