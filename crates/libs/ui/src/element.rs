@@ -178,6 +178,7 @@ pub struct Element {
     pub(crate) tooltip: Option<String>,
     pub(crate) access_key: Option<char>,
     pub(crate) key_tip: KeyTipPlacement,
+    pub(crate) role: Option<Role>,
     pub(crate) access: Option<Box<Access>>,
     pub(crate) width: Length,
     pub(crate) height: Length,
@@ -513,6 +514,7 @@ pub struct Frame {
     tooltip: Option<String>,
     access_key: Option<char>,
     key_tip: Option<KeyTipPlacement>,
+    role: Option<Role>,
     access: Option<Box<Access>>,
     width: Option<Length>,
     height: Option<Length>,
@@ -534,6 +536,7 @@ impl Frame {
         element.tooltip = self.tooltip.or(element.tooltip);
         element.access_key = self.access_key.or(element.access_key);
         element.key_tip = self.key_tip.unwrap_or(element.key_tip);
+        element.role = self.role.or(element.role);
         element.access = Access::merge(element.access, self.access);
         element.width = self.width.unwrap_or(element.width);
         element.height = self.height.unwrap_or(element.height);
@@ -569,6 +572,7 @@ impl Frame {
             tooltip: None,
             access_key: None,
             key_tip: KeyTipPlacement::Bottom,
+            role: None,
             access: None,
             width: Length::Auto,
             height: Length::Auto,
@@ -791,7 +795,7 @@ pub trait Framed: Sized {
     /// Sets what the element is to assistive technology, replacing the role its kind or control
     /// gives it.
     fn role(mut self, role: Role) -> Self {
-        self.frame().access.get_or_insert_default().role = Some(role);
+        self.frame().role = Some(role);
         self
     }
 

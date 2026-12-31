@@ -129,6 +129,15 @@ fn table_list(ui: &Ui<Items>) -> &ScrollState {
 }
 
 #[test]
+fn table_cells_need_no_box_for_their_role() {
+    let mut ui = items(vec![1]);
+    present(&mut ui);
+    for cell in &rows(&ui)[0].children[1..] {
+        assert!(cell.access.is_none());
+    }
+}
+
+#[test]
 fn reordered_rows_keep_their_padding_nodes() {
     // The padding before a row's cells is not exposed; a row that moves keeps it too.
     let ids = |ui: &Ui<Items>| -> Vec<(u64, NodeId)> {
