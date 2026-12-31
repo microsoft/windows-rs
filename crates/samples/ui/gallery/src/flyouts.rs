@@ -72,17 +72,23 @@ impl Component for Flyouts {
                 ),
             )
             .children(commands);
-        let format = card("Export format").child(
-            row()
-                .spacing(16.0)
-                .align(Align::Center)
-                .child(
-                    popup(button("Choose format"), picker)
-                        .open(self.open, cx.callback(FlyoutsMessage::Open)),
-                )
-                .child(label(format!("Format: {}", FORMATS[self.format].0))),
-        );
+        card("Export format")
+            .child(
+                row()
+                    .spacing(16.0)
+                    .align(Align::Center)
+                    .child(
+                        popup(button("Choose format"), picker)
+                            .open(self.open, cx.callback(FlyoutsMessage::Open)),
+                    )
+                    .child(label(format!("Format: {}", FORMATS[self.format].0))),
+            )
+            .into()
+    }
+}
 
+impl Flyouts {
+    pub fn context_menu(&self, cx: &ViewContext<Self>) -> Element {
         let reports = cx
             .list(REPORTS.len(), Metric::ControlHeight, |_, index, _| {
                 row()
@@ -97,13 +103,13 @@ impl Component for Flyouts {
             .height(Length::Fixed(120.0));
         let pin = menu_item(format!("Pin {}", REPORTS[self.selected]))
             .on_click(cx.message(FlyoutsMessage::Pin(self.selected)));
-        let context = card("Context menu on a list")
+        card("Pin a report")
             .child(label("Right-click a report or select it and press Shift+F10.").wrap())
             .child(context_menu(reports, [pin]))
             .children(
                 self.pinned
                     .map(|index| label(format!("Pinned: {}", REPORTS[index]))),
-            );
-        cards([format, context])
+            )
+            .into()
     }
 }

@@ -58,15 +58,29 @@ impl Component for Menus {
                     .wrap(),
             );
         let context = card("Context menu").child(context_menu(target, self.items(cx)));
+        cards([menus, bar, context])
+    }
+}
+
+impl Menus {
+    pub fn popup(&self, cx: &ViewContext<Self>) -> Element {
         let details = surface(column())
             .width(Length::Fixed(260.0))
             .padding(16.0)
             .spacing(12.0)
             .align(Align::Start)
             .child(label("A popup holds any content. Escape or a press outside closes it.").wrap())
-            .child(button("Add one").on_click(add()));
-        let popups = card("Popup").child(popup(button("Details"), details));
-        let dialogs = card("Dialog")
+            .child(button("Add one").on_click(cx.message(MenusMessage::Add(1))));
+        card("Details")
+            .child(popup(button("Details"), details))
+            .child(label(format!("Count: {}", self.count)))
+            .into()
+    }
+
+    pub fn dialog(&self, cx: &ViewContext<Self>) -> Element {
+        card("Confirmation")
+            .child(label(format!("Count: {}", self.count)))
+            .child(button("Add one").on_click(cx.message(MenusMessage::Add(1))))
             .child(button("Reset the count...").on_click(cx.message(MenusMessage::Confirm(true))))
             .children(self.confirming.then(|| {
                 dialog(
@@ -80,12 +94,9 @@ impl Component for Menus {
                 .primary_button("Reset", cx.message(MenusMessage::Reset))
                 .close_button("Cancel")
                 .on_close(cx.message(MenusMessage::Confirm(false)))
-            }));
-        cards([menus, bar, context, popups, dialogs])
+            }))
+            .into()
     }
-}
-
-impl Menus {
     fn items(&self, cx: &ViewContext<Self>) -> Vec<MenuItem> {
         vec![
             menu_item("Add one")

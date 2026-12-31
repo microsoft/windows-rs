@@ -14,6 +14,7 @@ pub struct Text {
 #[derive(Clone)]
 pub enum TextMessage {
     Click,
+    Reset,
     Name(String),
     Notes(String),
 }
@@ -24,17 +25,24 @@ impl Component for Text {
     fn update(&mut self, message: TextMessage, _: &mut Context<Self>) {
         match message {
             TextMessage::Click => self.clicks += 1,
+            TextMessage::Reset => self.clicks = 0,
             TextMessage::Name(name) => self.name = name,
             TextMessage::Notes(notes) => self.notes = notes,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let labels = card("Label")
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        card("Wrapping and trimming")
             .child(label(PARAGRAPH).wrap())
             .child(label(PARAGRAPH).max_lines(2))
-            .child(label(PARAGRAPH).ellipsis());
-        let spans = card("Spans and links")
+            .child(label(PARAGRAPH).ellipsis())
+            .into()
+    }
+}
+
+impl Text {
+    pub fn links(&self, cx: &ViewContext<Self>) -> Element {
+        card("Formatted text")
             .child(
                 label("Spans can be ")
                     .span(span("bold").bold())
@@ -55,17 +63,18 @@ impl Component for Text {
                 label("Links can ")
                     .span(span("count a click").on_click(cx.message(TextMessage::Click)))
                     .span(" or ")
-                    .span(
-                        span("clear the notes below")
-                            .on_click(cx.message(TextMessage::Notes(String::new()))),
-                    )
+                    .span(span("reset the count").on_click(cx.message(TextMessage::Reset)))
                     .span(format!(
                         ", and each is its own Tab stop. Clicked {} times.",
                         self.clicks
                     ))
                     .wrap(),
-            );
-        let fields = card("Text field and text area")
+            )
+            .into()
+    }
+
+    pub fn fields(&self, cx: &ViewContext<Self>) -> Element {
+        card("Single line")
             .child(
                 text_field(self.name.as_str())
                     .name("Name")
@@ -73,16 +82,22 @@ impl Component for Text {
                     .width(Length::Fixed(280.0))
                     .on_change(cx.callback(TextMessage::Name)),
             )
-            .child(
+            .into()
+    }
+
+    pub fn areas(&self, cx: &ViewContext<Self>) -> Element {
+        // Size the editor from the available space, not the length of the notes.
+        let editor = cx
+            .responsive(|text, _, cx| {
                 scroll_view(
-                    text_area(self.notes.as_str())
+                    text_area(text.notes.as_str())
                         .name("Notes")
                         .placeholder("Notes")
                         .on_change(cx.callback(TextMessage::Notes)),
                 )
-                .width(Length::Fill(1.0))
-                .height(Length::Fixed(120.0)),
-            );
-        cards([labels, spans, fields])
+                .into()
+            })
+            .min_height(120.0);
+        fill_card("Multiple lines").child(editor).into()
     }
 }

@@ -57,11 +57,30 @@ impl Component for Selection {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let all = match self.extras.iter().filter(|&&on| on).count() {
+            0 => Toggle::Off,
+            count if count == EXTRAS.len() => Toggle::On,
+            _ => Toggle::Indeterminate,
+        };
+        let extras = EXTRAS.iter().enumerate().map(|(index, &name)| {
+            check_box(self.extras[index], name)
+                .on_change(cx.callback(move |on| SelectionMessage::Extra(index, on)))
+        });
+        card("Gift options")
+            .child(check_box(all, "All extras").on_change(cx.callback(SelectionMessage::AllExtras)))
+            .child(column().padding_xy(28.0, 0.0).children(extras))
+            .child(check_box(true, "Disabled").enabled(false))
+            .into()
+    }
+}
+
+impl Selection {
+    pub fn radios(&self, cx: &ViewContext<Self>) -> Element {
         let sizes = SIZES.iter().enumerate().map(|(index, size)| {
             radio_button(self.size == index, *size)
                 .on_select(cx.message(SelectionMessage::Size(index)))
         });
-        let checks = card("Check box and radio buttons")
+        card("Size")
             .child(
                 check_box(self.choose_size, "Choose a size")
                     .on_change(cx.callback(SelectionMessage::ChooseSize)),
@@ -72,31 +91,32 @@ impl Component for Selection {
                     .roving(Roving::Select)
                     .enabled(self.choose_size)
                     .children(sizes),
-            );
-        let all = match self.extras.iter().filter(|&&on| on).count() {
-            0 => Toggle::Off,
-            count if count == EXTRAS.len() => Toggle::On,
-            _ => Toggle::Indeterminate,
-        };
-        let extras = EXTRAS.iter().enumerate().map(|(index, &name)| {
-            check_box(self.extras[index], name)
-                .on_change(cx.callback(move |on| SelectionMessage::Extra(index, on)))
-        });
-        let group = card("Check box for a group")
-            .child(check_box(all, "All extras").on_change(cx.callback(SelectionMessage::AllExtras)))
-            .child(column().padding_xy(28.0, 0.0).children(extras))
-            .child(check_box(true, "Disabled").enabled(false));
-        let switch = card("Toggle switch").child(
-            toggle_switch(self.notify, "Notifications")
-                .on_change(cx.callback(SelectionMessage::Notify)),
-        );
-        let combo = card("Combo box").child(
-            combo_box(CRUSTS, self.crust)
-                .name("Crust")
-                .placeholder("Pick a crust")
-                .width(Length::Fixed(200.0))
-                .on_select(cx.callback(SelectionMessage::Crust)),
-        );
+            )
+            .into()
+    }
+
+    pub fn switch(&self, cx: &ViewContext<Self>) -> Element {
+        card("Preferences")
+            .child(
+                toggle_switch(self.notify, "Notifications")
+                    .on_change(cx.callback(SelectionMessage::Notify)),
+            )
+            .into()
+    }
+
+    pub fn combo(&self, cx: &ViewContext<Self>) -> Element {
+        card("Pizza crust")
+            .child(
+                combo_box(CRUSTS, self.crust)
+                    .name("Crust")
+                    .placeholder("Pick a crust")
+                    .width(Length::Fixed(200.0))
+                    .on_select(cx.callback(SelectionMessage::Crust)),
+            )
+            .into()
+    }
+
+    pub fn tabs(&self, cx: &ViewContext<Self>) -> Element {
         // Map the index through the order shown, even when both tabs say "Log".
         let mut logs = [Log::Run, Log::Sensor];
         if self.reversed {
@@ -115,7 +135,7 @@ impl Component for Selection {
                 .child(label(if self.short_labels { "Log" } else { name }))
         });
         let select = cx.callback(move |index: usize| SelectionMessage::Select(logs[index]));
-        let tabs = card("Tabs")
+        card("Logs")
             .child(tabs(items, selected).on_select(select))
             .child(label(match self.log {
                 Log::Run => "Run log: Test started",
@@ -125,16 +145,21 @@ impl Component for Selection {
                 check_box(self.short_labels, "Use short labels")
                     .on_change(cx.callback(SelectionMessage::ShortLabels)),
             )
-            .child(button("Reverse order").on_click(cx.message(SelectionMessage::Reverse)));
-        let expander = card("Expander").child(
-            expander(
-                "More options",
-                self.expanded,
-                label("An expander shows or hides its content.").wrap(),
+            .child(button("Reverse order").on_click(cx.message(SelectionMessage::Reverse)))
+            .into()
+    }
+
+    pub fn expander(&self, cx: &ViewContext<Self>) -> Element {
+        card("Optional content")
+            .child(
+                expander(
+                    "More options",
+                    self.expanded,
+                    label("An expander shows or hides its content.").wrap(),
+                )
+                .width(Length::Fill(1.0))
+                .on_toggle(cx.callback(SelectionMessage::Expand)),
             )
-            .width(Length::Fill(1.0))
-            .on_toggle(cx.callback(SelectionMessage::Expand)),
-        );
-        cards([checks, group, switch, combo, tabs, expander])
+            .into()
     }
 }
