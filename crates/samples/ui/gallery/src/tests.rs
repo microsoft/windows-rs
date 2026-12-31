@@ -196,6 +196,63 @@ fn the_list_reaches_the_last_number_without_showing_all_rows() {
 }
 
 #[test]
+fn sorting_keeps_files_with_their_folder_and_selection_with_the_file() {
+    let mut ui = show(Page::Tables);
+    let rows = || Query::role(Role::TableRow);
+    let folder = || Query::name("Documents 120 KB").and(rows());
+    let file = || Query::name("Notes.txt 8 KB").and(rows());
+    ui.click(folder());
+    ui.key(VirtualKey::Left);
+    assert!(ui.try_find(file()).is_none());
+    ui.key(VirtualKey::Right);
+    ui.key(VirtualKey::Right);
+    assert_eq!(ui.find(file()).selected(), Some(true));
+
+    let size = Query::name("Size").and(Query::role(Role::ColumnHeader));
+    ui.click(size);
+    let sorted = ui.find_all(&rows());
+    assert_eq!(sorted[0].name(), "Pictures 960 KB");
+    assert_eq!(sorted[1].name(), "Forest.jpg 640 KB");
+    assert_eq!(sorted[3].name(), "Documents 120 KB");
+    assert_eq!(sorted[4].name(), "Report.pdf 112 KB");
+    assert_eq!(sorted[5].name(), "Notes.txt 8 KB");
+    assert_eq!(ui.find(file()).selected(), Some(true));
+
+    ui.click(Query::name("Size, sorted descending"));
+    let sorted = ui.find_all(&rows());
+    assert_eq!(sorted[0].name(), "Documents 120 KB");
+    assert_eq!(sorted[1].name(), "Notes.txt 8 KB");
+    assert_eq!(ui.find(file()).selected(), Some(true));
+}
+
+#[test]
+fn the_size_divider_follows_the_pointer_before_name_is_resized() {
+    let mut ui = show(Page::Tables);
+    let size = || Query::name("Size").and(Query::role(Role::ColumnHeader));
+    let header = ui.find(size()).bounds();
+    let start = Vector2::new(header.right + 4.0, (header.top + header.bottom) / 2.0);
+    let end = Vector2::new(start.x - 24.0, start.y);
+    ui.pointer(Pointer::Down(start, 1));
+    ui.pointer(Pointer::Move(end));
+    assert_eq!(ui.find(size()).bounds().right, header.right - 24.0);
+    ui.pointer(Pointer::Up(end));
+}
+
+#[test]
+fn resizing_a_column_moves_its_cells_with_the_header() {
+    let mut ui = show(Page::Tables);
+    let name = || Query::name("Name, sorted ascending").and(Query::role(Role::ColumnHeader));
+    let cell = || Query::name("Documents").and(Query::role(Role::Cell));
+    let header = ui.find(name()).bounds();
+    let width = ui.find(cell()).bounds().width();
+    ui.focus(name());
+    ui.key(Shortcut::new(VirtualKey::Left).ctrl());
+    let delta = header.width() - ui.find(name()).bounds().width();
+    assert!(delta > 0.0);
+    assert_eq!(width - ui.find(cell()).bounds().width(), delta);
+}
+
+#[test]
 fn the_dense_style_keeps_the_chosen_appearance() {
     let mut ui = show(Page::Theme);
     ui.click(Query::name("Dark"));
