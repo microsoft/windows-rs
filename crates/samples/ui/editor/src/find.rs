@@ -4,9 +4,9 @@
 //! Searches stream over the [`Rope`]'s pieces without copying. Without Match case, each character
 //! compares by its lowercase form where that is one character, so `ss` does not match a sharp s.
 //! Next searches from the selection's end and Previous before its start, both wrapping. The app
-//! tracks the selection from `on_select` and moves it as soon as it selects a match, so a second
-//! F3 in the same batch moves on. Replace replaces the selection only if it is a match, then
-//! selects the next match in the predicted text; Replace All is one request.
+//! tracks the selection reported by `on_select`, not the last range it asked to select.
+//! Replace changes a matching selection and selects the next match in the predicted text.
+//! Replace All is one request.
 
 use super::editor::{EDITOR, Effect};
 use std::collections::VecDeque;

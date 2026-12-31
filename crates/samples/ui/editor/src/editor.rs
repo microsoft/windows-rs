@@ -2,11 +2,10 @@
 //! effects to run, such as showing a file dialog or writing a file, so the flow is tested
 //! without windows or threads.
 //!
-//! A request that discards a document (New, Open, Exit) asks about unsaved changes, and one made
-//! while a file operation runs waits for it. A failure or a cancelled save drops the pending
-//! request, so a failure's alert is seen first. Edits are rejected from choosing a file to open
-//! until it is read. Session end delivers the close request, but the app ends before the prompt
-//! can be answered, so unsaved edits are lost.
+//! New and Open keep edited documents in their own tabs. Close and Exit ask about unsaved
+//! changes. A request made during a file operation waits for it. A failure or a cancelled save
+//! drops the pending request. Session end delivers the close request, but the app ends before
+//! the prompt can be answered, so unsaved edits are lost.
 
 use super::file::{Expect, ReadError, Stamp, WriteError};
 use super::find::{Find, FindMessage};
