@@ -145,7 +145,9 @@ impl Page {
                 "Move the slider or resize the window to see how each layout uses the available width."
             }
             Self::Tasks => "Timers and background work deliver messages to a component.",
-            Self::Theme => "A theme sets the colors and sizes of every control.",
+            Self::Theme => {
+                "Change colors and spacing across the gallery without resetting the controls."
+            }
             Self::NumberBox => {
                 "A text field and two buttons that leave focus in it. The text is a draft until \
                  Enter, a step, or a change of focus commits it."
@@ -167,8 +169,7 @@ impl Page {
 /// The gallery owns the state of every page, so a page keeps it while another is shown.
 struct Gallery {
     page: Page,
-    theme: Theme,
-    dense: bool,
+    theme: ThemePage,
     buttons: Buttons,
     menus: Menus,
     flyouts: Flyouts,
@@ -192,8 +193,7 @@ struct Gallery {
 
 enum Message {
     Navigate(Page),
-    Dense(bool),
-    Appearance(Appearance),
+    Theme(ThemeMessage),
     Buttons(ButtonsMessage),
     Menus(MenusMessage),
     Flyouts(FlyoutsMessage),
@@ -221,8 +221,7 @@ impl Gallery {
         weight.large_change = 1.0;
         Self {
             page: Page::default(),
-            theme: Theme::FLUENT,
-            dense: false,
+            theme: ThemePage::default(),
             buttons: Buttons::default(),
             menus: Menus::default(),
             flyouts: Flyouts::default(),
@@ -283,7 +282,9 @@ impl Gallery {
                 .tasks
                 .view(&mut cx.child(|g: &Self| &g.tasks, Message::Tasks)),
             Page::Images => images(&self.sunset),
-            Page::Theme => theme_page(self, cx),
+            Page::Theme => self
+                .theme
+                .view(&mut cx.child(|g: &Self| &g.theme, Message::Theme)),
             Page::NumberBox => number_box_page(self, cx),
             Page::DatePicker => date_picker_page(self, cx),
             Page::SearchBox => search_box_page(self, cx),
@@ -299,14 +300,7 @@ impl Component for Gallery {
     fn update(&mut self, message: Message, cx: &mut Context<Self>) {
         match message {
             Message::Navigate(page) => self.page = page,
-            Message::Dense(dense) => {
-                self.dense = dense;
-                self.theme = Theme {
-                    appearance: self.theme.appearance,
-                    ..if dense { dense_theme() } else { Theme::FLUENT }
-                };
-            }
-            Message::Appearance(appearance) => self.theme.appearance = appearance,
+            Message::Theme(m) => self.theme.update(m, &mut cx.child(Message::Theme)),
             Message::Buttons(m) => self.buttons.update(m, &mut cx.child(Message::Buttons)),
             Message::Menus(m) => self.menus.update(m, &mut cx.child(Message::Menus)),
             Message::Flyouts(m) => self.flyouts.update(m, &mut cx.child(Message::Flyouts)),
@@ -335,7 +329,7 @@ impl Component for Gallery {
     }
 
     fn theme(&self) -> &Theme {
-        &self.theme
+        &self.theme.current
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {

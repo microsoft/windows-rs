@@ -144,6 +144,23 @@ fn a_draft_commits_when_focus_moves_to_another_control() {
 }
 
 #[test]
+fn tabs_keep_the_selected_log_when_labels_match_and_order_changes() {
+    let mut ui = show(Page::Selection).size(640.0, 1600.0);
+    let tab = |name| Query::role(Role::Tab).and(Query::name(name));
+    ui.click(Query::name("Use short labels"));
+    assert_eq!(ui.find_all(&tab("Log")).len(), 2);
+    ui.focus(Query::role(Role::Tab).and(Query::selected(true)));
+    ui.key(VirtualKey::Right);
+    ui.find(Query::name("Sensor log: 42 C"));
+    ui.click(Query::name("Reverse order"));
+    assert_eq!(ui.find_all(&tab("Log"))[0].selected(), Some(true));
+    ui.click(Query::name("Use short labels"));
+    assert_eq!(ui.find(tab("Sensor log")).selected(), Some(true));
+    ui.click(tab("Run log"));
+    ui.find(Query::name("Run log: Test started"));
+}
+
+#[test]
 fn all_extras_is_indeterminate_while_some_are_chosen() {
     let mut ui = show(Page::Selection);
     let all = || Query::name("All extras").and(Query::role(Role::CheckBox));
@@ -346,11 +363,45 @@ fn the_grid_shares_the_remaining_width_and_spans_both_fill_columns() {
 }
 
 #[test]
-fn the_dense_style_keeps_the_chosen_appearance() {
+fn the_open_dropdown_recolors_without_losing_focus_or_selection() {
+    let mut ui = show(Page::Theme);
+    ui.click(Query::name("Light"));
+    ui.click(Query::role(Role::ComboBox));
+    let focused = ui.focused().unwrap();
+    let accent = |ui: &Harness<Gallery>| {
+        let item = ui.find(Query::name("Speakers").and(Query::role(Role::ListItem)));
+        assert_eq!(item.selected(), Some(true));
+        let bounds = item.bounds();
+        let image = ui.screenshot();
+        let y = ((bounds.top + bounds.bottom) / 2.0) as u32;
+        image.pixel(bounds.left as u32 + 1, y)
+    };
+    let fluent = accent(&ui);
+    ui.send(Message::Theme(ThemeMessage::Palette(2)));
+    assert_eq!(accent(&ui), [0xA1, 0x41, 0x35]);
+    assert!(ui.find(&focused).is_focused());
+    ui.send(Message::Theme(ThemeMessage::Palette(0)));
+    assert_eq!(accent(&ui), fluent);
+    assert!(ui.find(&focused).is_focused());
+    ui.click(Query::name("Headphones").and(Query::role(Role::ListItem)));
+    assert_eq!(
+        ui.find(Query::role(Role::ComboBox)).value(),
+        Some("Headphones")
+    );
+}
+
+#[test]
+fn compact_spacing_preserves_the_palette_and_reset_keeps_preview_choices() {
     let mut ui = show(Page::Theme);
     ui.click(Query::name("Dark"));
-    ui.click(Query::name("Dense branded style"));
-    let theme = ui.component().theme.clone();
+    ui.click(Query::name("Rose").and(Query::role(Role::Tab)));
+    ui.click(Query::name("Compact"));
+    let theme = ui.component().theme().clone();
     assert_eq!(theme.appearance, Appearance::Dark);
+    assert_eq!(theme.dark.accent, Rgba::from_rgb8(0xD9, 0x8B, 0x7C));
     assert_eq!(theme.metrics.corner_radius, 0.0);
+    ui.click(Query::name("Mute"));
+    ui.click(Query::name("Reset theme"));
+    assert_eq!(*ui.component().theme(), Theme::FLUENT);
+    assert!(!ui.find(Query::role(Role::Slider)).is_enabled());
 }

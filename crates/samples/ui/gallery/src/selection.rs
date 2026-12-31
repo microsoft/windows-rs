@@ -3,11 +3,13 @@ use super::*;
 const SIZES: [&str; 3] = ["Small", "Medium", "Large"];
 const CRUSTS: [&str; 5] = ["Thin", "Hand tossed", "Deep dish", "Stuffed", "Gluten free"];
 const EXTRAS: [&str; 3] = ["Gift wrap", "Greeting card", "Printed receipt"];
-const TABS: [(char, &str); 3] = [
-    ('\u{E715}', "Mail"),
-    ('\u{E787}', "Calendar"),
-    ('\u{E77B}', "People"),
-];
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum Log {
+    #[default]
+    Run,
+    Sensor,
+}
 
 #[derive(Default)]
 pub struct Selection {
@@ -16,7 +18,9 @@ pub struct Selection {
     size: usize,
     notify: bool,
     crust: Option<usize>,
-    tab: usize,
+    log: Log,
+    short_labels: bool,
+    reversed: bool,
     expanded: bool,
 }
 
@@ -28,7 +32,9 @@ pub enum SelectionMessage {
     Size(usize),
     Notify(bool),
     Crust(usize),
-    Tab(usize),
+    Select(Log),
+    ShortLabels(bool),
+    Reverse,
     Expand(bool),
 }
 
@@ -43,7 +49,9 @@ impl Component for Selection {
             SelectionMessage::Size(size) => self.size = size,
             SelectionMessage::Notify(notify) => self.notify = notify,
             SelectionMessage::Crust(crust) => self.crust = Some(crust),
-            SelectionMessage::Tab(tab) => self.tab = tab,
+            SelectionMessage::Select(log) => self.log = log,
+            SelectionMessage::ShortLabels(short) => self.short_labels = short,
+            SelectionMessage::Reverse => self.reversed = !self.reversed,
             SelectionMessage::Expand(expanded) => self.expanded = expanded,
         }
     }
@@ -89,16 +97,35 @@ impl Component for Selection {
                 .width(Length::Fixed(200.0))
                 .on_select(cx.callback(SelectionMessage::Crust)),
         );
-        let items = TABS.map(|(glyph, name)| {
+        // Map the index through the order shown, even when both tabs say "Log".
+        let mut logs = [Log::Run, Log::Sensor];
+        if self.reversed {
+            logs.reverse();
+        }
+        let selected = logs.iter().position(|&log| log == self.log).unwrap();
+        let items = logs.map(|log| {
+            let (glyph, name) = match log {
+                Log::Run => ('\u{E768}', "Run log"),
+                Log::Sensor => ('\u{E9D9}', "Sensor log"),
+            };
             row()
                 .spacing(8.0)
                 .align(Align::Center)
                 .child(icon(glyph))
-                .child(label(name))
+                .child(label(if self.short_labels { "Log" } else { name }))
         });
+        let select = cx.callback(move |index: usize| SelectionMessage::Select(logs[index]));
         let tabs = card("Tabs")
-            .child(tabs(items, self.tab).on_select(cx.callback(SelectionMessage::Tab)))
-            .child(label(format!("{} goes here.", TABS[self.tab].1)));
+            .child(tabs(items, selected).on_select(select))
+            .child(label(match self.log {
+                Log::Run => "Run log: Test started",
+                Log::Sensor => "Sensor log: 42 C",
+            }))
+            .child(
+                check_box(self.short_labels, "Use short labels")
+                    .on_change(cx.callback(SelectionMessage::ShortLabels)),
+            )
+            .child(button("Reverse order").on_click(cx.message(SelectionMessage::Reverse)));
         let expander = card("Expander").child(
             expander(
                 "More options",
