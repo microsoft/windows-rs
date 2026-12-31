@@ -472,7 +472,6 @@ impl Document {
             Some(old) => old.reusable(&text, underline.as_ref()),
             None => (0, 0, 0, 0),
         };
-        let reuse = |p: Paragraph| (p.start, Some(p.shaped));
         let measured = old.map(|old| old.measured.borrow());
         let measured = measured.as_deref();
 
@@ -502,14 +501,18 @@ impl Document {
                 (middle_end, end) = (cut, cut);
             }
         }
-        let mut middle = vec![(start, None)];
-        middle.extend(breaks(&text, start..middle_end).map(|start| (start, None)));
-        // The paragraph after the middle starts at its end.
-        if tail > 0 || middle_end < text.len() {
-            middle.pop();
+        let mut ranges = Vec::new();
+        let mut next = start;
+        for at in breaks(&text, start..middle_end) {
+            ranges.push(next..at);
+            next = at;
+        }
+        // A reused tail can already hold the empty paragraph after a final break.
+        if tail == 0 && middle_end == text.len() {
+            ranges.push(next..middle_end);
         }
 
-        let rebuilt = measured.map_or(0..0, |old| old.rebuilt(head, removed, middle.len()));
+        let rebuilt = measured.map_or(0..0, |old| old.rebuilt(head, removed, ranges.len()));
         let (from, to) = match measured {
             Some(old) => (
                 old.chunks
@@ -521,26 +524,10 @@ impl Document {
             ),
             None => (0, 0),
         };
-        let mut layout = Vec::new();
-        if let Some(old) = old {
-            layout.extend((from..head).map(|index| reuse(old.paragraph(index))));
-        }
-        layout.extend(middle);
-        if let Some(old) = old {
-            layout.extend(
-                (removed.max(from)..to)
-                    .map(|index| (moved(old, index), reuse(old.paragraph(index)).1)),
-            );
-        }
         let layout_end = old
             .filter(|_| to < old_count)
             .map_or(end, |old| moved(old, to));
 
-        let paragraph_end = |index: usize| layout.get(index + 1).map_or(layout_end, |next| next.0);
-        let ranges: Vec<_> = (0..layout.len())
-            .filter(|&index| layout[index].1.is_none())
-            .map(|index| layout[index].0..paragraph_end(index))
-            .collect();
         let reuse = old.map_or_else(Vec::new, |old| {
             old.soft_reuse(&text, head..removed.max(head), prefix, suffix)
         });
@@ -556,27 +543,36 @@ impl Document {
             text_system,
             cached: &cached,
         };
-        let mut shaped = shaper.paragraphs(&ranges, &reuse).into_iter();
+        let shaped = shaper.paragraphs(&ranges, &reuse);
         drop(reuse);
-        let paragraphs: Vec<_> = layout
-            .into_iter()
-            .flat_map(|(start, reused)| match reused {
-                Some(reused) => vec![(start, reused)],
-                None => shaped.next().unwrap(),
-            })
-            .collect();
+        let before = from..head;
+        let after = removed.max(from)..to;
+        let mut paragraphs = Vec::with_capacity(before.len() + shaped.len() + after.len());
+        if let Some(old) = old {
+            for index in before {
+                let p = old.paragraph(index);
+                paragraphs.push((p.start, p.shaped));
+            }
+        }
+        for group in shaped {
+            paragraphs.extend(group);
+        }
+        if let Some(old) = old {
+            for index in after {
+                let p = old.paragraph(index);
+                paragraphs.push((p.start.wrapping_add_signed(shift), p.shaped));
+            }
+        }
         release(&mut cached.borrow_mut());
 
         let fresh = chunks(paragraphs, layout_end);
-        let kept = |range: Range<usize>| -> Vec<Rc<Chunk>> {
-            let chunks = measured.map_or(&[][..], |measured| &measured.chunks[range]);
-            chunks.iter().map(|placed| placed.chunk.clone()).collect()
-        };
-        let old_chunks = measured.map_or(0, |measured| measured.chunks.len());
-        let all = kept(0..rebuilt.start)
-            .into_iter()
+        let kept = measured.map_or(&[][..], |measured| measured.chunks.as_slice());
+        let clone = |placed: &Placed| placed.chunk.clone();
+        let all = kept[..rebuilt.start]
+            .iter()
+            .map(clone)
             .chain(fresh)
-            .chain(kept(rebuilt.end..old_chunks));
+            .chain(kept[rebuilt.end..].iter().map(clone));
         let measured = Measured::new(all);
         debug_assert_eq!(measured.end, end);
 
