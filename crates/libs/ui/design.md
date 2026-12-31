@@ -165,6 +165,12 @@ avoiding the process list size query. Keep rows current: ordering also maintains
 and expanded groups. Reconsider skipping view updates if unchanged pages cost more in a
 faster stream.
 
+For equal counts of unkeyed siblings, apply declarations in place. Collecting into the same
+vector saved the allocation but still moved the nodes. On `ui-compare`'s dashboard, rebuilding
+all 300 Hosts rows each tick, median reconciliation fell from 130 to 86 us (eight paired
+release runs, WARP, 144 DPI, with inline accessibility roles in both builds). Total time for
+300 virtual ticks fell in seven pairs, with a median paired saving of 4.5%.
+
 Skipping view construction alone would save little in the form or Pulse. If declaration cost
 matters in a workload like the dashboard, try reusing one subtree with explicit inputs and count
 the work the app must do to keep them correct before adding a mechanism.

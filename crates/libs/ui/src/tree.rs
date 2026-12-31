@@ -779,6 +779,15 @@ impl Scope<'static> {
 
 /// Builds a retained node from a declaration, reusing `old` when its key and kind match.
 pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scope: Scope) -> Node {
+    let mut node = match old {
+        Some(node) if node.key == element.key && node.kind.same_kind(&element.kind) => node,
+        _ => Node::new(ids.next(), NodeKind::empty(&element.kind)),
+    };
+    apply(&mut node, element, ids, scope);
+    node
+}
+
+fn apply(node: &mut Node, element: Element, ids: &mut Ids, scope: Scope) {
     let enabled = scope.enabled && element.enabled;
     let metrics = scope.metrics;
     let scope = Scope { enabled, metrics };
@@ -801,11 +810,6 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
         kind,
     } = element;
 
-    let mut node = match old {
-        Some(node) if node.key == key && node.kind.same_kind(&kind) => node,
-        _ => Node::new(ids.next(), NodeKind::empty(&kind)),
-    };
-
     node.key = key;
     node.tag = tag;
     node.handle = handle;
@@ -823,7 +827,6 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
     node.max_width = max_width;
 
     node.declare(kind, ids, scope);
-    node
 }
 
 impl Node {
@@ -1060,22 +1063,24 @@ pub(crate) fn match_siblings<T, K: Copy + Eq + std::hash::Hash + std::fmt::Debug
 
 /// Matches keyed children by key and unkeyed children by their order among unkeyed siblings.
 pub(crate) fn reconcile_children(
-    old: Vec<Node>,
+    mut old: Vec<Node>,
     elements: Vec<Element>,
     ids: &mut Ids,
     scope: Scope,
 ) -> Vec<Node> {
-    // With no keys and the same count, every child has a match. Drive the zip from
-    // the old nodes so collect can reuse their allocation.
+    // With no keys and the same count, update matching nodes in place.
     if old.len() == elements.len()
         && old.iter().all(|node| node.key.is_none())
         && elements.iter().all(|element| element.key.is_none())
     {
-        return old
-            .into_iter()
-            .zip(elements)
-            .map(|(node, element)| reconcile(Some(node), element, ids, scope))
-            .collect();
+        for (node, element) in old.iter_mut().zip(elements) {
+            if node.kind.same_kind(&element.kind) {
+                apply(node, element, ids, scope);
+            } else {
+                *node = reconcile(None, element, ids, scope);
+            }
+        }
+        return old;
     }
 
     let mut take = match_siblings(old, |node| node.key, "sibling");
