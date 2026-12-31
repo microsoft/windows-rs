@@ -497,8 +497,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   added about 150 MiB and changing their width cost as much as creating fresh layouts. Compare
   against a single layout for lines, carets and hits, including fonts whose units per em are not
   a power of two (Sitka), where scaling rounds. DirectWrite adds cluster advances one at a time
-  in `f32` from the start of each line, so keep advances rather than word totals: at widths a
-  line exactly fills, totals chose different breaks in 8% of cases across the installed fonts.
+  in `f32` from the start of each line. At widths a line exactly fills, unconditional word
+  totals chose different breaks in 8% of cases across the installed fonts. Group advances only
+  when every partial sum is exact. Keep individual advances for pieces that can join a different
+  paragraph after an edit, since the bound on the sum would not carry over.
   For cost, alternate 500 and 255 DIPs after Ctrl+End in 6,000 mixed-script paragraphs and check
   initial measurement of long unbroken text.
 - **Bidirectional editing: shelved.** The `ui-bidi` branch (`2fc2a31497`) keeps the

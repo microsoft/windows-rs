@@ -673,6 +673,44 @@ fn rewrapping_keeps_native_line_heights_with_fallback_fonts() {
 }
 
 #[test]
+fn reflow_keeps_compact_advances_without_rounding() {
+    let text = "Wide words with spaces. ".repeat(20);
+    // Exact sums, fractional advances at the chosen scale, and a total over 8192 DIPs.
+    for (size, compact) in [(14.0, true), (13.3, false), (64.0, false)] {
+        let font = Font {
+            size,
+            ..Font::STANDARD
+        };
+        let make = |old: Option<&Document>, width| {
+            let rope = Rope::from(text.as_str());
+            Document::new(old, rope, None, true, width, font, &TextSystem)
+        };
+        let (segments, advances) = TextSystem
+            .shape(&text, &font.shape(false, 0.0), &[])
+            .segments();
+        let before = make(None, 2000.0);
+        if compact {
+            assert!(before.advance_count(0) <= segments.len() * 2);
+        } else {
+            assert_eq!(before.advance_count(0), advances.len());
+        }
+        let exact = advances[..segments[3].word as usize].iter().sum::<f32>();
+        for width in [exact.next_down(), exact] {
+            let after = make(Some(&before), width);
+            assert!(after.rewrapped(0));
+            let native = TextSystem.shape(&text, &font.shape(true, width), &[]);
+            assert!(
+                after
+                    .lines()
+                    .iter()
+                    .map(|line| &line.range)
+                    .eq(native.lines().iter().map(|line| &line.range))
+            );
+        }
+    }
+}
+
+#[test]
 fn rewrapping_breaks_lines_that_exactly_fill_the_width_like_directwrite() {
     let family = "MS Gothic";
     let font = Font { family, size: 13.3 };
@@ -1750,6 +1788,33 @@ fn resize_keeps_paragraph_order_across_splits_and_native_layouts() {
         let after = document(Some(&before), &text, width);
         assert_matches_fresh(&after, &text, width);
         before = after;
+    }
+}
+
+#[test]
+fn long_paragraphs_keep_cluster_advances_for_splitting_and_joining() {
+    // At this size even the whole paragraph fits within the exact sum limit.
+    let font = Font {
+        size: 1.0,
+        ..Font::STANDARD
+    };
+    let text = "ii ".repeat(6000);
+    for width in [0.25, 100.0] {
+        let doc = Document::new(
+            None,
+            text.as_str().into(),
+            None,
+            true,
+            width,
+            font,
+            &TextSystem,
+        );
+        let count = doc.paragraphs().len();
+        assert_eq!(count > 1, width == 100.0);
+        assert_eq!(
+            (0..count).map(|i| doc.advance_count(i)).sum::<usize>(),
+            text.len()
+        );
     }
 }
 

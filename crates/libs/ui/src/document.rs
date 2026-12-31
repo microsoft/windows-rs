@@ -332,7 +332,7 @@ pub(crate) struct Shaped {
 /// Break opportunities and run metrics for laying out a paragraph at another width.
 struct Rewrap {
     segments: Box<[Segment]>,
-    /// The advance of each cluster of the segments.
+    /// Cluster advances, grouped by word and trailing whitespace when all sums are exact.
     advances: Box<[f32]>,
     bands: Box<[Band]>,
     /// The length of the paragraph break ending the last line.
@@ -806,6 +806,12 @@ impl Document {
     pub fn rewrapped(&self, index: usize) -> bool {
         let shaped = self.paragraph(index).shaped;
         shaped.rewrap.is_some() && shaped.layout.borrow().is_none()
+    }
+
+    #[cfg(test)]
+    pub fn advance_count(&self, index: usize) -> usize {
+        let shaped = self.paragraph(index).shaped;
+        shaped.rewrap.as_ref().unwrap().advances.len()
     }
 
     /// How many chunks the paragraphs are grouped in.
@@ -1357,7 +1363,7 @@ fn shape_all<S: std::ops::Deref<Target = str>>(
         let lines = paragraph_lines(&layout);
         let extent = layout.size().x;
         let rewrap = if wrap {
-            Rewrap::new(&layout, &lines, ascii)
+            Rewrap::new(&layout, &lines, ascii, whole)
         } else {
             None
         };
@@ -1483,8 +1489,37 @@ impl Shaped {
     }
 }
 
+/// Common fonts use 2048 design units per em. If every advance is a nonnegative
+/// integer at this scale and the total fits in the significand of an f32, every
+/// partial sum is exact, regardless of the line start or order of addition.
+fn compact_advances(segments: &mut [Segment], advances: &mut Vec<f32>) {
+    let mut remaining = 1 << f32::MANTISSA_DIGITS;
+    for &advance in advances.iter() {
+        let scaled = advance * 2048.0;
+        let units = scaled as u32;
+        if units > remaining || units as f32 != scaled {
+            return;
+        }
+        remaining -= units;
+    }
+
+    let (mut read, mut write) = (0, 0);
+    for segment in segments {
+        for end in [&mut segment.word, &mut segment.trailing] {
+            let next = *end as usize;
+            if read < next {
+                advances[write] = advances[read..next].iter().sum();
+                write += 1;
+                read = next;
+            }
+            *end = write as u32;
+        }
+    }
+    advances.truncate(write);
+}
+
 impl Rewrap {
-    fn new(layout: &TextLine, lines: &[LineBox], ascii: Option<Band>) -> Option<Self> {
+    fn new(layout: &TextLine, lines: &[LineBox], ascii: Option<Band>, whole: bool) -> Option<Self> {
         // Tabs depend on position, and vertical tabs and form feeds force breaks.
         let text = layout.text();
         if text.is_empty() || text.contains(['\t', '\u{B}', '\u{C}']) {
@@ -1509,7 +1544,12 @@ impl Rewrap {
         {
             return None;
         }
-        let (segments, advances) = layout.segments();
+        let (mut segments, mut advances) = layout.segments();
+        // A long paragraph can split on resize. Its pieces can later join a different
+        // paragraph whose total exceeds the exact range.
+        if whole && text.len() < LONG {
+            compact_advances(&mut segments, &mut advances);
+        }
         Some(Self {
             segments: segments.into(),
             advances: advances.into(),
@@ -1570,7 +1610,7 @@ impl Rewrap {
     }
 
     /// Breaks segments greedily within `width`, before a segment that would overflow a line, with
-    /// the same `f32` additions as DirectWrite. Gives each line with its width including trailing
+    /// the same `f32` sums as DirectWrite. Gives each line with its width including trailing
     /// whitespace, and the widths that make the same comparisons. Returns `None` if a segment is
     /// wider than `width`, as DirectWrite then breaks within it.
     fn wrap(&self, width: f32, mut emit: impl FnMut(LineBox, f32)) -> Option<Keeps> {
