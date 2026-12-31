@@ -98,6 +98,36 @@ fn replaced_outermost_control_takes_the_new_line() {
 }
 
 #[test]
+fn lazy_rows_record_the_component_that_declared_the_list() {
+    SOURCE_LABELS.set(true);
+    let list = render_with_owner(&Page, |_| {
+        let rows = VirtualSource::new(0, 1, |index| index, |_| TextBlock::new());
+        ItemsRepeater::new().virtual_source(rows).into()
+    });
+    let (published, collection) = Published::mount(list);
+
+    let work = published
+        .runtime
+        .graph
+        .virtual_work(RealizationRequest::Realize {
+            collection,
+            container: RealizedContainer(0),
+            index: 0,
+            source_revision: 0,
+        });
+    let Some(VirtualWork::Realize { view, .. }) = work else {
+        panic!("no row");
+    };
+    let label = |view: &View| origin(view).label(ObjectType::TextBlock);
+    // This file is part of Reactor, so the labels have no line.
+    assert_eq!(
+        label(&view).as_deref(),
+        Some("v=1|owner=Page|element=TextBlock")
+    );
+    assert_eq!(label(&TextBlock::new().into()), None);
+}
+
+#[test]
 fn labels_off_record_nothing_and_add_no_updates() {
     SOURCE_LABELS.set(false);
     let first = render_with_owner(&Page, |_| TextBlock::new().text("a").into());

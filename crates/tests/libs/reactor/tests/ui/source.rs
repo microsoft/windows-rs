@@ -3,6 +3,7 @@ use super::*;
 #[test]
 fn source_labels_follow_controls_without_running_app_code() -> Result<()> {
     process::run("source-labels", |ui| {
+        ui.name("row", "Row")?;
         // The fixture finds the labelled controls next to the focused one.
         ui.focus("change")?;
         ui.invoke("read")?;
@@ -23,12 +24,14 @@ fn source_labels_follow_controls_without_running_app_code() -> Result<()> {
     })
 }
 
-/// Checks the labels of a reused control and of a component's replaced outermost control.
+/// Checks the labels of a reused control, of a component's replaced outermost control, and of a
+/// list row built on demand.
 fn labels(ui: &Automation, replaced: &str) -> Result<()> {
     if !cfg!(debug_assertions) {
         // Release builds have no label code.
         ui.name("reused-label", "none")?;
-        return ui.name("replaced-label", "none");
+        ui.name("replaced-label", "none")?;
+        return ui.name("row-label", "none");
     }
     // SAFETY: the element is a valid UI Automation object.
     let line = String::from_utf16_lossy(&unsafe { ui.element("line")?.CurrentName()? });
@@ -43,6 +46,12 @@ fn labels(ui: &Automation, replaced: &str) -> Result<()> {
         "replaced-label",
         "v=1|at=",
         &format!("|owner=ReplacedRoot|element={replaced}|mounts=ReplacedRoot"),
+    )?;
+    label(
+        ui,
+        "row-label",
+        "v=1|at=",
+        "|owner=SourceFixture|element=TextBlock",
     )
 }
 

@@ -25,7 +25,7 @@ enum Message {
 
 struct SourceFixture {
     changed: bool,
-    labels: [String; 2],
+    labels: [String; 3],
     /// Leads to the native controls, which Reactor does not expose.
     focused: Arc<Mutex<Option<native::DependencyObject>>>,
     _got_focus: windows_core::EventRevoker,
@@ -56,9 +56,12 @@ impl Component for SourceFixture {
             Message::Read => {
                 let focused = self.focused.lock().unwrap();
                 let panel = native::VisualTreeHelper::GetParent(focused.as_ref().unwrap()).unwrap();
-                self.labels = [0, 1].map(|index| {
-                    label(&native::VisualTreeHelper::GetChild(&panel, index).unwrap())
-                });
+                let child =
+                    |parent: &_, index| native::VisualTreeHelper::GetChild(parent, index).unwrap();
+                // The row is inside a content control and its presenter.
+                let row = (0..3).fold(child(&panel, 3), |parent, _| child(&parent, 0));
+                self.labels =
+                    [child(&panel, 0), child(&panel, 1), row].map(|object| label(&object));
             }
         }
     }
@@ -81,6 +84,12 @@ impl Component for SourceFixture {
                     .automation_id("change")
                     .content(TextBlock::new().text("Change"))
                     .on_click(context.message(Message::Change)),
+                ItemsRepeater::new().virtual_source(VirtualSource::new(
+                    0,
+                    1,
+                    |index| index,
+                    |_| TextBlock::new().automation_id("row").text("Row"),
+                )),
                 Button::new()
                     .automation_id("read")
                     .content(TextBlock::new().text("Read"))
@@ -97,6 +106,9 @@ impl Component for SourceFixture {
                 TextBlock::new()
                     .automation_id("replaced-label")
                     .text(self.labels[1].as_str()),
+                TextBlock::new()
+                    .automation_id("row-label")
+                    .text(self.labels[2].as_str()),
                 TreeView::new().nodes([TreeNode::new("node", "Node")]),
                 View::component::<Counted>(same[usize::from(self.changed)].clone()),
             ))

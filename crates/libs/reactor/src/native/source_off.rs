@@ -9,6 +9,10 @@ impl Origin {
         Self
     }
 
+    pub(crate) fn build_row<T>(self, build: impl FnOnce() -> T) -> T {
+        build()
+    }
+
     pub fn publish<T>(self, _: ObjectType, _: impl FnOnce() -> T) {}
 }
 

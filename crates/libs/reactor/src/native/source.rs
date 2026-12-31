@@ -35,6 +35,14 @@ impl Origin {
         }))
     }
 
+    /// Runs a lazy row builder so that the controls it declares record the list's owner.
+    pub(crate) fn build_row<T>(self, build: impl FnOnce() -> T) -> T {
+        let previous = OWNER.replace(self.0.and_then(|source| source.owner));
+        let row = build();
+        OWNER.set(previous);
+        row
+    }
+
     /// Writes the label to the native object. A failure only leaves the object without a label.
     pub fn publish(
         self,
