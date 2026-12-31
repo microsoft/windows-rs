@@ -259,7 +259,7 @@ enum WindowCall {
     Show(bool),
     Title(Vec<u16>),
     Frame,
-    Buttons,
+    Style,
     FrameChanged,
     Topmost,
     Limits,
@@ -337,7 +337,7 @@ impl Platform for Win32 {
                 SetWindowTextW(hwnd, PCWSTR(title.as_ptr())).ok().unwrap();
             },
             WindowCall::Frame => unsafe { extend_frame(hwnd, style.title_bar) },
-            WindowCall::Buttons => unsafe {
+            WindowCall::Style => unsafe {
                 let (styles, _) = window_styles(style);
                 let kept =
                     GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & !(WS_OVERLAPPEDWINDOW as u32);
@@ -502,8 +502,8 @@ impl Platform for Win32 {
             native.graphics = None;
             self.call(id, WindowCall::Frame);
         }
-        if old.minimizable != style.minimizable || old.maximizable != style.maximizable {
-            self.call(id, WindowCall::Buttons);
+        if window_styles(old).0 != window_styles(style).0 {
+            self.call(id, WindowCall::Style);
             self.call(id, WindowCall::FrameChanged);
         }
         if old.always_on_top != style.always_on_top {
@@ -1004,7 +1004,8 @@ impl<C: Component> Port<C> {
                 }
                 let mut point = lparam_point(lparam);
                 unsafe { ScreenToClient(hwnd, &mut point).ok().unwrap() };
-                let hit = if point.y < unsafe { frame_border(hwnd) }
+                let hit = if self.shared.style.get().resizable
+                    && point.y < unsafe { frame_border(hwnd) }
                     && !unsafe { IsZoomed(hwnd) }.as_bool()
                 {
                     HTTOP
@@ -1643,6 +1644,9 @@ fn window_styles(style: WindowStyle) -> (u32, u32) {
     if !style.maximizable {
         styles &= !(WS_MAXIMIZEBOX as u32);
     }
+    if !style.resizable {
+        styles &= !(WS_THICKFRAME as u32);
+    }
     // Composition shows the content, so the window needs no surface of its own.
     let mut ex_styles = WS_EX_NOREDIRECTIONBITMAP as u32;
     if style.always_on_top {
@@ -1734,7 +1738,7 @@ fn prepare_system_menu(hwnd: HWND) -> HMENU {
         for (command, enabled) in [
             (SC_RESTORE, maximized),
             (SC_MOVE, !maximized),
-            (SC_SIZE, !maximized),
+            (SC_SIZE, !maximized && style & WS_THICKFRAME != 0),
             (SC_MINIMIZE, style & WS_MINIMIZEBOX != 0),
             (SC_MAXIMIZE, !maximized && style & WS_MAXIMIZEBOX != 0),
         ] {
@@ -2088,15 +2092,45 @@ mod tests {
     }
 
     #[test]
-    fn the_custom_title_bar_menu_tracks_maximize_without_disabling_size_or_minimize() {
+    fn changing_resize_borders_keeps_a_fixed_client_size() {
         let (shell, id, _) = hidden_window(Page);
         let hwnd = shell.step(|driver| driver.platform.native(id).unwrap().0);
-        for maximizable in [false, true] {
+        let size = Vector2::new(400.0, 240.0);
+        let scale = unsafe { GetDpiForWindow(hwnd) } as f32 / 96.0;
+        let pixels = |dips: f32| (dips * scale).round() as u32;
+        let expected = (pixels(size.x), pixels(size.y));
+        for title_bar in [false, true] {
+            let mut style = WindowStyle {
+                title_bar,
+                min: size,
+                max: size,
+                ..Default::default()
+            };
+            shell.step(|driver| driver.platform.set_style(id, style));
+            size_client(hwnd, Vector2::zero()).unwrap();
+            assert_eq!(client_size(hwnd), expected);
+            for resizable in [false, true] {
+                style.resizable = resizable;
+                shell.step(|driver| driver.platform.set_style(id, style));
+                assert_eq!(client_size(hwnd), expected, "{style:?}");
+                size_client(hwnd, Vector2::new(800.0, 480.0)).unwrap();
+                assert_eq!(client_size(hwnd), expected);
+            }
+        }
+        shell.step(|driver| driver.platform.destroy(id));
+    }
+
+    #[test]
+    fn the_custom_title_bar_menu_tracks_size_and_maximize_independently() {
+        let (shell, id, _) = hidden_window(Page);
+        let hwnd = shell.step(|driver| driver.platform.native(id).unwrap().0);
+        for (resizable, maximizable) in [(false, true), (true, false), (true, true)] {
             shell.step(|driver| {
                 driver.platform.set_style(
                     id,
                     WindowStyle {
                         title_bar: true,
+                        resizable,
                         maximizable,
                         ..Default::default()
                     },
@@ -2109,7 +2143,7 @@ mod tests {
                 state & MF_GRAYED as u32 == 0
             };
             assert_eq!(enabled(SC_MAXIMIZE), maximizable);
-            assert!(enabled(SC_SIZE));
+            assert_eq!(enabled(SC_SIZE), resizable);
             assert!(enabled(SC_MINIMIZE));
         }
         shell.step(|driver| driver.platform.destroy(id));

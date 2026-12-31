@@ -4,6 +4,7 @@ use super::*;
 pub struct TitleBar {
     pub shown: bool,
     pub maximizable: bool,
+    pub resizable: bool,
     pub menu: bool,
     pub sheet: bool,
 }
@@ -12,6 +13,7 @@ pub struct TitleBar {
 pub enum Message {
     Show(bool),
     Maximizable(bool),
+    Resizable(bool),
     Menu(bool),
     Sheet(bool),
 }
@@ -23,6 +25,7 @@ impl Component for TitleBar {
         match message {
             Message::Show(shown) => self.shown = shown,
             Message::Maximizable(value) => self.maximizable = value,
+            Message::Resizable(value) => self.resizable = value,
             Message::Menu(menu) => self.menu = menu,
             Message::Sheet(sheet) => self.sheet = sheet,
         }
@@ -39,6 +42,11 @@ impl Component for TitleBar {
                 check_box(self.maximizable, "Allow maximize")
                     .id("maximize")
                     .on_change(cx.callback(Message::Maximizable)),
+            )
+            .child(
+                check_box(self.resizable, "Allow resize")
+                    .id("resize")
+                    .on_change(cx.callback(Message::Resizable)),
             )
             .child(text_field("").id("text"))
             .child(column().height(Length::Fill(1.0)))
@@ -62,7 +70,8 @@ impl Component for TitleBar {
         let window = window(content)
             .min_width(400.0)
             .min_height(200.0)
-            .maximizable(self.maximizable);
+            .maximizable(self.maximizable)
+            .resizable(self.resizable);
         if !self.shown {
             return window.into();
         }
