@@ -285,7 +285,10 @@ fn main() {
             "SC_MAXIMIZE",
             "SC_RESTORE",
             "WM_NCHITTEST",
+            "WM_NCLBUTTONDBLCLK",
+            "WS_MAXIMIZEBOX",
             "WS_MINIMIZEBOX",
+            "WS_THICKFRAME",
         ])
         .write();
 

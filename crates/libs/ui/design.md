@@ -340,8 +340,8 @@ the behavior works. Keep Reactor issues separate from windows-ui results.
 | Menus (#5403) | Test shortcuts, context targets, flyout placement and keyboard dismissal. |
 
 After the fundamentals, prioritize owned windows and OLE drag and drop. A drop can contain both
-files and text (#5619). Use #5401 and #5402 to test pre-show configuration, activation, icons,
-maximize policy and the need for native access. Treat notification icons and app notifications
+files and text (#5619). Use #5401 and #5402 to test pre-show configuration, activation, icons
+and the need for native access. Treat notification icons and app notifications
 as shell services (#5404, #5550), not control types. Wait for an app before adding WebView2
 hosting, touch panning, RTL mirroring, rich text editing, SVG or animated images.
 

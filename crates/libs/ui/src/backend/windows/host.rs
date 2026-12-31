@@ -502,7 +502,7 @@ impl Platform for Win32 {
             native.graphics = None;
             self.call(id, WindowCall::Frame);
         }
-        if old.minimizable != style.minimizable {
+        if old.minimizable != style.minimizable || old.maximizable != style.maximizable {
             self.call(id, WindowCall::Buttons);
             self.call(id, WindowCall::FrameChanged);
         }
@@ -1640,6 +1640,9 @@ fn window_styles(style: WindowStyle) -> (u32, u32) {
     if !style.minimizable {
         styles &= !(WS_MINIMIZEBOX as u32);
     }
+    if !style.maximizable {
+        styles &= !(WS_MAXIMIZEBOX as u32);
+    }
     // Composition shows the content, so the window needs no surface of its own.
     let mut ex_styles = WS_EX_NOREDIRECTIONBITMAP as u32;
     if style.always_on_top {
@@ -1723,9 +1726,7 @@ unsafe fn frame_changed(hwnd: HWND) {
     }
 }
 
-/// Opens the system menu at a point on the screen, with the commands the window's state allows, and
-/// posts the chosen command.
-fn system_menu(hwnd: HWND, point: POINT) {
+fn prepare_system_menu(hwnd: HWND) -> HMENU {
     unsafe {
         let menu = GetSystemMenu(hwnd, false.into());
         let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as i32;
@@ -1735,11 +1736,19 @@ fn system_menu(hwnd: HWND, point: POINT) {
             (SC_MOVE, !maximized),
             (SC_SIZE, !maximized),
             (SC_MINIMIZE, style & WS_MINIMIZEBOX != 0),
-            (SC_MAXIMIZE, !maximized),
+            (SC_MAXIMIZE, !maximized && style & WS_MAXIMIZEBOX != 0),
         ] {
             let state = if enabled { MF_ENABLED } else { MF_GRAYED };
             _ = EnableMenuItem(menu, command as u32, (MF_BYCOMMAND | state) as u32);
         }
+        menu
+    }
+}
+
+/// Opens the system menu at a point on the screen and posts the chosen command.
+fn system_menu(hwnd: HWND, point: POINT) {
+    unsafe {
+        let menu = prepare_system_menu(hwnd);
         let flags = (TPM_RETURNCMD | TPM_RIGHTBUTTON) as u32;
         let command = TrackPopupMenu(menu, flags, point.x, point.y, 0, hwnd, core::ptr::null());
         if command.0 != 0 {
@@ -2076,6 +2085,34 @@ mod tests {
         fn view(&self, _: &mut ViewContext<Self>) -> Element {
             label("Page").into()
         }
+    }
+
+    #[test]
+    fn the_custom_title_bar_menu_tracks_maximize_without_disabling_size_or_minimize() {
+        let (shell, id, _) = hidden_window(Page);
+        let hwnd = shell.step(|driver| driver.platform.native(id).unwrap().0);
+        for maximizable in [false, true] {
+            shell.step(|driver| {
+                driver.platform.set_style(
+                    id,
+                    WindowStyle {
+                        title_bar: true,
+                        maximizable,
+                        ..Default::default()
+                    },
+                );
+            });
+            let menu = prepare_system_menu(hwnd);
+            let enabled = |command: i32| {
+                let state = unsafe { GetMenuState(menu, command as u32, MF_BYCOMMAND as u32) };
+                assert_ne!(state, u32::MAX);
+                state & MF_GRAYED as u32 == 0
+            };
+            assert_eq!(enabled(SC_MAXIMIZE), maximizable);
+            assert!(enabled(SC_SIZE));
+            assert!(enabled(SC_MINIMIZE));
+        }
+        shell.step(|driver| driver.platform.destroy(id));
     }
 
     #[test]

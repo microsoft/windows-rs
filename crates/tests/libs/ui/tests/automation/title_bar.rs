@@ -41,9 +41,13 @@ fn buttons(hwnd: HWND) -> [i32; 3] {
 }
 
 fn toggle(fixture: &Fixture) {
+    toggle_check_box(fixture, "show");
+}
+
+fn toggle_check_box(fixture: &Fixture, id: &str) {
     unsafe {
         let pattern: IUIAutomationTogglePattern = fixture
-            .find("show")
+            .find(id)
             .GetCurrentPatternAs(UIA_TogglePatternId)
             .unwrap();
         pattern.Toggle().ok().unwrap();
@@ -115,6 +119,39 @@ fn the_title_bar_comes_and_goes_with_its_content() {
     wait_until("the content's title bar", &|| client(hwnd).0 == with);
     wait_until("the heading", &|| fixture.try_find("heading"));
     buttons(hwnd);
+    fixture.close();
+}
+
+#[test]
+fn maximize_follows_the_declaration_on_both_title_bars() {
+    let fixture = Fixture::start_args(&["--title-bar", "--no-maximize"]);
+    let hwnd = fixture.hwnd();
+    let double_click = || unsafe {
+        SendMessageW(hwnd, WM_NCLBUTTONDBLCLK as u32, HTCAPTION as usize, 0);
+    };
+    let check = |enabled| {
+        wait_until("maximize style", &|| {
+            (lifecycle::frame(hwnd).0 & WS_MAXIMIZEBOX as u32 != 0) == enabled
+        });
+        let style = lifecycle::frame(hwnd).0;
+        assert_ne!(style & WS_MINIMIZEBOX as u32, 0);
+        assert_ne!(style & WS_THICKFRAME as u32, 0);
+        double_click();
+        assert_eq!(unsafe { IsZoomed(hwnd) }.as_bool(), enabled);
+        if enabled {
+            double_click();
+            assert!(!unsafe { IsZoomed(hwnd) }.as_bool());
+        }
+    };
+    check(false);
+    toggle_check_box(&fixture, "maximize");
+    check(true);
+    toggle(&fixture);
+    wait_until("the standard title bar", &|| !fixture.try_find("heading"));
+    toggle_check_box(&fixture, "maximize");
+    check(false);
+    toggle_check_box(&fixture, "maximize");
+    check(true);
     fixture.close();
 }
 
