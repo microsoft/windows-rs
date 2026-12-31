@@ -56,7 +56,6 @@ fn unkeyed_children_reuse_storage_but_only_matching_kinds_keep_state() {
     );
     assert_ne!(new[0].id, first);
     assert_eq!(new[1].id, second);
-    // Guard the allocation saving. Vec can collect in place but does not promise to.
     assert_eq!(new.as_ptr(), storage);
 }
 
