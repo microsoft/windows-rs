@@ -159,17 +159,8 @@ fn maximize_follows_the_declaration_on_both_title_bars() {
     fixture.close();
 }
 
-fn system_menu() -> HWND {
-    unsafe { FindWindowW(PCWSTR(h!("#32768").as_ptr()), PCWSTR::null()) }
-}
-
-fn wait_for_system_menu(id: u32) {
-    wait_until("the system menu", &|| unsafe {
-        let mut owner = 0;
-        let menu = system_menu();
-        GetWindowThreadProcessId(menu, &mut owner);
-        owner == id && IsWindowVisible(menu).as_bool()
-    });
+fn in_menu(hwnd: HWND) -> bool {
+    lifecycle::modal_flags(hwnd) & GUI_INMENUMODE as u32 != 0
 }
 
 #[test]
@@ -203,7 +194,7 @@ fn resize_borders_follow_the_declaration_on_both_title_bars() {
         } else {
             fixture.post(WM_CONTEXTMENU, hwnd as usize, pack(point));
         }
-        wait_for_system_menu(fixture.child.id());
+        wait_until("the system menu", &|| in_menu(hwnd));
         let state = unsafe {
             GetMenuState(
                 GetSystemMenu(hwnd, false.into()),
@@ -212,7 +203,7 @@ fn resize_borders_follow_the_declaration_on_both_title_bars() {
             )
         };
         fixture.post(WM_KEYDOWN, VK_ESCAPE as usize, 0);
-        wait_until("no system menu", &|| system_menu().is_null());
+        wait_until("no system menu", &|| !in_menu(hwnd));
         assert_ne!(state, u32::MAX);
         assert_eq!(state & (MF_DISABLED | MF_GRAYED) as u32 == 0, enabled);
 
@@ -464,11 +455,11 @@ fn the_title_bar_drags_maximizes_and_opens_the_system_menu() {
             mouse(MOUSEEVENTF_RIGHTDOWN, 0, 0),
             mouse(MOUSEEVENTF_RIGHTUP, 0, 0),
         ]);
-        wait_for_system_menu(id);
+        wait_until("the system menu", &|| in_menu(hwnd));
     };
     open(&fixture);
     fixture.post(WM_KEYDOWN, VK_ESCAPE as usize, 0);
-    wait_until("no system menu", &|| system_menu().is_null());
+    wait_until("no system menu", &|| !in_menu(hwnd));
 
     // A double click maximizes it, and another restores it.
     for maximized in [true, false] {

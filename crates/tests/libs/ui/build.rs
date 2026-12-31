@@ -265,7 +265,6 @@ fn main() {
             "GWL_STYLE",
             "WS_EX_TOPMOST",
             "ClientToScreen",
-            "FindWindowW",
             "GetSystemMenu",
             "GetMenuState",
             "MF_BYCOMMAND",
