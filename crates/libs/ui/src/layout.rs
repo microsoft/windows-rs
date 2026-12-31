@@ -906,11 +906,23 @@ fn fill_list(
         let slot = list.row_slot(index);
         arrange(child, slot, &mut realize.placement);
         // As in a grid cell, a row whose content overflows its slot is clipped to it.
-        if fit.exceeds(child.desired.x, slot.width()) || fit.exceeds(child.desired.y, slot.height())
+        if fit.exceeds(child.desired.x, slot.width())
+            || fit.exceeds(child.desired.y, slot.height())
+            || extends_below(child, child.bounds.bottom)
         {
             child.clip = Some(fit.snap(slot));
         }
     }
+}
+
+// A fixed-height stack can hide overflow from measure. Follow its arranged children,
+// but not popup content or the contents of a separate viewport.
+fn extends_below(node: &Node, bottom: f32) -> bool {
+    matches!(node.kind, NodeKind::Stack(..) | NodeKind::Popup(_))
+        && node.layer_children().iter().any(|child| {
+            child.clip.is_none_or(|clip| clip.bottom > bottom)
+                && (child.bounds.bottom > bottom || extends_below(child, bottom))
+        })
 }
 
 pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {

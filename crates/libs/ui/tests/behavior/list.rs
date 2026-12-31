@@ -1036,6 +1036,35 @@ fn scrolling_translates_fractional_rows_without_resizing_them() {
 }
 
 #[test]
+fn a_fixed_height_row_cannot_cover_the_next_row() {
+    let mut ui = app(|cx| {
+        cx.list(2, 40.0, |_, index, cx| {
+            if index == 1 {
+                return label("Second").into();
+            }
+            column()
+                .height(Length::Fixed(40.0))
+                .child(
+                    row()
+                        .style(Style::new().fill(Color::rgb(255, 0, 0)))
+                        .height(Length::Fixed(80.0))
+                        .on_click(cx.message(0)),
+                )
+                .into()
+        })
+        .on_select(cx.callback(|index| index as u32))
+        .into()
+    });
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    assert_eq!(ui.component().clicks, [1]);
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    assert_eq!(ui.component().clicks, [1, 0]);
+    let image = ui.screenshot();
+    assert_eq!(image.pixel(150, 39), [255, 0, 0]);
+    assert_ne!(image.pixel(150, 40), [255, 0, 0]);
+}
+
+#[test]
 fn an_overflowing_row_accepts_clicks_on_its_first_pixel() {
     let mut ui = app(|cx| {
         let list = cx.list(4, 40.5, |_, index, cx| {
