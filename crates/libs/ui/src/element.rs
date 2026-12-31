@@ -1137,8 +1137,12 @@ impl Stack {
 
     /// Appends a child.
     pub fn child(mut self, child: impl Into<Element>) -> Self {
-        self.data.children.push(child.into());
+        self.push_child(child.into());
         self
+    }
+
+    fn push_child(&mut self, child: Element) {
+        self.data.children.push(child);
     }
 
     /// Appends children.
