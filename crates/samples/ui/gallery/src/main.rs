@@ -7,6 +7,7 @@ mod buttons;
 mod custom;
 mod drawing;
 mod images;
+mod lists;
 mod menus;
 mod nav;
 mod selection;
@@ -20,6 +21,7 @@ use buttons::*;
 use custom::*;
 use drawing::*;
 use images::*;
+use lists::*;
 use menus::*;
 use nav::*;
 use selection::*;
@@ -36,6 +38,7 @@ enum Page {
     Buttons,
     Menus,
     Selection,
+    Lists,
     Values,
     Text,
     Status,
@@ -58,6 +61,7 @@ const SECTIONS: [(&str, &[Page]); 2] = [
             Page::Buttons,
             Page::Menus,
             Page::Selection,
+            Page::Lists,
             Page::Values,
             Page::Text,
             Page::Status,
@@ -85,6 +89,7 @@ impl Page {
             Self::Buttons => "Buttons",
             Self::Menus => "Menus and dialogs",
             Self::Selection => "Selection",
+            Self::Lists => "Lists",
             Self::Values => "Values",
             Self::Text => "Text",
             Self::Status => "Status",
@@ -105,6 +110,10 @@ impl Page {
             Self::Buttons => "Buttons that run a command, and buttons with a menu of others.",
             Self::Menus => "Menus, popups, and dialogs are declared where they are used.",
             Self::Selection => "Controls that turn options on or choose among them.",
+            Self::Lists => {
+                "The list builds rows as they come into view. Select 5, then filter \
+                to see the selection move with it. Double-click or press Enter to open a number."
+            }
             Self::Values => "Controls that set or show a number.",
             Self::Text => "Text wraps, trims, and mixes styles and links.",
             Self::Status => "Messages about the state of the application.",
@@ -138,6 +147,7 @@ struct Gallery {
     buttons: Buttons,
     menus: Menus,
     selection: Selection,
+    lists: Lists,
     values: Values,
     text: Text,
     status: Status,
@@ -159,6 +169,7 @@ enum Message {
     Buttons(ButtonsMessage),
     Menus(MenusMessage),
     Selection(SelectionMessage),
+    Lists(ListsMessage),
     Values(ValuesMessage),
     Text(TextMessage),
     Status(StatusMessage),
@@ -184,6 +195,7 @@ impl Gallery {
             buttons: Buttons::default(),
             menus: Menus::default(),
             selection: Selection::default(),
+            lists: Lists::default(),
             values: Values::default(),
             text: Text::default(),
             status: Status::default(),
@@ -211,6 +223,9 @@ impl Gallery {
             Page::Selection => self
                 .selection
                 .view(&mut cx.child(|g: &Self| &g.selection, Message::Selection)),
+            Page::Lists => self
+                .lists
+                .view(&mut cx.child(|g: &Self| &g.lists, Message::Lists)),
             Page::Values => self
                 .values
                 .view(&mut cx.child(|g: &Self| &g.values, Message::Values)),
@@ -254,6 +269,7 @@ impl Component for Gallery {
             Message::Buttons(m) => self.buttons.update(m, &mut cx.child(Message::Buttons)),
             Message::Menus(m) => self.menus.update(m, &mut cx.child(Message::Menus)),
             Message::Selection(m) => self.selection.update(m, &mut cx.child(Message::Selection)),
+            Message::Lists(m) => self.lists.update(m, &mut cx.child(Message::Lists)),
             Message::Values(m) => self.values.update(m, &mut cx.child(Message::Values)),
             Message::Text(m) => self.text.update(m, &mut cx.child(Message::Text)),
             Message::Status(m) => self.status.update(m, &mut cx.child(Message::Status)),

@@ -2023,6 +2023,10 @@ impl<C: Component> ViewContext<C> {
     /// `row_height`, such as text enlarged by the system text size, is cut off rather than
     /// overlapping the next row.
     ///
+    /// Rows use the full width. Leave room for the [selection indicator](List::selection_indicator)
+    /// at the left edge, for example with `row().padding_xy(12.0, 0.0).child(label(text))`,
+    /// or turn it off with `selection_indicator(None)`.
+    ///
     /// Layout calls `row` for visible rows and can keep rows with focus or open popups outside
     /// the viewport. A new declaration can call `row` at the old index to check the key and
     /// refresh handlers. Use [`List::find`] to locate a moved key offscreen. Between declarations
