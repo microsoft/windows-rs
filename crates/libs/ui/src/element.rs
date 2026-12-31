@@ -223,6 +223,7 @@ pub(crate) struct WindowStyle {
     pub max: Vector2,
     pub minimizable: bool,
     pub maximizable: bool,
+    pub resizable: bool,
     pub always_on_top: bool,
     /// Whether the window has content in its title bar.
     pub title_bar: bool,
@@ -235,6 +236,7 @@ impl Default for WindowStyle {
             max: Vector2::new(f32::INFINITY, f32::INFINITY),
             minimizable: true,
             maximizable: true,
+            resizable: true,
             always_on_top: false,
             title_bar: false,
         }
@@ -1823,6 +1825,14 @@ impl Window {
     /// current or saved placement.
     pub fn maximizable(mut self, maximizable: bool) -> Self {
         self.data.style.maximizable = maximizable;
+        self
+    }
+
+    /// Sets whether the user can resize the window by dragging its borders or choosing Size
+    /// from the system menu. Defaults to `true`. Disabling resizing does not change the size
+    /// limits or prevent [maximizing](Self::maximizable).
+    pub fn resizable(mut self, resizable: bool) -> Self {
+        self.data.style.resizable = resizable;
         self
     }
 

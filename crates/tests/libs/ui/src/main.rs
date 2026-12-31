@@ -643,6 +643,7 @@ fn main() -> Result<()> {
         return application.run(title_bar::TitleBar {
             shown: true,
             maximizable: !std::env::args().any(|arg| arg == "--no-maximize"),
+            resizable: !std::env::args().any(|arg| arg == "--no-resize"),
             menu: false,
             sheet: false,
         });

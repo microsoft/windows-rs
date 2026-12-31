@@ -534,4 +534,5 @@ pub const WS_MAXIMIZE: i32 = 16777216;
 pub const WS_MAXIMIZEBOX: i32 = 65536;
 pub const WS_MINIMIZEBOX: i32 = 131072;
 pub const WS_OVERLAPPEDWINDOW: i32 = 13565952;
+pub const WS_THICKFRAME: i32 = 262144;
 pub type int32_t = i32;

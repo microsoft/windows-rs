@@ -155,6 +155,83 @@ fn maximize_follows_the_declaration_on_both_title_bars() {
     fixture.close();
 }
 
+fn system_menu() -> HWND {
+    unsafe { FindWindowW(PCWSTR(h!("#32768").as_ptr()), PCWSTR::null()) }
+}
+
+fn wait_for_system_menu(id: u32) {
+    wait_until("the system menu", &|| unsafe {
+        let mut owner = 0;
+        let menu = system_menu();
+        GetWindowThreadProcessId(menu, &mut owner);
+        owner == id && IsWindowVisible(menu).as_bool()
+    });
+}
+
+#[test]
+fn resize_borders_follow_the_declaration_on_both_title_bars() {
+    let fixture = Fixture::start_args(&["--title-bar", "--no-resize"]);
+    let hwnd = fixture.hwnd();
+    let shrink = || unsafe {
+        let flags = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE;
+        SetWindowPos(hwnd, core::ptr::null_mut(), 0, 0, 10, 10, flags as u32)
+            .ok()
+            .unwrap();
+    };
+    let check = |enabled| {
+        wait_until("resize style", &|| {
+            (lifecycle::frame(hwnd).0 & WS_THICKFRAME as u32 != 0) == enabled
+        });
+        let (style, _, size, scale) = lifecycle::frame(hwnd);
+        let pixels = |dips: f32| (dips * scale).round() as i32;
+        assert_eq!(size, (pixels(400.0), pixels(200.0)));
+        assert_ne!(style & WS_MINIMIZEBOX as u32, 0);
+        assert_ne!(style & WS_MAXIMIZEBOX as u32, 0);
+        let mut rect = RECT::default();
+        unsafe { GetWindowRect(hwnd, &mut rect).ok().unwrap() };
+        let x = (rect.left + rect.right) / 2;
+        assert_eq!(hit(hwnd, x, rect.top) == HTTOP, enabled);
+        assert_eq!(hit(hwnd, x, rect.bottom - 1) == HTBOTTOM, enabled);
+
+        let point = POINT {
+            x,
+            y: rect.top + pixels(20.0),
+        };
+        assert_eq!(hit(hwnd, point.x, point.y), HTCAPTION);
+        // Send the message that opens each menu. Two clicks in succession can instead
+        // deliver a non-client double click, which doesn't open the standard menu.
+        if fixture.try_find("heading") {
+            fixture.post(WM_NCRBUTTONUP, HTCAPTION as usize, pack(point));
+        } else {
+            fixture.post(WM_CONTEXTMENU, hwnd as usize, pack(point));
+        }
+        wait_for_system_menu(fixture.child.id());
+        let state = unsafe {
+            GetMenuState(
+                GetSystemMenu(hwnd, false.into()),
+                SC_SIZE as u32,
+                MF_BYCOMMAND as u32,
+            )
+        };
+        fixture.post(WM_KEYDOWN, VK_ESCAPE as usize, 0);
+        wait_until("no system menu", &|| system_menu().is_null());
+        assert_ne!(state, u32::MAX);
+        assert_eq!(state & (MF_DISABLED | MF_GRAYED) as u32 == 0, enabled);
+    };
+    shrink();
+    check(false);
+    toggle_check_box(&fixture, "resize");
+    check(true);
+    toggle(&fixture);
+    wait_until("the standard title bar", &|| !fixture.try_find("heading"));
+    shrink();
+    toggle_check_box(&fixture, "resize");
+    check(false);
+    toggle_check_box(&fixture, "resize");
+    check(true);
+    fixture.close();
+}
+
 #[test]
 fn a_maximized_title_bar_starts_at_the_top_of_the_monitor() {
     let fixture = Fixture::start_args(&["--title-bar"]);
@@ -291,7 +368,6 @@ fn the_title_bar_drags_maximizes_and_opens_the_system_menu() {
     let mut fixture = start(&["--title-bar"]);
     let hwnd = fixture.hwnd();
     let id = fixture.child.id();
-    let menu = || unsafe { FindWindowW(PCWSTR(h!("#32768").as_ptr()), PCWSTR::null()) };
     let press = || {
         send(&[
             mouse(MOUSEEVENTF_LEFTDOWN, 0, 0),
@@ -341,15 +417,11 @@ fn the_title_bar_drags_maximizes_and_opens_the_system_menu() {
             mouse(MOUSEEVENTF_RIGHTDOWN, 0, 0),
             mouse(MOUSEEVENTF_RIGHTUP, 0, 0),
         ]);
-        wait_until("the system menu", &|| {
-            let mut owner = 0;
-            unsafe { GetWindowThreadProcessId(menu(), &mut owner) };
-            owner == id && unsafe { IsWindowVisible(menu()) }.as_bool()
-        });
+        wait_for_system_menu(id);
     };
     open(&fixture);
     fixture.post(WM_KEYDOWN, VK_ESCAPE as usize, 0);
-    wait_until("no system menu", &|| menu().is_null());
+    wait_until("no system menu", &|| system_menu().is_null());
 
     // A double click maximizes it, and another restores it.
     for maximized in [true, false] {

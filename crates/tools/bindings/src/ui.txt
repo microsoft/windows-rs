@@ -259,6 +259,7 @@
     WS_MAXIMIZEBOX
     WS_MINIMIZEBOX
     WS_OVERLAPPEDWINDOW
+    WS_THICKFRAME
     ubrk_close
     ubrk_first
     ubrk_next
