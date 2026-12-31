@@ -22,8 +22,6 @@ pub enum ChartMessage {
 }
 
 const CHART_SAMPLES: usize = 60;
-const CHART_WIDTH: f32 = 360.0;
-const CHART_HEIGHT: f32 = 120.0;
 
 fn sample(cx: &Context<Chart>) -> Task {
     let timer = cx.timer(Duration::from_millis(200));
@@ -112,19 +110,21 @@ impl Component for Chart {
                 Color::ControlStrongStroke,
             );
         })
-        .width(Length::Fixed(CHART_WIDTH))
-        .height(Length::Fixed(CHART_HEIGHT));
+        .width(Length::Fill(1.0))
+        .height(Length::Fill(1.0));
 
         let select = |index: usize| cx.message(ChartMessage::Select(index));
         let last = count.saturating_sub(1);
         let mut scrubber = column()
+            .height(Length::Fill(1.0))
+            .min_height(120.0)
             .child(chart)
             .name("Load history")
             .value(status.clone());
         if count > 0 {
             let start = CHART_SAMPLES - count;
             let pick = cx.callback(move |drag: Drag| {
-                let step = CHART_WIDTH / (CHART_SAMPLES - 1) as f32;
+                let step = drag.width / (CHART_SAMPLES - 1) as f32;
                 let index = ((drag.x / step).round() as usize).clamp(start, CHART_SAMPLES - 1);
                 ChartMessage::Select(index - start)
             });
@@ -147,7 +147,7 @@ impl Component for Chart {
                 .on_key(VirtualKey::End, select(last));
         }
 
-        let history = card("Load history")
+        fill_card("Load history")
             .child(
                 row()
                     .spacing(8.0)
@@ -163,7 +163,7 @@ impl Component for Chart {
                     )
                     .child(label(status)),
             )
-            .child(scrubber);
-        cards([history])
+            .child(scrubber)
+            .into()
     }
 }

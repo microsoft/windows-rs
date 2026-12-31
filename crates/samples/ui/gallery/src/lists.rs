@@ -46,12 +46,14 @@ impl Component for Lists {
                     .into()
             })
             .name("Numbers")
-            .height(Length::Fixed(288.0))
+            .height(Length::Fill(1.0))
+            .min_height(160.0)
             .selected(selected)
             .on_select(cx.callback(move |index| ListsMessage::Select(number(index))))
             .on_invoke(cx.callback(move |index| ListsMessage::Open(number(index))));
 
-        card("Virtualized list")
+        fill_card("Virtualized list")
+            .child(label("Select 5, then filter to see the selection move with it.").wrap())
             .child(
                 row()
                     .spacing(16.0)

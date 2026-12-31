@@ -2,7 +2,7 @@ use super::*;
 use windows_ui::testing::*;
 
 fn pages() -> impl Iterator<Item = Page> {
-    SECTIONS.into_iter().flat_map(|(_, pages)| pages).copied()
+    std::iter::once(Page::Home).chain(SECTIONS.iter().flat_map(|(_, pages)| pages.iter().copied()))
 }
 
 fn nav(page: Page) -> Query {
@@ -20,15 +20,56 @@ fn select_everything(ui: &mut Harness<Gallery>) {
 }
 
 #[test]
+fn home_and_search_reach_examples_in_collapsed_groups() {
+    let mut ui = Harness::new(Gallery::new()).size(900.0, 680.0);
+    let inbox = || nav(Page::Inbox);
+    assert!(ui.try_find(inbox()).is_none());
+    ui.click(Query::name("Explore Inbox"));
+    assert_eq!(ui.find(inbox()).selected(), Some(true));
+    ui.find(Query::name("3 unread"));
+    ui.click(Query::name("Collections").and(Query::role(Role::Button)));
+    assert!(ui.try_find(inbox()).is_none());
+    ui.click(Query::name("Find an example"));
+    ui.type_text("TaBs");
+    ui.key(VirtualKey::Enter);
+    ui.find(Query::name("Use short labels"));
+    ui.key(VirtualKey::Escape);
+    assert!(ui.try_find(inbox()).is_none());
+    assert_eq!(ui.find(nav(Page::Tabs)).selected(), Some(true));
+    ui.find(nav(Page::Expander));
+}
+
+#[test]
+fn search_from_a_scrolled_pane_can_be_cleared_without_leaving_the_page() {
+    let mut ui = show(Page::ProgressRing).size(640.0, 400.0);
+    ui.focus(nav(Page::ProgressRing));
+    let search = || Query::name("Find an example");
+    ui.click(search());
+    ui.type_text("inbox");
+    assert!(ui.find(nav(Page::Inbox)).is_visible());
+    ui.type_text("z");
+    ui.find(Query::name("No matching examples"));
+    ui.click(Query::name("Clear"));
+    assert!(ui.find(search()).is_focused());
+    assert_eq!(ui.find(nav(Page::ProgressRing)).selected(), Some(true));
+}
+
+#[test]
 fn the_navigation_list_shows_every_page() {
     let mut ui = Harness::new(Gallery::new()).size(900.0, 680.0);
-    for page in pages() {
-        ui.focus(nav(page));
+    ui.focus(nav(Page::Home));
+    for &(heading, pages) in SECTIONS {
+        ui.key(VirtualKey::Down);
+        assert_eq!(ui.focused().unwrap().name(), heading);
         ui.key(VirtualKey::Enter);
-        assert_eq!(ui.component().page, page);
-        let item = ui.find(nav(page));
-        assert_eq!(item.selected(), Some(true));
-        assert!(item.is_focused() && item.is_visible());
+        for &page in pages {
+            ui.key(VirtualKey::Down);
+            ui.key(VirtualKey::Enter);
+            assert_eq!(ui.component().page, page);
+            let item = ui.find(nav(page));
+            assert_eq!(item.selected(), Some(true));
+            assert!(item.is_focused() && item.is_visible());
+        }
     }
     ui.key(VirtualKey::Up);
     ui.key(VirtualKey::Enter);
@@ -53,8 +94,8 @@ fn every_page_fits_the_narrowest_window() {
 
 #[test]
 fn a_short_window_scrolls_to_the_end_of_a_page() {
-    let mut ui = show(Page::Selection).size(640.0, 240.0);
-    let last = || Query::name("More options");
+    let mut ui = show(Page::Buttons).size(640.0, 240.0);
+    let last = || Query::name("Notify me");
     assert!(!ui.find(last()).is_visible());
     ui.focus(last());
     ui.advance(std::time::Duration::from_secs(1));
@@ -66,7 +107,7 @@ fn a_short_window_scrolls_to_the_end_of_a_page() {
 fn a_page_keeps_its_state_while_another_is_shown() {
     let mut ui = show(Page::Buttons);
     ui.click(Query::name("Click me"));
-    ui.click(nav(Page::Text));
+    ui.click(nav(Page::Checks));
     ui.click(nav(Page::Buttons));
     ui.find(Query::name("Clicked 1 times"));
 }
@@ -114,7 +155,7 @@ fn the_format_flyout_stays_open_for_options_and_closes_on_a_choice() {
 
 #[test]
 fn the_report_context_menu_acts_on_the_clicked_or_keyboard_selected_row() {
-    let mut ui = show(Page::Flyouts);
+    let mut ui = show(Page::ContextMenus);
     let report = |name| Query::name(name).and(Query::role(Role::ListItem));
     ui.right_click(report("Inventory"));
     ui.click(Query::name("Pin Inventory"));
@@ -145,7 +186,7 @@ fn a_draft_commits_when_focus_moves_to_another_control() {
 
 #[test]
 fn tabs_keep_the_selected_log_when_labels_match_and_order_changes() {
-    let mut ui = show(Page::Selection).size(640.0, 1600.0);
+    let mut ui = show(Page::Tabs);
     let tab = |name| Query::role(Role::Tab).and(Query::name(name));
     ui.click(Query::name("Use short labels"));
     assert_eq!(ui.find_all(&tab("Log")).len(), 2);
@@ -162,7 +203,7 @@ fn tabs_keep_the_selected_log_when_labels_match_and_order_changes() {
 
 #[test]
 fn all_extras_is_indeterminate_while_some_are_chosen() {
-    let mut ui = show(Page::Selection);
+    let mut ui = show(Page::Checks);
     let all = || Query::name("All extras").and(Query::role(Role::CheckBox));
     assert_eq!(ui.find(all()).toggled(), Some(Toggle::Off));
     ui.click(Query::name("Greeting card"));
@@ -186,21 +227,21 @@ fn the_chips_are_one_tab_stop() {
     let olives = ui.find(Query::name("Olives"));
     assert_eq!(olives.toggled(), Some(Toggle::On));
     ui.key(VirtualKey::Tab);
-    assert_eq!(ui.focused().unwrap().role(), Some(Role::ListItem));
+    assert_eq!(ui.focused().unwrap().name(), "Find an example");
 }
 
 #[test]
 fn the_search_filters_the_toppings() {
     let mut ui = show(Page::SearchBox);
-    ui.click(Query::role(Role::Edit));
+    ui.click(Query::name("Search toppings"));
     ui.type_text("ONION");
     ui.find(Query::name("1 of 12 toppings"));
     ui.find(Query::name("Onions"));
     assert!(ui.try_find(Query::name("Garlic")).is_none());
     ui.key(VirtualKey::Tab);
-    assert_eq!(ui.focused().unwrap().role(), Some(Role::ListItem));
+    assert_eq!(ui.focused().unwrap().name(), "Find an example");
     ui.click(Query::name("Clear"));
-    assert!(ui.find(Query::role(Role::Edit)).is_focused());
+    assert!(ui.find(Query::name("Search toppings")).is_focused());
     ui.find(Query::name("12 of 12 toppings"));
 }
 
@@ -256,6 +297,137 @@ fn a_filtered_out_selection_returns_when_the_filter_is_cleared() {
 }
 
 #[test]
+fn the_inbox_uses_the_page_and_reveals_more_messages_as_it_grows() {
+    let small = show(Page::Inbox).size(640.0, 480.0);
+    let before = small.find(Query::id("inbox")).bounds();
+    let large = small.size(1220.0, 800.0);
+    let after = large.find(Query::id("inbox")).bounds();
+    assert_eq!(after.right - before.right, 580.0);
+    assert_eq!(
+        large
+            .find(Query::name("Show selected message"))
+            .bounds()
+            .right,
+        after.right
+    );
+    assert!(after.height() >= 6.0 * 56.0);
+    assert!(
+        large
+            .find(Query::name("Maya, Design review, unread"))
+            .is_visible()
+    );
+}
+
+#[test]
+fn collection_views_grow_with_the_window() {
+    for (page, role, name) in [
+        (Page::Lists, Role::List, "Numbers"),
+        (Page::Tables, Role::Table, "Files"),
+        (Page::Trees, Role::Table, "Files"),
+    ] {
+        let ui = show(page);
+        let view = || Query::role(role).and(Query::name(name));
+        let before = ui.find(view()).bounds();
+        let ui = ui.size(1220.0, 800.0);
+        let after = ui.find(view()).bounds();
+        assert_eq!(after.width() - before.width(), 320.0, "{page:?}");
+        assert_eq!(after.bottom - before.bottom, 120.0, "{page:?}");
+    }
+}
+
+#[test]
+fn long_notes_scroll_inside_the_resized_editor() {
+    let mut ui = show(Page::Areas).size(640.0, 480.0);
+    let editor = || Query::role(Role::ScrollView).inside(Query::role(Role::ScrollView));
+    let before = ui.find(editor()).bounds();
+    ui.click(Query::name("Notes"));
+    for _ in 0..40 {
+        ui.key(VirtualKey::Enter);
+    }
+    assert_eq!(ui.find(editor()).bounds(), before);
+    let ui = ui.size(1220.0, 800.0);
+    let after = ui.find(editor()).bounds();
+    assert!(after.width() > before.width() && after.height() > before.height());
+    assert!(after.bottom <= 800.0);
+}
+
+#[test]
+fn chart_hit_testing_uses_the_resized_plot() {
+    let mut ui = show(Page::Drawing);
+    ui.click(Query::name("Record"));
+    ui.advance(std::time::Duration::from_secs(2));
+    ui.click(Query::name("Pause"));
+    let chart = || Query::role(Role::Slider);
+    let before = ui.find(chart()).bounds();
+    let mut ui = ui.size(1220.0, 800.0);
+    let plot = ui.find(chart()).bounds();
+    assert!(plot.width() > before.width() && plot.height() > before.height());
+    let last = ui.find(chart()).range().unwrap().max;
+    assert!(last > 2.0);
+    let point = Vector2::new(plot.right - 2.0 * plot.width() / 59.0, plot.top + 20.0);
+    ui.pointer(Pointer::Down(point, 1));
+    ui.pointer(Pointer::Up(point));
+    assert_eq!(ui.find(chart()).range().unwrap().value, last - 2.0);
+}
+
+#[test]
+fn focusing_the_inbox_reveals_the_selected_message_and_opening_it_marks_it_read() {
+    let mut ui = show(Page::Inbox).size(900.0, 480.0);
+    let item = |name| Query::role(Role::ListItem).and(Query::name(name));
+    let unread = || item("Maya, Design review, unread");
+    assert!(ui.find(item("Alex, Team lunch, unread")).is_visible());
+    assert!(ui.try_find(unread()).is_none_or(|row| !row.is_visible()));
+
+    ui.focus(Query::name("Show selected message"));
+    ui.key(VirtualKey::Enter);
+    let selected = ui.find(unread());
+    assert!(selected.is_visible() && selected.is_focused());
+    assert_eq!(selected.selected(), Some(true));
+    ui.key(VirtualKey::Up);
+    assert!(ui.find(item("Sam, Release notes, unread")).is_focused());
+    ui.key(VirtualKey::Down);
+    assert!(ui.find(unread()).is_focused());
+    ui.key(VirtualKey::Enter);
+    ui.find(Query::role(Role::Dialog));
+    ui.key(VirtualKey::Escape);
+    assert!(ui.find(item("Maya, Design review, read")).is_focused());
+    ui.find(Query::name("2 unread"));
+}
+
+#[test]
+fn inbox_commands_update_the_target_row_and_unread_count_without_opening_mail() {
+    let mut ui = show(Page::Inbox);
+    let item = |name| Query::role(Role::ListItem).and(Query::name(name));
+    ui.find(Query::name("3 unread"));
+    ui.right_click(item("Rae, Photos, read"));
+    ui.click(Query::name("Mark as unread"));
+    ui.find(Query::name("4 unread"));
+    assert!(ui.find(item("Rae, Photos, unread")).is_focused());
+    ui.key(Shortcut::new(VirtualKey::Function(10)).shift());
+    ui.find(Query::name("Mark as read"));
+    ui.key(VirtualKey::Enter);
+    ui.find(Query::name("3 unread"));
+    assert!(ui.find(item("Rae, Photos, read")).is_focused());
+    assert!(ui.try_find(Query::role(Role::Dialog)).is_none());
+}
+
+#[test]
+fn the_inbox_returns_to_the_selection_after_scrolling_away() {
+    let mut ui = show(Page::Inbox).size(900.0, 480.0);
+    let show_selected = || Query::name("Show selected message");
+    let selected = || Query::role(Role::ListItem).and(Query::name("Sam, Release notes, unread"));
+    ui.focus(show_selected());
+    ui.key(VirtualKey::Enter);
+    ui.key(VirtualKey::Up);
+    assert!(ui.find(selected()).is_visible());
+    ui.wheel(selected(), 3.0);
+    assert!(ui.try_find(selected()).is_none_or(|row| !row.is_visible()));
+    ui.click(show_selected());
+    let row = ui.find(selected());
+    assert!(row.is_focused() && row.is_visible());
+}
+
+#[test]
 fn the_list_reaches_the_last_number_without_showing_all_rows() {
     let mut ui = show(Page::Lists);
     assert!(ui.try_find(number("100000")).is_none());
@@ -269,7 +441,7 @@ fn the_list_reaches_the_last_number_without_showing_all_rows() {
 
 #[test]
 fn sorting_keeps_files_with_their_folder_and_selection_with_the_file() {
-    let mut ui = show(Page::Tables);
+    let mut ui = show(Page::Trees);
     let rows = || Query::role(Role::TableRow);
     let folder = || Query::name("Documents 120 KB").and(rows());
     let file = || Query::name("Notes.txt 8 KB").and(rows());
@@ -299,20 +471,22 @@ fn sorting_keeps_files_with_their_folder_and_selection_with_the_file() {
 
 #[test]
 fn the_size_divider_follows_the_pointer_before_name_is_resized() {
-    let mut ui = show(Page::Tables);
-    let size = || Query::name("Size").and(Query::role(Role::ColumnHeader));
-    let header = ui.find(size()).bounds();
-    let start = Vector2::new(header.right + 4.0, (header.top + header.bottom) / 2.0);
-    let end = Vector2::new(start.x - 24.0, start.y);
-    ui.pointer(Pointer::Down(start, 1));
-    ui.pointer(Pointer::Move(end));
-    assert_eq!(ui.find(size()).bounds().right, header.right - 24.0);
-    ui.pointer(Pointer::Up(end));
+    for page in [Page::Tables, Page::Trees] {
+        let mut ui = show(page);
+        let size = || Query::name("Size").and(Query::role(Role::ColumnHeader));
+        let header = ui.find(size()).bounds();
+        let start = Vector2::new(header.right + 4.0, (header.top + header.bottom) / 2.0);
+        let end = Vector2::new(start.x - 24.0, start.y);
+        ui.pointer(Pointer::Down(start, 1));
+        ui.pointer(Pointer::Move(end));
+        assert_eq!(ui.find(size()).bounds().right, header.right - 24.0);
+        ui.pointer(Pointer::Up(end));
+    }
 }
 
 #[test]
 fn resizing_a_column_moves_its_cells_with_the_header() {
-    let mut ui = show(Page::Tables);
+    let mut ui = show(Page::Trees);
     let name = || Query::name("Name, sorted ascending").and(Query::role(Role::ColumnHeader));
     let cell = || Query::name("Documents").and(Query::role(Role::Cell));
     let header = ui.find(name()).bounds();
@@ -326,26 +500,31 @@ fn resizing_a_column_moves_its_cells_with_the_header() {
 
 #[test]
 fn narrowing_the_preview_stacks_the_panes_and_wraps_the_last_item() {
-    let mut ui = show(Page::Layout);
+    let mut ui = show(Page::Panes);
     let bounds = |ui: &Harness<Gallery>, name: &str| ui.find(Query::name(name)).bounds();
     ui.focus(Query::name("Maximum width"));
     ui.key(VirtualKey::End);
     assert_eq!(bounds(&ui, "Inbox").top, bounds(&ui, "Reading pane").top);
+    ui.send(Message::Navigate(Page::Wrap));
     assert_eq!(bounds(&ui, "Monday").top, bounds(&ui, "Sunday").top);
 
+    ui.focus(Query::name("Maximum width"));
     ui.key(VirtualKey::Home);
-    assert!(bounds(&ui, "Inbox").bottom < bounds(&ui, "Reading pane").top);
     assert!(bounds(&ui, "Monday").bottom < bounds(&ui, "Sunday").top);
-
-    ui.key(VirtualKey::End);
-    let ui = ui.size(640.0, 680.0);
+    ui.send(Message::Navigate(Page::Panes));
     assert!(bounds(&ui, "Inbox").bottom < bounds(&ui, "Reading pane").top);
+
+    ui.focus(Query::name("Maximum width"));
+    ui.key(VirtualKey::End);
+    let mut ui = ui.size(640.0, 680.0);
+    assert!(bounds(&ui, "Inbox").bottom < bounds(&ui, "Reading pane").top);
+    ui.send(Message::Navigate(Page::Wrap));
     assert!(bounds(&ui, "Monday").bottom < bounds(&ui, "Sunday").top);
 }
 
 #[test]
 fn the_grid_shares_the_remaining_width_and_spans_both_fill_columns() {
-    let mut ui = show(Page::Layout).size(1100.0, 680.0);
+    let mut ui = show(Page::Grid).size(1100.0, 680.0);
     ui.focus(Query::name("Maximum width"));
     let mut positions = |key| {
         ui.key(key);

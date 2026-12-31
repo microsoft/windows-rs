@@ -12,6 +12,7 @@ const ITEMS: &[(&str, u32, Option<usize>)] = &[
 ];
 
 pub struct Tables {
+    tree: bool,
     widths: [ColumnWidth; 2],
     sort: usize,
     order: SortOrder,
@@ -22,6 +23,7 @@ pub struct Tables {
 impl Default for Tables {
     fn default() -> Self {
         Self {
+            tree: false,
             widths: [ColumnWidth::Fixed(200.0), ColumnWidth::Fill(1.0)],
             sort: 0,
             order: SortOrder::Ascending,
@@ -40,6 +42,13 @@ pub enum TablesMessage {
 }
 
 impl Tables {
+    pub fn tree() -> Self {
+        Self {
+            tree: true,
+            ..Self::default()
+        }
+    }
+
     // Sort siblings together, then place each open folder's files immediately below it.
     fn rows(&self) -> Rc<[usize]> {
         let mut ids: Vec<_> = (0..ITEMS.len()).collect();
@@ -49,6 +58,10 @@ impl Tables {
         });
         if self.order == SortOrder::Descending {
             ids.reverse();
+        }
+        if !self.tree {
+            ids.retain(|&id| ITEMS[id].2.is_some());
+            return ids.into();
         }
         let mut rows = Vec::new();
         for folder in ids.iter().copied().filter(|&id| ITEMS[id].2.is_none()) {
@@ -91,26 +104,30 @@ impl Component for Tables {
         let selected = rows.iter().position(|&id| Some(id) == self.selected);
         let cells = columns.clone();
         let content = Rc::clone(&rows);
-        let tree = Rc::clone(&rows);
         let select = Rc::clone(&rows);
-        let expanded = self.expanded;
+        let hierarchical = self.tree;
         let list = cx
             .list(rows.len(), Metric::ControlHeight, move |_, index, cx| {
                 let id = content[index];
                 let (name, size, _) = ITEMS[id];
-                cells
-                    .tree_row(
-                        cx,
-                        [
-                            label(name).ellipsis(),
-                            label(format!("{size} KB")).ellipsis(),
-                        ],
-                    )
-                    .key(id)
-                    .into()
+                let values = [
+                    label(name).ellipsis(),
+                    label(format!("{size} KB")).ellipsis(),
+                ];
+                let row = if hierarchical {
+                    cells.tree_row(cx, values)
+                } else {
+                    cells.row(values)
+                };
+                row.key(id).into()
             })
             .name("Files")
-            .tree(move |index| {
+            .selected(selected)
+            .on_select(cx.callback(move |i: usize| TablesMessage::Select(select[i])));
+        let list = if self.tree {
+            let tree = Rc::clone(&rows);
+            let expanded = self.expanded;
+            list.tree(move |index| {
                 let id = tree[index];
                 let parent = ITEMS[id].2;
                 TreeItem {
@@ -118,16 +135,18 @@ impl Component for Tables {
                     expanded: parent.is_none().then_some(expanded[id]),
                 }
             })
-            .selected(selected)
-            .on_select(cx.callback(move |i: usize| TablesMessage::Select(select[i])))
             .on_expand(
                 cx.callback(move |(i, open): (usize, bool)| TablesMessage::Expand(rows[i], open)),
-            );
+            )
+        } else {
+            list
+        };
 
-        card("Tree table")
+        fill_card(if self.tree { "Tree table" } else { "Files" })
             .child(
                 table(&columns, list)
-                    .height(Length::Fixed(288.0))
+                    .height(Length::Fill(1.0))
+                    .min_height(160.0)
                     .sorted(self.sort, self.order)
                     .on_sort(cx.callback(TablesMessage::Sort))
                     .on_resize(cx.callback(|(column, width)| TablesMessage::Resize(column, width))),

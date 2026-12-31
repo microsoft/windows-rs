@@ -1,29 +1,100 @@
 use super::*;
 
-/// A list of the pages under their headings. It is one Tab stop: Up and Down move focus, and
-/// Space, Enter, or a click shows a page.
-pub fn nav_list(page: Page, on_select: Callback<Page>) -> ScrollView {
+pub fn home(cx: &ViewContext<Gallery>) -> Element {
+    let featured = [
+        (Page::Inbox, '\u{E715}'),
+        (Page::Theme, '\u{E790}'),
+        (Page::Grid, '\u{E80A}'),
+        (Page::DatePicker, '\u{E787}'),
+    ];
+    let links = featured.map(|(page, glyph)| {
+        subtle(row())
+            .name(format!("Explore {}", page.title()))
+            .padding(16.0)
+            .spacing(16.0)
+            .align(Align::Center)
+            .corner_radius(Metric::OverlayCornerRadius)
+            .style(
+                Style::new()
+                    .fill(Color::ControlFill)
+                    .stroke(Color::ControlStroke),
+            )
+            .child(icon(glyph).size(24.0).color(Color::AccentText))
+            .child(
+                column()
+                    .width(Length::Fill(1.0))
+                    .spacing(4.0)
+                    .child(label("").span(span(page.title()).semibold()))
+                    .child(label(page.about()).color(Color::TextSecondary).wrap()),
+            )
+            .child(icon('\u{E76C}').size(12.0))
+            .on_click(cx.callback(move |()| Message::Navigate(page)))
+    });
+    column().spacing(12.0).children(links).into()
+}
+
+/// The page list is one Tab stop. Arrow keys move focus without leaving the current example.
+pub fn navigation(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Stack {
+    let filter = gallery.filter.text.trim().to_lowercase();
+    let mut search = row().padding(8.0).child(
+        gallery
+            .filter
+            .view(&mut cx.child(|g: &Gallery| &g.filter, Message::Filter)),
+    );
+    let link = |page: Page| {
+        nav_item(page.title(), page == gallery.page)
+            .key(page as usize)
+            .on_click(cx.callback(move |()| Message::Navigate(page)))
+    };
     let mut list = column()
-        .padding_xy(8.0, 12.0)
+        .padding_xy(8.0, 4.0)
         .spacing(2.0)
         .roving_axis(Roving::Focus)
         .role(Role::List)
         .name("Pages");
-    for (heading, pages) in SECTIONS {
-        let heading = label(heading)
-            .size(Metric::CaptionFontSize)
-            .color(Color::TextSecondary);
-        list = list
-            .child(row().padding_xy(12.0, 8.0).child(heading))
-            .children(pages.iter().map(|&item| {
-                let on_select = on_select.clone();
-                nav_item(item.title(), item == page)
-                    .on_click(Callback::new(move |()| on_select.call(item)))
-            }));
+    if filter.is_empty() {
+        list = list.child(link(Page::Home));
+        for (index, &(heading, pages)) in SECTIONS.iter().enumerate() {
+            let expanded = gallery.section == Some(index);
+            let group = subtle(row())
+                .name(heading)
+                .expanded(expanded)
+                .min_height(Metric::ControlHeight)
+                .padding_xy(8.0, 0.0)
+                .align(Align::Center)
+                .child(
+                    label("")
+                        .span(span(heading).semibold())
+                        .width(Length::Fill(1.0)),
+                )
+                .child(icon(if expanded { '\u{E70D}' } else { '\u{E76C}' }).size(10.0))
+                .on_click(cx.callback(move |()| Message::ToggleSection(index)));
+            list = list.child(group);
+            if expanded {
+                list = list.children(pages.iter().copied().map(link));
+            }
+        }
+    } else {
+        let mut matches = SECTIONS
+            .iter()
+            .flat_map(|(_, pages)| pages.iter().copied())
+            .filter(|page| page.title().to_lowercase().contains(&filter))
+            .peekable();
+        if let Some(&first) = matches.peek() {
+            search = search.on_key(
+                VirtualKey::Enter,
+                cx.callback(move |()| Message::Navigate(first)),
+            );
+            list = list.children(matches.map(link));
+        } else {
+            list = list.child(label("No matching examples").color(Color::TextSecondary));
+        }
     }
-    scroll_view(list)
+    column()
         .width(Length::Fixed(200.0))
         .height(Length::Fill(1.0))
+        .child(search)
+        .child(scroll_view(list).height(Length::Fill(1.0)))
 }
 
 fn nav_item(text: &str, selected: bool) -> Stack {

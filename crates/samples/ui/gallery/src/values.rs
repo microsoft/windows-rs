@@ -21,17 +21,26 @@ impl Component for Values {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let width = Length::Fixed(280.0);
-        let slider = card("Slider")
+        self.slider(cx).into()
+    }
+}
+
+impl Values {
+    fn slider(&self, cx: &ViewContext<Self>) -> Stack {
+        card("Volume")
             .child(
                 slider(self.volume, 0.0..=100.0)
                     .step(5.0)
                     .name("Volume")
-                    .width(width)
+                    .width(Length::Fixed(280.0))
                     .on_change(cx.callback(ValuesMessage)),
             )
-            .child(label(format!("Volume {}", self.volume)));
-        let progress = card("Progress bar")
+            .child(label(format!("Volume {}", self.volume)))
+    }
+
+    pub fn progress(&self, cx: &ViewContext<Self>) -> Element {
+        let width = Length::Fixed(280.0);
+        let progress = card("Determinate and indeterminate")
             .child(
                 progress_bar(self.volume as f32 / 100.0)
                     .name("Volume level")
@@ -43,6 +52,6 @@ impl Component for Values {
                     .name("Working")
                     .width(width),
             );
-        cards([slider, progress])
+        cards([self.slider(cx), progress])
     }
 }

@@ -1,6 +1,6 @@
 use super::*;
 
-pub fn layout_page(width: f64, cx: &ViewContext<Gallery>) -> Element {
+pub fn layout_page(width: f64, cx: &ViewContext<Gallery>, example: Stack) -> Element {
     let slider = row()
         .spacing(16.0)
         .align(Align::Center)
@@ -12,7 +12,10 @@ pub fn layout_page(width: f64, cx: &ViewContext<Gallery>) -> Element {
                 .name("Maximum width")
                 .on_change(cx.callback(Message::PreviewWidth)),
         );
-    let width = width as f32;
+    column().spacing(12.0).child(slider).child(example).into()
+}
+
+pub fn grid_example(width: f32) -> Stack {
     let tracks = grid()
         .width(Length::Fill(1.0))
         .max_width(width)
@@ -30,6 +33,10 @@ pub fn layout_page(width: f64, cx: &ViewContext<Gallery>) -> Element {
         .cell_span(1, 0, 1, 2, tile("Fixed + auto"))
         .cell_span(1, 2, 1, 2, tile("Shared space"));
 
+    card("Column widths").child(tracks)
+}
+
+pub fn panes_example(width: f32, cx: &ViewContext<Gallery>) -> Stack {
     let panes = cx
         .responsive(|_, size, _| {
             let layout = if size.x >= 440.0 { row() } else { column() };
@@ -45,6 +52,10 @@ pub fn layout_page(width: f64, cx: &ViewContext<Gallery>) -> Element {
         .max_width(width)
         .height(Length::Fixed(80.0));
 
+    card("Mail").child(panes)
+}
+
+pub fn wrap_example(width: f32) -> Stack {
     let days = wrap_panel(8.0)
         .width(Length::Fill(1.0))
         .max_width(width)
@@ -61,15 +72,7 @@ pub fn layout_page(width: f64, cx: &ViewContext<Gallery>) -> Element {
             .map(tile),
         );
 
-    column()
-        .spacing(12.0)
-        .child(slider)
-        .child(cards([
-            card("Grid").child(tracks),
-            card("Responsive panes").child(panes),
-            card("Wrap panel").child(days),
-        ]))
-        .into()
+    card("Days of the week").child(days)
 }
 
 fn tile(name: &str) -> Stack {

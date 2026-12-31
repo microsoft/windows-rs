@@ -87,7 +87,7 @@ impl Component for Tasks {
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let running = self.stopwatch.is_some();
-        let stopwatch = card("Stopwatch")
+        card("Stopwatch")
             .child(
                 row()
                     .spacing(8.0)
@@ -113,8 +113,14 @@ impl Component for Tasks {
                 .name("Laps")
                 .width(Length::Fixed(240.0))
                 .height(Length::Fixed(96.0))
-            }));
-        let primes = card("Background work")
+            }))
+            .into()
+    }
+}
+
+impl Tasks {
+    pub fn background_work(&self, cx: &ViewContext<Self>) -> Element {
+        card("Prime numbers")
             .child(
                 row()
                     .spacing(8.0)
@@ -144,8 +150,8 @@ impl Component for Tasks {
                     .indeterminate()
                     .name("Counting primes")
                     .width(Length::Fixed(240.0))
-            }));
-        cards([stopwatch, primes])
+            }))
+            .into()
     }
 }
 
