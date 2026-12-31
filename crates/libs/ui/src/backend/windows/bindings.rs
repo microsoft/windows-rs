@@ -23,6 +23,7 @@ windows_core::link!("user32.dll" "system" fn GetClipboardData(uformat : UINT) ->
 windows_core::link!("user32.dll" "system" fn GetDoubleClickTime() -> UINT);
 windows_core::link!("user32.dll" "system" fn GetDpiForWindow(hwnd : HWND) -> UINT);
 windows_core::link!("user32.dll" "system" fn GetKeyState(nvirtkey : i32) -> SHORT);
+windows_core::link!("user32.dll" "system" fn GetMenuState(hmenu : HMENU, uid : UINT, uflags : UINT) -> UINT);
 windows_core::link!("user32.dll" "system" fn GetMessageTime() -> LONG);
 windows_core::link!("user32.dll" "system" fn GetSysColor(nindex : i32) -> DWORD);
 windows_core::link!("user32.dll" "system" fn GetSystemMenu(hwnd : HWND, brevert : windows_core::BOOL) -> HMENU);
@@ -530,6 +531,7 @@ pub const WPF_RESTORETOMAXIMIZED: i32 = 2;
 pub const WS_EX_NOREDIRECTIONBITMAP: i32 = 2097152;
 pub const WS_EX_TOPMOST: i32 = 8;
 pub const WS_MAXIMIZE: i32 = 16777216;
+pub const WS_MAXIMIZEBOX: i32 = 65536;
 pub const WS_MINIMIZEBOX: i32 = 131072;
 pub const WS_OVERLAPPEDWINDOW: i32 = 13565952;
 pub type int32_t = i32;

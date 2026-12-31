@@ -161,6 +161,12 @@ fn windows_declare_their_size_limits_and_frame() {
     assert_eq!(style.max, Vector2::new(f32::INFINITY, 340.0));
     assert!(!style.minimizable && style.always_on_top);
 
+    ui.queue(|window| window.maximizable(false));
+    ui.update();
+    ui.prepare();
+    let style = ui.window_style(MAIN).unwrap();
+    assert!(style.minimizable && !style.maximizable);
+
     // Invalid numbers are data: no minimum, and no limit for a NaN maximum.
     ui.queue(|window| {
         window
@@ -174,7 +180,7 @@ fn windows_declare_their_size_limits_and_frame() {
     let style = ui.window_style(MAIN).unwrap();
     assert_eq!(style.min, Vector2::zero());
     assert_eq!(style.max, Vector2::new(f32::INFINITY, 0.0));
-    assert!(style.minimizable && !style.always_on_top);
+    assert!(style.minimizable && style.maximizable && !style.always_on_top);
 }
 
 #[test]

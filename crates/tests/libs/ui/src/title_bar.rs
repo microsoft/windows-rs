@@ -3,6 +3,7 @@ use super::*;
 /// A window whose title bar has a label and a button with a menu, while `shown`.
 pub struct TitleBar {
     pub shown: bool,
+    pub maximizable: bool,
     pub menu: bool,
     pub sheet: bool,
 }
@@ -10,6 +11,7 @@ pub struct TitleBar {
 #[derive(Clone)]
 pub enum Message {
     Show(bool),
+    Maximizable(bool),
     Menu(bool),
     Sheet(bool),
 }
@@ -20,6 +22,7 @@ impl Component for TitleBar {
     fn update(&mut self, message: Message, _: &mut Context<Self>) {
         match message {
             Message::Show(shown) => self.shown = shown,
+            Message::Maximizable(value) => self.maximizable = value,
             Message::Menu(menu) => self.menu = menu,
             Message::Sheet(sheet) => self.sheet = sheet,
         }
@@ -32,6 +35,11 @@ impl Component for TitleBar {
                 .on_change(cx.callback(Message::Show)),
         );
         let content = content
+            .child(
+                check_box(self.maximizable, "Allow maximize")
+                    .id("maximize")
+                    .on_change(cx.callback(Message::Maximizable)),
+            )
             .child(text_field("").id("text"))
             .child(column().height(Length::Fill(1.0)))
             .child(
@@ -51,7 +59,10 @@ impl Component for TitleBar {
         } else {
             content.style(Style::new().fill(Color::rgb(120, 40, 80)))
         };
-        let window = window(content).min_width(400.0).min_height(200.0);
+        let window = window(content)
+            .min_width(400.0)
+            .min_height(200.0)
+            .maximizable(self.maximizable);
         if !self.shown {
             return window.into();
         }

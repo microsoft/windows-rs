@@ -222,6 +222,7 @@ pub(crate) struct WindowStyle {
     /// The largest client size, infinite where there is no limit. A minimum wins over it.
     pub max: Vector2,
     pub minimizable: bool,
+    pub maximizable: bool,
     pub always_on_top: bool,
     /// Whether the window has content in its title bar.
     pub title_bar: bool,
@@ -233,6 +234,7 @@ impl Default for WindowStyle {
             min: Vector2::zero(),
             max: Vector2::new(f32::INFINITY, f32::INFINITY),
             minimizable: true,
+            maximizable: true,
             always_on_top: false,
             title_bar: false,
         }
@@ -1816,6 +1818,14 @@ impl Window {
         self
     }
 
+    /// Sets whether the user can maximize the window from the title bar or system menu.
+    /// Defaults to `true`. Disabling it does not prevent resizing or change the window's
+    /// current or saved placement.
+    pub fn maximizable(mut self, maximizable: bool) -> Self {
+        self.data.style.maximizable = maximizable;
+        self
+    }
+
     /// Keeps the window above windows that are not always on top, even while another window is
     /// active. Changing it does not activate the window.
     pub fn always_on_top(mut self, always_on_top: bool) -> Self {
@@ -1840,9 +1850,9 @@ impl Window {
     /// of the window, and the window's [size](Self::size) and limits include the title bar.
     ///
     /// Pressing the title bar where no control is, such as on a label or an empty part, moves the
-    /// window, a double click maximizes it, and a secondary click opens the system menu. A
-    /// disabled control does none of these. The system takes the pointer there, so a tooltip or
-    /// [`on_hover`](Stack::on_hover) works only on a control.
+    /// window, a double click maximizes it when [allowed](Self::maximizable), and a secondary
+    /// click opens the system menu. A disabled control does none of these. The system takes the
+    /// pointer there, so a tooltip or [`on_hover`](Stack::on_hover) works only on a control.
     pub fn title_bar(mut self, content: impl Into<Element>) -> Self {
         self.data.title_bar = Some(content.into());
         self

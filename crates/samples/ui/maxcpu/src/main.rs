@@ -171,6 +171,7 @@ impl Component for MaxCpu {
             .min_height(340.0)
             .max_height(340.0)
             .minimizable(false)
+            .maximizable(false)
             .always_on_top(self.always_on_top)
             .into()
     }

@@ -642,6 +642,7 @@ fn main() -> Result<()> {
     if std::env::args().any(|arg| arg == "--title-bar") {
         return application.run(title_bar::TitleBar {
             shown: true,
+            maximizable: !std::env::args().any(|arg| arg == "--no-maximize"),
             menu: false,
             sheet: false,
         });
