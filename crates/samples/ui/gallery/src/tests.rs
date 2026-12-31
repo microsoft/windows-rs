@@ -132,6 +132,69 @@ fn the_search_filters_the_toppings() {
     ui.find(Query::name("12 of 12 toppings"));
 }
 
+fn number(name: &str) -> Query {
+    Query::role(Role::ListItem).and(Query::name(name))
+}
+
+#[test]
+fn the_selection_indicator_has_room_beside_the_number() {
+    let scale = 1.5;
+    let mut ui = show(Page::Lists).scale(scale);
+    ui.click(number("1"));
+    let bounds = ui.find(number("1")).bounds();
+    let image = ui.screenshot();
+    // The center of the selection pill should be solid from top to bottom, clear of the digit.
+    let x = ((bounds.left + 3.5) * scale) as u32;
+    let y = ((bounds.top + bounds.bottom) / 2.0 * scale) as u32;
+    let accent = image.pixel(x, y - 7);
+    assert_ne!(accent, image.pixel(x + 5, y - 7));
+    for line in y - 7..=y + 7 {
+        assert_eq!(image.pixel(x, line), accent);
+    }
+}
+
+#[test]
+fn filtering_keeps_the_selected_number_and_opens_only_on_invocation() {
+    let mut ui = show(Page::Lists);
+    let filter = || Query::name("Multiples of 5 only");
+    ui.click(number("5"));
+    ui.click(filter());
+    assert_eq!(ui.find(number("5")).selected(), Some(true));
+    ui.click(number("10"));
+    ui.key(VirtualKey::Down);
+    assert_eq!(ui.find(number("15")).selected(), Some(true));
+    assert!(ui.try_find(Query::role(Role::Dialog)).is_none());
+    ui.key(VirtualKey::Enter);
+    ui.find(Query::name("Binary: 1111"));
+    ui.key(VirtualKey::Escape);
+    ui.double_click(number("5"));
+    ui.find(Query::name("Binary: 101"));
+}
+
+#[test]
+fn a_filtered_out_selection_returns_when_the_filter_is_cleared() {
+    let mut ui = show(Page::Lists);
+    let filter = || Query::name("Multiples of 5 only");
+    ui.click(number("6"));
+    ui.click(filter());
+    assert!(ui.try_find(number("6")).is_none());
+    assert_eq!(ui.find(number("5")).selected(), Some(false));
+    ui.click(filter());
+    assert_eq!(ui.find(number("6")).selected(), Some(true));
+}
+
+#[test]
+fn the_list_reaches_the_last_number_without_showing_all_rows() {
+    let mut ui = show(Page::Lists);
+    assert!(ui.try_find(number("100000")).is_none());
+    ui.focus(Query::name("Numbers"));
+    ui.key(VirtualKey::End);
+    let last = ui.find(number("100000"));
+    assert!(last.is_visible());
+    assert_eq!(last.selected(), Some(true));
+    assert!(ui.try_find(number("1")).is_none());
+}
+
 #[test]
 fn the_dense_style_keeps_the_chosen_appearance() {
     let mut ui = show(Page::Theme);
