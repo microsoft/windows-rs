@@ -360,10 +360,17 @@ pub(crate) struct Realize<'a> {
     pub metrics: &'a Metrics,
     pub changes: ContentChanges,
     /// Layouts and gliding viewports that requested a frame, with the area each could see.
-    pub frames: Vec<(NodeId, Rect)>,
+    pub frames: Vec<FrameRequest>,
     /// Popup content starts at the window clip, not the clip of its anchor.
     pub window: Rect,
     pub popup_area: PopupArea,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct FrameRequest {
+    id: NodeId,
+    visible: Rect,
+    row: Option<Rect>,
 }
 
 /// Placement has no component to call builders on or ids to create nodes with.
@@ -383,7 +390,7 @@ pub(crate) struct Placement<'a> {
 
 pub(crate) fn place_and_fill(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     arrange(node, bounds, &mut realize.placement);
-    fill(node, realize.window, realize);
+    fill(node, realize.window, None, realize);
 }
 
 /// Places measured content without calling builders.
@@ -437,13 +444,12 @@ fn glide(node: &mut Node, realize: &Placement) {
 /// Arranges the target again within its bounds and clip, with the popups it holds. Its size
 /// depends only on what it measured, so the rest of the window keeps its layout. Returns whether
 /// the target is in the tree.
-pub(crate) fn rearrange(node: &mut Node, target: (NodeId, Rect), realize: &mut Realize) -> bool {
-    let (id, visible) = target;
-    if node.id == id {
+pub(crate) fn rearrange(node: &mut Node, target: FrameRequest, realize: &mut Realize) -> bool {
+    if node.id == target.id {
         let clip = node.clip;
         arrange(node, node.bounds, &mut realize.placement);
         node.clip = clip;
-        fill(node, visible, realize);
+        fill(node, target.visible, target.row, realize);
         return true;
     }
     (node.children.iter_mut()).any(|child| rearrange(child, target, realize))
@@ -709,11 +715,19 @@ impl PopupArea {
 
 /// Once a node has its bounds, fill in its rows, panel children or popup content. These cannot
 /// change the parent's placement. Collect frame requests on the way back up.
-fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
+fn fill(node: &mut Node, visible: Rect, mut row: Option<Rect>, realize: &mut Realize) {
+    // A fixed-size ancestor can hide overflow from measure. Clip at the first crossing
+    // of the row boundary so controls that fit can still draw their exterior focus rings.
+    if let Some(slot) = row
+        && (node.bounds.top < slot.top || node.bounds.bottom > slot.bottom)
+    {
+        node.clip = Some(node.clip.map_or(slot, |clip| intersect(clip, slot)));
+        row = None;
+    }
     // Whether a node that can ask for frames did.
     let mut requested = None;
     if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &mut node.children[..]) {
-        fill(anchor, visible, realize);
+        fill(anchor, visible, row, realize);
         let bounds = realize.popup_area.place(|window| {
             if state.modal {
                 center(content, window, realize.placement.fit)
@@ -746,25 +760,34 @@ fn fill(node: &mut Node, visible: Rect, realize: &mut Realize) {
             _ => None,
         };
         let mut children = node.children.iter_mut();
-        let inner = if let Some((scroll, header)) = scroll {
+        if let Some((scroll, header)) = scroll {
             for child in children.by_ref().take(header) {
-                fill(child, visible, realize);
+                fill(child, visible, row, realize);
             }
             requested = Some(scroll.glide.is_some() || scroll.glide_x.is_some());
-            intersect(visible, scroll.viewport)
+            let inner = intersect(visible, scroll.viewport);
+            // Scroll content has its own viewport. Each list row starts a new slot.
+            let list = matches!(node.kind, NodeKind::List(_));
+            for child in children {
+                let slot = (list && child.clip.is_none()).then_some(child.bounds);
+                fill(child, inner, slot, realize);
+            }
         } else {
-            visible
-        };
-        for child in children {
-            fill(child, inner, realize);
+            for child in children {
+                fill(child, visible, row, realize);
+            }
         }
     }
     // A frame can fill a node twice: for its own request, then within an ancestor that gives it
     // another viewport. Only the last says what to do next.
     if let Some(requested) = requested {
-        realize.frames.retain(|(id, _)| *id != node.id);
+        realize.frames.retain(|frame| frame.id != node.id);
         if requested {
-            realize.frames.push((node.id, visible));
+            realize.frames.push(FrameRequest {
+                id: node.id,
+                visible,
+                row,
+            });
         }
     }
 }

@@ -98,7 +98,7 @@ pub(crate) struct WindowState {
     pub shown: Option<Scene>,
     /// The nodes that asked to be arranged again at the next tick, each with the part of the
     /// window it could see.
-    animated: Vec<(NodeId, Rect)>,
+    animated: Vec<layout::FrameRequest>,
     /// Earliest time a drawing or fade requested another paint.
     repaint: Option<Instant>,
     /// Whether a text field has text not measured yet, which each tick measures more of.
