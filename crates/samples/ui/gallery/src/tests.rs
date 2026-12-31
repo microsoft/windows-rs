@@ -253,6 +253,44 @@ fn resizing_a_column_moves_its_cells_with_the_header() {
 }
 
 #[test]
+fn narrowing_the_preview_stacks_the_panes_and_wraps_the_last_item() {
+    let mut ui = show(Page::Layout);
+    let bounds = |ui: &Harness<Gallery>, name: &str| ui.find(Query::name(name)).bounds();
+    ui.focus(Query::name("Maximum width"));
+    ui.key(VirtualKey::End);
+    assert_eq!(bounds(&ui, "Inbox").top, bounds(&ui, "Reading pane").top);
+    assert_eq!(bounds(&ui, "Monday").top, bounds(&ui, "Sunday").top);
+
+    ui.key(VirtualKey::Home);
+    assert!(bounds(&ui, "Inbox").bottom < bounds(&ui, "Reading pane").top);
+    assert!(bounds(&ui, "Monday").bottom < bounds(&ui, "Sunday").top);
+
+    ui.key(VirtualKey::End);
+    let ui = ui.size(640.0, 680.0);
+    assert!(bounds(&ui, "Inbox").bottom < bounds(&ui, "Reading pane").top);
+    assert!(bounds(&ui, "Monday").bottom < bounds(&ui, "Sunday").top);
+}
+
+#[test]
+fn the_grid_shares_the_remaining_width_and_spans_both_fill_columns() {
+    let mut ui = show(Page::Layout).size(1100.0, 680.0);
+    ui.focus(Query::name("Maximum width"));
+    let mut positions = |key| {
+        ui.key(key);
+        ["72", "Auto", "1x", "2x", "Shared space"]
+            .map(|name| ui.find(Query::name(name)).bounds().left)
+    };
+    let narrow = positions(VirtualKey::Home);
+    let wide = positions(VirtualKey::End);
+    assert_eq!(narrow[..2], wide[..2]);
+    // The centered labels move by 1/6, 2/3 and 1/2 of the added width.
+    let added = 640.0 - 288.0;
+    assert!((wide[2] - narrow[2] - added / 6.0).abs() <= 1.0);
+    assert!((wide[3] - narrow[3] - added * 2.0 / 3.0).abs() <= 1.0);
+    assert!((wide[4] - narrow[4] - added / 2.0).abs() <= 1.0);
+}
+
+#[test]
 fn the_dense_style_keeps_the_chosen_appearance() {
     let mut ui = show(Page::Theme);
     ui.click(Query::name("Dark"));
