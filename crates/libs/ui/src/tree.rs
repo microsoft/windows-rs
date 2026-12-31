@@ -18,6 +18,7 @@ pub(crate) struct Node {
     pub tooltip: Option<String>,
     pub access_key: Option<char>,
     pub key_tip: KeyTipPlacement,
+    pub role: Option<Role>,
     pub access: Option<Box<Access>>,
     pub width: Length,
     pub height: Length,
@@ -790,6 +791,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
         tooltip,
         access_key,
         key_tip,
+        role,
         access,
         width,
         height,
@@ -812,6 +814,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
     node.tooltip = tooltip;
     node.access_key = access_key;
     node.key_tip = key_tip;
+    node.role = role;
     node.access = access;
     node.width = width;
     node.height = height;
@@ -835,6 +838,7 @@ impl Node {
             tooltip: None,
             access_key: None,
             key_tip: KeyTipPlacement::Bottom,
+            role: None,
             access: None,
             width: Length::Auto,
             height: Length::Auto,

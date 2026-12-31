@@ -589,6 +589,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   the first batch separately in `Stack::children` saved another 72,960 bytes but added one
   reallocation. Neither version consistently sped up `Harness::send` in 12 paired release
   runs. Keep the general builder simple unless a workload shows a benefit beyond capacity.
+- **Accessibility roles:** Keep the role inline. A table cell needs no other accessibility
+  properties. This saves 111 allocations and 17,760 requested bytes per steady Pulse update
+  without growing `Frame`, `Element` or `Node` on x64 or x86.
 - **Tree cells:** Indentation and the chevron belong to the first cell. Place them there rather
   than clipping every stack. A grid also contained the content but requested about 200 more
   allocations per Pulse update than a two-child panel for 18 rows at 144 DPI.

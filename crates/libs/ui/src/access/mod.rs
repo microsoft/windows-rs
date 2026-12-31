@@ -168,10 +168,9 @@ pub enum Politeness {
     Assertive,
 }
 
-/// Accessibility properties declared on an element. Boxed, since most elements set none.
+/// Accessibility properties beyond the role. Most elements need at most the role.
 #[derive(Clone, Default)]
 pub(crate) struct Access {
-    pub role: Option<Role>,
     pub name: Option<String>,
     pub on_set_value: Option<Callback<f64>>,
     pub on_set_width: Option<Callback<f32>>,
@@ -190,7 +189,6 @@ impl Access {
     pub fn merge(under: Option<Box<Self>>, over: Option<Box<Self>>) -> Option<Box<Self>> {
         match (under, over) {
             (Some(under), Some(over)) => Some(Box::new(Self {
-                role: over.role.or(under.role),
                 name: over.name.or(under.name),
                 on_set_value: over.on_set_value.or(under.on_set_value),
                 on_set_width: over.on_set_width.or(under.on_set_width),
@@ -965,13 +963,13 @@ fn union(a: Rect, b: Rect) -> Rect {
 
 /// The role a node is exposed with, or `None` if only what is inside it is exposed.
 fn role(node: &Node, hint: Hint) -> Option<Role> {
-    let access = node.access.as_deref();
-    if let Some(role) = access.and_then(|access| access.role) {
+    if let Some(role) = node.role {
         return Some(role);
     }
     if let Hint::Row { .. } = hint {
         return Some(Role::ListItem);
     }
+    let access = node.access.as_deref();
     match &node.kind {
         _ if node.is_interactive() && node.takes_focus() => Some(Role::Button),
         NodeKind::Label { text, .. } if !is_icon(text) && !text.string.is_empty() => {
