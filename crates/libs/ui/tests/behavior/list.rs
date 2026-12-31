@@ -1038,30 +1038,104 @@ fn scrolling_translates_fractional_rows_without_resizing_them() {
 #[test]
 fn a_fixed_height_row_cannot_cover_the_next_row() {
     let mut ui = app(|cx| {
-        cx.list(2, 40.0, |_, index, cx| {
-            if index == 1 {
+        cx.list(8, 40.0, |_, index, cx| {
+            if index % 2 == 1 {
                 return label("Second").into();
             }
-            column()
-                .height(Length::Fixed(40.0))
-                .child(
-                    row()
-                        .style(Style::new().fill(Color::rgb(255, 0, 0)))
-                        .height(Length::Fixed(80.0))
-                        .on_click(cx.message(0)),
-                )
-                .into()
+            let content = column().height(Length::Fixed(40.0)).child(
+                row()
+                    .style(Style::new().fill(Color::rgb(255, 0, 0)))
+                    .height(Length::Fixed(80.0))
+                    .on_click(cx.message(100 + index as u32)),
+            );
+            let wrap =
+                |child: Element| grid().columns([Length::Fill(1.0)]).cell(0, 0, child).into();
+            match index {
+                0 => content.into(),
+                2 => wrap(content.into()),
+                4 => wrap(wrap(content.into())),
+                _ => scroll_view(content).height(Length::Fixed(40.0)).into(),
+            }
         })
         .on_select(cx.callback(|index| index as u32))
         .into()
-    });
-    click_at(&mut ui, Vector2::new(50.0, 60.0));
-    assert_eq!(ui.component().clicks, [1]);
-    click_at(&mut ui, Vector2::new(50.0, 20.0));
-    assert_eq!(ui.component().clicks, [1, 0]);
+    })
+    .size(300.0, 320.0);
     let image = ui.screenshot();
-    assert_eq!(image.pixel(150, 39), [255, 0, 0]);
-    assert_ne!(image.pixel(150, 40), [255, 0, 0]);
+    for edge in [40, 120, 200, 280] {
+        assert_eq!(image.pixel(150, edge - 1), [255, 0, 0]);
+        assert_ne!(image.pixel(150, edge), [255, 0, 0]);
+        click_at(&mut ui, Vector2::new(50.0, edge as f32 + 20.0));
+        click_at(&mut ui, Vector2::new(50.0, edge as f32 - 20.0));
+    }
+    assert_eq!(ui.component().clicks, [1, 100, 3, 102, 5, 104, 7, 106]);
+}
+
+#[test]
+fn a_clipped_button_keeps_its_tab_stop_but_cannot_receive_clicks_outside_the_row() {
+    // WinUI 2.6.4 ListView: Tab reaches a fully clipped button and Enter invokes it.
+    let mut ui = app(|cx| {
+        cx.list(1, 40.0, |_, _, cx| {
+            column()
+                .height(Length::Fixed(40.0))
+                .child(row().height(Length::Fixed(50.0)))
+                .child(button("Action").on_click(cx.message(1)))
+                .into()
+        })
+        .into()
+    });
+    click_at(&mut ui, Vector2::new(20.0, 60.0));
+    assert!(ui.component().clicks.is_empty());
+    ui.focus(Query::role(Role::List));
+    ui.key(VirtualKey::Tab);
+    assert_eq!(focused(&ui), "Action");
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
+fn a_panel_rearranged_on_its_own_keeps_the_row_boundary() {
+    struct Move(Option<std::time::Instant>);
+
+    impl Layout for Move {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+            children.measure(0, width);
+            Vector2::new(width, 40.0)
+        }
+
+        fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+            let start = *self.0.get_or_insert(children.now());
+            let y = if children.now() == start {
+                children.request_frame();
+                0.0
+            } else {
+                20.0
+            };
+            children.place(0, Rect::from_xywh(0.0, y, size.x, 20.0));
+        }
+    }
+
+    let mut ui = app(|cx| {
+        cx.list(1, 40.0, |_, _, _| {
+            let ink = row()
+                .height(Length::Fixed(40.0))
+                .style(Style::new().fill(Color::rgb(255, 0, 0)));
+            panel(Move(None))
+                .child(column().height(Length::Fixed(20.0)).child(ink))
+                .into()
+        })
+        .into()
+    });
+    ui.set_animate(true);
+    let red = [255, 0, 0];
+    assert_eq!(ui.screenshot().pixel(100, 10), red);
+    ui.advance(Duration::from_millis(16));
+    let image = ui.screenshot();
+    assert_ne!(image.pixel(100, 10), red);
+    assert_eq!(image.pixel(100, 39), red);
+    assert_ne!(image.pixel(100, 40), red);
 }
 
 #[test]
