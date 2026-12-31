@@ -7,6 +7,7 @@ mod buttons;
 mod custom;
 mod drawing;
 mod images;
+mod layout;
 mod lists;
 mod menus;
 mod nav;
@@ -22,6 +23,7 @@ use buttons::*;
 use custom::*;
 use drawing::*;
 use images::*;
+use layout::*;
 use lists::*;
 use menus::*;
 use nav::*;
@@ -47,6 +49,7 @@ enum Page {
     Status,
     Images,
     Drawing,
+    Layout,
     Tasks,
     Theme,
     NumberBox,
@@ -71,6 +74,7 @@ const SECTIONS: [(&str, &[Page]); 2] = [
             Page::Status,
             Page::Images,
             Page::Drawing,
+            Page::Layout,
             Page::Tasks,
             Page::Theme,
         ],
@@ -100,6 +104,7 @@ impl Page {
             Self::Status => "Status",
             Self::Images => "Images",
             Self::Drawing => "Drawing",
+            Self::Layout => "Layout",
             Self::Tasks => "Tasks",
             Self::Theme => "Theme",
             Self::NumberBox => "Number box",
@@ -128,6 +133,9 @@ impl Page {
             Self::Status => "Messages about the state of the application.",
             Self::Images => "One image, fitted to its space in four ways.",
             Self::Drawing => "A chart drawn with lines and polygons that also takes input.",
+            Self::Layout => {
+                "Move the slider or resize the window to see how each layout uses the available width."
+            }
             Self::Tasks => "Timers and background work deliver messages to a component.",
             Self::Theme => "A theme sets the colors and sizes of every control.",
             Self::NumberBox => {
@@ -163,6 +171,7 @@ struct Gallery {
     status: Status,
     sunset: Sunset,
     chart: Chart,
+    preview_width: f64,
     tasks: Tasks,
     quantity: NumberBox,
     weight: NumberBox,
@@ -185,6 +194,7 @@ enum Message {
     Text(TextMessage),
     Status(StatusMessage),
     Chart(ChartMessage),
+    PreviewWidth(f64),
     Tasks(TasksMessage),
     Quantity(NumberBoxMessage),
     Weight(NumberBoxMessage),
@@ -213,6 +223,7 @@ impl Gallery {
             status: Status::default(),
             sunset: Sunset::default(),
             chart: Chart::default(),
+            preview_width: 640.0,
             tasks: Tasks::default(),
             quantity: NumberBox::new("Quantity", 1.0, 1.0, 99.0),
             weight,
@@ -253,6 +264,7 @@ impl Gallery {
             Page::Drawing => self
                 .chart
                 .view(&mut cx.child(|g: &Self| &g.chart, Message::Chart)),
+            Page::Layout => layout_page(self.preview_width, cx),
             Page::Tasks => self
                 .tasks
                 .view(&mut cx.child(|g: &Self| &g.tasks, Message::Tasks)),
@@ -290,6 +302,7 @@ impl Component for Gallery {
             Message::Text(m) => self.text.update(m, &mut cx.child(Message::Text)),
             Message::Status(m) => self.status.update(m, &mut cx.child(Message::Status)),
             Message::Chart(m) => self.chart.update(m, &mut cx.child(Message::Chart)),
+            Message::PreviewWidth(width) => self.preview_width = width,
             Message::Tasks(m) => self.tasks.update(m, &mut cx.child(Message::Tasks)),
             Message::Quantity(m) => self.quantity.update(m, &mut cx.child(Message::Quantity)),
             Message::Weight(m) => self.weight.update(m, &mut cx.child(Message::Weight)),
