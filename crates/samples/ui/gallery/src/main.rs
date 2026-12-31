@@ -6,6 +6,7 @@
 mod buttons;
 mod custom;
 mod drawing;
+mod flyouts;
 mod images;
 mod layout;
 mod lists;
@@ -22,6 +23,7 @@ mod values;
 use buttons::*;
 use custom::*;
 use drawing::*;
+use flyouts::*;
 use images::*;
 use layout::*;
 use lists::*;
@@ -41,6 +43,7 @@ enum Page {
     #[default]
     Buttons,
     Menus,
+    Flyouts,
     Selection,
     Lists,
     Tables,
@@ -66,6 +69,7 @@ const SECTIONS: [(&str, &[Page]); 2] = [
         &[
             Page::Buttons,
             Page::Menus,
+            Page::Flyouts,
             Page::Selection,
             Page::Lists,
             Page::Tables,
@@ -96,6 +100,7 @@ impl Page {
         match self {
             Self::Buttons => "Buttons",
             Self::Menus => "Menus and dialogs",
+            Self::Flyouts => "Popups and flyouts",
             Self::Selection => "Selection",
             Self::Lists => "Lists",
             Self::Tables => "Tables and trees",
@@ -119,6 +124,9 @@ impl Page {
         match self {
             Self::Buttons => "Buttons that run a command, and buttons with a menu of others.",
             Self::Menus => "Menus, popups, and dialogs are declared where they are used.",
+            Self::Flyouts => {
+                "Choose a format to close the flyout, or press Escape to leave it unchanged."
+            }
             Self::Selection => "Controls that turn options on or choose among them.",
             Self::Lists => {
                 "The list builds rows as they come into view. Select 5, then filter \
@@ -163,6 +171,7 @@ struct Gallery {
     dense: bool,
     buttons: Buttons,
     menus: Menus,
+    flyouts: Flyouts,
     selection: Selection,
     lists: Lists,
     tables: Tables,
@@ -187,6 +196,7 @@ enum Message {
     Appearance(Appearance),
     Buttons(ButtonsMessage),
     Menus(MenusMessage),
+    Flyouts(FlyoutsMessage),
     Selection(SelectionMessage),
     Lists(ListsMessage),
     Tables(TablesMessage),
@@ -215,6 +225,7 @@ impl Gallery {
             dense: false,
             buttons: Buttons::default(),
             menus: Menus::default(),
+            flyouts: Flyouts::default(),
             selection: Selection::default(),
             lists: Lists::default(),
             tables: Tables::default(),
@@ -243,6 +254,9 @@ impl Gallery {
             Page::Menus => self
                 .menus
                 .view(&mut cx.child(|g: &Self| &g.menus, Message::Menus)),
+            Page::Flyouts => self
+                .flyouts
+                .view(&mut cx.child(|g: &Self| &g.flyouts, Message::Flyouts)),
             Page::Selection => self
                 .selection
                 .view(&mut cx.child(|g: &Self| &g.selection, Message::Selection)),
@@ -295,6 +309,7 @@ impl Component for Gallery {
             Message::Appearance(appearance) => self.theme.appearance = appearance,
             Message::Buttons(m) => self.buttons.update(m, &mut cx.child(Message::Buttons)),
             Message::Menus(m) => self.menus.update(m, &mut cx.child(Message::Menus)),
+            Message::Flyouts(m) => self.flyouts.update(m, &mut cx.child(Message::Flyouts)),
             Message::Selection(m) => self.selection.update(m, &mut cx.child(Message::Selection)),
             Message::Lists(m) => self.lists.update(m, &mut cx.child(Message::Lists)),
             Message::Tables(m) => self.tables.update(m, &mut cx.child(Message::Tables)),

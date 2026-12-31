@@ -72,6 +72,61 @@ fn a_page_keeps_its_state_while_another_is_shown() {
 }
 
 #[test]
+fn the_format_flyout_stays_open_for_options_and_closes_on_a_choice() {
+    let mut ui = show(Page::Flyouts).size(640.0, 400.0);
+    let anchor = || Query::name("Choose format");
+    ui.click(anchor());
+    let picker = ui.find(Query::name("File formats")).bounds();
+    assert_eq!(picker.width(), 522.0);
+    assert!(picker.left >= 0.0 && picker.right <= 640.0);
+    assert!(picker.top >= ui.find(anchor()).bounds().bottom && picker.bottom <= 400.0);
+    let before = ui.screenshot();
+    ui.click(Query::name("Show extensions"));
+    let command = ui
+        .find(Query::name("CSV Open the data in a spreadsheet .csv").and(Query::role(Role::Button)))
+        .bounds();
+    assert_eq!((command.left, command.right), (picker.left, picker.right));
+    // The extension is in the last 66 DIPs, beyond WinUI's default flyout width.
+    let after = ui.screenshot();
+    assert!((command.top as u32..command.bottom as u32).any(|y| {
+        (command.right as u32 - 66..command.right as u32)
+            .any(|x| before.pixel(x, y) != after.pixel(x, y))
+    }));
+    let extension = Vector2::new(command.right - 24.0, (command.top + command.bottom) / 2.0);
+    ui.pointer(Pointer::Down(extension, 1));
+    ui.pointer(Pointer::Up(extension));
+    assert!(ui.try_find(Query::name("File formats")).is_none());
+    assert!(ui.find(anchor()).is_focused());
+    ui.find(Query::name("Format: CSV"));
+
+    ui.key(VirtualKey::Enter);
+    assert!(ui.find(Query::name("Show extensions")).is_focused());
+    ui.key(VirtualKey::Escape);
+    assert!(ui.find(anchor()).is_focused());
+    assert_eq!(ui.find(anchor()).expanded(), Some(false));
+    ui.find(Query::name("Format: CSV"));
+
+    ui.click(anchor());
+    ui.click_over(nav(Page::Menus));
+    assert_eq!(ui.component().page, Page::Flyouts);
+    assert_eq!(ui.find(anchor()).expanded(), Some(false));
+}
+
+#[test]
+fn the_report_context_menu_acts_on_the_clicked_or_keyboard_selected_row() {
+    let mut ui = show(Page::Flyouts);
+    let report = |name| Query::name(name).and(Query::role(Role::ListItem));
+    ui.right_click(report("Inventory"));
+    ui.click(Query::name("Pin Inventory"));
+    ui.find(Query::name("Pinned: Inventory"));
+    ui.key(VirtualKey::Down);
+    assert_eq!(ui.find(report("Orders")).selected(), Some(true));
+    ui.key(Shortcut::new(VirtualKey::Function(10)).shift());
+    ui.key(VirtualKey::Enter);
+    ui.find(Query::name("Pinned: Orders"));
+}
+
+#[test]
 fn a_draft_commits_when_focus_moves_to_another_control() {
     let mut ui = show(Page::NumberBox);
     let field = |name| Query::role(Role::Edit).and(Query::name(name));
