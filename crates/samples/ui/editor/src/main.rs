@@ -1,5 +1,9 @@
 #![windows_subsystem = "windows"]
 
+//! A tabbed text editor. The app connects menus, shortcuts and text sessions to the editor's
+//! messages, then runs the file and focus requests returned by `Editor::step`.
+
+mod commands;
 mod editor;
 mod file;
 mod find;
@@ -103,95 +107,16 @@ impl Component for App {
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let document = self.editor.document();
         let id = document.id;
-        let request = |intent| cx.message(Message::Request(intent));
-        let find = |message| cx.message(Message::Find(message));
-        let bar = menu_bar()
-            .menu(
-                menu_item("File").access_key('F'),
-                [
-                    menu_item("New")
-                        .access_key('N')
-                        .shortcut("Ctrl+N")
-                        .on_click(request(Intent::New)),
-                    menu_item("Open...")
-                        .access_key('O')
-                        .shortcut("Ctrl+O")
-                        .on_click(request(Intent::Open)),
-                    menu_item("Save")
-                        .access_key('S')
-                        .shortcut("Ctrl+S")
-                        .on_click(cx.message(Message::Save)),
-                    menu_item("Save As...")
-                        .access_key('A')
-                        .shortcut("Ctrl+Shift+S")
-                        .on_click(cx.message(Message::SaveAs)),
-                    menu_item("Close")
-                        .access_key('C')
-                        .shortcut("Ctrl+W")
-                        .on_click(request(Intent::Close(id))),
-                    menu_separator(),
-                    menu_item("Exit")
-                        .access_key('X')
-                        .on_click(request(Intent::Exit)),
-                ],
-            )
-            .menu(
-                menu_item("Edit").access_key('E'),
-                [
-                    menu_item("Find...")
-                        .access_key('F')
-                        .shortcut("Ctrl+F")
-                        .on_click(find(FindMessage::Open { replace: false })),
-                    menu_item("Find Next")
-                        .access_key('N')
-                        .shortcut("F3")
-                        .on_click(find(FindMessage::Next)),
-                    menu_item("Find Previous")
-                        .access_key('P')
-                        .shortcut("Shift+F3")
-                        .on_click(find(FindMessage::Previous)),
-                    menu_item("Replace...")
-                        .access_key('R')
-                        .shortcut("Ctrl+H")
-                        .on_click(find(FindMessage::Open { replace: true })),
-                ],
-            )
-            .menu(
-                menu_item("Format").access_key('O'),
-                [menu_item("Word Wrap")
-                    .access_key('W')
-                    .checked(self.editor.wrap)
-                    .on_click(cx.message(Message::Wrap))],
-            );
-
-        let status = if self.editor.busy() {
-            "Working...".to_string()
-        } else if document.mixed {
-            format!(
-                "Mixed line endings: saving uses {}",
-                document.format.ending.name()
-            )
-        } else {
-            String::new()
-        };
-        let secondary = |text: String| label(text).color(Color::TextSecondary);
-        let status = row()
-            .padding_xy(12.0, 4.0)
-            .spacing(24.0)
-            .child(secondary(status).width(Length::Fill(1.0)).ellipsis())
-            .child(secondary({
-                let (line, column) = document.position();
-                format!("Ln {line}, Col {column}")
-            }))
-            .child(secondary(document.format.ending.name().to_string()))
-            .child(secondary(document.format.encoding.name().to_string()));
+        let name = document.name();
+        let dirty = |document: &Document| if document.dirty { "*" } else { "" };
+        let title = format!("{}{name} - Editor", dirty(document));
 
         // The session gives each document its own undo history, selection, and scroll position.
         // Without word wrap, long lines scroll horizontally.
         let area = scroll_view(
             text_area(document.text.clone())
                 .id(EDITOR)
-                .name(document.name())
+                .name(name)
                 .session(&document.session)
                 .wrap(self.editor.wrap)
                 .on_change(cx.callback(move |text| Message::Edit(id, text)))
@@ -200,7 +125,6 @@ impl Component for App {
         .horizontal(!self.editor.wrap)
         .height(Length::Fill(1.0));
 
-        let dirty = |document: &Document| if document.dirty { "*" } else { "" };
         let documents = &self.editor.documents;
         let titles = documents
             .iter()
@@ -211,124 +135,128 @@ impl Component for App {
                 .on_select(cx.callback(move |index: usize| Message::Activate(ids[index]))),
         );
 
-        // A prompt is about the target document, which is shown while it is asked.
-        let name = self.editor.target().name();
-        let prompt = self.editor.prompt.as_ref().map(|prompt| match prompt {
-            Prompt::Unsaved => dialog(
-                "Editor",
-                label(format!("Do you want to save changes to {name}?")).wrap(),
-            )
-            .primary_button("Save", cx.message(Message::SaveFirst))
-            .secondary_button("Don't save", cx.message(Message::Discard))
-            .close_button("Cancel")
-            .on_close(cx.message(Message::Cancel)),
-            Prompt::Conflict(reason) => dialog(
-                format!("The file {reason}"),
-                label(format!(
-                    "{name} changed since it was opened or saved. Overwrite it with your version?"
-                ))
-                .wrap(),
-            )
-            .primary_button("Overwrite", cx.message(Message::Overwrite))
-            .secondary_button("Save As...", cx.message(Message::SaveAs))
-            .close_button("Cancel")
-            .on_close(cx.message(Message::Cancel)),
-            Prompt::Alert(title, error) => dialog(title.clone(), label(error.clone()).wrap())
-                .close_button("OK")
-                .on_close(cx.message(Message::Dismiss)),
-        });
-
         let search = &self.editor.find;
-        let find_bar = search.open.then(|| {
-            let field = |id, value: &str, placeholder, change: fn(String) -> FindMessage| {
-                text_field(value)
-                    .id(id)
-                    .placeholder(placeholder)
-                    .width(Length::Fill(1.0))
-                    .on_change(cx.callback(move |text: String| Message::Find(change(text))))
-            };
-            let query = field(FIND, &search.query, "Find", FindMessage::Query)
-                .on_key(VirtualKey::Enter, find(FindMessage::Next))
-                .on_key(
-                    Shortcut::new(VirtualKey::Enter).shift(),
-                    find(FindMessage::Previous),
-                );
-            let first = row()
-                .spacing(8.0)
-                .child(query)
-                .child(button("Previous").on_click(find(FindMessage::Previous)))
-                .child(button("Next").on_click(find(FindMessage::Next)));
-            let options = row()
-                .spacing(8.0)
-                .align(Align::Center)
-                .child(check_box(search.match_case, "Match case").on_change(
-                    cx.callback(|match_case| Message::Find(FindMessage::MatchCase(match_case))),
-                ))
-                .child(
-                    label(search.status.clone())
-                        .color(Color::TextSecondary)
-                        .width(Length::Fill(1.0))
-                        .ellipsis(),
-                )
-                .child(button("Close").on_click(find(FindMessage::Close)));
-            let replace = search.replacing.then(|| {
-                let field = field(
-                    REPLACE,
-                    &search.replacement,
-                    "Replace",
-                    FindMessage::Replacement,
-                )
-                .on_key(VirtualKey::Enter, find(FindMessage::Replace));
-                row()
-                    .spacing(8.0)
-                    .child(field)
-                    .child(button("Replace").on_click(find(FindMessage::Replace)))
-                    .child(button("Replace all").on_click(find(FindMessage::ReplaceAll)))
-            });
-            column()
-                .padding_xy(12.0, 6.0)
-                .spacing(6.0)
-                .on_key(VirtualKey::Escape, find(FindMessage::Close))
-                .child(first)
-                .children(replace)
-                .child(options)
-        });
-
-        let shortcut = |letter| Shortcut::new(VirtualKey::Letter(letter)).ctrl();
-        let content = column()
-            .on_key(shortcut(b'N'), request(Intent::New))
-            .on_key(shortcut(b'O'), request(Intent::Open))
-            .on_key(shortcut(b'S'), cx.message(Message::Save))
-            .on_key(shortcut(b'S').shift(), cx.message(Message::SaveAs))
-            .on_key(shortcut(b'W'), request(Intent::Close(id)))
-            .on_key(
-                Shortcut::new(VirtualKey::Tab).ctrl(),
-                cx.message(Message::Cycle(true)),
-            )
-            .on_key(
-                Shortcut::new(VirtualKey::Tab).ctrl().shift(),
-                cx.message(Message::Cycle(false)),
-            )
-            .on_key(shortcut(b'F'), find(FindMessage::Open { replace: false }))
-            .on_key(shortcut(b'H'), find(FindMessage::Open { replace: true }))
-            .on_key(VirtualKey::Function(3), find(FindMessage::Next))
-            .on_key(
-                Shortcut::new(VirtualKey::Function(3)).shift(),
-                find(FindMessage::Previous),
-            )
-            .child(bar)
+        let content = commands::with_menu(&self.editor, cx)
             .child(strip)
-            .children(find_bar)
+            .children(search.open.then(|| find_bar(search, cx)))
             .child(area)
-            .child(status)
-            .children(prompt);
+            .child(status_bar(document, self.editor.busy()))
+            .children(prompt_dialog(&self.editor, cx));
 
         window(content)
             .key(MAIN)
-            .title(format!("{}{} - Editor", dirty(document), document.name()))
+            .title(title)
             .on_close(cx.callback(|_| Message::Request(Intent::Exit)))
             .into()
     }
+}
+
+fn status_bar(document: &Document, busy: bool) -> Stack {
+    let status = if busy {
+        "Working...".to_string()
+    } else if document.mixed {
+        format!(
+            "Mixed line endings: saving uses {}",
+            document.format.ending.name()
+        )
+    } else {
+        String::new()
+    };
+    let (line, column) = document.position();
+    let secondary = |text: String| label(text).color(Color::TextSecondary);
+    row()
+        .padding_xy(12.0, 4.0)
+        .spacing(24.0)
+        .child(secondary(status).width(Length::Fill(1.0)).ellipsis())
+        .child(secondary(format!("Ln {line}, Col {column}")))
+        .child(secondary(document.format.ending.name().to_string()))
+        .child(secondary(document.format.encoding.name().to_string()))
+}
+
+fn prompt_dialog(editor: &Editor, cx: &ViewContext<App>) -> Option<Dialog> {
+    let prompt = editor.prompt.as_ref()?;
+    let name = editor.target().name();
+    Some(match prompt {
+        Prompt::Unsaved => dialog(
+            "Editor",
+            label(format!("Do you want to save changes to {name}?")).wrap(),
+        )
+        .primary_button("Save", cx.message(Message::SaveFirst))
+        .secondary_button("Don't save", cx.message(Message::Discard))
+        .close_button("Cancel")
+        .on_close(cx.message(Message::Cancel)),
+        Prompt::Conflict(reason) => dialog(
+            format!("The file {reason}"),
+            label(format!(
+                "{name} changed since it was opened or saved. Overwrite it with your version?"
+            ))
+            .wrap(),
+        )
+        .primary_button("Overwrite", cx.message(Message::Overwrite))
+        .secondary_button("Save As...", cx.message(Message::SaveAs))
+        .close_button("Cancel")
+        .on_close(cx.message(Message::Cancel)),
+        Prompt::Alert(title, error) => dialog(title.clone(), label(error.clone()).wrap())
+            .close_button("OK")
+            .on_close(cx.message(Message::Dismiss)),
+    })
+}
+
+fn find_bar(search: &Find, cx: &ViewContext<App>) -> Stack {
+    let find = |message| cx.message(Message::Find(message));
+    let field = |id, value: &str, placeholder, change: fn(String) -> FindMessage| {
+        text_field(value)
+            .id(id)
+            .placeholder(placeholder)
+            .width(Length::Fill(1.0))
+            .on_change(cx.callback(move |text: String| Message::Find(change(text))))
+    };
+    let query = field(FIND, &search.query, "Find", FindMessage::Query)
+        .on_key(VirtualKey::Enter, find(FindMessage::Next))
+        .on_key(
+            Shortcut::new(VirtualKey::Enter).shift(),
+            find(FindMessage::Previous),
+        );
+    let first = row()
+        .spacing(8.0)
+        .child(query)
+        .child(button("Previous").on_click(find(FindMessage::Previous)))
+        .child(button("Next").on_click(find(FindMessage::Next)));
+    let options =
+        row()
+            .spacing(8.0)
+            .align(Align::Center)
+            .child(check_box(search.match_case, "Match case").on_change(
+                cx.callback(|match_case| Message::Find(FindMessage::MatchCase(match_case))),
+            ))
+            .child(
+                label(search.status.clone())
+                    .color(Color::TextSecondary)
+                    .width(Length::Fill(1.0))
+                    .ellipsis(),
+            )
+            .child(button("Close").on_click(find(FindMessage::Close)));
+    let replace = search.replacing.then(|| {
+        let field = field(
+            REPLACE,
+            &search.replacement,
+            "Replace",
+            FindMessage::Replacement,
+        )
+        .on_key(VirtualKey::Enter, find(FindMessage::Replace));
+        row()
+            .spacing(8.0)
+            .child(field)
+            .child(button("Replace").on_click(find(FindMessage::Replace)))
+            .child(button("Replace all").on_click(find(FindMessage::ReplaceAll)))
+    });
+    column()
+        .padding_xy(12.0, 6.0)
+        .spacing(6.0)
+        .on_key(VirtualKey::Escape, find(FindMessage::Close))
+        .child(first)
+        .children(replace)
+        .child(options)
 }
 
 fn main() -> Result<()> {
@@ -340,6 +268,54 @@ fn main() -> Result<()> {
         path,
     };
     Application::new("Editor").size(900.0, 640.0).run(app)
+}
+
+#[test]
+fn find_commands_work_from_the_menu_the_find_field_and_the_document() {
+    use testing::*;
+
+    let mut ui = Harness::new(App {
+        editor: Editor::default(),
+        path: None,
+    });
+    ui.type_text("one two one two one");
+    ui.alt_key(VirtualKey::Letter(b'E'));
+    ui.type_text("f");
+    assert!(ui.find(Query::id(FIND)).is_focused());
+    ui.type_text("one");
+    ui.key(VirtualKey::Enter);
+    let selection = |ui: &Harness<App>| ui.find(Query::id(EDITOR)).selection().unwrap();
+    assert_eq!(selection(&ui), 0..3);
+    ui.key(VirtualKey::Function(3));
+    assert_eq!(selection(&ui), 8..11);
+    ui.key(VirtualKey::Escape);
+    assert!(ui.find(Query::id(EDITOR)).is_focused());
+    ui.key(Shortcut::new(VirtualKey::Function(3)).shift());
+    assert_eq!(selection(&ui), 0..3);
+    ui.key(Shortcut::new(VirtualKey::Letter(b'F')).ctrl());
+    assert_eq!(ui.find(Query::id(FIND)).selection(), Some(0..3));
+}
+
+#[test]
+fn close_targets_the_active_tab_and_the_prompt_blocks_editor_shortcuts() {
+    use testing::*;
+
+    let mut ui = Harness::new(App {
+        editor: Editor::default(),
+        path: None,
+    });
+    ui.type_text("first");
+    ui.key(Shortcut::new(VirtualKey::Letter(b'N')).ctrl());
+    ui.type_text("second");
+    ui.key(Shortcut::new(VirtualKey::Tab).ctrl());
+    ui.alt_key(VirtualKey::Letter(b'F'));
+    ui.type_text("c");
+    ui.find(Query::role(Role::Dialog));
+    ui.key(Shortcut::new(VirtualKey::Letter(b'F')).ctrl());
+    ui.click(Query::name("Don't save"));
+    assert!(ui.try_find(Query::id(FIND)).is_none());
+    assert_eq!(ui.find(Query::id(EDITOR)).text(), Some("second"));
+    assert_eq!(ui.component().editor.documents.len(), 1);
 }
 
 #[test]
