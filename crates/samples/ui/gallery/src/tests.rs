@@ -226,6 +226,19 @@ fn sorting_keeps_files_with_their_folder_and_selection_with_the_file() {
 }
 
 #[test]
+fn the_size_divider_follows_the_pointer_before_name_is_resized() {
+    let mut ui = show(Page::Tables);
+    let size = || Query::name("Size").and(Query::role(Role::ColumnHeader));
+    let header = ui.find(size()).bounds();
+    let start = Vector2::new(header.right + 4.0, (header.top + header.bottom) / 2.0);
+    let end = Vector2::new(start.x - 24.0, start.y);
+    ui.pointer(Pointer::Down(start, 1));
+    ui.pointer(Pointer::Move(end));
+    assert_eq!(ui.find(size()).bounds().right, header.right - 24.0);
+    ui.pointer(Pointer::Up(end));
+}
+
+#[test]
 fn resizing_a_column_moves_its_cells_with_the_header() {
     let mut ui = show(Page::Tables);
     let name = || Query::name("Name, sorted ascending").and(Query::role(Role::ColumnHeader));

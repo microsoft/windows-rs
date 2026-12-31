@@ -22,7 +22,7 @@ pub struct Tables {
 impl Default for Tables {
     fn default() -> Self {
         Self {
-            widths: [ColumnWidth::Fill(1.0), ColumnWidth::Fixed(112.0)],
+            widths: [ColumnWidth::Fixed(200.0), ColumnWidth::Fill(1.0)],
             sort: 0,
             order: SortOrder::Ascending,
             expanded: [true; ITEMS.len()],
