@@ -15,6 +15,7 @@ const PIN: &str = "Pickup PIN";
 
 #[derive(Default)]
 struct Form {
+    session: u64,
     name: String,
     code: String,
     quantity: String,
@@ -79,7 +80,10 @@ impl Component for Form {
                 }
             }
             Message::Reset => {
-                *self = Self::default();
+                *self = Self {
+                    session: self.session + 1,
+                    ..Self::default()
+                };
                 cx.focus(NAME);
             }
         }
@@ -138,7 +142,9 @@ impl Form {
                         .live(Politeness::Polite)
                 }))
         };
+        // A new key discards undo and redo history even for fields that are already empty.
         column()
+            .key(self.session)
             .spacing(12.0)
             .child(field(
                 NAME,

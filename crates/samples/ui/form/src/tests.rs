@@ -79,6 +79,35 @@ fn reset_clears_the_masked_pin_and_its_undo_history() {
 }
 
 #[test]
+fn reset_discards_undo_after_deleting_the_pin() {
+    let mut ui = Harness::new(Form::default()).size(400.0, 540.0);
+    ui.focus(Query::id("Pickup PIN"));
+    ui.type_text("0123");
+    ui.key(Shortcut::new(VirtualKey::Letter(b'A')).ctrl());
+    ui.key(VirtualKey::Delete);
+    assert!(ui.component().pin.is_empty());
+
+    ui.click(Query::name("Reset"));
+    ui.focus(Query::id("Pickup PIN"));
+    ui.key(Shortcut::new(VirtualKey::Letter(b'Z')).ctrl());
+    assert_eq!(ui.find(Query::id("Pickup PIN")).text(), Some(""));
+}
+
+#[test]
+fn reset_discards_redo_after_undoing_the_pin() {
+    let mut ui = Harness::new(Form::default()).size(400.0, 540.0);
+    ui.focus(Query::id("Pickup PIN"));
+    ui.type_text("0123");
+    ui.key(Shortcut::new(VirtualKey::Letter(b'Z')).ctrl());
+    assert!(ui.component().pin.is_empty());
+
+    ui.click(Query::name("Reset"));
+    ui.focus(Query::id("Pickup PIN"));
+    ui.key(Shortcut::new(VirtualKey::Letter(b'Y')).ctrl());
+    assert_eq!(ui.find(Query::id("Pickup PIN")).text(), Some(""));
+}
+
+#[test]
 fn normalizing_and_rejecting_edits_keep_the_caret_in_place() {
     let mut ui = Harness::new(Form::default()).size(400.0, 540.0);
     ui.focus(Query::id("Item code"));
