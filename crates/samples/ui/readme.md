@@ -54,7 +54,7 @@ Search the Gallery by page name. Each link below goes to the code for that examp
 | --- | --- |
 | [Circles](circles/src/main.rs) | Remove the last circle to stop requesting animation frames. |
 | [Clock](clock/src/main.rs) | Use Canvas to draw the hands and apply a shadow. |
-| [Feed](feed/src/main.rs) | Scroll through messages whose heights depend on the available width. |
+| [Feed](feed/src/main.rs) | Jump to message 4627 during a chat reply, then choose Latest. |
 | [Photos](photos/src/main.rs) | Resize a virtualized grid and navigate it with the arrow keys. |
 | [Solitaire](solitaire/src) | Drag cards across a board that scales with the window. |
 

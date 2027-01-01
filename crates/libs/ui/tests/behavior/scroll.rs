@@ -202,6 +202,50 @@ fn offsets(harness: &Harness<Scroller>) -> Vec<f32> {
 }
 
 #[test]
+fn following_the_end_stops_when_reading_history_and_resumes_at_the_bottom() {
+    struct Log(usize);
+
+    impl Component for Log {
+        type Message = usize;
+
+        fn update(&mut self, count: usize, _: &Context<Self>) {
+            self.0 = count;
+        }
+
+        fn view(&self, _: &ViewContext<Self>) -> Element {
+            scroll_view(column().children(
+                (0..self.0).map(|i| label(format!("Line {i}")).height(Length::Fixed(40.0))),
+            ))
+            .follow_end(true)
+            .height(Length::Fill(1.0))
+            .into()
+        }
+    }
+
+    let mut ui = Harness::new(Log(100));
+    let last = |ui: &Harness<Log>| {
+        ui.find(Query::name(&format!("Line {}", ui.component().0 - 1)))
+            .bounds()
+            .bottom
+    };
+    assert_eq!(last(&ui), 600.0);
+    ui.send(101);
+    assert_eq!(last(&ui), 600.0);
+    ui.wheel(Query::role(Role::ScrollView), 3.0);
+    let before = ui.find(Query::name("Line 90")).bounds();
+    assert!(before.top > 200.0);
+    ui.send(102);
+    assert_eq!(ui.find(Query::name("Line 90")).bounds(), before);
+    ui.set_animate(true);
+    ui.wheel(Query::role(Role::ScrollView), -100.0);
+    ui.send(103);
+    ui.advance(Duration::from_secs(1));
+    assert_eq!(last(&ui), 600.0);
+    ui = ui.size(400.0, 300.0);
+    assert_eq!(last(&ui), 300.0);
+}
+
+#[test]
 fn scroll_view_scrolls_by_wheel_and_keeps_its_offset_within_the_content() {
     let mut harness = scroller(false);
     harness.click(Query::name("After"));
@@ -220,6 +264,17 @@ fn scroll_view_scrolls_by_wheel_and_keeps_its_offset_within_the_content() {
     // Removing content keeps the offset within the shorter content.
     harness.send(ScrollerMessage::Count(10));
     assert_eq!(offsets(&harness), [200.0]);
+}
+
+#[test]
+fn a_temporary_resize_does_not_shorten_an_ordinary_wheel_glide() {
+    let mut ui = scroller(false);
+    ui.set_animate(true);
+    ui.wheel(Query::name("Item 3"), -10.0);
+    ui.send(ScrollerMessage::Count(10));
+    ui.send(ScrollerMessage::Count(20));
+    ui.advance(Duration::from_secs(1));
+    assert_eq!(offsets(&ui), [480.0]);
 }
 
 #[test]

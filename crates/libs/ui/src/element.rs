@@ -194,8 +194,8 @@ pub(crate) enum Kind {
     Label(LabelData),
     List(ListData),
     TextField(TextFieldData),
-    /// The content, and whether it scrolls horizontally too.
-    Scroll(Box<Element>, bool),
+    /// The content, whether it scrolls horizontally too, and whether it follows the end.
+    Scroll(Box<Element>, bool, bool),
     Popup(Box<PopupData>),
     Image(ImageSource, Stretch),
     Drawing(DrawingContent),
@@ -1505,6 +1505,7 @@ pub struct ScrollView {
     frame: Frame,
     child: Element,
     horizontal: bool,
+    follow_end: bool,
 }
 
 framed!(ScrollView);
@@ -1515,10 +1516,20 @@ pub fn scroll_view(child: impl Into<Element>) -> ScrollView {
         frame: Frame::default(),
         child: child.into(),
         horizontal: false,
+        follow_end: false,
     }
 }
 
 impl ScrollView {
+    /// Opens at the bottom and keeps the bottom in view as the content or viewport changes
+    /// size. Scrolling away pauses following until the reader scrolls back to the bottom.
+    /// A wheel glide uses its destination, so new output does not interrupt a scroll back
+    /// through history. Off by default.
+    pub fn follow_end(mut self, follow: bool) -> Self {
+        self.follow_end = follow;
+        self
+    }
+
     /// Whether the content can be wider than the view and scroll horizontally. The content is
     /// then measured without a width limit and is at least as wide as the view. While it is
     /// wider, a horizontal scrollbar takes space under it, and Shift+wheel and horizontal wheels
@@ -1531,9 +1542,11 @@ impl ScrollView {
 
 impl From<ScrollView> for Element {
     fn from(value: ScrollView) -> Self {
-        value
-            .frame
-            .build(Kind::Scroll(Box::new(value.child), value.horizontal))
+        value.frame.build(Kind::Scroll(
+            Box::new(value.child),
+            value.horizontal,
+            value.follow_end,
+        ))
     }
 }
 

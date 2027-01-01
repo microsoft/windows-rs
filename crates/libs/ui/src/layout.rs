@@ -390,7 +390,7 @@ pub(crate) struct Placement<'a> {
 
 pub(crate) fn place_and_fill(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     arrange(node, bounds, &mut realize.placement);
-    fill(node, realize.window, None, realize);
+    fill(node, realize.window, None, None, realize);
 }
 
 /// Places measured content without calling builders.
@@ -441,18 +441,29 @@ fn glide(node: &mut Node, realize: &Placement) {
     }
 }
 
-/// Arranges the target again within its bounds and clip, with the popups it holds. Its size
-/// depends only on what it measured, so the rest of the window keeps its layout. Returns whether
-/// the target is in the tree.
-pub(crate) fn rearrange(node: &mut Node, target: FrameRequest, realize: &mut Realize) -> bool {
+/// Arranges the target again within its clip. A panel can refine its scroll extent without
+/// changing the layout of the rest of the window.
+pub(crate) fn rearrange(node: &mut Node, target: FrameRequest, realize: &mut Realize) {
+    rearrange_in(node, target, None, realize);
+}
+
+fn rearrange_in(
+    node: &mut Node,
+    target: FrameRequest,
+    parent: Option<&mut ScrollViewState>,
+    realize: &mut Realize,
+) -> bool {
     if node.id == target.id {
         let clip = node.clip;
         arrange(node, node.bounds, &mut realize.placement);
         node.clip = clip;
-        fill(node, target.visible, target.row, realize);
+        fill(node, target.visible, target.row, parent, realize);
         return true;
     }
-    (node.children.iter_mut()).any(|child| rearrange(child, target, realize))
+    if let NodeKind::Scroll(view) = &mut node.kind {
+        return rearrange_in(&mut node.children[0], target, Some(view), realize);
+    }
+    (node.children.iter_mut()).any(|child| rearrange_in(child, target, None, realize))
 }
 
 pub(crate) fn is_empty(rect: Rect) -> bool {
@@ -544,6 +555,39 @@ impl ScrollState {
     }
 }
 
+impl ScrollViewState {
+    /// The same anchor applies when measuring the content and when a virtual panel refines
+    /// that measurement. A wheel glide targets the end or moves with the row being read.
+    pub(crate) fn set_height(&mut self, height: f32, previous_end: f64, shift: f64, fit: &Fit) {
+        let scroll = &mut self.scroll;
+        let viewport = scroll.viewport.height();
+        self.extent = if fit.exceeds(height, viewport) {
+            height
+        } else {
+            viewport
+        };
+        let end = scroll.max_offset(self.extent as f64);
+        let anchor = self.anchor.get_or_insert_with(|| ScrollAnchor {
+            offset: scroll.offset,
+            following: self.follow_end
+                && scroll.glide.map_or(scroll.offset, |glide| glide.to) == previous_end,
+        });
+        anchor.offset += shift;
+        scroll.offset = anchor.offset;
+        if let Some(glide) = &mut scroll.glide {
+            glide.from += shift;
+            glide.to = if anchor.following {
+                end
+            } else {
+                glide.to + shift
+            };
+        } else if anchor.following {
+            scroll.offset = end;
+        }
+        scroll.clamp_y(self.extent as f64);
+    }
+}
+
 /// Places a scroll view's content at its offsets, sized to the view or wider.
 fn arrange_scroll(
     view: &mut ScrollViewState,
@@ -562,13 +606,10 @@ fn arrange_scroll(
     } else {
         (bounds, bounds.width())
     };
+    let previous_end = scroll.max_offset(view.extent as f64);
     scroll.arrange(viewport, extent_x, &realize.fit);
-    view.extent = if realize.fit.exceeds(child.desired.y, viewport.height()) {
-        child.desired.y
-    } else {
-        viewport.height()
-    };
-    scroll.clamp_y(view.extent as f64);
+    view.set_height(child.desired.y, previous_end, 0.0, &realize.fit);
+    let scroll = &view.scroll;
     let content = Rect::from_xywh(
         scroll.content_left(),
         scroll.content_top(0.0),
@@ -713,9 +754,15 @@ impl PopupArea {
     }
 }
 
-/// Once a node has its bounds, fill in its rows, panel children or popup content. These cannot
-/// change the parent's placement. Collect frame requests on the way back up.
-fn fill(node: &mut Node, visible: Rect, mut row: Option<Rect>, realize: &mut Realize) {
+/// Fill in rows, panel children or popup content. A virtual panel can refine a scroll view's
+/// content extent without changing the viewport. Collect frame requests on the way back up.
+fn fill(
+    node: &mut Node,
+    visible: Rect,
+    mut row: Option<Rect>,
+    mut parent: Option<&mut ScrollViewState>,
+    realize: &mut Realize,
+) {
     // A fixed-size ancestor can hide overflow from measure. Clip at the first crossing
     // of the row boundary so controls that fit can still draw their exterior focus rings.
     if let Some(slot) = row
@@ -727,7 +774,7 @@ fn fill(node: &mut Node, visible: Rect, mut row: Option<Rect>, realize: &mut Rea
     // Whether a node that can ask for frames did.
     let mut requested = None;
     if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &mut node.children[..]) {
-        fill(anchor, visible, row, realize);
+        fill(anchor, visible, row, None, realize);
         let bounds = realize.popup_area.place(|window| {
             if state.modal {
                 center(content, window, realize.placement.fit)
@@ -741,42 +788,53 @@ fn fill(node: &mut Node, visible: Rect, mut row: Option<Rect>, realize: &mut Rea
         });
         place_and_fill(content, bounds, realize);
     } else {
-        let scroll = match &mut node.kind {
+        match &mut node.kind {
             NodeKind::List(list) => {
                 fill_list(node.id, list, &mut node.children, node.enabled, realize);
-                Some((&list.scroll, list.header as usize))
+                let scroll = &list.scroll;
+                requested = Some(scroll.glide.is_some() || scroll.glide_x.is_some());
+                let inner = intersect(visible, scroll.viewport);
+                let mut children = node.children.iter_mut();
+                if list.header {
+                    fill(children.next().unwrap(), visible, row, None, realize);
+                }
+                for child in children {
+                    let slot = child.clip.is_none().then_some(child.bounds);
+                    fill(child, inner, slot, None, realize);
+                }
             }
-            NodeKind::Scroll(view) => Some((&view.scroll, 0)),
-            NodeKind::Panel(layout) => {
-                requested = Some(layout.arrange(
-                    &mut node.children,
-                    node.bounds,
-                    visible,
-                    node.enabled,
-                    realize,
-                ));
-                None
+            NodeKind::Scroll(view) => {
+                let inner = intersect(visible, view.scroll.viewport);
+                fill(&mut node.children[0], inner, None, Some(view), realize);
+                requested = Some(view.scroll.glide.is_some() || view.scroll.glide_x.is_some());
             }
-            _ => None,
-        };
-        let mut children = node.children.iter_mut();
-        if let Some((scroll, header)) = scroll {
-            for child in children.by_ref().take(header) {
-                fill(child, visible, row, realize);
-            }
-            requested = Some(scroll.glide.is_some() || scroll.glide_x.is_some());
-            let inner = intersect(visible, scroll.viewport);
-            // Scroll content has its own viewport. Each list row starts a new slot.
-            let list = matches!(node.kind, NodeKind::List(_));
-            for child in children {
-                let slot = (list && child.clip.is_none()).then_some(child.bounds);
-                fill(child, inner, slot, realize);
-            }
-        } else {
-            for child in children {
-                fill(child, visible, row, realize);
+            _ => {
+                if let NodeKind::Panel(layout) = &mut node.kind {
+                    let scroll = parent
+                        .as_deref_mut()
+                        .filter(|_| node.height == Length::Auto)
+                        .map(|view| ScrollContent {
+                            view,
+                            desired: &mut node.desired.y,
+                            minimum: node.min_height,
+                        });
+                    requested = Some(layout.arrange(
+                        &mut node.children,
+                        &mut node.bounds,
+                        visible,
+                        node.enabled,
+                        scroll,
+                        realize,
+                    ));
+                }
+                for child in &mut node.children {
+                    fill(child, visible, row, None, realize);
+                }
             }
         }
+    }
+    if let Some(view) = parent {
+        view.anchor = None;
     }
     // A frame can fill a node twice: for its own request, then within an ancestor that gives it
     // another viewport. Only the last says what to do next.

@@ -136,6 +136,12 @@ impl<D> Measure<'_, D> {
     }
 }
 
+pub(crate) struct ScrollContent<'a> {
+    pub view: &'a mut ScrollViewState,
+    pub desired: &'a mut f32,
+    pub minimum: f32,
+}
+
 /// The children of a panel while its [`Layout`] arranges it, with the data each was added with.
 pub struct Arrange<'a, 'b, D = ()> {
     children: &'a mut Vec<Node>,
@@ -144,6 +150,7 @@ pub struct Arrange<'a, 'b, D = ()> {
     placements: Vec<Option<Placement>>,
     bounds: Rect,
     visible: Rect,
+    scroll: Option<ScrollContent<'a>>,
     enabled: bool,
     builds: bool,
     requested: bool,
@@ -190,6 +197,27 @@ impl<D> Arrange<'_, '_, D> {
     pub fn visible(&self) -> Rect {
         let visible = intersect(self.visible, self.bounds);
         visible.offset(-self.bounds.left, -self.bounds.top)
+    }
+
+    /// Refines the estimated height of an auto-height panel that is the direct content of a
+    /// [`scroll_view`]. Call after measuring newly built rows and before placing them.
+    /// `shift` is the change in height above the row to keep in place, negative if rows
+    /// shrank. The viewport moves by that amount, within the new range. A view following
+    /// the end stays at the end. Read [`visible`](Self::visible) again for the new bounds.
+    ///
+    /// Panics if the panel is not the direct, auto-height content of a scroll view.
+    pub fn revise_height(&mut self, height: f32, shift: f32) {
+        let Some(content) = &mut self.scroll else {
+            panic!("only the auto-height content of a scroll view can revise its height");
+        };
+        let view = &mut content.view;
+        let fit = &self.realize.placement.fit;
+        let old = view.scroll.max_offset(view.extent as f64);
+        *content.desired = fit.ceil(extent(height).max(content.minimum));
+        let shift = if shift.is_finite() { shift as f64 } else { 0.0 };
+        view.set_height(*content.desired, old, shift, fit);
+        self.bounds.top = view.scroll.content_top(0.0);
+        self.bounds.bottom = self.bounds.top + view.extent;
     }
 
     /// The window's clock, for layouts that animate their children. It is the time of the
@@ -430,9 +458,10 @@ pub(crate) trait Erased: Any {
     fn arrange(
         &mut self,
         children: &mut Vec<Node>,
-        bounds: Rect,
+        bounds: &mut Rect,
         visible: Rect,
         enabled: bool,
+        scroll: Option<ScrollContent>,
         realize: &mut Realize,
     ) -> bool;
 
@@ -491,9 +520,10 @@ impl<L: Layout> Erased for Typed<L> {
     fn arrange(
         &mut self,
         children: &mut Vec<Node>,
-        bounds: Rect,
+        bounds: &mut Rect,
         visible: Rect,
         enabled: bool,
+        scroll: Option<ScrollContent>,
         realize: &mut Realize,
     ) -> bool {
         self.data.resize_with(children.len(), L::Child::default);
@@ -503,8 +533,9 @@ impl<L: Layout> Erased for Typed<L> {
             children,
             flow,
             data: &mut self.data,
-            bounds,
+            bounds: *bounds,
             visible,
+            scroll,
             enabled,
             builds: L::BUILDS,
             requested: false,
@@ -513,6 +544,8 @@ impl<L: Layout> Erased for Typed<L> {
         };
         self.layout
             .arrange(Vector2::new(bounds.width(), bounds.height()), &mut state);
+        *bounds = state.bounds;
+        let bounds = *bounds;
         let Arrange {
             children,
             placements,

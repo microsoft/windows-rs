@@ -68,6 +68,34 @@ pub(super) fn offsets(ui: &Ui<Scroller>) -> Vec<f64> {
 }
 
 #[test]
+fn the_first_paint_shows_the_measured_end_not_the_estimate() {
+    struct Log;
+    impl Layout for Log {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, _: &mut Measure) -> Vector2 {
+            Vector2::new(width, 900.0)
+        }
+
+        fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+            children.revise_height(1000.0, 0.0);
+            children.place(0, Rect::new(0.0, 960.0, size.x, 1000.0));
+        }
+    }
+
+    let mut ui = fixed(|_| {
+        let last = row().style(Style::new().fill(Color::rgb(255, 0, 0)));
+        scroll_view(panel(Log).child(last))
+            .height(Length::Fill(1.0))
+            .follow_end(true)
+            .into()
+    });
+    let [above, inside] = colors(&mut ui, [(50, 250), (50, 290)]);
+    assert_ne!(above, [255, 0, 0]);
+    assert_eq!(inside, [255, 0, 0]);
+}
+
+#[test]
 fn scroll_view_clips_input_to_its_bounds() {
     let mut ui = scroller(false);
 
