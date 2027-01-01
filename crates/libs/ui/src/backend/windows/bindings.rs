@@ -55,6 +55,7 @@ windows_core::link!("imm32.dll" "system" fn ImmSetCandidateWindow(param0 : HIMC,
 windows_core::link!("imm32.dll" "system" fn ImmSetCompositionWindow(param0 : HIMC, lpcompform : LPCOMPOSITIONFORM) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn IsClipboardFormatAvailable(format : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn IsIconic(hwnd : HWND) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn IsWindowVisible(hwnd : HWND) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn IsZoomed(hwnd : HWND) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn KillTimer(hwnd : HWND, uidevent : UINT_PTR) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn LoadCursorW(hinstance : HINSTANCE, lpcursorname : windows_core::PCWSTR) -> HCURSOR);
@@ -499,6 +500,7 @@ pub const WM_SYSCOMMAND: i32 = 274;
 pub const WM_SYSKEYDOWN: i32 = 260;
 pub const WM_SYSKEYUP: i32 = 261;
 pub const WM_TIMER: i32 = 275;
+pub const WM_WINDOWPOSCHANGED: i32 = 71;
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct WNDCLASSW {

@@ -132,6 +132,8 @@ struct Native {
 
 /// What a window procedure reads when a message is received, shared with the window's `Native`.
 struct WindowShared {
+    /// Before first show the window needs its full client area for the initial frame.
+    visible: Cell<Option<bool>>,
     /// Cleared synchronously on destruction, even while the driver is borrowed.
     hwnd: Cell<Option<NonNull<HWND__>>>,
     /// The focused editor's private input context, detached before destruction.
@@ -331,7 +333,13 @@ impl Platform for Win32 {
                 } else {
                     SW_SHOWNORMAL
                 };
+                // ShowWindow can synchronously hide or resize the window before it returns.
+                shared.visible.set(Some(true));
                 unsafe { _ = ShowWindow(hwnd, show) };
+                // Startup settings can suppress the first show without a visibility change.
+                if shared.visibility_changed() {
+                    shell.deliver(id, Input::Visibility);
+                }
             }
             WindowCall::Title(title) => unsafe {
                 SetWindowTextW(hwnd, PCWSTR(title.as_ptr())).ok().unwrap();
@@ -459,7 +467,11 @@ impl Platform for Win32 {
         // The placement can move the window to a monitor with another DPI.
         let dpi = unsafe { GetDpiForWindow(hwnd) };
         native.shared.dpi.set(dpi);
-        let (width, height) = client_size(hwnd);
+        let (width, height) = if native.shared.hidden() {
+            (0, 0)
+        } else {
+            client_size(hwnd)
+        };
         (Vector2::new(width as f32, height as f32), dpi as f32 / 96.0)
     }
 
@@ -638,6 +650,10 @@ impl Platform for Win32 {
             return Drawn::Skipped;
         };
         let native = &self.natives[index];
+        // A resize queued before the hide can still have a nonzero size.
+        if native.shared.hidden() {
+            return Drawn::Skipped;
+        }
         let Some(hwnd) = native.shared.hwnd.get() else {
             return Drawn::Skipped;
         };
@@ -775,6 +791,7 @@ fn create<C: Component>(
     initial: Option<WINDOWPLACEMENT>,
 ) -> Result<()> {
     let shared = Rc::new(WindowShared {
+        visible: Cell::new(None),
         hwnd: Cell::new(None),
         ime: Cell::new(core::ptr::null_mut()),
         access: RefCell::default(),
@@ -852,6 +869,19 @@ fn close(native: Native) {
 }
 
 impl WindowShared {
+    fn hidden(&self) -> bool {
+        self.visible.get() == Some(false)
+    }
+
+    fn visibility_changed(&self) -> bool {
+        let (Some(hwnd), Some(visible)) = (self.hwnd.get(), self.visible.get()) else {
+            return false;
+        };
+        let current = unsafe { IsWindowVisible(hwnd.as_ptr()) }.as_bool();
+        self.visible.set(Some(current));
+        current != visible
+    }
+
     fn set_icons(&self, hwnd: HWND, dpi: u32) {
         if let Some(icons) = window::Icons::load(dpi) {
             for (kind, icon) in [(ICON_BIG, icons.large), (ICON_SMALL, icons.small)] {
@@ -910,6 +940,12 @@ impl<C: Component> window::Handler for Port<C> {
             if external {
                 self.shell.destroyed(self.id);
             }
+            return None;
+        }
+        // A window hidden by its owner keeps its client size. Observe the completed
+        // change even during another message, and leave WM_SIZE to DefWindowProc.
+        if message == WM_WINDOWPOSCHANGED as u32 && self.shared.visibility_changed() {
+            self.shell.deliver(self.id, Input::Visibility);
             return None;
         }
         // Place the window in WM_CREATE so WS_MAXIMIZE uses the saved monitor. After
@@ -1049,7 +1085,7 @@ impl<C: Component> Port<C> {
         let busy = shell.busy();
 
         let (result, input) = match message as i32 {
-            WM_SIZE => {
+            WM_SIZE if !self.shared.hidden() => {
                 let width = (lparam & 0xffff) as f32;
                 let height = ((lparam >> 16) & 0xffff) as f32;
                 let scale = self.scale();

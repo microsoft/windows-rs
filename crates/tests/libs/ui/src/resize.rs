@@ -127,6 +127,90 @@ fn resize(hwnd: HWND) {
     }
 }
 
+fn client_size(hwnd: HWND) -> (i32, i32) {
+    let mut rect = RECT::default();
+    unsafe { GetClientRect(hwnd, &mut rect) }.ok().unwrap();
+    (rect.right, rect.bottom)
+}
+
+pub struct Hidden {
+    window: Option<HWND>,
+    restored: bool,
+    resize_first: bool,
+}
+
+impl Hidden {
+    pub fn new(resize_first: bool) -> Self {
+        Self {
+            window: None,
+            restored: false,
+            resize_first,
+        }
+    }
+}
+
+impl Component for Hidden {
+    type Message = ();
+
+    fn update(&mut self, (): (), _: &mut Context<Self>) {
+        if let Some(hwnd) = self.window {
+            self.restored = true;
+            unsafe { _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
+        } else {
+            self.window = Some(window_handle());
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let content = window(cx.responsive(|this: &Self, size, _| {
+            if let Some(hwnd) = this.window {
+                assert!(unsafe { IsWindowVisible(hwnd) }.as_bool());
+                if this.restored {
+                    let scale = unsafe { GetDpiForWindow(hwnd) } as f32 / 96.0;
+                    let pixels = (
+                        (size.x * scale).round() as i32,
+                        (size.y * scale).round() as i32,
+                    );
+                    assert_eq!(pixels, client_size(hwnd));
+                }
+            }
+            this.content().into()
+        }));
+        if self.restored {
+            content.into()
+        } else {
+            content.on_close(cx.callback(|_| ())).into()
+        }
+    }
+}
+
+impl Hidden {
+    fn content(&self) -> Drawing {
+        let hwnd = self.window;
+        let restored = self.restored;
+        let resize_first = self.resize_first;
+        drawing(move |_| unsafe {
+            let Some(hwnd) = hwnd else { return };
+            assert!(IsWindowVisible(hwnd).as_bool());
+            if !restored {
+                let original = client_size(hwnd);
+                // An unchanged frame keeps its drawing permit. The queued resize can draw
+                // immediately, before the posted close request shows the window again.
+                if resize_first {
+                    resize(hwnd);
+                }
+                _ = ShowWindow(hwnd, SW_HIDE);
+                assert!(!IsWindowVisible(hwnd).as_bool());
+                if !resize_first {
+                    resize(hwnd);
+                }
+                assert_ne!(client_size(hwnd), original);
+            }
+            PostMessageW(hwnd, WM_CLOSE as u32, 0, 0).ok().unwrap();
+        })
+    }
+}
+
 #[derive(Default)]
 pub struct Resize {
     window: Option<HWND>,

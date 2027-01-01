@@ -29,6 +29,19 @@ fn a_resize_covers_pending_damage_but_not_an_invalidation_during_drawing() {
 }
 
 #[test]
+fn a_hidden_window_defers_drawing_a_resize_until_shown() {
+    use std::io::Write;
+
+    for args in [&["--hidden"][..], &["--hidden", "--resize-first"]] {
+        let mut fixture = Fixture::start_args(args);
+        let mut input = fixture.child.stdin.take().unwrap();
+        writeln!(input, "{}", fixture.hwnd() as usize).unwrap();
+        fixture.request_close();
+        fixture.exited();
+    }
+}
+
+#[test]
 fn destroying_the_window_during_resize_or_paint_ends_the_turn() {
     resize_fixture("--destroy-on-resize");
     resize_fixture("--destroy-on-restyle");

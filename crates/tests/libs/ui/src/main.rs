@@ -630,6 +630,11 @@ fn main() -> Result<()> {
     if std::env::args().any(|arg| arg == "--resize") {
         return application.run(resize::Resize::default());
     }
+    if std::env::args().any(|arg| arg == "--hidden") {
+        return application.run(resize::Hidden::new(
+            std::env::args().any(|arg| arg == "--resize-first"),
+        ));
+    }
     if std::env::args().any(|arg| arg == "--destroy-on-resize") {
         return application.run(resize::Destroy::new(resize::Mode::Resize));
     }

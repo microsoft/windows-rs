@@ -843,6 +843,29 @@ fn a_busy_chain_keeps_its_frame_without_spinning_or_holding_back_another_window(
 }
 
 #[test]
+fn showing_after_a_hidden_surface_woke_retries_even_if_its_turn_has_passed() {
+    let (shell, log, _) = probe(2);
+    assert_eq!(shell.frame(), Next::Wait);
+    take(&log);
+    shell.driver.borrow_mut().platform.blocked = Some(MAIN);
+    shell.deliver(MAIN, Input::Paint);
+    assert_eq!(shell.frame(), Next::Wait);
+    shell.driver.borrow_mut().platform.pixels = Vector2::zero();
+    shell.deliver(MAIN, Input::Visibility);
+    shell.driver.borrow_mut().platform.blocked = None;
+    assert_eq!(shell.frame(), Next::Wait);
+    assert!(lines(&log, "draw").is_empty());
+
+    shell.driver.borrow_mut().platform.pixels = Vector2::new(200.0, 100.0);
+    reenter(&shell, "raise 1", 0, Input::Visibility);
+    shell.deliver(WindowId(1), Input::Paint);
+    assert_eq!(shell.frame(), Next::Frame);
+    assert_eq!(lines(&log, "draw"), ["draw 1"]);
+    assert_eq!(shell.frame(), Next::Wait);
+    assert_eq!(lines(&log, "draw"), ["draw 0"]);
+}
+
+#[test]
 fn device_loss_on_a_secondary_window_repaints_the_idle_window_too() {
     let (shell, log, _) = probe(2);
     run(&shell);
@@ -2180,6 +2203,46 @@ fn a_drawing_wakes_the_idle_window_at_its_earliest_request() {
         assert_eq!(shell.driver.borrow().platform.deadline, due.map(at));
         assert_eq!(lines(&log, "draw").len(), count);
     }
+}
+
+#[test]
+fn hiding_pauses_frame_requests_without_blocking_another_window_or_losing_damage() {
+    let log = Log::default();
+    let ui = fixed(|_| {
+        windows([
+            window(drawing(|draw| draw.request_frame_at(at(30)))),
+            window(label("Other")),
+        ])
+    });
+    let shell = Rc::new(Shell::new(ui, Fake::new(&log), Application::new("app")));
+    assert_eq!(shell.frame(), Next::Wait);
+    assert_eq!(shell.driver.borrow().platform.deadline, Some(at(30)));
+    take(&log);
+
+    let visible = |show| {
+        shell.driver.borrow_mut().platform.pixels = if show {
+            Vector2::new(200.0, 100.0)
+        } else {
+            Vector2::zero()
+        };
+        shell.deliver(MAIN, Input::Visibility);
+    };
+    visible(false);
+    assert_eq!(shell.frame(), Next::Wait);
+    assert_eq!(shell.driver.borrow().platform.deadline, None);
+    shell.driver.borrow_mut().platform.elapsed = Duration::from_millis(40);
+    shell.deliver(MAIN, Input::Paint);
+    shell.deliver(WindowId(1), Input::Paint);
+    assert_eq!(shell.frame(), Next::Wait);
+    assert_eq!(lines(&log, "draw"), ["draw 1"]);
+
+    visible(true);
+    assert_eq!(shell.frame(), Next::Frame);
+    assert_eq!(lines(&log, "draw"), ["draw 0"]);
+    visible(false);
+    assert_eq!(shell.frame(), Next::Wait);
+    assert_eq!(shell.driver.borrow().platform.deadline, None);
+    assert!(lines(&log, "draw").is_empty());
 }
 
 #[test]

@@ -180,7 +180,8 @@ impl Draw<'_> {
 
     /// Requests another paint without rebuilding the view or layout. Call on each frame to
     /// keep drawing animated content. This is independent of the system's animation preference.
-    /// Fully clipped drawings are not called; a zero-sized window suspends these requests.
+    /// Fully clipped drawings are not called. Hiding a window or sizing it to zero suspends
+    /// these requests until it is shown with a nonzero size.
     /// On Windows, native window movement pauses these frames.
     pub fn request_frame(&self) {
         self.repaint.set(Some(self.now));

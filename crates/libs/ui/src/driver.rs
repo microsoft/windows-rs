@@ -16,6 +16,8 @@ pub(crate) enum Input {
     },
     /// A new scale. The client size is read when it is applied.
     Rescale(f32),
+    /// Refresh the drawable area, which can change without a resize.
+    Visibility,
     Paint,
     /// The theme, caret blink, and animation settings.
     Settings,
@@ -89,7 +91,7 @@ pub(crate) trait Platform: Sized {
     /// The caret blink interval, idle timeout and whether animation is on.
     fn motion(&self) -> (Option<Duration>, Option<Duration>, bool);
     fn create(&mut self, id: WindowId, spec: WindowSpec);
-    /// Reads a window's client size in device pixels and its scale.
+    /// Reads a window's drawable client size in device pixels and its scale.
     fn refresh(&mut self, id: WindowId) -> (Vector2, f32);
     /// Shows a window created hidden.
     fn show(&mut self, id: WindowId, maximized: bool);
@@ -212,6 +214,12 @@ impl<C: Component, P: Platform> Shell<C, P> {
 
     /// Applies input in order once the current update and its requests are complete.
     pub fn deliver(self: &Rc<Self>, id: WindowId, input: Input) {
+        if matches!(input, Input::Visibility) {
+            // The new drawable area supersedes any resize still waiting to run layout.
+            self.inbox
+                .borrow_mut()
+                .retain(|(window, input)| *window != id || !matches!(input, Input::Resize { .. }));
+        }
         self.inbox.borrow_mut().push_back((id, input));
         self.drain();
     }
@@ -463,6 +471,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
                 driver.ui.invalidate(id);
                 driver.ui.prepare();
             }),
+            Input::Visibility => self.step(|driver| driver.refresh(id)),
             Input::Paint => self.step(|driver| driver.ui.invalidate(id)),
             Input::Settings => {
                 // Each top-level window receives the change; applying it again changes nothing.
@@ -739,7 +748,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
             self.ui.prepare();
             return Drawn::Skipped;
         };
-        // A minimized window has no area.
+        // A hidden or minimized window has no area.
         if size.x <= 0.0 || size.y <= 0.0 {
             return Drawn::Skipped;
         }

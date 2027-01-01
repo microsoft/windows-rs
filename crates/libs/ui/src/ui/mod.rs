@@ -188,7 +188,7 @@ impl WindowState {
         }
     }
 
-    /// Whether the window has area to lay out and draw; a minimized window has none.
+    /// A hidden or minimized window has no area to lay out and draw.
     fn has_area(&self) -> bool {
         self.size.x > 0.0 && self.size.y > 0.0
     }
@@ -327,6 +327,9 @@ impl<C: Component> Ui<C> {
         // One batch of measurement per tick, however many fields and windows are measuring.
         let mut batch = true;
         for w in 0..self.windows.len() {
+            if !self.windows[w].has_area() {
+                continue;
+            }
             self.windows[w].sync_tip();
             if self.windows[w].tip.id.is_some() && !self.windows[w].tip.shown {
                 let now = self.executor.now();
@@ -511,13 +514,17 @@ impl<C: Component> Ui<C> {
             .filter(|_| !self.requests.exit.get())
     }
 
+    fn drawable_windows(&self) -> impl Iterator<Item = &WindowState> {
+        self.windows.iter().filter(|window| window.has_area())
+    }
+
     /// When the host should next call [`tick`](Self::tick) if nothing else wakes it.
     pub fn deadline(&self) -> Option<Instant> {
         let now = self.executor.now();
         // Animations normally advance with each presented frame; this keeps them going when a
         // frame is not presented.
         let frame = self.animating().then(|| now + Glide::FRAME);
-        let windows = self.windows.iter().flat_map(|window| {
+        let windows = self.drawable_windows().flat_map(|window| {
             let tip = window.tip.due.filter(|_| !window.tip.shown);
             let blink =
                 if window.caret_bounds.is_some() || window.stale_frame || window.stale_layout {
@@ -525,7 +532,7 @@ impl<C: Component> Ui<C> {
                 } else {
                     None
                 };
-            let paint = window.repaint.filter(|&at| window.has_area() && at > now);
+            let paint = window.repaint.filter(|&at| at > now);
             [blink, tip, paint]
         });
         [self.executor.deadline(), frame]
@@ -552,9 +559,8 @@ impl<C: Component> Ui<C> {
     /// Whether an animation needs another frame as soon as the display can show it, or text is
     /// still being measured, a batch each tick across all windows.
     pub fn animating(&self) -> bool {
-        (self.windows.iter()).any(|window| {
-            window.measuring
-                || (window.animating(self.executor.now()) && !window.waiting && window.has_area())
+        self.drawable_windows().any(|window| {
+            window.measuring || (window.animating(self.executor.now()) && !window.waiting)
         })
     }
 
@@ -600,7 +606,7 @@ impl<C: Component> Ui<C> {
     /// Whether a window's text is still being measured, a batch each tick.
     #[cfg(feature = "testing")]
     pub fn measuring(&self) -> bool {
-        self.windows.iter().any(|window| window.measuring)
+        self.drawable_windows().any(|window| window.measuring)
     }
 
     /// Sets the client size in device-independent pixels.
@@ -608,9 +614,14 @@ impl<C: Component> Ui<C> {
         let Some(w) = self.find(id) else {
             return;
         };
-        if self.windows[w].size != size {
-            self.windows[w].size = size;
-            self.windows[w].stale_layout = true;
+        let window = &mut self.windows[w];
+        if window.size != size {
+            window.size = size;
+            window.stale_layout = true;
+            // A surface wake can arrive while there is nothing to draw. Retry on restore.
+            if !window.has_area() {
+                window.waiting = false;
+            }
         }
     }
 

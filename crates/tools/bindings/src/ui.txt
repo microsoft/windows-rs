@@ -46,6 +46,7 @@
     GetActiveWindow
     GlobalSize
     IsIconic
+    IsWindowVisible
     IsZoomed
     GetSystemMenu
     GetMenuState
@@ -251,6 +252,7 @@
     WM_SYSKEYUP
     WM_SYSCOLORCHANGE
     WM_TIMER
+    WM_WINDOWPOSCHANGED
     WPF_RESTORETOMAXIMIZED
     WNDCLASSW
     WS_EX_NOREDIRECTIONBITMAP
