@@ -323,6 +323,8 @@ fn main() {
         .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("resize.rs"))
         .filters([
             "DestroyWindow",
+            "GetClientRect",
+            "GetDpiForWindow",
             "GetWindowLongW",
             "GWL_EXSTYLE",
             "WS_EX_TOPMOST",
