@@ -36,11 +36,9 @@ pub fn home(cx: &ViewContext<Gallery>) -> Element {
 /// The page list is one Tab stop. Arrow keys move focus without leaving the current example.
 pub fn navigation(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Stack {
     let filter = gallery.filter.text.trim().to_lowercase();
-    let mut search = row().padding(8.0).child(
-        gallery
-            .filter
-            .view(&cx.child(|g: &Gallery| &g.filter, Message::Filter)),
-    );
+    let mut search = row()
+        .padding(8.0)
+        .child(cx.view(gallery, |g| &g.filter, Message::Filter));
     let link = |page: Page| {
         nav_item(page.title(), page == gallery.page)
             .key(page as usize)

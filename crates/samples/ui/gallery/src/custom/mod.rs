@@ -35,25 +35,15 @@ const TOPPINGS: [&str; 12] = [
 
 pub fn number_box_page(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Element {
     let boxes = wrap_panel(24.0)
-        .child(
-            gallery
-                .quantity
-                .view(&cx.child(|g: &Gallery| &g.quantity, Message::Quantity)),
-        )
-        .child(
-            gallery
-                .weight
-                .view(&cx.child(|g: &Gallery| &g.weight, Message::Weight)),
-        );
+        .child(cx.view(gallery, |g| &g.quantity, Message::Quantity))
+        .child(cx.view(gallery, |g| &g.weight, Message::Weight));
     let (quantity, weight) = (gallery.quantity.value, gallery.weight.value);
     let total = label(format!("{quantity} at {weight} kg each"));
     cards([card("Whole numbers and tenths").child(boxes).child(total)])
 }
 
 pub fn date_picker_page(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Element {
-    let picker = gallery
-        .delivery
-        .view(&cx.child(|g: &Gallery| &g.delivery, Message::Delivery));
+    let picker = cx.view(gallery, |g| &g.delivery, Message::Delivery);
     let chosen = match gallery.delivery.date {
         Some(date) if date < Date::today() => format!("{} is in the past", date.long()),
         Some(date) => format!("Delivered on {}", date.long()),
@@ -63,9 +53,7 @@ pub fn date_picker_page(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Element
 }
 
 pub fn search_box_page(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Element {
-    let search = gallery
-        .search
-        .view(&cx.child(|g: &Gallery| &g.search, Message::Search));
+    let search = cx.view(gallery, |g| &g.search, Message::Search);
     let text = gallery.search.text.to_lowercase();
     let found: Vec<_> = TOPPINGS
         .into_iter()
