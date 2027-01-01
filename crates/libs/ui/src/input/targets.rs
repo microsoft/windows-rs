@@ -33,11 +33,11 @@ pub(crate) struct ListTarget {
     row_height: f32,
     scrollbar: Option<Scrollbar>,
     scrollbar_x: Option<Scrollbar>,
-    rows: Rc<[RowTarget]>,
+    entries: Rc<[EntryTarget]>,
 }
 
 #[derive(Debug)]
-struct RowTarget {
+struct EntryTarget {
     index: usize,
     key: ElementKey,
     top: f32,
@@ -47,12 +47,19 @@ struct RowTarget {
 impl ListTarget {
     /// Hit the submitted row edges, including any rounding to device pixels.
     pub(super) fn row_at(&self, point: Vector2) -> Option<(usize, ElementKey)> {
+        self.entry_at(point)
+            .filter(|(_, key)| !matches!(key, ElementKey::Group(_)))
+    }
+
+    pub(super) fn entry_at(&self, point: Vector2) -> Option<(usize, ElementKey)> {
         if !contains(&self.viewport, point) {
             return None;
         }
-        let index = self.rows.partition_point(|row| row.bottom <= point.y);
-        let row = self.rows.get(index)?;
-        (row.top <= point.y).then_some((row.index, row.key))
+        let index = self
+            .entries
+            .partition_point(|entry| entry.bottom <= point.y);
+        let entry = self.entries.get(index)?;
+        (entry.top <= point.y).then_some((entry.index, entry.key))
     }
 
     /// The scrollbar under a point.
@@ -436,13 +443,14 @@ impl ListTarget {
             row_height: list.row_height,
             scrollbar: vertical.scrollbar,
             scrollbar_x: horizontal.scrollbar,
-            rows: list
-                .rows(children)
-                .map(|(index, row)| RowTarget {
-                    index,
-                    key: row.key.unwrap(),
-                    top: row.bounds.top,
-                    bottom: row.bounds.bottom,
+            entries: list
+                .entries()
+                .zip(list.split(children).1)
+                .map(|(entry, child)| EntryTarget {
+                    index: entry.index,
+                    key: child.key.unwrap(),
+                    top: child.bounds.top,
+                    bottom: child.bounds.bottom,
                 })
                 .collect(),
         }

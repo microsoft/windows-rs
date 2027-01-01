@@ -688,7 +688,12 @@ fn paint_list(
     }
     painter.surface.clip(list.scroll.viewport, &mut || {
         let styles = &list.source.styles;
-        for (index, row) in list.rows(children) {
+        for (entry, row) in list.entries().zip(list.split(children).1) {
+            if entry.part == ListPart::Header {
+                paint_node(painter, row, inherited);
+                continue;
+            }
+            let index = entry.index;
             let selected = list.selected == Some(index);
             let interaction = if hovered == Some(index) {
                 Interaction::Hover

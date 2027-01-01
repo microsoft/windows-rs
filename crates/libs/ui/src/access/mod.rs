@@ -541,7 +541,7 @@ impl AccessTree {
         };
         match &node.kind {
             NodeKind::List(list) => {
-                let (header, _) = list.split(&node.children);
+                let (header, rows) = list.split(&node.children);
                 let first = self.nodes.len();
                 if let Some(header) = header {
                     let band = list.header_band(visible);
@@ -555,7 +555,12 @@ impl AccessTree {
                     self.nodes[parent].grid = Some((list.count, columns));
                 }
                 let visible = intersect(list.scroll.viewport, visible);
-                for (index, child) in list.rows(&node.children) {
+                for (entry, child) in list.entries().zip(rows) {
+                    if entry.part == ListPart::Header {
+                        self.walk(child, parent, visible, old, layer, inherited);
+                        continue;
+                    }
+                    let index = entry.index;
                     let selected = list.selected == Some(index);
                     if selected {
                         self.nodes[parent].selected_key = child.key;

@@ -30,7 +30,7 @@ Search the Gallery by page name. Each link below goes to the code for that examp
 | Page | Try it |
 | --- | --- |
 | [Lists](gallery/src/lists.rs) | Filter 100,000 rows and keep the selected number. |
-| [Inbox](gallery/src/inbox.rs) | Scroll away, then focus the list to reveal the selected message. |
+| [Inbox](gallery/src/inbox.rs) | Filter 3,000 messages by read status and keep them grouped by date. |
 | [Flyouts](gallery/src/flyouts.rs) | Toggle an option, then choose a format to close the flyout. |
 | [Theme](gallery/src/theme.rs) | Change the palette and spacing across the app. |
 | [Build your own](gallery/src/custom) | Build a date picker, search box or progress ring. |

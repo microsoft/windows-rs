@@ -1230,7 +1230,7 @@ impl<C: Component> Ui<C> {
                 if let NodeKind::List(list) = &node.kind
                     && !window.stale_layout
                 {
-                    assert_eq!(list.indices().count(), list.split(&node.children).1.len());
+                    assert_eq!(list.entries().count(), list.split(&node.children).1.len());
                     let mut previous = None;
                     for (index, row) in list.rows(&node.children) {
                         assert!(index < list.count && previous.is_none_or(|i| i < index));

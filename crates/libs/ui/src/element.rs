@@ -75,6 +75,7 @@ pub struct Key(pub u64);
 pub(crate) enum ElementKey {
     Explicit(Key),
     Index(usize),
+    Group(usize),
 }
 
 impl From<u64> for Key {
@@ -374,6 +375,13 @@ pub(crate) struct ListRows {
     pub builder: Builder<(usize, Option<TreeRow>)>,
     pub find: Option<Builder<Key, Option<usize>>>,
     pub styles: RowStyles,
+    pub groups: Option<Rc<ListGroups>>,
+}
+
+pub(crate) struct ListGroups {
+    pub starts: Box<[usize]>,
+    pub height: f32,
+    pub title: Box<dyn Fn(usize) -> String>,
 }
 
 pub(crate) struct ListData {
@@ -1934,6 +1942,36 @@ pub struct List {
 framed!(List);
 
 impl List {
+    /// Inserts a scrolling text header before each row in `starts`. The list calls `title`
+    /// with the row index when it builds the header. Headers have their own height and are
+    /// neither selectable nor included in row indices, keyboard navigation or the item count.
+    ///
+    /// # Panics
+    ///
+    /// The indices must be in range and strictly increasing.
+    pub fn group_headers(
+        mut self,
+        starts: impl IntoIterator<Item = usize>,
+        height: f32,
+        title: impl Fn(usize) -> String + 'static,
+    ) -> Self {
+        let starts: Box<[_]> = starts.into_iter().collect();
+        assert!(
+            starts.last().is_none_or(|&i| i < self.data.count)
+                && starts.windows(2).all(|pair| pair[0] < pair[1]),
+            "group starts must be strictly increasing row indices within the list"
+        );
+        let height = extent(height);
+        self.data.rows.groups = (!starts.is_empty() && height > 0.0).then(|| {
+            Rc::new(ListGroups {
+                starts,
+                height,
+                title: Box::new(title),
+            })
+        });
+        self
+    }
+
     /// Finds the current index of a row by its explicit key, or `None` if it was removed.
     /// Use [`ViewContext::builder`] to look up the key in the component's current data.
     ///
@@ -2107,6 +2145,7 @@ impl<C: Component> ViewContext<C> {
                 rows: Box::new(ListRows {
                     builder: rows,
                     find: None,
+                    groups: None,
                     styles: RowStyles {
                         row: Styles {
                             hover: Style::new().fill(Color::SubtleFillHover),

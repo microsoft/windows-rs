@@ -93,8 +93,7 @@ impl WindowState {
                     }
                     continue;
                 }
-                let index = list.row_index(position).unwrap();
-                let row = list.row_start(index);
+                let row = list.child_start(position).unwrap();
                 let inset = rect.top - content.top;
                 let extent = list.extent();
                 let scroll = &mut list.scroll;
@@ -157,8 +156,7 @@ impl WindowState {
                         if index >= list.count {
                             return;
                         }
-                        let top = list.row_start(index);
-                        let height = (list.row_start(index + 1) - top) as f32;
+                        let (top, height) = list.reveal_row(index);
                         if height <= 0.0 {
                             return;
                         }
@@ -275,7 +273,7 @@ fn shown_tall(root: &Tree, id: NodeId, rect: Rect, size: Vector2) -> Option<bool
             }
             NodeKind::List(list) => {
                 let position = node.children.iter().position(|c| c.id == child.id)?;
-                let row = list.row_start(list.row_index(position)?);
+                let row = list.child_start(position)?;
                 (&list.scroll, Some(row))
             }
             _ => continue,

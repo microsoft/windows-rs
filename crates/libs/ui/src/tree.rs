@@ -228,6 +228,35 @@ pub(crate) fn scrollbar(track: Rect, axis: Axis, content: f64, offset: f64) -> O
     })
 }
 
+/// A group header sorts immediately before its first row, without taking a row index.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct ListEntry {
+    pub index: usize,
+    pub part: ListPart,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum ListPart {
+    Header,
+    Row,
+}
+
+impl ListEntry {
+    fn header(index: usize) -> Self {
+        Self {
+            index,
+            part: ListPart::Header,
+        }
+    }
+
+    fn row(index: usize) -> Self {
+        Self {
+            index,
+            part: ListPart::Row,
+        }
+    }
+}
+
 pub(crate) struct ListState {
     pub count: usize,
     pub row_height: f32,
@@ -240,12 +269,31 @@ pub(crate) struct ListState {
     pub scroll: ScrollState,
     /// Whether the first child is the header rather than a row.
     pub header: bool,
-    /// One index per row child, in list order, even across gaps.
-    realized: Vec<usize>,
+    /// One entry per scrolling child, in list order, even across gaps.
+    realized: Vec<ListEntry>,
     current: bool,
 }
 
 impl ListState {
+    fn build_header(&self, index: usize) -> Element {
+        let groups = self.source.groups.as_ref().unwrap();
+        let title = (groups.title)(index);
+        let mut header: Element = row()
+            .role(Role::Text)
+            .name(&title)
+            .align(Align::Center)
+            .padding_xy(Metric::ControlPaddingX, 0.0)
+            .child(
+                label("")
+                    .span(span(title).semibold())
+                    .color(Color::AccentText)
+                    .ellipsis(),
+            )
+            .into();
+        header.key = Some(ElementKey::Group(index));
+        header
+    }
+
     fn build(&self, component: &dyn Any, index: usize) -> Element {
         let mut row = self
             .source
@@ -285,17 +333,27 @@ impl ListState {
         ids: &mut Ids,
         scope: Scope,
     ) {
-        let visible = self.visible();
-        if self.current && self.indices().eq(visible.clone()) {
-            return;
-        }
-        let mut wanted: Vec<_> = visible.clone().collect();
+        let mut wanted = {
+            let entries = self.visible_entries();
+            if self.current && self.entries().eq(entries.clone()) {
+                return;
+            }
+            let mut wanted = Vec::with_capacity(self.realized.len());
+            wanted.extend(entries);
+            wanted
+        };
+        let visible = wanted.first().copied().zip(wanted.last().copied());
         let mut checked = HashMap::new();
         let mut focused_row = None;
-        for (index, row) in self.realized.iter().copied().zip(self.split(children).1) {
-            if self.current && visible.contains(&index) {
+        for (&entry, row) in self.realized.iter().zip(self.split(children).1) {
+            if entry.part == ListPart::Header
+                || self.current
+                    && visible.is_some_and(|(first, last)| (first..=last).contains(&entry))
+                    && (!self.subpixel_rows() || wanted.binary_search(&entry).is_ok())
+            {
                 continue;
             }
+            let index = entry.index;
             if changes.focused.is_some_and(|id| row.find(id).is_some()) {
                 focused_row = row.key;
             } else if row.top_popup().is_none() {
@@ -326,32 +384,47 @@ impl ListState {
             } else {
                 continue;
             };
-            if !visible.contains(&index) {
-                wanted.insert(wanted.partition_point(|&i| i < index), index);
+            let entry = ListEntry::row(index);
+            if let Err(at) = wanted.binary_search(&entry) {
+                wanted.insert(at, entry);
             }
         }
         if self.current && self.realized == wanted {
             return;
         }
-        let old = children.split_off(self.header as usize);
+        let old = if self.header {
+            children.split_off(1)
+        } else {
+            std::mem::take(children)
+        };
+        children.reserve_exact(wanted.len());
         let (retained, rebuild) = if self.current {
             (old, Vec::new())
         } else {
             (Vec::new(), old)
         };
         let mut take = match_siblings(rebuild, |node| node.key, "sibling");
-        let mut retained = self.realized.iter().copied().zip(retained).peekable();
-        for &index in &wanted {
-            while retained.next_if(|&(i, _)| i < index).is_some() {}
-            let row = if let Some((_, row)) = retained.next_if(|&(i, _)| i == index) {
+        // Peek at the entry, not the whole node. Move a retained child only on a match.
+        let mut previous = self.realized[..retained.len()].iter().copied().peekable();
+        let mut retained = retained.into_iter();
+        for &entry in &wanted {
+            while previous.next_if(|&i| i < entry).is_some() {
+                retained.next();
+            }
+            let row = if previous.next_if_eq(&entry).is_some() {
+                let row = retained.next().unwrap();
                 if matches!(row.key, Some(ElementKey::Explicit(_))) {
                     take(row.key);
                 }
                 row
             } else {
-                let element = checked
-                    .remove(&index)
-                    .unwrap_or_else(|| self.build(component, index));
+                let index = entry.index;
+                let element = match entry.part {
+                    ListPart::Header => self.build_header(index),
+                    ListPart::Row => checked
+                        .remove(&index)
+                        .unwrap_or_else(|| self.build(component, index)),
+                };
                 reconcile(take(element.key), element, ids, scope)
             };
             if row.key == focused_row {
@@ -390,8 +463,11 @@ impl ListState {
     /// Rows can change without layout while minimized. Keep their height in f64 so large
     /// lists don't lose whole pixels.
     pub fn extent(&self) -> f64 {
-        let height = self.row_start(self.count);
         let room = self.scroll.viewport.height() as f64;
+        if self.row_height <= 0.0 {
+            return room;
+        }
+        let height = self.boundary(self.count, self.starts().len()) / self.scroll.scale as f64;
         if (height - room) * self.scroll.scale as f64 >= 0.5 {
             height
         } else {
@@ -407,7 +483,7 @@ impl ListState {
         }
     }
 
-    pub fn indices(&self) -> impl Iterator<Item = usize> + '_ {
+    pub fn entries(&self) -> impl Iterator<Item = ListEntry> + '_ {
         let indices = if self.current {
             self.realized.as_slice()
         } else {
@@ -417,12 +493,18 @@ impl ListState {
     }
 
     pub fn rows<'a>(&'a self, children: &'a [Node]) -> impl Iterator<Item = (usize, &'a Node)> {
-        self.indices().zip(&children[self.header as usize..])
+        self.entries()
+            .zip(self.split(children).1)
+            .filter_map(|(entry, child)| {
+                (entry.part == ListPart::Row).then_some((entry.index, child))
+            })
     }
 
-    pub fn row_index(&self, position: usize) -> Option<usize> {
-        self.indices()
-            .nth(position.checked_sub(self.header as usize)?)
+    pub fn child_start(&self, position: usize) -> Option<f64> {
+        let entry = self
+            .entries()
+            .nth(position.checked_sub(self.header as usize)?)?;
+        Some(self.entry_bounds(entry).start)
     }
 
     /// The header and the rows among a list's children.
@@ -444,36 +526,185 @@ impl ListState {
         (Some(header), rows)
     }
 
-    /// The range spanning the first and last painted rows.
-    pub fn visible(&self) -> Range<usize> {
-        let scale = self.scroll.scale as f64;
-        let pixels = (self.scroll.viewport.height() as f64 * scale).round();
-        if self.row_height <= 0.0 || self.count == 0 || pixels <= 0.0 {
-            return 0..0;
-        }
-        // Locate the row at the pixel center, resolving a tie with the actual boundary.
-        let row_at = |pixel: f64| {
-            let index = ((pixel + 0.5) / (self.row_height as f64 * scale)) as usize;
-            if self.row_pixel(index) > pixel {
-                index.saturating_sub(1)
-            } else {
-                index
-            }
-        };
-        let offset = self.scroll.content_pixels(self.scroll.offset);
-        let first = row_at(offset);
-        let last = row_at(offset + pixels - 1.0).saturating_add(1);
-        first.min(self.count)..last.min(self.count)
+    fn starts(&self) -> &[usize] {
+        self.source.groups.as_ref().map_or(&[], |g| &g.starts)
     }
 
-    fn row_pixel(&self, index: usize) -> f64 {
-        self.scroll
-            .content_pixels(index as f64 * self.row_height as f64)
+    fn viewport_pixels(&self) -> Range<f64> {
+        let top = self.scroll.content_pixels(self.scroll.offset);
+        top..top
+            + self
+                .scroll
+                .content_pixels(self.scroll.viewport.height() as f64)
+    }
+
+    fn visible_entries(&self) -> impl Iterator<Item = ListEntry> + Clone + '_ {
+        let view = self.viewport_pixels();
+        let mut visible = self.visible();
+        let subpixel = self.subpixel_rows();
+        let mut pixel = view.start;
+        std::iter::from_fn(move || {
+            if !subpixel && self.source.groups.is_none() {
+                return visible.next().map(ListEntry::row);
+            }
+            if visible.is_empty() || pixel >= view.end {
+                return None;
+            }
+            let index = visible.start;
+            let [_, row, end] = self.row_edges(index);
+            let entry = if pixel < row {
+                pixel = row;
+                ListEntry::header(index)
+            } else {
+                debug_assert!(
+                    end > pixel,
+                    "row {index} does not advance past pixel {pixel}"
+                );
+                pixel = end;
+                visible.start += 1;
+                ListEntry::row(index)
+            };
+            // Rounding can collapse a whole run of rows between visible headers.
+            if subpixel && pixel < view.end {
+                visible.start = self.row_at(pixel);
+            }
+            Some(entry)
+        })
+    }
+
+    /// The range spanning the first and last painted rows, including their group headers.
+    pub fn visible(&self) -> Range<usize> {
+        let view = self.viewport_pixels();
+        if self.row_height <= 0.0 || self.count == 0 || view.is_empty() {
+            return 0..0;
+        }
+        let first = self.row_at(view.start);
+        let last = self.row_at(view.end - 1.0).saturating_add(1);
+        first..last.min(self.count)
+    }
+
+    fn subpixel_rows(&self) -> bool {
+        self.row_height * self.scroll.scale <= 1.0
+    }
+
+    /// Find the last header at or above the pixel, then search its uniform row grid.
+    /// Pixels inside a header belong to its first row for navigation.
+    fn row_at(&self, pixel: f64) -> usize {
+        fn partition(mut range: Range<usize>, before: impl Fn(usize) -> bool) -> usize {
+            while !range.is_empty() {
+                let mid = range.start + range.len() / 2;
+                if before(mid) {
+                    range.start = mid + 1;
+                } else {
+                    range.end = mid;
+                }
+            }
+            range.start
+        }
+        let starts = self.starts();
+        if !starts.is_empty() || self.subpixel_rows() {
+            let headers = partition(0..starts.len(), |i| self.boundary(starts[i], i) <= pixel);
+            let first = starts[..headers].last().copied().unwrap_or(0);
+            let end = starts.get(headers).copied().unwrap_or(self.count);
+            // Search the rounded bottoms. Subtracting a header's height from the pixel
+            // center can lose the difference between adjacent rows.
+            return partition(first..end, |i| self.boundary(i + 1, headers) <= pixel);
+        }
+        // Resolve a pixel-center tie with the same rounding used by layout.
+        let mut index =
+            ((pixel + 0.5) / (self.row_height as f64 * self.scroll.scale as f64)) as usize;
+        if self.boundary(index, 0) > pixel {
+            index = index.saturating_sub(1);
+        }
+        index.min(self.count)
+    }
+
+    pub fn page(&self, index: usize, down: bool) -> usize {
+        if self.source.groups.is_none() || self.row_height <= 0.0 {
+            let rows = if self.row_height > 0.0 {
+                ((self.scroll.viewport.height() / self.row_height) as usize).max(1)
+            } else {
+                1
+            };
+            return if down {
+                index.saturating_add(rows)
+            } else {
+                index.saturating_sub(rows)
+            };
+        }
+        // With headers, move to the last or first complete row, then by a page.
+        let view = self.viewport_pixels();
+        let page = view.end - view.start;
+        if down {
+            let last = |bottom| self.row_at(bottom).saturating_sub(1);
+            let edge = last(view.end);
+            if edge > index {
+                edge
+            } else {
+                last(view.end + page).max(index + 1)
+            }
+        } else {
+            let first = |top| {
+                let i = self.row_at(top);
+                i + usize::from(self.row_edges(i)[1] < top)
+            };
+            let edge = first(view.start);
+            if edge < index {
+                edge
+            } else {
+                first(view.start - page).min(index.saturating_sub(1))
+            }
+        }
     }
 
     /// Round cumulative boundaries, not the row height or the scrolled position.
-    pub fn row_start(&self, index: usize) -> f64 {
-        self.row_pixel(index) / self.scroll.scale as f64
+    fn boundary(&self, rows: usize, headers: usize) -> f64 {
+        let inset = self
+            .source
+            .groups
+            .as_ref()
+            .map_or(0.0, |g| headers as f64 * g.height as f64);
+        self.scroll
+            .content_pixels(rows as f64 * self.row_height as f64 + inset)
+    }
+
+    /// Header top, row top and row bottom in content pixels. Without a header the tops coincide.
+    fn row_edges(&self, index: usize) -> [f64; 3] {
+        match self.starts().binary_search(&index) {
+            Ok(before) => [
+                self.boundary(index, before),
+                self.boundary(index, before + 1),
+                self.boundary(index + 1, before + 1),
+            ],
+            Err(before) => {
+                let top = self.boundary(index, before);
+                [top, top, self.boundary(index + 1, before)]
+            }
+        }
+    }
+
+    pub fn entry_bounds(&self, entry: ListEntry) -> Range<f64> {
+        let index = entry.index;
+        let scale = self.scroll.scale as f64;
+        if self.source.groups.is_none() {
+            return self.boundary(index, 0) / scale..self.boundary(index + 1, 0) / scale;
+        }
+        let [header, row, bottom] = self.row_edges(index);
+        if entry.part == ListPart::Header {
+            header / scale..row / scale
+        } else {
+            row / scale..bottom / scale
+        }
+    }
+
+    pub fn reveal_row(&self, index: usize) -> (f64, f32) {
+        let scale = self.scroll.scale as f64;
+        let [header, row, bottom] = self.row_edges(index);
+        let room = self
+            .scroll
+            .content_pixels(self.scroll.viewport.height() as f64);
+        let top = if bottom - header <= room { header } else { row };
+        (top / scale, ((bottom - top) / scale) as f32)
     }
 }
 

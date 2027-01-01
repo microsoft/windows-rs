@@ -746,8 +746,28 @@ impl Input {
             return;
         };
         let path = outward(path);
-        if let Some(point) = point {
-            self.context_row(point, root, effects);
+        if let Some(point) = point
+            && let Some(Target {
+                id,
+                kind: TargetKind::List(list),
+                ..
+            }) = self.hit(point, root)
+            && list.scrollbar_at(point).is_none()
+            && let Some((index, key)) = list.entry_at(point)
+        {
+            // A passive group header must not offer commands for the selected row.
+            if matches!(key, ElementKey::Group(_)) {
+                return;
+            }
+            let id = *id;
+            if let Some(node) = root.find(id).filter(|node| node.accepts_pointer()) {
+                if node.is_focusable() {
+                    self.set_focus(Some((id, 0)));
+                    self.focus_visible = false;
+                }
+                self.row_press = None;
+                effects.rows.push((id, index, key, false));
+            }
         }
         for pair in path.windows(2) {
             let (child, popup) = (pair[0], pair[1]);
@@ -767,36 +787,6 @@ impl Input {
                 return;
             }
         }
-    }
-
-    /// Focuses the list under a context request and selects the row at the point, unless an
-    /// element in the row that takes the pointer is under it. Context regions and listeners in
-    /// the row do not take the pointer, so a row's own context menu acts on that row.
-    fn context_row(&mut self, point: Vector2, root: &Tree, effects: &mut Effects) {
-        let Some(Target {
-            id,
-            kind: TargetKind::List(list),
-            ..
-        }) = self.hit(point, root)
-        else {
-            return;
-        };
-        let id = *id;
-        if list.scrollbar_at(point).is_some() {
-            return;
-        }
-        let Some((index, key)) = list.row_at(point) else {
-            return;
-        };
-        let Some(node) = root.find(id).filter(|node| node.accepts_pointer()) else {
-            return;
-        };
-        if node.is_focusable() {
-            self.set_focus(Some((id, 0)));
-            self.focus_visible = false;
-        }
-        self.row_press = None;
-        effects.rows.push((id, index, key, false));
     }
 
     /// Performs a request from assistive technology on an element, if it still accepts it.

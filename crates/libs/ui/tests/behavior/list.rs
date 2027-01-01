@@ -2,6 +2,160 @@ use super::*;
 use std::cell::Cell;
 use std::rc::Rc;
 
+// WinUI 2.6.4 ListView with IsTabStop off on ListViewHeaderItem: Down from the last
+// item in a group selects the next item. Group headers don't count as items.
+#[test]
+fn group_headers_scroll_with_rows_but_are_not_items() {
+    let mut ui = app(|cx| {
+        cx.list(4, 40.0, |_, i, _| label(format!("Item {i}")).into())
+            .group_headers([0, 2], 24.0, |i| format!("Group {i}"))
+            .selected(Some(1))
+            .on_select(cx.callback(|i| i as u32))
+            .on_invoke(cx.callback(|i| 10 + i as u32))
+            .into()
+    });
+    let header = ui.find(Query::name("Group 2"));
+    assert!(!header.is_focusable());
+    assert_eq!(header.selected(), None);
+    assert_eq!(header.bounds().top, 104.0);
+    assert_eq!(header.bounds().bottom, 128.0);
+    ui.double_click(Query::name("Group 2"));
+    assert!(ui.component().clicks.is_empty());
+    ui.focus(Query::role(Role::List));
+    ui.key(VirtualKey::Down);
+    assert_eq!(ui.component().clicks, [2]);
+    let row = ui.find(Query::name("Item 2").and(Query::role(Role::ListItem)));
+    assert_eq!(row.position(), Some((3, 4)));
+    assert_eq!(row.bounds().top, header.bounds().bottom);
+    ui.double_click(Query::name("Item 2").and(Query::role(Role::ListItem)));
+    assert_eq!(ui.component().clicks.last(), Some(&12));
+}
+
+#[test]
+fn paging_a_grouped_list_counts_the_space_taken_by_headers() {
+    // WinUI 2.6.4 ListView, six pairs with non-sticky, non-focusable headers.
+    // Page Down reaches the last complete row, then the end of the next page.
+    struct Groups(usize);
+    impl Component for Groups {
+        type Message = usize;
+        fn update(&mut self, index: usize, _: &Context<Self>) {
+            self.0 = index;
+        }
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
+            cx.list(12, 40.0, |_, i, _| label(format!("Item {i}")).into())
+                .group_headers([0, 2, 4, 6, 8, 10], 48.0, |i| format!("Group {i}"))
+                .selected(Some(self.0))
+                .on_select(cx.callback(|i| i))
+                .into()
+        }
+    }
+    let mut ui = Harness::new(Groups(1)).size(300.0, 320.0).scale(1.5);
+    ui.focus(Query::role(Role::List));
+    for (key, index) in [
+        (VirtualKey::PageDown, 3),
+        (VirtualKey::PageDown, 9),
+        (VirtualKey::PageUp, 5),
+        (VirtualKey::PageUp, 0),
+    ] {
+        ui.key(key);
+        assert_eq!(ui.component().0, index);
+        let focused = ui.focused().unwrap();
+        assert!(focused.bounds().top >= 0.0 && focused.bounds().bottom <= 320.0);
+    }
+}
+
+#[test]
+fn a_half_pixel_header_does_not_hide_the_first_painted_row() {
+    let ui = app(|cx| {
+        cx.list(101, 1e-18, |_, i, _| label(format!("Item {i}")).into())
+            .group_headers([0], 0.5, |_| panic!("header rounds to zero"))
+            .into()
+    });
+    let rows = ui.find_all(&Query::role(Role::ListItem));
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].bounds().height(), 1.0);
+}
+
+#[test]
+fn visible_headers_do_not_realize_the_collapsed_rows_between_them() {
+    let ui = app(|cx| {
+        cx.list(100_001, 0.000001, |_, i, _| {
+            panic!("built invisible row {i}")
+        })
+        .group_headers([0, 100_000], 40.0, |i| format!("Group {i}"))
+        .into()
+    });
+    assert_eq!(ui.find(Query::name("Group 0")).bounds().bottom, 40.0);
+    assert_eq!(ui.find(Query::name("Group 100000")).bounds().top, 40.0);
+}
+
+#[test]
+fn group_headers_are_built_only_when_they_cover_pixels() {
+    let ui = app(|cx| {
+        cx.list(5, 30.0, |_, i, _| label(format!("Item {i}")).into())
+            .group_headers([1, 2, 3, 4], 0.25, |i| {
+                assert_eq!(i, 3, "built a header rounded to zero pixels");
+                format!("Group {i}")
+            })
+            .into()
+    });
+    assert_eq!(ui.find(Query::name("Item 0")).bounds().top, 0.0);
+    assert_eq!(ui.find(Query::name("Item 3")).bounds().top, 91.0);
+    assert_eq!(ui.find(Query::name("Item 4")).bounds().top, 121.0);
+}
+
+#[test]
+fn a_focused_row_survives_when_only_its_header_is_visible() {
+    let mut ui = app(|cx| {
+        cx.list(4, 40.0, |_, i, _| {
+            row().child(button(format!("Open {i}"))).into()
+        })
+        .group_headers([1], 24.0, |_| "Yesterday".into())
+        .into()
+    })
+    .size(300.0, 60.0);
+    let list = || Query::role(Role::List);
+    ui.wheel(list(), -0.5);
+    let button = ui.find(Query::role(Role::Button).and(Query::name("Open 1")));
+    ui.focus(&button);
+    ui.wheel(list(), 1.0);
+    assert!(ui.find(Query::name("Yesterday")).is_visible());
+    assert!(!ui.find(&button).is_visible());
+    assert!(ui.find(&button).is_focused());
+    ui.wheel(list(), -0.5);
+    assert!(ui.find(&button).is_visible());
+    assert!(ui.find(&button).is_focused());
+}
+
+#[test]
+fn a_visible_header_does_not_build_its_offscreen_row() {
+    let mut ui = app(|cx| {
+        column()
+            .child(
+                cx.list(100_000, 40.0, |_, i, _| {
+                    assert!(matches!(i, 0 | 99_998 | 99_999), "built row {i}");
+                    label(format!("Item {i}")).into()
+                })
+                .group_headers([0, 1, 50_000, 99_999], 24.0, |i| {
+                    assert_ne!(i, 50_000);
+                    format!("Group {i}")
+                })
+                .height(Length::Fixed(72.0))
+                .on_select(cx.callback(|i| i as u32)),
+            )
+            .into()
+    });
+    assert!(ui.find(Query::name("Group 0")).is_visible());
+    assert!(ui.find(Query::name("Group 1")).is_visible());
+    ui.focus(Query::role(Role::List));
+    ui.key(VirtualKey::End);
+    assert_eq!(ui.component().clicks, [99_999]);
+    assert_eq!(ui.find(Query::name("Item 99998")).bounds().bottom, 8.0);
+    assert_eq!(ui.find(Query::name("Item 99999")).bounds().bottom, 72.0);
+    ui.key(VirtualKey::Home);
+    assert_eq!(ui.find(Query::name("Group 0")).bounds().top, 0.0);
+}
+
 #[test]
 fn end_selects_an_unbuilt_row_before_revealing_it() {
     struct Rows {

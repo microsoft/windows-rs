@@ -950,13 +950,14 @@ fn arrange_list(
 }
 
 impl ListState {
-    fn row_slot(&self, index: usize) -> Rect {
+    fn row_slot(&self, entry: ListEntry) -> Rect {
         let left = self.scroll.content_left();
+        let bounds = self.entry_bounds(entry);
         Rect::new(
             left,
-            self.scroll.content_top(self.row_start(index)),
+            self.scroll.content_top(bounds.start),
             left + self.scroll.extent_x,
-            self.scroll.content_top(self.row_start(index + 1)),
+            self.scroll.content_top(bounds.end),
         )
     }
 }
@@ -982,9 +983,9 @@ fn fill_list(
     let width = list.scroll.extent_x;
     let (_, rows) = list.split_mut(children);
     let fit = realize.placement.fit;
-    for (index, child) in list.indices().zip(rows.iter_mut()) {
+    for (entry, child) in list.entries().zip(rows.iter_mut()) {
         measure(child, width, &fit);
-        let slot = list.row_slot(index);
+        let slot = list.row_slot(entry);
         arrange(child, slot, &mut realize.placement);
         // As in a grid cell, a row whose content overflows its slot is clipped to it.
         if fit.exceeds(child.desired.x, slot.width()) || fit.exceeds(child.desired.y, slot.height())

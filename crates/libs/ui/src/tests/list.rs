@@ -5,6 +5,25 @@
 
 use super::*;
 
+#[test]
+fn collapsed_rows_do_not_leave_a_scrollable_group_extent() {
+    struct Collapsed;
+    impl Component for Collapsed {
+        type Message = ();
+        fn update(&mut self, _: (), _: &Context<Self>) {}
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
+            cx.list(3, 0.0, |_, _, _| unreachable!())
+                .group_headers([0, 1, 2], 40.0, |_| unreachable!())
+                .into()
+        }
+    }
+    let mut ui = new_ui(Collapsed);
+    ui.resize(MAIN, Vector2::new(300.0, 80.0));
+    ui.prepare();
+    let (scroll, extent) = ui.root(MAIN).scroll().unwrap();
+    assert_eq!(scroll.max_offset(extent), 0.0);
+}
+
 pub(super) struct Rows {
     count: usize,
     selected: Option<usize>,
@@ -53,6 +72,55 @@ pub(super) fn wheel(ui: &mut Ui<impl Component>, amount: WheelAmount) {
             ctrl: false,
         },
     );
+}
+
+#[test]
+fn scrolling_irregular_groups_builds_exactly_the_intersecting_slots() {
+    struct Groups;
+    impl Component for Groups {
+        type Message = ();
+        fn update(&mut self, _: (), _: &Context<Self>) {}
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
+            cx.list(7, 30.0, |_, _, _| row().into())
+                .group_headers([1, 4, 5], 19.0, |_| "Group".into())
+                .into()
+        }
+    }
+    let mut ui = new_ui(Groups);
+    ui.resize(MAIN, Vector2::new(300.0, 48.0));
+    for scale in [1.0, 1.25, 1.5] {
+        ui.set_scale(MAIN, scale);
+        ui.prepare();
+        let id = ui.root(MAIN).id;
+        let pixel = |dip: f32| (dip * scale).round_ties_even() as i32;
+        let edges = [
+            0.0, 30.0, 49.0, 79.0, 109.0, 139.0, 158.0, 188.0, 207.0, 237.0, 267.0,
+        ]
+        .map(pixel);
+        for offset in 0..=pixel(267.0) - pixel(48.0) {
+            send(
+                &mut ui,
+                Event::Action {
+                    id,
+                    action: Action::Scroll(
+                        Axis::Vertical,
+                        Scroll::To(offset as f64 / scale as f64),
+                    ),
+                },
+            );
+            ui.prepare();
+            let expected = edges
+                .windows(2)
+                .filter(|pair| pair[1] > offset && pair[0] < offset + pixel(48.0))
+                .map(|pair| (pair[0] - offset, pair[1] - offset));
+            let actual = ui
+                .root(MAIN)
+                .children
+                .iter()
+                .map(|child| (pixel(child.bounds.top), pixel(child.bounds.bottom)));
+            assert!(actual.eq(expected), "scale {scale}, offset {offset}");
+        }
+    }
 }
 
 #[test]

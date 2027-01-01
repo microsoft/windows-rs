@@ -635,20 +635,14 @@ fn access_char(key: VirtualKey) -> Option<char> {
 /// Moves a list selection with the keyboard, using the current layout.
 fn navigate(list: &ListState, key: VirtualKey) -> Option<usize> {
     let last = list.count.checked_sub(1)?;
-    let page = if list.row_height > 0.0 {
-        ((list.scroll.viewport.height() / list.row_height).floor() as usize).max(1)
-    } else {
-        1
-    };
-    let first_visible = list.visible().start;
     let index = match (key, list.selected) {
         (VirtualKey::Home, _) => 0,
         (VirtualKey::End, _) => last,
-        (_, None) => first_visible,
+        (_, None) => list.visible().start,
         (VirtualKey::Up, Some(index)) => index.saturating_sub(1),
         (VirtualKey::Down, Some(index)) => index + 1,
-        (VirtualKey::PageUp, Some(index)) => index.saturating_sub(page),
-        (VirtualKey::PageDown, Some(index)) => index + page,
+        (VirtualKey::PageUp, Some(index)) => list.page(index, false),
+        (VirtualKey::PageDown, Some(index)) => list.page(index, true),
         _ => return None,
     };
     Some(index.min(last))

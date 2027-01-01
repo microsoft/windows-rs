@@ -199,7 +199,7 @@ impl Page {
             Self::Expander => "Show additional content without leaving the page.",
             Self::Lists => "Browse 100,000 numbers. Only the visible rows are built.",
             Self::Inbox => {
-                "Double-click a message or press Enter to read it. Escape returns to the selected row."
+                "Browse 3,000 messages by date. Double-click or press Enter to read one."
             }
             Self::Tables => "Sort files by name or size and drag a column divider to resize it.",
             Self::Trees => {

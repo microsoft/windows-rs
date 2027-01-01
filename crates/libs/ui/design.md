@@ -471,6 +471,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   reconciliation reuses overlapping rows between declarations, including rows with editors.
   `ListState` supplies each built row's index. Rows with focus or an open popup can leave
   gaps between built rows. Arrange them at their list positions and clip to the viewport.
+  A scrolling group header has its own bounds but shares its first row's index. Build the
+  two independently. As in WinUI ListView with non-sticky headers and `IsTabStop` off,
+  headers take space when paging but do not take selection, focus or an item position.
   A button on the last submitted frame can still take a click before the next submission.
   A popup follows its anchor and stays inside the window rather than remembering a fixed
   screen position as WinUI does.
