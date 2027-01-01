@@ -196,11 +196,7 @@ impl AccessText {
 
     /// The nearest character boundary at or before `offset`, within the text.
     pub fn clamp(&self, offset: usize) -> usize {
-        let mut offset = offset.min(self.len());
-        while !self.text.is_char_boundary(offset) {
-            offset -= 1;
-        }
-        offset
+        self.text.floor_char_boundary(offset)
     }
 
     /// Whether the measured lines decide where lines start at `offset`.

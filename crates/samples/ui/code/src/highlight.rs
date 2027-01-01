@@ -1,6 +1,6 @@
 //! Runs for the painted range, lexed from the nearest saved line state.
 
-use crate::find::{floor as char_floor, matches};
+use crate::find::matches;
 use crate::lex::{State, Token, lex};
 use std::cell::RefCell;
 use std::ops::Range;
@@ -35,7 +35,7 @@ impl Highlighter {
     /// The line and column of `offset`, counting from one, with columns in characters. Counts
     /// from the nearest saved line, as painting the caret's line saves one near it.
     pub fn position(&self, text: &Rope, offset: usize) -> (usize, usize) {
-        let offset = char_floor(text, offset.min(text.len()));
+        let offset = text.floor_char_boundary(offset);
         let Saved {
             offset: from, line, ..
         } = self.state_before(text, offset);
@@ -103,7 +103,7 @@ impl Highlighter {
             }
             let mut window = SPACING;
             let next = loop {
-                let end = char_floor(text, (last.offset + window).min(text.len()));
+                let end = text.floor_char_boundary(last.offset + window);
                 let mut line = None;
                 let slice = text.slice(last.offset..end);
                 lex(
@@ -195,7 +195,7 @@ mod tests {
         let highlighter = Highlighter::default();
         let end = text.len();
         for range in [end - 300..end - 100, 1000..1200, 400_000..400_200] {
-            let range = char_floor(&text, range.start)..char_floor(&text, range.end);
+            let range = text.floor_char_boundary(range.start)..text.floor_char_boundary(range.end);
             let runs = highlighter.runs(&text, range.clone(), "");
             assert!(!runs.is_empty());
             assert!(
@@ -263,7 +263,7 @@ mod tests {
         highlighter.runs(&old, end - 100..end, "");
         assert!(highlighter.saved.borrow().len() > 20);
         for offset in [0, 1003, 1004, 1005, 200_000, 400_123, end - 1, end] {
-            let offset = char_floor(&old, offset);
+            let offset = old.floor_char_boundary(offset);
             assert_eq!(highlighter.position(&old, offset), counted(&source, offset));
         }
 
@@ -278,7 +278,7 @@ mod tests {
         source.replace_range(cut, "");
         let end = new.len();
         for offset in [end - 1, 400_000, 300_000, 5] {
-            let offset = char_floor(&new, offset);
+            let offset = new.floor_char_boundary(offset);
             assert_eq!(highlighter.position(&new, offset), counted(&source, offset));
         }
     }

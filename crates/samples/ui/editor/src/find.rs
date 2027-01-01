@@ -162,15 +162,8 @@ impl Find {
 
 /// Rounds a range down to character boundaries within the text.
 fn clamp(text: &Rope, range: Range<usize>) -> Range<usize> {
-    let floor = |mut offset: usize| {
-        offset = offset.min(text.len());
-        while !text.is_char_boundary(offset) {
-            offset -= 1;
-        }
-        offset
-    };
-    let start = floor(range.start);
-    start..floor(range.end).max(start)
+    let start = text.floor_char_boundary(range.start);
+    start..text.floor_char_boundary(range.end).max(start)
 }
 
 /// A query compiled for Knuth-Morris-Pratt matching over characters, so the search streams

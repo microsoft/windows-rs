@@ -106,7 +106,7 @@ impl Change {
     /// The change from `from` to `to`, replacing only what differs between their common prefix
     /// and suffix.
     fn between(from: &Rope, to: &Rope) -> Self {
-        let prefix = floor_boundary(from, from.common_prefix(to));
+        let prefix = from.floor_char_boundary(from.common_prefix(to));
         let mut suffix = from
             .common_suffix(to)
             .min(from.len() - prefix)
@@ -349,22 +349,6 @@ fn clusters_after(text: &Rope, offset: usize) -> impl Iterator<Item = Cluster> +
         start = end;
         Some(cluster)
     })
-}
-
-pub(crate) fn floor_boundary(text: &Rope, offset: usize) -> usize {
-    let mut offset = offset.min(text.len());
-    while !text.is_char_boundary(offset) {
-        offset -= 1;
-    }
-    offset
-}
-
-pub(crate) fn floor_str_boundary(text: &str, offset: usize) -> usize {
-    let mut offset = offset.min(text.len());
-    while !text.is_char_boundary(offset) {
-        offset -= 1;
-    }
-    offset
 }
 
 impl FieldState {
@@ -759,7 +743,7 @@ impl FieldState {
                 unit,
             } => {
                 outcome = self.commit_composition();
-                let offset = floor_boundary(&self.editing().text, offset);
+                let offset = self.editing().text.floor_char_boundary(offset);
                 if unit == Unit::Char {
                     self.editing_mut().place(offset, upstream, extend);
                 } else {
@@ -788,7 +772,7 @@ impl FieldState {
             Edit::Compose { .. } if self.password => {}
             Edit::Compose { text, cursor } => {
                 self.composition = (!text.is_empty()).then(|| Composition {
-                    cursor: floor_str_boundary(&text, cursor),
+                    cursor: text.floor_char_boundary(cursor),
                     text,
                 });
                 self.editing_mut().stale = true;
@@ -1162,8 +1146,8 @@ impl Editing {
                 self.step(&step, true);
             } else {
                 self.text = value;
-                self.anchor = floor_boundary(&self.text, self.anchor);
-                self.caret = floor_boundary(&self.text, self.caret);
+                self.anchor = self.text.floor_char_boundary(self.anchor);
+                self.caret = self.text.floor_char_boundary(self.caret);
                 self.stale = true;
             }
         }
@@ -1248,8 +1232,8 @@ impl Editing {
     fn replace_ranges(&mut self, ranges: Vec<Range<usize>>, text: &str) -> bool {
         let mut kept: Vec<Range<usize>> = Vec::new();
         for range in ranges {
-            let range =
-                floor_boundary(&self.text, range.start)..floor_boundary(&self.text, range.end);
+            let range = self.text.floor_char_boundary(range.start)
+                ..self.text.floor_char_boundary(range.end);
             if range.start <= range.end && kept.last().is_none_or(|last| last.end <= range.start) {
                 kept.push(range);
             }

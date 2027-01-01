@@ -148,10 +148,7 @@ impl Document {
     /// The line and column of the caret, counting from one. Columns count
     /// characters (Unicode scalar values) after the line's start.
     pub fn position(&self) -> (usize, usize) {
-        let mut caret = self.selection.caret.min(self.text.len());
-        while !self.text.is_char_boundary(caret) {
-            caret -= 1;
-        }
+        let caret = self.text.floor_char_boundary(self.selection.caret);
         let (mut line, mut column) = (1, 1);
         for chunk in self.text.chunks_in(0..caret) {
             match chunk.rfind('\n') {

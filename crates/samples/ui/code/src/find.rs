@@ -24,10 +24,7 @@ pub fn matches(
     for chunk in text.chunks_in(range) {
         if !carry.is_empty() {
             let base = at - carry.len();
-            let mut take = (query.len() - 1).min(chunk.len());
-            while !chunk.is_char_boundary(take) {
-                take += 1;
-            }
+            let take = chunk.ceil_char_boundary(query.len() - 1);
             let tail = carry.len();
             carry.push_str(&chunk[..take]);
             for (start, _) in carry.match_indices(query) {
@@ -41,10 +38,7 @@ pub fn matches(
             }
             carry.truncate(tail);
         }
-        let mut skip = next.saturating_sub(at).min(chunk.len());
-        while !chunk.is_char_boundary(skip) {
-            skip += 1;
-        }
+        let skip = chunk.ceil_char_boundary(next.saturating_sub(at));
         for (start, _) in chunk[skip..].match_indices(query) {
             let start = at + skip + start;
             next = start + query.len();
@@ -59,17 +53,11 @@ pub fn matches(
             .max(next)
             .max(at - carry.len());
         if keep >= at {
-            let mut keep = (keep - at).min(chunk.len());
-            while !chunk.is_char_boundary(keep) {
-                keep += 1;
-            }
+            let keep = chunk.ceil_char_boundary(keep - at);
             carry.clear();
             carry.push_str(&chunk[keep..]);
         } else {
-            let mut keep = keep - (at - carry.len());
-            while !carry.is_char_boundary(keep) {
-                keep += 1;
-            }
+            let keep = carry.ceil_char_boundary(keep - (at - carry.len()));
             carry.drain(..keep);
             carry.push_str(chunk);
         }
@@ -80,7 +68,7 @@ pub fn matches(
 /// The first match at or after `from`, wrapping to the start of the text. With no match, this
 /// reads the text twice.
 pub fn next(text: &Rope, query: &str, from: usize) -> Option<Range<usize>> {
-    first(text, floor(text, from), query).or_else(|| first(text, 0, query))
+    first(text, text.floor_char_boundary(from), query).or_else(|| first(text, 0, query))
 }
 
 /// The last match starting before `before`, wrapping to the end of the text. This reads the
@@ -116,15 +104,6 @@ fn first(text: &Rope, from: usize, query: &str) -> Option<Range<usize>> {
         false
     });
     first
-}
-
-/// Rounds an offset down to a character boundary within the text.
-pub fn floor(text: &Rope, offset: usize) -> usize {
-    let mut offset = offset.min(text.len());
-    while !text.is_char_boundary(offset) {
-        offset -= 1;
-    }
-    offset
 }
 
 #[cfg(test)]
@@ -172,7 +151,7 @@ mod tests {
             .collect();
         assert!(boundaries.len() > 3);
         // A query longer than a piece spans three of them.
-        let long = &string[floor(&text, 3000)..floor(&text, 9000)];
+        let long = &string[string.floor_char_boundary(3000)..string.floor_char_boundary(9000)];
         for query in [
             "a", "aa", "ab", "aab", "abaa", "éé", "aé", "éab", "aaaa", long,
         ] {
@@ -181,7 +160,7 @@ mod tests {
                 starts.extend(boundary.saturating_sub(6)..boundary + 6);
             }
             for start in starts {
-                let range = floor(&text, start)..string.len();
+                let range = string.floor_char_boundary(start)..string.len();
                 assert_eq!(
                     found(&text, range.clone(), query),
                     expected(&string, range.clone(), query),

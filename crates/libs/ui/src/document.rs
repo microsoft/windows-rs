@@ -84,7 +84,7 @@ impl Projection {
         match self {
             Self::Plain => Shown(offset),
             Self::Masked(text) => {
-                let offset = floor_boundary(text, offset);
+                let offset = text.floor_char_boundary(offset);
                 Shown(text.chars(0..offset).count() * MASK.len_utf8())
             }
             Self::Composing {
@@ -1164,7 +1164,7 @@ impl Document {
 
     /// `offset`, or the character boundary before it, within the text.
     pub fn floor(&self, offset: Shown) -> Shown {
-        Shown(floor_boundary(&self.text, offset.0))
+        Shown(self.text.floor_char_boundary(offset.0))
     }
 
     /// The start of a line, or its end before any newline. The end of a line that wraps without

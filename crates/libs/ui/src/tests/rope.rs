@@ -16,11 +16,18 @@ impl Lcg {
     }
 }
 
-fn floor(text: &str, mut offset: usize) -> usize {
-    while !text.is_char_boundary(offset) {
-        offset -= 1;
+#[test]
+fn floor_char_boundary_matches_str_across_pieces() {
+    let text = "a\u{e9}\u{20ac}\u{1f600}".repeat(1000);
+    let rope = Rope::from(&text);
+    assert!(rope.chunks().count() > 1);
+    for offset in (0..=text.len()).chain([usize::MAX]) {
+        assert_eq!(
+            rope.floor_char_boundary(offset),
+            text.floor_char_boundary(offset)
+        );
     }
-    offset
+    assert_eq!(Rope::default().floor_char_boundary(usize::MAX), 0);
 }
 
 /// Every piece but the last holds at least half the piece size, and none holds more than
@@ -51,8 +58,8 @@ fn edits_match_a_string() {
     let mut model = "line \u{3b1}\u{3b2}\n".repeat(3000);
     let mut rope = Rope::from(&model);
     for _ in 0..600 {
-        let start = floor(&model, random.below(model.len() + 1));
-        let end = floor(&model, (start + random.below(9000)).min(model.len()));
+        let start = model.floor_char_boundary(random.below(model.len() + 1));
+        let end = model.floor_char_boundary(start + random.below(9000));
         let end = end.max(start);
         let text = words[random.below(words.len())];
         let edited = rope.replace(start..end, text);
@@ -72,8 +79,8 @@ fn edits_match_a_string() {
         );
         rope = edited;
 
-        let from = floor(&model, random.below(model.len() + 1));
-        let to = floor(&model, (from + random.below(10000)).min(model.len())).max(from);
+        let from = model.floor_char_boundary(random.below(model.len() + 1));
+        let to = model.floor_char_boundary(from + random.below(10000));
         assert_eq!(rope.slice(from..to), &model[from..to]);
         assert_eq!(rope.char_before(from), model[..from].chars().next_back());
         assert_eq!(rope.char_after(from), model[from..].chars().next());
@@ -85,6 +92,10 @@ fn edits_match_a_string() {
         assert_eq!(rope.rfind(from, newline), model[..from].rfind(newline));
         let any = random.below(model.len() + 1);
         assert_eq!(rope.is_char_boundary(any), model.is_char_boundary(any));
+        assert_eq!(
+            rope.floor_char_boundary(any),
+            model.floor_char_boundary(any)
+        );
     }
     assert!(!rope.is_char_boundary(rope.len() + 1));
 }
@@ -128,8 +139,8 @@ fn many_edits_in_one_pass_match_a_string() {
         let mut at = 0;
         // Up to 50 edits in order, sometimes adjacent, sometimes at the very end.
         while edits.len() < random.below(50) + 1 && at <= model.len() {
-            let start = floor(&model, (at + random.below(round * 50 + 2)).min(model.len()));
-            let end = floor(&model, (start + random.below(6000)).min(model.len())).max(start);
+            let start = model.floor_char_boundary(at + random.below(round * 50 + 2));
+            let end = model.floor_char_boundary(start + random.below(6000));
             edits.push((start..end, words[random.below(words.len())]));
             at = end + 1;
         }

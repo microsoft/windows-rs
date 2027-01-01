@@ -37,14 +37,11 @@ impl Piece {
 /// Appends `text` placed at `start` to `pieces`, in pieces of about [`PIECE`] bytes.
 fn split(mut text: &str, mut start: usize, pieces: &mut Vec<Piece>) {
     while !text.is_empty() {
-        let mut end = if text.len() < PIECE * 2 {
+        let end = if text.len() < PIECE * 2 {
             text.len()
         } else {
-            PIECE
+            text.ceil_char_boundary(PIECE)
         };
-        while !text.is_char_boundary(end) {
-            end += 1;
-        }
         pieces.push(Piece {
             start,
             text: text[..end].into(),
@@ -244,6 +241,17 @@ impl Rope {
         }
         let piece = &self.0[self.at(offset)];
         piece.text.is_char_boundary(offset - piece.start)
+    }
+
+    /// The nearest UTF-8 character boundary at or before `offset`, as for
+    /// [`str::floor_char_boundary`]. Offsets past the end return the length of the rope.
+    pub fn floor_char_boundary(&self, offset: usize) -> usize {
+        let len = self.len();
+        if offset == 0 || offset >= len {
+            return offset.min(len);
+        }
+        let piece = &self.0[self.at(offset)];
+        piece.start + piece.text.floor_char_boundary(offset - piece.start)
     }
 
     /// The offset of the first character at or after `start` that matches.
