@@ -298,10 +298,11 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     }
 
     /// Brings the window declared with [`key`](Window::key) to the foreground once the view is
-    /// up to date, restoring it if it is minimized, so the window may be one this update
-    /// declares. A later request replaces an earlier one, and a request for a key the view does
-    /// not declare is dropped. Windows lets an application take the foreground only while it
-    /// has it, as when handling the user's input; otherwise the window's taskbar button flashes.
+    /// up to date, restoring its [owner](Window::owner) and then the window if minimized.
+    /// The window may be one this update declares. A later request replaces an earlier one,
+    /// and a request for a key the view does not declare is dropped. Windows lets an application
+    /// take the foreground only while it has it, as when handling the user's input; otherwise
+    /// the window's taskbar button flashes.
     pub fn activate(&self, key: impl Into<Key>) {
         self.requests.activate.set(Some(key.into()));
     }

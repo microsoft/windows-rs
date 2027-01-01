@@ -4,6 +4,57 @@
 
 use super::*;
 
+#[test]
+#[should_panic(expected = "declare the owner before its window")]
+fn an_owner_must_precede_its_window() {
+    fixed(|_| {
+        windows([
+            window(label("Inspector")).owner(1u32),
+            window(label("Main")).key(1u32),
+        ])
+    });
+}
+
+#[test]
+#[should_panic(expected = "an owned window cannot own another window")]
+fn ownership_is_one_level_deep() {
+    fixed(|_| {
+        windows([
+            window(label("Main")).key(1u32),
+            window(label("Inspector")).key(2u32).owner(1u32),
+            window(label("Nested")).owner(2u32),
+        ])
+    });
+}
+
+#[test]
+#[should_panic(expected = "an owned window cannot set always_on_top")]
+fn an_inspector_cannot_pin_its_owner() {
+    fixed(|_| {
+        windows([
+            window(label("Main")).key(1u32),
+            window(label("Inspector")).owner(1u32).always_on_top(true),
+        ])
+    });
+}
+
+#[test]
+#[should_panic(expected = "cannot change a window's owner")]
+fn a_retained_window_cannot_switch_owners() {
+    let mut ui = fixed(|first| {
+        windows([
+            window(label("One")).key(1u32),
+            window(label("Two")).key(2u32),
+            window(label("Inspector"))
+                .key(3u32)
+                .owner(if first { 1u32 } else { 2u32 }),
+        ])
+    });
+    ui.queue(false);
+    ui.update();
+    ui.prepare();
+}
+
 /// A main window and a set of document windows, each with a button and a text field.
 #[derive(Default)]
 struct App {

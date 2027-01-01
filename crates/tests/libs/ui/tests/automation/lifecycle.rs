@@ -28,6 +28,81 @@ fn a_resize_covers_pending_damage_but_not_an_invalidation_during_drawing() {
     resize_fixture("--resize");
 }
 
+fn open_inspector(fixture: &Fixture) -> HWND {
+    fixture.request_close();
+    let inspector = || fixture.search(UIA_NamePropertyId, "Inspector");
+    wait_until("inspector under its owner", &|| inspector().is_some());
+    unsafe {
+        let hwnd = inspector()
+            .unwrap()
+            .CurrentNativeWindowHandle()
+            .unwrap()
+            .cast();
+        assert_eq!(GetWindow(hwnd, GW_OWNER as u32), fixture.hwnd());
+        hwnd
+    }
+}
+
+#[test]
+fn opening_an_inspector_after_minimize_leaves_the_owner_minimized() {
+    let mut fixture = Fixture::start_args(&["--owned"]);
+    unsafe {
+        let pattern: IUIAutomationWindowPattern = fixture
+            .window
+            .GetCurrentPatternAs(UIA_WindowPatternId)
+            .unwrap();
+        pattern
+            .SetWindowVisualState(WindowVisualState_Minimized)
+            .ok()
+            .unwrap();
+        wait_until("owner minimized before opening", &|| {
+            pattern.CurrentWindowVisualState().unwrap() == WindowVisualState_Minimized
+        });
+        let hwnd = open_inspector(&fixture);
+        assert!(IsWindowVisible(hwnd).as_bool());
+        assert_eq!(
+            pattern.CurrentWindowVisualState().unwrap(),
+            WindowVisualState_Minimized
+        );
+        assert!(PostMessageW(hwnd, WM_CLOSE as u32, 0, 0).as_bool());
+    }
+    fixture.exited();
+}
+
+#[test]
+fn activating_an_owned_inspector_restores_its_minimized_owner() {
+    let mut fixture = Fixture::start_args(&["--owned"]);
+    let owner = fixture.hwnd();
+    let hwnd = open_inspector(&fixture);
+    unsafe {
+        // Check activation before minimizing. Restore can show both windows while the
+        // activation request is still in flight, and Windows may deny the foreground then.
+        fixture.window.SetFocus().unwrap();
+        wait_until("the owner is active", &|| GetForegroundWindow() == owner);
+        fixture.request_close();
+        wait_until("the inspector is active", &|| GetForegroundWindow() == hwnd);
+        let pattern: IUIAutomationWindowPattern = fixture
+            .window
+            .GetCurrentPatternAs(UIA_WindowPatternId)
+            .unwrap();
+        pattern
+            .SetWindowVisualState(WindowVisualState_Minimized)
+            .ok()
+            .unwrap();
+        wait_until("minimize hides the inspector", &|| {
+            !IsWindowVisible(hwnd).as_bool()
+        });
+        fixture.request_close();
+        wait_until("activation restores both windows", &|| {
+            pattern.CurrentWindowVisualState().unwrap() == WindowVisualState_Normal
+                && IsWindowVisible(hwnd).as_bool()
+        });
+        assert_eq!(GetWindow(hwnd, GW_OWNER as u32), owner);
+        assert!(PostMessageW(hwnd, WM_CLOSE as u32, 0, 0).as_bool());
+    }
+    fixture.exited();
+}
+
 #[test]
 fn a_hidden_window_defers_drawing_a_resize_until_shown() {
     use std::io::Write;

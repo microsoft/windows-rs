@@ -188,7 +188,7 @@ pub fn view(app: &Monitor, cx: &ViewContext<Monitor>) -> Element {
                 .on_click(cx.callback(|()| Message::Pause)),
         );
     let main = window(cx.responsive(page).on_key(find, search))
-        .key(0u64)
+        .key(MAIN_WINDOW)
         .on_close(cx.callback(Message::Close))
         .title_bar(toolbar)
         .min_width(800.0)
@@ -211,5 +211,5 @@ fn page(app: &Monitor, size: Vector2, cx: &ViewContext<Monitor>) -> Element {
     if let Some(status) = &app.stopped {
         page = page.child(label(status.clone()).wrap());
     }
-    page.children(app.end_prompt(0, cx)).into()
+    page.children(app.end_prompt(MAIN_WINDOW, cx)).into()
 }

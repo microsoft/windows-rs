@@ -58,7 +58,7 @@ pub(crate) enum Drawn {
     Presented,
     /// The pixels already match. Publish the new hit targets and accessibility snapshot.
     Retained,
-    /// The platform will wake the loop when this surface can be drawn.
+    /// The window is waiting for its surface or its owner's first frame.
     Pending,
     /// Nothing was submitted, as when the window has no surface or was destroyed during paint.
     Skipped,
@@ -68,6 +68,7 @@ pub(crate) enum Drawn {
 
 /// What a new native window starts with.
 pub(crate) struct WindowSpec {
+    pub owner: Option<WindowId>,
     pub title: String,
     /// The client size in device-independent pixels, used without a placement.
     pub size: Vector2,
@@ -108,7 +109,7 @@ pub(crate) trait Platform: Sized {
     /// chooses it.
     fn set_theme(&mut self, id: WindowId, dark: bool, caption: Option<Rgba>);
     /// Brings a window to the foreground.
-    fn activate(&mut self, id: WindowId);
+    fn activate(&mut self, id: WindowId, owner: Option<WindowId>);
     /// The window that is active, if it is one of the host's.
     fn active(&self) -> Option<WindowId>;
     fn capture(&mut self, id: WindowId, capture: Option<bool>, track_leave: bool);
@@ -157,6 +158,7 @@ pub(crate) struct Shell<C: Component, P: Platform> {
 
 struct Hosted {
     id: WindowId,
+    owned: bool,
     /// Until first show, whether to show maximized.
     show: Option<bool>,
 }
@@ -310,11 +312,7 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// Destroys every window, as when the loop ends. Each is removed before any is destroyed, so
     /// input that destroying one causes in another is ignored.
     pub fn close_all(self: &Rc<Self>) {
-        self.step(|driver| {
-            for window in std::mem::take(&mut driver.windows) {
-                driver.platform.destroy(window.id);
-            }
-        });
+        self.step(|driver| driver.destroy_windows(true));
     }
 
     /// Resolve one batch, including the messages that accept or reject its edits.
@@ -392,9 +390,9 @@ impl<C: Component, P: Platform> Shell<C, P> {
             publish();
             return;
         }
-        let drawn = self.process(publish);
+        let reveal = self.process(publish);
         self.drain();
-        if !matches!(drawn, Drawn::Lost | Drawn::Pending) {
+        if reveal {
             self.reveal(id);
         }
     }
@@ -403,9 +401,6 @@ impl<C: Component, P: Platform> Shell<C, P> {
     /// calls that drawing made, unless they removed the window. A window whose frame was lost stays
     /// hidden until a later frame presents.
     fn reveal(self: &Rc<Self>, id: WindowId) {
-        if self.driver.borrow().shown(id) {
-            return;
-        }
         let framed = self.step(|driver| {
             if driver.can_present(id)
                 && driver.ui.declares(id)
@@ -612,31 +607,43 @@ impl<C: Component, P: Platform> Driver<C, P> {
     }
 
     fn destroy_undeclared(&mut self) {
-        self.windows.retain(|window| {
-            // An externally destroyed window retires with its queued exit, even if
-            // follow-up requests delay that input beyond this frame.
-            let keep = self.ui.declares(window.id) || !self.platform.live(window.id);
-            if !keep {
+        self.destroy_windows(false);
+    }
+
+    fn destroy_windows(&mut self, all: bool) {
+        // DestroyWindow also destroys owned windows. Retire their resources first.
+        for owned in [true, false] {
+            self.windows.retain(|window| {
+                // An externally destroyed window retires with its queued exit.
+                if window.owned != owned
+                    || (!all && (self.ui.declares(window.id) || !self.platform.live(window.id)))
+                {
+                    return true;
+                }
                 self.platform.destroy(window.id);
-            }
-            keep
-        });
+                false
+            });
+        }
     }
 
     /// Creates a hidden window. The first window takes the application's size and placement
     /// unless it declares its own.
     fn create(&mut self, id: WindowId) {
         let first = !std::mem::replace(&mut self.started, true);
-        let (size, placement) = self.ui.window(id).created;
+        let window = self.ui.window(id);
+        let (size, placement) = window.created;
+        let owner = window.owner;
         let style = self.ui.window_style(id).unwrap();
         let title = self.ui.title(id).unwrap_or(&self.app.title).to_string();
         let size = size.unwrap_or(Vector2::new(self.app.width, self.app.height));
         let placement = placement.or(self.app.placement.filter(|_| first));
         self.windows.push(Hosted {
             id,
+            owned: owner.is_some(),
             show: Some(placement.is_some_and(|p| p.maximized)),
         });
         let spec = WindowSpec {
+            owner,
             title,
             size,
             placement,
@@ -667,7 +674,7 @@ impl<C: Component, P: Platform> Driver<C, P> {
         if self.all_shown()
             && let Some(id) = self.ui.take_activation()
         {
-            self.platform.activate(id);
+            self.platform.activate(id, self.ui.window(id).owner);
         }
     }
 
@@ -722,9 +729,10 @@ impl<C: Component, P: Platform> Driver<C, P> {
 
     /// Draws a window's frame, then matches its title bar to the theme, shows its title and
     /// reports its accessibility changes, so clients that see the changes see the title.
-    fn present(&mut self, id: WindowId, create: bool, style_changed: bool) -> Drawn {
+    /// Returns whether the window is ready for its first show.
+    fn present(&mut self, id: WindowId, create: bool, style_changed: bool) -> bool {
         if !self.can_present(id) {
-            return Drawn::Skipped;
+            return false;
         }
         if !create {
             // A frame change can send a nested WM_SIZE suppressed by the outer resize.
@@ -733,21 +741,30 @@ impl<C: Component, P: Platform> Driver<C, P> {
             }
             self.ui.sync_blink();
         }
-        let drawn = self.render(id, create);
+        let first = create && !self.shown(id);
+        let drawn = self.render(id, create, first);
         self.platform
             .set_theme(id, self.ui.dark(), self.ui.caption_color(id));
         let title = self.ui.title(id).unwrap_or(&self.app.title);
         self.platform.set_title(id, title);
         self.platform.raise(id);
-        drawn
+        first && !matches!(drawn, Drawn::Lost | Drawn::Pending)
     }
 
     /// Draws and presents a window's frame if one is needed.
-    fn render(&mut self, id: WindowId, create: bool) -> Drawn {
+    fn render(&mut self, id: WindowId, create: bool, first: bool) -> Drawn {
         let Some((size, scale)) = self.ui.metrics(id) else {
             self.ui.prepare();
             return Drawn::Skipped;
         };
+        // The owner is earlier in both drawing passes. Its retry also retries the inspector.
+        if first
+            && let Some(owner) = self.ui.window(id).owner
+            && !self.shown(owner)
+        {
+            self.ui.window_mut(id).waiting = true;
+            return Drawn::Pending;
+        }
         // A hidden or minimized window has no area.
         if size.x <= 0.0 || size.y <= 0.0 {
             return Drawn::Skipped;

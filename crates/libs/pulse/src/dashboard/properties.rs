@@ -110,6 +110,7 @@ pub(super) fn view(state: &Properties, app: &Monitor, cx: &ViewContext<Monitor>)
         .children(app.end_prompt(key, cx));
     window(content)
         .key(key)
+        .owner(MAIN_WINDOW)
         .title(format!("{} ({}) - Properties", p.name, p.id.pid))
         .size(560.0, 660.0)
         .min_width(520.0)

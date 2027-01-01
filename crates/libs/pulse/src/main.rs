@@ -27,6 +27,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows_ui::*;
 
+const MAIN_WINDOW: u64 = 0;
 const SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
 
 fn parse(mut args: impl Iterator<Item = String>) -> std::result::Result<Options, String> {

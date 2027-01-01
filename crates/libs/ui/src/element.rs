@@ -207,6 +207,7 @@ pub(crate) struct WindowData {
     pub content: Element,
     pub title_bar: Option<Element>,
     pub key: Option<Key>,
+    pub owner: Option<Key>,
     pub title: Option<String>,
     pub on_close: Option<Callback<Placement>>,
     pub size: Option<Vector2>,
@@ -1742,6 +1743,7 @@ pub fn window(content: impl Into<Element>) -> Window {
             content: content.into(),
             title_bar: None,
             key: None,
+            owner: None,
             title: None,
             on_close: None,
             size: None,
@@ -1761,6 +1763,22 @@ pub fn windows(windows: impl IntoIterator<Item = Window>) -> Element {
 }
 
 impl Window {
+    /// Keeps this window above its owner without blocking input to the owner. Minimizing the
+    /// owner hides its open windows until it is restored. A window opened after the owner is
+    /// minimized is shown without restoring the owner. [`Context::activate`] restores both.
+    ///
+    /// Declare the owner first, with the given [key](Self::key). Remove its owned windows
+    /// from the view when removing the owner. Use [`on_close`](Self::on_close) to close
+    /// an owned window without exiting the application.
+    ///
+    /// Panics if the owner is missing, follows this window, is itself owned, or changes
+    /// while this window is open. Enabling [`always_on_top`](Self::always_on_top) on an
+    /// owned window also panics. Set it on the owner instead.
+    pub fn owner(mut self, key: impl Into<Key>) -> Self {
+        self.data.owner = Some(key.into());
+        self
+    }
+
     /// Identifies the window across views, so it keeps its state when the windows before it
     /// change. Declaring two windows with the same key panics.
     pub fn key(mut self, key: impl Into<Key>) -> Self {

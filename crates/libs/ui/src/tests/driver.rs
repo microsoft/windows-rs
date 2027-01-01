@@ -196,7 +196,7 @@ impl Platform for Fake {
         self.dark = dark;
     }
 
-    fn activate(&mut self, id: WindowId) {
+    fn activate(&mut self, id: WindowId, _: Option<WindowId>) {
         self.queue(format!("activate {}", id.0));
     }
 
@@ -903,6 +903,63 @@ fn a_window_whose_first_frame_is_lost_is_shown_after_a_frame_is_presented() {
     assert_eq!(log.iter().filter(|line| *line == "show 0").count(), 1);
     assert!(log.iter().rposition(|line| line == "lost 0").unwrap() < at("draw 0").unwrap());
     assert!(at("draw 0").unwrap() < at("show 0").unwrap());
+}
+
+#[test]
+fn an_inspector_waits_for_its_owners_first_frame() {
+    for pending in [true, false] {
+        let log = Log::default();
+        let ui = fixed(|_| {
+            windows([
+                window(label("Owner")).key(0u32),
+                window(label("Inspector")).owner(0u32),
+            ])
+        });
+        let mut platform = Fake::new(&log);
+        if pending {
+            platform.blocked = Some(MAIN);
+        } else {
+            // Lose both attempts to present the owner in the first turn.
+            platform.lose = 2;
+        }
+        let shell = Rc::new(Shell::new(ui, platform, Application::new("app")));
+        let next = shell.frame();
+        assert!(lines(&log, "show").is_empty());
+        assert_eq!(next, if pending { Next::Wait } else { Next::Frame });
+        shell.driver.borrow_mut().platform.blocked = None;
+        assert_eq!(shell.frame(), Next::Wait);
+        assert_eq!(lines(&log, "show"), ["show 0", "show 1"]);
+    }
+}
+
+#[test]
+fn inspectors_close_before_their_owner_on_removal_and_exit() {
+    for exit in [false, true] {
+        let log = Log::default();
+        let ui = fixed(|open| {
+            let mut list = vec![window(label("Other")).key(0u32)];
+            if open {
+                list.push(window(label("Owner")).key(1u32));
+                list.push(window(label("Inspector")).owner(1u32));
+            }
+            windows(list)
+        });
+        let shell = Rc::new(Shell::new(ui, Fake::new(&log), Application::new("app")));
+        assert_eq!(shell.frame(), Next::Wait);
+        take(&log);
+        if exit {
+            shell.close_all();
+        } else {
+            shell.driver.borrow_mut().ui.queue(false);
+            assert_eq!(shell.frame(), Next::Wait);
+        }
+        let closed = lines(&log, "destroy");
+        assert_eq!(closed.len(), if exit { 3 } else { 2 });
+        assert!(
+            closed.iter().position(|s| s == "destroy 2").unwrap()
+                < closed.iter().position(|s| s == "destroy 1").unwrap()
+        );
+    }
 }
 
 #[test]
