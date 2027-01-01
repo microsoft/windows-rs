@@ -25,6 +25,21 @@ fn invalid_operations_explain_the_error_and_allow_a_fresh_entry() {
 }
 
 #[test]
+fn main_keyboard_period_and_slash_do_not_join_adjacent_digits() {
+    let mut ui = calculator();
+    ui.type_text("1.5");
+    assert_eq!(ui.find(Query::id("display")).name(), "1.5");
+    ui.key(VirtualKey::Escape);
+    ui.type_text("8/2");
+    ui.key(VirtualKey::Plus);
+    assert_eq!(ui.find(Query::id("display")).name(), "4");
+    ui.key(VirtualKey::Divide);
+    ui.key(VirtualKey::NumberPad(2));
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.find(Query::id("display")).name(), "2");
+}
+
+#[test]
 fn keyboard_and_buttons_share_the_pending_operation() {
     let mut ui = calculator();
     ui.key(VirtualKey::Digit(b'1'));

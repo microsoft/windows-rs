@@ -1660,9 +1660,11 @@ pub(crate) fn virtual_key(wparam: usize) -> VirtualKey {
         0x6d => VirtualKey::Subtract,
         0x6e => VirtualKey::Decimal,
         0x6f => VirtualKey::Divide,
-        // VK_OEM_PLUS and VK_OEM_MINUS.
+        // VK_OEM_PLUS, VK_OEM_MINUS, VK_OEM_PERIOD and VK_OEM_2.
         0xbb => VirtualKey::Plus,
         0xbd => VirtualKey::Minus,
+        0xbe => VirtualKey::Period,
+        0xbf => VirtualKey::Slash,
         // VK_F1 through VK_F24.
         key @ 0x70..=0x87 => VirtualKey::Function((key - 0x6f) as u8),
         // VK_LWIN, VK_RWIN, and VK_LSHIFT through VK_RMENU.

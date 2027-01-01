@@ -117,11 +117,13 @@ impl Component for Calculator {
         }
         for (key, message) in [
             (VirtualKey::Divide, Operate(Divide)),
+            (VirtualKey::Slash, Operate(Divide)),
             (VirtualKey::Multiply, Operate(Multiply)),
             (VirtualKey::Subtract, Operate(Subtract)),
             (VirtualKey::Minus, Operate(Subtract)),
             (VirtualKey::Add, Operate(Add)),
             (VirtualKey::Decimal, Decimal),
+            (VirtualKey::Period, Decimal),
             (VirtualKey::Enter, Equals),
             (VirtualKey::Plus, Equals),
             (VirtualKey::Backspace, Backspace),

@@ -362,7 +362,7 @@ fn background_work_completes_inside_the_system_modal_loops() {
             format!("Worked Some({result})"),
         ));
         assert_ne!(modal_flags(hwnd) & flag as u32, 0, "the loop ended first");
-        fixture.key(VK_ESCAPE, None);
+        fixture.key(VK_ESCAPE);
         wait_until("the loop to end", &|| modal_flags(hwnd) & flag as u32 == 0);
     }
     fixture.close();

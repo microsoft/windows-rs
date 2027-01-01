@@ -195,6 +195,24 @@ fn wheel_scroll(fixture: Fixture) {
 }
 
 #[test]
+fn punctuation_shortcuts_yield_to_a_focused_field() {
+    let fixture = Fixture::start();
+    // VK_OEM_PERIOD and VK_OEM_2 on a US keyboard.
+    for (key, volume) in [(0xbe, "Volume 1"), (0xbf, "Volume 2")] {
+        fixture.key(key);
+        fixture.sync();
+        assert_eq!(fixture.name("volume-label"), volume);
+    }
+    fixture.click(&fixture.find("name"));
+    fixture.key(0xbf);
+    fixture.key(0xbe);
+    fixture.sync();
+    assert_eq!(fixture.name("greeting"), "Hello /.");
+    assert_eq!(fixture.name("volume-label"), "Volume 2");
+    fixture.close();
+}
+
+#[test]
 fn typed_characters_and_keys_edit_the_focused_field() {
     let fixture = Fixture::start();
     let value =
@@ -204,7 +222,7 @@ fn typed_characters_and_keys_edit_the_focused_field() {
     fixture.type_text("Ada\u{1F600}");
     fixture.log.wait(&value("Ada\u{1F600}"));
     // Backspace is a key; the control character it also produces types nothing.
-    fixture.key(VK_BACK, Some('\u{8}'));
+    fixture.key(VK_BACK);
     fixture.type_text("x");
     fixture.log.wait(&value("Adax"));
     // A high surrogate without its low half is dropped, and so is a later low half alone.
@@ -228,7 +246,7 @@ fn space_toggles_the_focused_check_box() {
         )
     };
     fixture.log.wait(&toggled(ToggleState_On));
-    fixture.key(VK_SPACE, Some(' '));
+    fixture.key(VK_SPACE);
     fixture.log.wait(&toggled(ToggleState_Off));
     // Toggled once, not twice.
     fixture.sync();
@@ -261,7 +279,7 @@ fn alt_and_f10_reach_access_keys_instead_of_the_system_menu() {
     // system menu's loop instead, which would take the letter.
     fixture.post(WM_SYSKEYDOWN, VK_MENU as usize, alt);
     fixture.post(WM_SYSKEYUP, VK_MENU as usize, alt);
-    fixture.key('R' as i32, None);
+    fixture.key('R' as i32);
     fixture.log.wait(&toggled(ToggleState_On));
 
     fixture.log.clear();
@@ -278,11 +296,11 @@ fn alt_and_f10_reach_access_keys_instead_of_the_system_menu() {
     // F10 arrives as a system key without Alt and toggles the mode as Alt does.
     fixture.post(WM_SYSKEYDOWN, VK_F10 as usize, 0);
     fixture.post(WM_SYSKEYUP, VK_F10 as usize, 0);
-    fixture.key('R' as i32, None);
+    fixture.key('R' as i32);
     fixture.log.wait(&toggled(ToggleState_On));
 
     // Each invocation ended the mode: a plain letter now does nothing.
-    fixture.key('R' as i32, None);
+    fixture.key('R' as i32);
     fixture.sync();
     let toggle: IUIAutomationTogglePattern = unsafe {
         fixture
@@ -304,12 +322,12 @@ fn navigation_keys_move_focus_and_selection() {
         |name: &str| Observed::Event(name.into(), UIA_SelectionItem_ElementSelectedEventId);
     let one = fixture.search(UIA_NamePropertyId, "One").unwrap();
     fixture.click(&one);
-    fixture.key(VK_RIGHT, None);
+    fixture.key(VK_RIGHT);
     fixture.log.wait(&selected("Two"));
 
     // Tab, whose character types nothing, moves focus from the tabs to the list, so Down
     // selects a row rather than a tab.
-    fixture.key(VK_TAB, Some('\t'));
+    fixture.key(VK_TAB);
     // Each key's selection is observed after the previous key's, so none is mistaken for
     // another.
     for (key, row) in [
@@ -320,7 +338,7 @@ fn navigation_keys_move_focus_and_selection() {
         (VK_UP, "Row 0"),
     ] {
         fixture.log.clear();
-        fixture.key(key, None);
+        fixture.key(key);
         fixture.log.wait(&selected(row));
     }
     fixture.close();
@@ -357,7 +375,7 @@ fn context_requests_open_menus_at_the_pointer_or_the_focus() {
     fixture.log.wait(&structure);
     assert!(fixture.try_find("visit-again"));
     fixture.log.clear();
-    fixture.key(VK_ESCAPE, None);
+    fixture.key(VK_ESCAPE);
     fixture.log.wait(&structure);
     assert!(!fixture.try_find("visit-again"));
     assert_eq!(fixture.name("visits"), "Visit the site, visited 1");
