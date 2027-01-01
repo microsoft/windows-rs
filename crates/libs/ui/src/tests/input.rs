@@ -6,9 +6,9 @@
 use super::*;
 
 #[test]
-fn native_keypad_and_zoom_keys_map_to_their_virtual_keys() {
+fn native_keypad_and_main_keyboard_keys_map_to_their_virtual_keys() {
     let keys: Vec<_> = (0x60..=0x69)
-        .chain([0x6b, 0x6d, 0x6a, 0x6f, 0x6e, 0x0d, 0xbb, 0xbd])
+        .chain([0x6b, 0x6d, 0x6a, 0x6f, 0x6e, 0x0d, 0xbb, 0xbd, 0xbe, 0xbf])
         .map(virtual_key)
         .collect();
     let expected: Vec<_> = (0..10)
@@ -22,6 +22,8 @@ fn native_keypad_and_zoom_keys_map_to_their_virtual_keys() {
             VirtualKey::Enter,
             VirtualKey::Plus,
             VirtualKey::Minus,
+            VirtualKey::Period,
+            VirtualKey::Slash,
         ])
         .collect();
     assert_eq!(keys, expected);

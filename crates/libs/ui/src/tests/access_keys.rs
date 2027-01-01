@@ -125,17 +125,14 @@ fn tips_take_their_placement_within_the_window() {
     assert_eq!(right.right, 300.0);
 }
 
-/// The harness sends no modifier or punctuation key alone and does not reach the host's key
-/// translation.
+/// The harness does not send a modifier alone or reach the host's key translation.
 #[test]
 fn modifiers_keep_the_mode_and_other_keys_end_it() {
-    // The host reports Shift, Ctrl, and the Windows keys as modifiers, and punctuation as other.
+    // The host reports Shift, Ctrl, and the Windows keys as modifiers.
     use crate::backend::windows::virtual_key;
     for key in [0x10, 0x11, 0x5b, 0x5c, 0xa0, 0xa3] {
         assert_eq!(virtual_key(key), VirtualKey::Modifier, "{key:#x}");
     }
-    // VK_OEM_PERIOD.
-    assert_eq!(virtual_key(0xbe), VirtualKey::Other);
 
     let mut ui = popper(buttons);
     focus_field(&mut ui);
@@ -155,7 +152,7 @@ fn modifiers_keep_the_mode_and_other_keys_end_it() {
     assert!(mode(&mut ui));
 
     // Punctuation ends the mode and is typed into the field.
-    let (shift, key) = (false, VirtualKey::Other);
+    let (shift, key) = (false, virtual_key(0xbe));
     send(
         &mut ui,
         Event::KeyDown {

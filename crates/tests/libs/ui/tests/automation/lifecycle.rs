@@ -437,8 +437,10 @@ fn background_work_completes_inside_the_system_modal_loops() {
             format!("Worked Some({result})"),
         ));
         assert_ne!(modal_flags(hwnd) & flag as u32, 0, "the loop ended first");
-        fixture.key(VK_ESCAPE, None);
-        wait_until("the loop to end", &|| modal_flags(hwnd) & flag as u32 == 0);
+        fixture.post(WM_CANCELMODE, 0, 0);
+        wait_until(&format!("command {command:#x} to end"), &|| {
+            modal_flags(hwnd) & flag as u32 == 0
+        });
     }
     fixture.close();
 }

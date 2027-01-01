@@ -542,6 +542,8 @@ impl<C: Component> Harness<C> {
                 letter @ 'A'..='Z' => VirtualKey::Letter(letter as u8),
                 digit @ '0'..='9' => VirtualKey::Digit(digit as u8),
                 ' ' => VirtualKey::Space,
+                '.' => VirtualKey::Period,
+                '/' => VirtualKey::Slash,
                 _ => VirtualKey::Other,
             };
             let shift = ch.is_ascii_uppercase();

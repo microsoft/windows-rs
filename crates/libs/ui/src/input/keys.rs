@@ -41,6 +41,10 @@ pub enum VirtualKey {
     Plus,
     /// The main keyboard's minus key on every layout.
     Minus,
+    /// The main keyboard's period key (`VK_OEM_PERIOD`).
+    Period,
+    /// The main keyboard's slash key on US layouts (`VK_OEM_2`). Other layouts may differ.
+    Slash,
     /// A function key, numbered from 1.
     Function(u8),
     /// Shift, Ctrl, Alt, or a Windows key. Bindings to it never match.

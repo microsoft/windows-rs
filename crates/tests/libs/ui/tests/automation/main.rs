@@ -423,13 +423,11 @@ impl Fixture {
         self.post(message, delta << 16 | keys as usize, pack(center(element)));
     }
 
-    /// Posts a key press and release, with the character the system translates it to.
-    fn key(&self, key: i32, ch: Option<char>) {
-        self.post(WM_KEYDOWN, key as usize, 0);
-        if let Some(ch) = ch {
-            self.post(WM_CHAR, ch as usize, 0);
-        }
-        self.post(WM_KEYUP, key as usize, 0);
+    /// TranslateMessage posts the character. Without the transition bit on release it posts
+    /// another one for the key up.
+    fn key(&self, key: i32) {
+        self.post(WM_KEYDOWN, key as usize, 1);
+        self.post(WM_KEYUP, key as usize, 0xc000_0001u32 as isize);
     }
 
     /// Posts the UTF-16 code units of `text`, as the system delivers typed characters.

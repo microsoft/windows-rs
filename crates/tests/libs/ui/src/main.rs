@@ -183,6 +183,8 @@ impl Component for Controls {
             "view after discard and exit"
         );
         let root = row()
+            .on_key(VirtualKey::Period, cx.message(Message::Volume(1.0)))
+            .on_key(VirtualKey::Slash, cx.message(Message::Volume(2.0)))
             .padding(24.0)
             .spacing(24.0)
             .child(self.form(cx))
