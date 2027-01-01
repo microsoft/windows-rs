@@ -180,6 +180,7 @@ fn main() {
             "VK_UP",
             "WHEEL_PAGESCROLL",
             "WM_CAPTURECHANGED",
+            "WM_CANCELMODE",
             "WM_CHAR",
             "WM_CONTEXTMENU",
             "WM_DPICHANGED",
