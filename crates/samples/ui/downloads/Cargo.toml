@@ -1,5 +1,5 @@
 [package]
-name = "sample_ui_workbench"
+name = "sample_ui_downloads"
 version = "0.0.0"
 edition = "2024"
 publish = false
