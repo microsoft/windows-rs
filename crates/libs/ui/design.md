@@ -553,7 +553,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   composition chain from its first frame. A busy chain waits for a wake without holding up
   the other windows. If the pixels match, check `EndDraw` and publish the hit targets and
   accessibility tree, but keep the frame permit. An animation still submits to pace its next
-  frame. Losing the shared device retires every chain, including those waiting to draw.
+  frame. Hidden and minimized windows have no drawable area. Keep the last layout and retry
+  on restore: the surface wake may have arrived while there was nothing to draw. Losing the
+  shared device retires every chain, including those waiting to draw.
   In two alternating release pairs against `ceb5f29fb0` at 144 DPI, Pulse demo with 20
   Properties windows used 71-72 MiB of private commit and 27-29 threads instead of 384-387 MiB
   and 443-445 threads. Changing the search submitted one window instead of 21. Updating all
