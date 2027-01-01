@@ -93,10 +93,9 @@ pub(crate) fn sink<M: 'static>(queue: &Queue<M>) -> Sink<M> {
 /// Keeping a callback does not keep the application's message queue alive. Once the queue is
 /// gone, invoking the callback still constructs the message but drops it immediately.
 ///
-/// A component can hold other components as children: the parent owns each child's state, calls
-/// its [`view`](Component::view) with a context from [`child`](Self::child), and passes it its
-/// messages in [`update`](Component::update) with a context from [`Context::child`]. Messages a
-/// child raises are mapped into the parent's, so the parent can also act on them.
+/// A parent owns its child components, builds their views with [`view`](Self::view), and passes
+/// them messages in [`update`](Component::update) with a context from [`Context::child`].
+/// Messages a child raises are mapped into the parent's, so the parent can also act on them.
 pub struct ViewContext<C: Component + ?Sized> {
     sink: Sink<C::Message>,
     state: Lens,
@@ -161,7 +160,23 @@ impl<C: Component + ?Sized> ViewContext<C> {
 }
 
 impl<C: Component> ViewContext<C> {
-    /// Returns the context for a child component's view. `state` finds the child in this
+    /// Calls a child's [`Component::view`], for example
+    /// `cx.view(self, |app| &app.search, Message::Search)`.
+    ///
+    /// Pass the component this context belongs to as `parent`. The same `state` function finds
+    /// the child now and when building deferred content. `map` turns the child's messages into
+    /// the parent's. See [`child`](Self::child) for children that can move.
+    pub fn view<D: Component>(
+        &self,
+        parent: &C,
+        state: impl Fn(&C) -> &D + 'static,
+        map: impl Fn(D::Message) -> C::Message + 'static,
+    ) -> Element {
+        state(parent).view(&self.child(state, map))
+    }
+
+    /// Returns a child context for calling methods other than [`Component::view`] or building
+    /// several elements with the same context. `state` finds the child in this
     /// component, and `map` turns the child's messages into this component's.
     ///
     /// `state` is also called during layout, for example to build a child's list rows, so it

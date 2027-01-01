@@ -111,8 +111,7 @@ impl Component for Board {
     fn view(&self, cx: &ViewContext<Self>) -> Element {
         row()
             .children(self.panels.iter().enumerate().map(|(index, panel)| {
-                let cx = cx.child(move |board| &board.panels[index], map(panel.id));
-                panel.view(&cx)
+                cx.view(self, move |board| &board.panels[index], map(panel.id))
             }))
             .into()
     }

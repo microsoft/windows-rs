@@ -1598,8 +1598,8 @@ impl Component for Searches {
 
     fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
-            .child(self.left.view(&cx.child(|s: &Self| &s.left, Side::Left)))
-            .child(self.right.view(&cx.child(|s: &Self| &s.right, Side::Right)))
+            .child(cx.view(self, |s| &s.left, Side::Left))
+            .child(cx.view(self, |s| &s.right, Side::Right))
             .into()
     }
 }

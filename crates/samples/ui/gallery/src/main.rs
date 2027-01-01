@@ -340,39 +340,25 @@ impl Gallery {
         let width = self.preview_width as f32;
         match self.page {
             Page::Home => home(cx),
-            Page::Buttons => self
-                .buttons
-                .view(&cx.child(|g: &Self| &g.buttons, Message::Buttons)),
+            Page::Buttons => cx.view(self, |g| &g.buttons, Message::Buttons),
             Page::Menus => self.menus.view(&menus()),
             Page::Dialogs => self.menus.dialog(&menus()),
             Page::Popups => self.menus.popup(&menus()),
             Page::ContextMenus => self
                 .flyouts
                 .context_menu(&cx.child(|g: &Self| &g.flyouts, Message::Flyouts)),
-            Page::Flyouts => self
-                .flyouts
-                .view(&cx.child(|g: &Self| &g.flyouts, Message::Flyouts)),
+            Page::Flyouts => cx.view(self, |g| &g.flyouts, Message::Flyouts),
             Page::Checks => self.selection.view(&selection()),
             Page::Radios => self.selection.radios(&selection()),
             Page::Switch => self.selection.switch(&selection()),
             Page::Combo => self.selection.combo(&selection()),
             Page::Tabs => self.selection.tabs(&selection()),
             Page::Expander => self.selection.expander(&selection()),
-            Page::Lists => self
-                .lists
-                .view(&cx.child(|g: &Self| &g.lists, Message::Lists)),
-            Page::Inbox => self
-                .inbox
-                .view(&cx.child(|g: &Self| &g.inbox, Message::Inbox)),
-            Page::Tables => self
-                .tables
-                .view(&cx.child(|g: &Self| &g.tables, Message::Tables)),
-            Page::Trees => self
-                .trees
-                .view(&cx.child(|g: &Self| &g.trees, Message::Trees)),
-            Page::Slider => self
-                .values
-                .view(&cx.child(|g: &Self| &g.values, Message::Values)),
+            Page::Lists => cx.view(self, |g| &g.lists, Message::Lists),
+            Page::Inbox => cx.view(self, |g| &g.inbox, Message::Inbox),
+            Page::Tables => cx.view(self, |g| &g.tables, Message::Tables),
+            Page::Trees => cx.view(self, |g| &g.trees, Message::Trees),
+            Page::Slider => cx.view(self, |g| &g.values, Message::Values),
             Page::Progress => self
                 .values
                 .progress(&cx.child(|g: &Self| &g.values, Message::Values)),
@@ -380,25 +366,17 @@ impl Gallery {
             Page::Links => self.text.links(&text()),
             Page::Fields => self.text.fields(&text()),
             Page::Areas => self.text.areas(&text()),
-            Page::Status => self
-                .status
-                .view(&cx.child(|g: &Self| &g.status, Message::Status)),
-            Page::Drawing => self
-                .chart
-                .view(&cx.child(|g: &Self| &g.chart, Message::Chart)),
+            Page::Status => cx.view(self, |g| &g.status, Message::Status),
+            Page::Drawing => cx.view(self, |g| &g.chart, Message::Chart),
             Page::Grid => layout(grid_example(width)),
             Page::Panes => layout(panes_example(width, cx)),
             Page::Wrap => layout(wrap_example(width)),
-            Page::Timers => self
-                .tasks
-                .view(&cx.child(|g: &Self| &g.tasks, Message::Tasks)),
+            Page::Timers => cx.view(self, |g| &g.tasks, Message::Tasks),
             Page::Background => self
                 .tasks
                 .background_work(&cx.child(|g: &Self| &g.tasks, Message::Tasks)),
             Page::Images => images(&self.sunset),
-            Page::Theme => self
-                .theme
-                .view(&cx.child(|g: &Self| &g.theme, Message::Theme)),
+            Page::Theme => cx.view(self, |g| &g.theme, Message::Theme),
             Page::NumberBox => number_box_page(self, cx),
             Page::DatePicker => date_picker_page(self, cx),
             Page::SearchBox => search_box_page(self, cx),

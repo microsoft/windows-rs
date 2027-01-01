@@ -453,9 +453,11 @@ core can avoid. In each case, show how the change simplifies the app and library
   Pulse and Explorer can share those rows. In Contacts, sharing the mutable filter results
   would copy them when an edit removes a match. Revisit state-aware callbacks only if they can
   avoid a second message pass and prevent stale child lookups without tracking view generations.
-- **Components:** keep composite state in the declaring component. Reconsider if several apps
-  duplicate state or a control needs private retained state. Prefer `FocusHandle` for repeated
-  instances; string ids are window-wide. Revisit if large lists make handles burdensome.
+- **Components:** use the same child lookup for the immediate view and deferred builders.
+  Route messages by stable identity even when the lookup uses a position in the current view.
+  Keep composite state in the declaring component. Reconsider if several apps duplicate state
+  or a control needs private retained state. Prefer `FocusHandle` for repeated instances;
+  string ids are window-wide. Revisit if large lists make handles burdensome.
 - **Task cancellation:** Removing a task prevents another poll, even if it cancels itself.
   Drop futures outside the task table borrow: a future can own another task. Check queued
   results at delivery, since an earlier message in the same batch can cancel a completed task.

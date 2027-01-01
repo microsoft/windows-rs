@@ -90,9 +90,9 @@ impl Workspaces {
     }
 
     fn window(&self, index: usize, cx: &ViewContext<Self>) -> Window {
-        let workspace = self.workspaces[index].as_ref().unwrap();
-        let child = cx.child(
-            move |app: &Self| app.workspaces[index].as_ref().unwrap(),
+        let workspace = cx.view(
+            self,
+            move |app| app.workspaces[index].as_ref().unwrap(),
             move |message| Message::Workspace(index, message),
         );
         let header = row()
@@ -107,7 +107,7 @@ impl Workspaces {
                 })
                 .on_click(cx.message(Message::ToggleTheme)),
             );
-        window(column().child(header).child(workspace.view(&child)))
+        window(column().child(header).child(workspace))
             .key(index)
             .title(NAMES[index])
             .size(760.0, 480.0)
