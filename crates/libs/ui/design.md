@@ -331,6 +331,7 @@ the behavior works. Keep Reactor issues separate from windows-ui results.
 | Area | Contract to demonstrate |
 | --- | --- |
 | Lists (#5562, #5380) | Realize only visible rows in a grouped list. |
+| Chat (#5703, #5645, #5724) | Open at the end, read history during a reply, jump by message. |
 | Accessibility (#5615) | Name custom rows and reveal the selected row when focus enters. |
 | Tabs (#5568) | Select by identity despite duplicate or translated labels. |
 | Themes (#5567) | Recolor open controls and popups live. |
@@ -428,6 +429,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   the part of the viewport exposed by its fixed slots and the window. Stop at the next
   scrolling ancestor: it can still move the viewport. Pass only the part of the target
   the inner view can paint to the outer view. Clipping does not change the scroll range.
+- **Virtual content:** the scroll view owns following the end, including the destination of a
+  wheel glide. A virtual panel owns row heights and knows which measurements changed above the
+  reader. Apply those corrections together before placing the rows. A later frame is too late:
+  in Feed a 48 DIP wheel step moved the same line by 24 DIPs when a new row wrapped.
 - **Roving focus:** tabs, Pulse's title bar, the navigation pane and the Settings radio group
   share bounded movement along a stack. Keep it opt-in: the Gallery's wrapping chips sit in a
   column but need both axes. Resolve the group in the focus traversal, not in a key handler:

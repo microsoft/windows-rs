@@ -450,6 +450,109 @@ fn fill_visible(enough: f32) -> Element {
 }
 
 #[test]
+fn correcting_the_height_above_a_row_preserves_its_position_and_hit_target() {
+    struct Measured(bool);
+    impl Layout for Measured {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+            children.measure(0, width);
+            Vector2::new(width, if self.0 { 860.0 } else { 800.0 })
+        }
+
+        fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+            if !self.0 && children.visible().top > 0.0 {
+                self.0 = true;
+                children.revise_height(860.0, 60.0);
+            }
+            let top = if self.0 { 260.0 } else { 200.0 };
+            children.place(0, Rect::from_xywh(0.0, top, size.x, 40.0));
+        }
+    }
+    let mut ui = app(|cx| {
+        scroll_view(panel(Measured(false)).child(button("Read").on_click(cx.message(1))))
+            .height(Length::Fill(1.0))
+            .into()
+    });
+    ui.set_animate(true);
+    ui.wheel(Query::name("Read"), -2.0);
+    ui.advance(Duration::from_secs(1));
+    assert_eq!(ui.find(Query::name("Read")).bounds().top, 104.0);
+    ui.click(Query::name("Read"));
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
+fn a_low_estimate_does_not_reattach_a_reader_to_the_end() {
+    struct Estimate;
+    impl Layout for Estimate {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+            children.measure(0, width);
+            Vector2::new(width, 700.0)
+        }
+
+        fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+            children.revise_height(1000.0, 0.0);
+            children.place(0, Rect::from_xywh(0.0, 800.0, size.x, 40.0));
+        }
+    }
+    let mut ui = app(|cx| {
+        scroll_view(panel(Estimate).child(button("Read").on_click(cx.message(1))))
+            .follow_end(true)
+            .height(Length::Fill(1.0))
+            .into()
+    });
+    ui.wheel(Query::name("Read"), 2.0);
+    let before = ui.find(Query::name("Read")).bounds();
+    assert_eq!(before.top, 196.0);
+    ui.click(Query::name("Read"));
+    assert_eq!(ui.component().clicks, [1]);
+    assert_eq!(ui.find(Query::name("Read")).bounds(), before);
+    // Aim exactly at the estimated bottom, not the measured one.
+    ui.set_animate(true);
+    ui.wheel(Query::name("Read"), 4.25);
+    ui.advance(Duration::from_secs(1));
+    assert_eq!(ui.find(Query::name("Read")).bounds().top, 400.0);
+}
+
+#[test]
+fn a_panel_can_refine_its_height_on_its_own_frame_down_to_its_minimum() {
+    struct Shrink(Option<Instant>);
+    impl Layout for Shrink {
+        type Child = ();
+
+        fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+            children.measure(0, width);
+            Vector2::new(width, 900.0)
+        }
+
+        fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+            let now = children.now();
+            if *self.0.get_or_insert(now) == now {
+                children.request_frame();
+            } else {
+                children.revise_height(650.0, 0.0);
+            }
+            children.place(0, Rect::from_xywh(0.0, 660.0, size.x, 40.0));
+        }
+    }
+    let mut ui = app(|_| {
+        scroll_view(panel(Shrink(None)).min_height(700.0).child(label("Last")))
+            .follow_end(true)
+            .height(Length::Fill(1.0))
+            .into()
+    });
+    ui.set_animate(true);
+    let bottom = |ui: &Harness<App>| ui.find(Query::name("Last")).bounds().bottom;
+    let end = ui.find(Query::role(Role::ScrollView)).bounds().bottom;
+    assert_eq!(bottom(&ui), end - 200.0);
+    ui.advance(Duration::from_millis(20));
+    assert_eq!(bottom(&ui), end);
+}
+
+#[test]
 fn a_requesting_layout_keeps_the_viewport_its_animated_parent_gave_it() {
     // The second stops requesting frames when its parent gives it 60 DIPs.
     let views: [fn(&ViewContext<App>) -> Element; 2] = [

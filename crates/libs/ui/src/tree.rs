@@ -100,8 +100,16 @@ pub(crate) struct PopupState {
 pub(crate) struct ScrollViewState {
     pub scroll: ScrollState,
     pub horizontal: bool,
+    pub follow_end: bool,
+    pub anchor: Option<ScrollAnchor>,
     /// The height of the child as last arranged.
     pub extent: f32,
+}
+
+/// Keep the unclamped offset and the wheel's intent until the panel has its final height.
+pub(crate) struct ScrollAnchor {
+    pub offset: f64,
+    pub following: bool,
 }
 
 /// A scrolling viewport over a scroll view's child or a list's rows.
@@ -920,8 +928,9 @@ impl Node {
                     self.children.insert(0, header);
                 }
             }
-            (Kind::Scroll(child, horizontal), NodeKind::Scroll(view)) => {
+            (Kind::Scroll(child, horizontal, follow_end), NodeKind::Scroll(view)) => {
                 view.horizontal = horizontal;
+                view.follow_end = follow_end;
                 let old = std::mem::take(&mut self.children);
                 self.children = reconcile_children(old, vec![*child], ids, scope);
                 if let Some(offset) = restored_offset(&mut self.children) {

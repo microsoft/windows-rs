@@ -116,12 +116,28 @@ impl WindowState {
                 self.stale_layout |= reveal_x(scroll, content, &mut rect);
             }
             let pending = scroll.place_y(content, 0.0, rect);
-            if pending.top >= viewport.top && pending.bottom <= viewport.bottom {
-                rect = intersect(pending, viewport);
-                continue;
-            }
             let top = (rect.top - content.top) as f64;
-            self.stale_layout |= reveal_y(scroll, view.extent as f64, viewport, top, rect.height());
+            let start = top - (viewport.top - scroll.viewport.top) as f64;
+            if pending.top >= viewport.top && pending.bottom <= viewport.bottom {
+                // Preserve a fractional glide unless it would carry the target out of view.
+                if scroll.glide.is_none_or(|glide| {
+                    reveal_offset(glide.to, viewport.height(), start, rect.height()) == glide.to
+                }) {
+                    rect = intersect(pending, viewport);
+                    continue;
+                }
+                scroll.glide = None;
+            }
+            if reveal_y(scroll, view.extent as f64, viewport, top, rect.height()) {
+                self.stale_layout = true;
+                // A virtual panel may grow when it builds the destination. Keep the target
+                // in view rather than following the newly measured end past it.
+                view.anchor = (!marker && scroll.offset == scroll.max_offset(view.extent as f64))
+                    .then_some(ScrollAnchor {
+                        offset: start,
+                        following: false,
+                    });
+            }
             rect = intersect(scroll.place_y(content, 0.0, rect), viewport);
         }
     }
