@@ -17,15 +17,15 @@ enum ScrollerMessage {
 impl Component for Scroller {
     type Message = ScrollerMessage;
 
-    fn update(&mut self, message: ScrollerMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: ScrollerMessage, _: &Context<Self>) {
         match message {
             ScrollerMessage::Click(item) => self.clicks.push(item),
             ScrollerMessage::Count(count) => self.count = count,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let items = |range: std::ops::Range<usize>, cx: &mut ViewContext<Self>| {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
+        let items = |range: std::ops::Range<usize>, cx: &ViewContext<Self>| {
             column().children(range.map(|item| {
                 button(format!("Item {item}"))
                     .key(item as u64)

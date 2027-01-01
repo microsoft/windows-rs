@@ -20,7 +20,7 @@ enum WideMessage {
 impl Component for Wide {
     type Message = WideMessage;
 
-    fn update(&mut self, message: WideMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: WideMessage, cx: &Context<Self>) {
         match message {
             WideMessage::Changed(value) => self.value = value,
             WideMessage::Wrap(wrap) => self.wrap = wrap,
@@ -28,7 +28,7 @@ impl Component for Wide {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let area = text_area(self.value.clone())
             .id("area")
             .wrap(self.wrap)

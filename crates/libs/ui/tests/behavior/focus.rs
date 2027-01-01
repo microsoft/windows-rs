@@ -66,7 +66,7 @@ enum FocusMessage {
 impl Component for Focuser {
     type Message = FocusMessage;
 
-    fn update(&mut self, message: FocusMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: FocusMessage, cx: &Context<Self>) {
         match message {
             FocusMessage::Changed(value) => self.value = value,
             FocusMessage::Focus(id) => cx.focus(id),
@@ -89,7 +89,7 @@ impl Component for Focuser {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let mut column = column()
             .child(
                 text_field(self.value.clone())
@@ -169,17 +169,17 @@ fn a_reveal_can_reverse_a_pending_focus_scroll() {
     assert!(ui.find(Query::name("Deep")).is_visible());
 }
 
-struct Requests(fn(&mut ViewContext<Self>) -> Element);
+struct Requests(fn(&ViewContext<Self>) -> Element);
 
 impl Component for Requests {
     type Message = (&'static str, &'static str);
 
-    fn update(&mut self, (focus, reveal): Self::Message, cx: &mut Context<Self>) {
+    fn update(&mut self, (focus, reveal): Self::Message, cx: &Context<Self>) {
         cx.focus(focus);
         cx.reveal(reveal);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         (self.0)(cx)
     }
 }
@@ -395,7 +395,7 @@ struct Gate {
 impl Component for Gate {
     type Message = GateMessage;
 
-    fn update(&mut self, message: GateMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: GateMessage, _: &Context<Self>) {
         match &message {
             GateMessage::Enable(enabled) => self.enabled = *enabled,
             GateMessage::Edit(value) => self.value.clone_from(value),
@@ -404,7 +404,7 @@ impl Component for Gate {
         self.log.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let rows = cx
             .list(10, 30.0, |_: &Self, index, cx| {
                 button(format!("Row {index}"))
@@ -513,7 +513,7 @@ struct Keys {
 impl Component for Keys {
     type Message = KeyMessage;
 
-    fn update(&mut self, message: KeyMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: KeyMessage, _: &Context<Self>) {
         match message {
             KeyMessage::Log(entry) => self.log.push(entry),
             KeyMessage::Field(value) => self.field = value,
@@ -521,7 +521,7 @@ impl Component for Keys {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let log = |entry| cx.message(KeyMessage::Log(entry));
         column()
             .on_key(ctrl(VirtualKey::Letter(b's')), log("save"))
@@ -620,11 +620,11 @@ struct Presses {
 impl Component for Presses {
     type Message = &'static str;
 
-    fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+    fn update(&mut self, message: &'static str, _: &Context<Self>) {
         self.log.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let inner = cx.message("inner");
         let dropped = cx.message("dropped");
         let outer = cx.message("outer");
@@ -699,18 +699,14 @@ struct Routing {
 impl Component for Routing {
     type Message = std::result::Result<&'static str, String>;
 
-    fn update(
-        &mut self,
-        message: std::result::Result<&'static str, String>,
-        _: &mut Context<Self>,
-    ) {
+    fn update(&mut self, message: std::result::Result<&'static str, String>, _: &Context<Self>) {
         match message {
             Ok(entry) => self.log.push(entry),
             Err(value) => self.field = value,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let field = self.field.clone();
         let edit = cx.callback(Err);
         column()
@@ -783,11 +779,11 @@ struct Builtins(Vec<&'static str>);
 impl Component for Builtins {
     type Message = &'static str;
 
-    fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+    fn update(&mut self, message: &'static str, _: &Context<Self>) {
         self.0.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let more = button("More").on_set_width(cx.callback(|_| "more"));
         column()
             .on_key(ctrl(VirtualKey::Left), cx.message("outer"))
@@ -845,18 +841,14 @@ struct Defaults {
 impl Component for Defaults {
     type Message = std::result::Result<&'static str, String>;
 
-    fn update(
-        &mut self,
-        message: std::result::Result<&'static str, String>,
-        _: &mut Context<Self>,
-    ) {
+    fn update(&mut self, message: std::result::Result<&'static str, String>, _: &Context<Self>) {
         match message {
             Ok(entry) => self.log.push(entry),
             Err(value) => self.field = value,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let inner = cx.message(Ok("inner default"));
         let outer = cx.message(Ok("outer default"));
         column()
@@ -959,7 +951,7 @@ struct Owned {
 impl Component for Owned {
     type Message = String;
 
-    fn update(&mut self, message: String, _: &mut Context<Self>) {
+    fn update(&mut self, message: String, _: &Context<Self>) {
         if let Some(index) = message.strip_prefix("select ") {
             self.selected = index.parse().ok();
         }
@@ -967,7 +959,7 @@ impl Component for Owned {
         self.log.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let outer = cx.callback(|key: VirtualKey| format!("outer {key:?}"));
         let own = cx.message("list End".to_string());
         let replaced = self.replaced;
@@ -1083,11 +1075,11 @@ struct Layers(Vec<&'static str>);
 impl Component for Layers {
     type Message = &'static str;
 
-    fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+    fn update(&mut self, message: &'static str, _: &Context<Self>) {
         self.0.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let outer = cx.message("outer");
         column()
             .on_key_default(move |press| {
@@ -1144,9 +1136,9 @@ struct Nesting(Rc<RefCell<Vec<usize>>>);
 impl Component for Nesting {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let seen = Rc::clone(&self.0);
         popup_with(button("Open"), || {
             column()
@@ -1193,14 +1185,14 @@ struct Escapes {
 impl Component for Escapes {
     type Message = Option<bool>;
 
-    fn update(&mut self, message: Option<bool>, _: &mut Context<Self>) {
+    fn update(&mut self, message: Option<bool>, _: &Context<Self>) {
         match message {
             Some(enabled) => self.enabled = enabled,
             None => self.presses += 1,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .enabled(self.enabled)
             .on_key(VirtualKey::Escape, cx.message(None))
@@ -1232,7 +1224,7 @@ struct Rover {
 impl Component for Rover {
     type Message = usize;
 
-    fn update(&mut self, message: usize, cx: &mut Context<Self>) {
+    fn update(&mut self, message: usize, cx: &Context<Self>) {
         if message == FOCUS {
             cx.focus("f2");
             return;
@@ -1244,8 +1236,8 @@ impl Component for Rover {
         self.clicks.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let item = |cx: &mut ViewContext<Self>, n: usize| {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
+        let item = |cx: &ViewContext<Self>, n: usize| {
             row()
                 .width(Length::Fixed(20.0))
                 .height(Length::Fixed(20.0))
@@ -1431,9 +1423,9 @@ struct Nested;
 impl Component for Nested {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let item = |name: &str| {
             row()
                 .width(Length::Fixed(20.0))
@@ -1495,11 +1487,11 @@ struct Chart {
 impl Component for Chart {
     type Message = &'static str;
 
-    fn update(&mut self, entry: &'static str, _: &mut Context<Self>) {
+    fn update(&mut self, entry: &'static str, _: &Context<Self>) {
         self.log.push(entry);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .child(button("A").on_click(cx.message("a")))
@@ -1559,7 +1551,7 @@ enum SearchMessage {
 impl Component for Search {
     type Message = SearchMessage;
 
-    fn update(&mut self, message: SearchMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: SearchMessage, cx: &Context<Self>) {
         match message {
             SearchMessage::Changed(query) => self.query = query,
             SearchMessage::Clear => {
@@ -1570,7 +1562,7 @@ impl Component for Search {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         row()
             .child(
                 text_field(self.query.clone())
@@ -1597,23 +1589,17 @@ enum Side {
 impl Component for Searches {
     type Message = Side;
 
-    fn update(&mut self, side: Side, cx: &mut Context<Self>) {
+    fn update(&mut self, side: Side, cx: &Context<Self>) {
         match side {
-            Side::Left(message) => self.left.update(message, &mut cx.child(Side::Left)),
-            Side::Right(message) => self.right.update(message, &mut cx.child(Side::Right)),
+            Side::Left(message) => self.left.update(message, &cx.child(Side::Left)),
+            Side::Right(message) => self.right.update(message, &cx.child(Side::Right)),
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
-            .child(
-                self.left
-                    .view(&mut cx.child(|s: &Self| &s.left, Side::Left)),
-            )
-            .child(
-                self.right
-                    .view(&mut cx.child(|s: &Self| &s.right, Side::Right)),
-            )
+            .child(self.left.view(&cx.child(|s: &Self| &s.left, Side::Left)))
+            .child(self.right.view(&cx.child(|s: &Self| &s.right, Side::Right)))
             .into()
     }
 }
@@ -1668,7 +1654,7 @@ enum WithinMessage {
 impl Component for Within {
     type Message = WithinMessage;
 
-    fn update(&mut self, message: WithinMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: WithinMessage, cx: &Context<Self>) {
         match message {
             WithinMessage::Focus(name, inside) => self.reports.push((name, inside)),
             WithinMessage::Remove => self.second = false,
@@ -1676,7 +1662,7 @@ impl Component for Within {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let inner = row()
             .on_focus(cx.callback(|inside| WithinMessage::Focus("inner", inside)))
             .child(button("First").id("first"));
@@ -1729,9 +1715,9 @@ struct Unselected;
 impl Component for Unselected {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let click = cx.message(());
         let item = |name| {
             row()
@@ -1767,11 +1753,11 @@ struct Options(usize);
 impl Component for Options {
     type Message = usize;
 
-    fn update(&mut self, selected: usize, _: &mut Context<Self>) {
+    fn update(&mut self, selected: usize, _: &Context<Self>) {
         self.0 = selected;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let options = ["Small", "Medium", "Large"].into_iter().enumerate();
         let options = options.map(|(index, name)| {
             row()

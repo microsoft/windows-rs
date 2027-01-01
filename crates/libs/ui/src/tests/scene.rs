@@ -24,7 +24,7 @@ enum M {
 impl Component for App {
     type Message = M;
 
-    fn update(&mut self, message: M, _: &mut Context<Self>) {
+    fn update(&mut self, message: M, _: &Context<Self>) {
         match message {
             M::Text(i, text) => {
                 let i = i % self.texts.len();
@@ -39,7 +39,7 @@ impl Component for App {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let color = self.color;
         let left = column()
             .spacing(6.0)
@@ -285,11 +285,11 @@ struct Swap(bool, [fn(&Draw); 2]);
 impl Component for Swap {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
+    fn update(&mut self, (): (), _: &Context<Self>) {
         self.0 = !self.0;
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         drawing(self.1[self.0 as usize])
             .width(Length::Fill(1.0))
             .height(Length::Fill(1.0))

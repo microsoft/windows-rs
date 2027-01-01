@@ -344,7 +344,7 @@ enum ProbeMessage {
 impl Component for Probe {
     type Message = ProbeMessage;
 
-    fn update(&mut self, message: ProbeMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: ProbeMessage, cx: &Context<Self>) {
         match message {
             ProbeMessage::Close(key) => {
                 self.log.borrow_mut().push(format!("close {key}"));
@@ -395,7 +395,7 @@ impl Component for Probe {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         assert!(!self.windows.is_empty(), "view after releasing the model");
         windows(self.windows.iter().map(|&key| {
             let title = if self.titles { "B" } else { "A" };
@@ -556,15 +556,15 @@ fn initial_focus_settles_after_placement_and_before_show() {
     impl Component for Page {
         type Message = bool;
 
-        fn start(&mut self, cx: &mut Context<Self>) {
+        fn start(&mut self, cx: &Context<Self>) {
             cx.focus("target");
         }
 
-        fn update(&mut self, inside: bool, _: &mut Context<Self>) {
+        fn update(&mut self, inside: bool, _: &Context<Self>) {
             self.0.borrow_mut().push(format!("fallback {inside}"));
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let first = column()
                 .child(
                     column()
@@ -624,16 +624,16 @@ fn initial_focus_and_selection_reserve_the_caption_buttons() {
     impl Component for Page {
         type Message = String;
 
-        fn start(&mut self, cx: &mut Context<Self>) {
+        fn start(&mut self, cx: &Context<Self>) {
             cx.focus("editor");
             cx.select_text("editor", 1..3);
         }
 
-        fn update(&mut self, text: String, _: &mut Context<Self>) {
+        fn update(&mut self, text: String, _: &Context<Self>) {
             self.0 = text;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let strip = cx.responsive(|this, size, cx| {
                 if size.x < 150.0 {
                     row()
@@ -705,13 +705,13 @@ fn opening_another_window_does_not_delay_focus_past_the_next_key() {
     impl Component for Page {
         type Message = String;
 
-        fn update(&mut self, name: String, cx: &mut Context<Self>) {
+        fn update(&mut self, name: String, cx: &Context<Self>) {
             if self.0.replace(name).is_none() {
                 cx.focus("name");
             }
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let main = column()
                 .child(button("Open").on_click(cx.message(String::new())))
                 .child(
@@ -1038,7 +1038,7 @@ fn settling_requests_yields_to_drawing_before_a_message_chain_finishes() {
     impl Component for Chain {
         type Message = u32;
 
-        fn update(&mut self, left: u32, cx: &mut Context<Self>) {
+        fn update(&mut self, left: u32, cx: &Context<Self>) {
             self.left = left;
             cx.focus("missing");
             if left > 0 {
@@ -1050,7 +1050,7 @@ fn settling_requests_yields_to_drawing_before_a_message_chain_finishes() {
             }
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             self.callback.get_or_init(|| cx.callback(|left| left));
             let mut pages = vec![window(label(self.left.to_string())).key(0u32)];
             if (1..=6).contains(&self.left) {
@@ -1103,7 +1103,7 @@ fn removing_a_destroyed_window_while_requests_are_pending_still_exits() {
     impl Component for Pending {
         type Message = bool;
 
-        fn update(&mut self, select: bool, cx: &mut Context<Self>) {
+        fn update(&mut self, select: bool, cx: &Context<Self>) {
             self.0 = true;
             if select {
                 cx.select_text("field", 0..1);
@@ -1112,7 +1112,7 @@ fn removing_a_destroyed_window_while_requests_are_pending_still_exits() {
             }
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let field = text_field("A")
                 .id("field")
                 .on_select(cx.callback(|_| false));
@@ -1153,7 +1153,7 @@ fn a_key_waits_for_focus_requested_by_a_replacements_change_handler() {
     impl Component for Fields {
         type Message = Message;
 
-        fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+        fn update(&mut self, message: Message, cx: &Context<Self>) {
             match message {
                 Message::Select => cx.select_text("first", 0..1),
                 Message::Replace(selection) => {
@@ -1169,7 +1169,7 @@ fn a_key_waits_for_focus_requested_by_a_replacements_change_handler() {
             }
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             column()
                 .child(
                     text_field(self.0.clone())
@@ -1343,13 +1343,13 @@ fn a_dialog_for_a_deferred_window_cannot_move_to_another_owner() {
     impl Component for Pages {
         type Message = bool;
 
-        fn start(&mut self, cx: &mut Context<Self>) {
+        fn start(&mut self, cx: &Context<Self>) {
             if self.activate_on_start {
                 cx.activate(0u64);
             }
         }
 
-        fn update(&mut self, open: bool, cx: &mut Context<Self>) {
+        fn update(&mut self, open: bool, cx: &Context<Self>) {
             self.other = open;
             if open {
                 cx.activate(self.activate);
@@ -1357,7 +1357,7 @@ fn a_dialog_for_a_deferred_window_cannot_move_to_another_owner() {
             }
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let mut pages = vec![
                 window(label("Main"))
                     .key(0u64)
@@ -1431,7 +1431,7 @@ fn a_resize_during_activation_publishes_the_title_from_its_tick() {
     impl Component for Restore {
         type Message = bool;
 
-        fn update(&mut self, ready: bool, cx: &mut Context<Self>) {
+        fn update(&mut self, ready: bool, cx: &Context<Self>) {
             self.0 = ready;
             if !ready {
                 cx.activate(0u64);
@@ -1447,7 +1447,7 @@ fn a_resize_during_activation_publishes_the_title_from_its_tick() {
             }
         }
 
-        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        fn view(&self, _: &ViewContext<Self>) -> Element {
             let title = if self.0 { "Ready" } else { "Initial" };
             windows([
                 window(label("Main")).key(0u64).title(title),
@@ -1637,9 +1637,9 @@ fn the_title_bar_follows_system_mode_even_when_content_colors_match() {
             &self.0
         }
 
-        fn update(&mut self, (): (), _: &mut Context<Self>) {}
+        fn update(&mut self, (): (), _: &Context<Self>) {}
 
-        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        fn view(&self, _: &ViewContext<Self>) -> Element {
             label("Main").into()
         }
     }
@@ -1675,11 +1675,11 @@ fn focus_received_on_show_updates_the_title_even_after_a_lost_frame() {
     impl Component for Page {
         type Message = bool;
 
-        fn update(&mut self, focused: bool, _: &mut Context<Self>) {
+        fn update(&mut self, focused: bool, _: &Context<Self>) {
             self.0 = focused;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let content = column().child(button("First")).on_focus(cx.callback(|v| v));
             window(content)
                 .title(if self.0 { "Focused" } else { "Initial" })
@@ -1744,14 +1744,14 @@ enum FormMessage {
 impl Component for Form {
     type Message = FormMessage;
 
-    fn update(&mut self, message: FormMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: FormMessage, cx: &Context<Self>) {
         match message {
             FormMessage::Changed(value) => self.value = value,
             FormMessage::Focus(id) => cx.focus(id),
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .child(
                 text_field(self.value.clone())
@@ -1844,7 +1844,7 @@ enum SearchMessage {
 impl Component for Search {
     type Message = SearchMessage;
 
-    fn update(&mut self, message: Self::Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Self::Message, cx: &Context<Self>) {
         match message {
             SearchMessage::Name(value) => {
                 self.name = value;
@@ -1855,7 +1855,7 @@ impl Component for Search {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .child(
                 text_field(self.name.clone())
@@ -2011,15 +2011,15 @@ fn a_replacement_session_reaches_the_ime_before_the_next_input() {
     impl Component for Editor {
         type Message = ();
 
-        fn start(&mut self, cx: &mut Context<Self>) {
+        fn start(&mut self, cx: &Context<Self>) {
             cx.focus("editor");
         }
 
-        fn update(&mut self, (): (), _: &mut Context<Self>) {
+        fn update(&mut self, (): (), _: &Context<Self>) {
             self.0 = TextSession::new();
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             windows([
                 window(
                     text_field("")
@@ -2169,9 +2169,9 @@ struct Rows;
 impl Component for Rows {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let rows = (0..10).map(|row| button(format!("Row {row}")).height(Length::Fixed(40.0)));
         scroll_view(column().children(rows)).into()
     }
@@ -2184,16 +2184,16 @@ fn six_determinate_progress_bars_draw_only_on_their_one_second_ticks() {
     impl Component for Progress {
         type Message = ();
 
-        fn start(&mut self, cx: &mut Context<Self>) {
+        fn start(&mut self, cx: &Context<Self>) {
             cx.spawn(cx.timer(Duration::from_secs(1))).detach();
         }
 
-        fn update(&mut self, (): (), cx: &mut Context<Self>) {
+        fn update(&mut self, (): (), cx: &Context<Self>) {
             self.0 += 1;
             self.start(cx);
         }
 
-        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        fn view(&self, _: &ViewContext<Self>) -> Element {
             column()
                 .children((0..6).map(|_| progress_bar(self.0 as f32 / 600.0)))
                 .into()

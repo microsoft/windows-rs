@@ -50,7 +50,7 @@ enum Message {
 
 impl Code {
     /// Selects a match, so a second Next in the same batch moves past it.
-    fn select(&mut self, found: Option<Range<usize>>, cx: &mut Context<Self>) {
+    fn select(&mut self, found: Option<Range<usize>>, cx: &Context<Self>) {
         if self.find.is_empty() {
             return;
         }
@@ -71,11 +71,11 @@ impl Code {
 impl Component for Code {
     type Message = Message;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         cx.focus(CODE);
     }
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Edit(text) => {
                 self.highlighter.edit(&self.text, &text);
@@ -136,7 +136,7 @@ impl Component for Code {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let field = |id, value: &str, placeholder, change: fn(String) -> Message| {
             text_field(value)
                 .id(id)

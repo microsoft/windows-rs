@@ -17,7 +17,7 @@ enum Work {
 impl Component for Doubler {
     type Message = Work;
 
-    fn update(&mut self, message: Work, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Work, cx: &Context<Self>) {
         match message {
             Work::Start(value, gate) => {
                 let work = background(move || {
@@ -30,7 +30,7 @@ impl Component for Doubler {
         }
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         label("clock").into()
     }
 }
@@ -49,7 +49,7 @@ fn background_results_wake_the_host_and_arrive_as_messages() {
 
 /// Ten items, a view 100 high of five more items, and ten more items, in a view 200 high at the
 /// top of the window. Each item is 40 high.
-fn nested(_: &mut ViewContext<App>) -> Element {
+fn nested(_: &ViewContext<App>) -> Element {
     let items = |range: std::ops::Range<usize>| {
         column().children(range.map(|item| {
             button(format!("Item {item}"))

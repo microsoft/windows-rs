@@ -53,7 +53,7 @@ impl Form {
 impl Component for Form {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Name(name) => self.name = name,
             Message::Code(mut code) => {
@@ -89,7 +89,7 @@ impl Component for Form {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let content = column().padding(24.0).spacing(16.0).max_width(520.0);
         let reset = cx.message(Message::Reset);
         let page = if let Some(summary) = &self.receipt {

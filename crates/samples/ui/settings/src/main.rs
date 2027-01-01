@@ -36,7 +36,7 @@ impl Settings {
 impl Component for Settings {
     type Message = Appearance;
 
-    fn update(&mut self, appearance: Appearance, _: &mut Context<Self>) {
+    fn update(&mut self, appearance: Appearance, _: &Context<Self>) {
         self.theme.appearance = appearance;
         let value = match appearance {
             Appearance::System => 0,
@@ -50,7 +50,7 @@ impl Component for Settings {
         &self.theme
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let options = [
             (Appearance::System, "Use system setting"),
             (Appearance::Light, "Light"),

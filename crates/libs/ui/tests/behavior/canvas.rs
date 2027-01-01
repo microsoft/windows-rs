@@ -11,11 +11,11 @@ struct Scene {
 impl Component for Scene {
     type Message = f32;
 
-    fn update(&mut self, padding: f32, _: &mut Context<Self>) {
+    fn update(&mut self, padding: f32, _: &Context<Self>) {
         self.padding = padding;
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let log = Rc::clone(&self.log);
         column()
             .padding(self.padding)

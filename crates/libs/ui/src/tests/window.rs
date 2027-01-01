@@ -26,7 +26,7 @@ enum Step {
 impl Component for App {
     type Message = Step;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         let timer = cx.timer(Duration::from_secs(1));
         let ran = self.ran.clone();
         self.task = Some(cx.spawn(async move {
@@ -36,7 +36,7 @@ impl Component for App {
         }));
     }
 
-    fn update(&mut self, step: Step, cx: &mut Context<Self>) {
+    fn update(&mut self, step: Step, cx: &Context<Self>) {
         match step {
             Step::Close(placement) => {
                 self.closes.push(placement);
@@ -51,7 +51,7 @@ impl Component for App {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let content = column().child(
             button("Note")
                 .id("note")
@@ -131,11 +131,11 @@ struct Styled(fn(Window) -> Window);
 impl Component for Styled {
     type Message = fn(Window) -> Window;
 
-    fn update(&mut self, style: Self::Message, _: &mut Context<Self>) {
+    fn update(&mut self, style: Self::Message, _: &Context<Self>) {
         self.0 = style;
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         (self.0)(window(label("content"))).into()
     }
 }
@@ -230,7 +230,7 @@ fn exiting_skips_tasks_woken_and_spawned_by_the_closing_update() {
     impl Component for Closing {
         type Message = ();
 
-        fn start(&mut self, cx: &mut Context<Self>) {
+        fn start(&mut self, cx: &Context<Self>) {
             let waker = self.waker.clone();
             let polls = self.polls.clone();
             self.tasks.push(cx.spawn(std::future::poll_fn(move |cx| {
@@ -240,7 +240,7 @@ fn exiting_skips_tasks_woken_and_spawned_by_the_closing_update() {
             })));
         }
 
-        fn update(&mut self, (): (), cx: &mut Context<Self>) {
+        fn update(&mut self, (): (), cx: &Context<Self>) {
             self.waker.take().unwrap().wake();
             let polls = self.polls.clone();
             self.tasks.push(cx.spawn(async move {
@@ -249,7 +249,7 @@ fn exiting_skips_tasks_woken_and_spawned_by_the_closing_update() {
             cx.exit();
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             window(label("Closing"))
                 .on_close(cx.callback(|_| ()))
                 .into()

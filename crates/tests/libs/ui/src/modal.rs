@@ -55,7 +55,7 @@ enum Message {
 impl Component for Modal {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Update => alert(w!("From update")),
             // The window that was clicked is active.
@@ -83,7 +83,7 @@ impl Component for Modal {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let main = window(
             column()
                 .padding(24.0)
@@ -149,11 +149,11 @@ struct Nested {
 impl Component for Nested {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
+    fn update(&mut self, (): (), _: &Context<Self>) {
         self.count += 1;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .padding(12.0)
             .spacing(8.0)

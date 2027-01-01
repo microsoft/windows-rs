@@ -25,7 +25,7 @@ enum Step {
 impl Component for Page {
     type Message = Step;
 
-    fn update(&mut self, step: Step, _: &mut Context<Self>) {
+    fn update(&mut self, step: Step, _: &Context<Self>) {
         match step {
             Step::Open => self.open = true,
             Step::Close => self.open = false,
@@ -34,7 +34,7 @@ impl Component for Page {
         self.log.push(step);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let mut page = column()
             .align(Align::Start)
             .on_key(

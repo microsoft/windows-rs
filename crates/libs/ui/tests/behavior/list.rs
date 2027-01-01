@@ -13,11 +13,11 @@ fn end_selects_an_unbuilt_row_before_revealing_it() {
     impl Component for Rows {
         type Message = String;
 
-        fn update(&mut self, message: String, _: &mut Context<Self>) {
+        fn update(&mut self, message: String, _: &Context<Self>) {
             self.selected = Some(message);
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let built = self.last_built.clone();
             let order = self.order.clone();
             cx.list(self.order.len(), 30.0, |app, index, _| {
@@ -72,7 +72,7 @@ enum FeedMessage {
 impl Component for Feed {
     type Message = FeedMessage;
 
-    fn update(&mut self, message: FeedMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: FeedMessage, _: &Context<Self>) {
         match message {
             FeedMessage::Click(row) => self.clicks.push(row),
             FeedMessage::Append => self.appended = true,
@@ -80,7 +80,7 @@ impl Component for Feed {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .child(
                 cx.list(30 + usize::from(self.appended), 40.0, |app, index, cx| {
@@ -181,11 +181,11 @@ struct Rows {
 impl Component for Rows {
     type Message = usize;
 
-    fn update(&mut self, index: usize, _: &mut Context<Self>) {
+    fn update(&mut self, index: usize, _: &Context<Self>) {
         self.selected = Some(index);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let built = Rc::clone(&self.built);
         cx.list(self.count, 30.0, move |this: &Self, index, _| {
             built.set(built.get() + 1);
@@ -245,7 +245,7 @@ enum Playback {
 impl Component for Recent {
     type Message = Playback;
 
-    fn update(&mut self, message: Playback, _: &mut Context<Self>) {
+    fn update(&mut self, message: Playback, _: &Context<Self>) {
         match message {
             Playback::Play(index) => self.requested = Some(self.songs[index]),
             Playback::Loaded => {
@@ -257,7 +257,7 @@ impl Component for Recent {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         cx.list(self.songs.len(), 40.0, |this, index, _| {
             let song = this.songs[index];
             row()
@@ -320,8 +320,8 @@ fn shrinking_the_list_keeps_the_open_popup_inside_the_window() {
     struct Menu;
     impl Component for Menu {
         type Message = ();
-        fn update(&mut self, (): (), _: &mut Context<Self>) {}
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn update(&mut self, (): (), _: &Context<Self>) {}
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             cx.list(30, 40.0, |_, index, cx| {
                 popup(button(format!("r{index}")), button("Menu"))
                     .open(index == 4, cx.callback(|_| ()))
@@ -346,11 +346,11 @@ fn scrolling_reuses_fields_without_shared_sessions() {
     impl Component for Fields {
         type Message = String;
 
-        fn update(&mut self, text: String, _: &mut Context<Self>) {
+        fn update(&mut self, text: String, _: &Context<Self>) {
             self.1 = text;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             cx.list(10_000, 40.0, |this, index, cx| {
                 this.0.set(this.0.get() + 1);
                 let field = if index == 3 {
@@ -394,11 +394,11 @@ type ProjectLookup = fn(&[usize], Key) -> Option<usize>;
 impl Component for Projects {
     type Message = Vec<usize>;
 
-    fn update(&mut self, order: Self::Message, _: &mut Context<Self>) {
+    fn update(&mut self, order: Self::Message, _: &Context<Self>) {
         self.order = order;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let list = cx
             .list(self.order.len(), 40.0, |app, index, _| {
                 let key = app.order[index];
@@ -466,10 +466,10 @@ fn holding_enter_on_delete_does_not_activate_the_next_button_or_selection() {
     struct Items(Vec<usize>, Option<usize>);
     impl Component for Items {
         type Message = usize;
-        fn update(&mut self, index: usize, _: &mut Context<Self>) {
+        fn update(&mut self, index: usize, _: &Context<Self>) {
             self.0.remove(index);
         }
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             cx.list(self.0.len(), 40.0, |app, index, cx| {
                 let id = app.0[index];
                 row()
@@ -550,11 +550,11 @@ fn an_edit_follows_its_key_through_churn_in_a_scrolled_list() {
     impl Component for Fields {
         type Message = Vec<usize>;
 
-        fn update(&mut self, order: Vec<usize>, _: &mut Context<Self>) {
+        fn update(&mut self, order: Vec<usize>, _: &Context<Self>) {
             self.0 = order;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             cx.list(self.0.len(), 40.0, |this, index, _| {
                 let id = this.0[index];
                 row()
@@ -593,13 +593,13 @@ struct Messages {
 impl Component for Messages {
     type Message = (Vec<usize>, usize);
 
-    fn update(&mut self, (keys, index): Self::Message, cx: &mut Context<Self>) {
+    fn update(&mut self, (keys, index): Self::Message, cx: &Context<Self>) {
         self.keys = keys;
         self.selected = Some(index);
         cx.reveal("messages");
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let list = cx
             .list(self.keys.len(), 30.0, |this, index, _| {
                 let key = this.keys[index];
@@ -682,9 +682,9 @@ struct MixedKeys(usize);
 impl Component for MixedKeys {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         cx.list(40, 30.0, |this, index, _| {
             let row = label(format!("Row {index}"));
             match index {
@@ -955,9 +955,9 @@ struct Tall;
 impl Component for Tall {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         cx.list(3, 30.0, |_: &Self, index, _: &ViewContext<Self>| {
             let content = column().height(Length::Fixed(60.0));
             let content = if index == 0 {

@@ -67,7 +67,7 @@ enum Message {
 impl Component for Fixture {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, _: &Context<Self>) {
         match message {
             Message::Click(item) => self.clicks.push(item),
             Message::Set(items) => self.items = items,
@@ -75,7 +75,7 @@ impl Component for Fixture {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .children(self.items.iter().map(|item| {
                 button(format!("Item {item}"))
@@ -186,11 +186,11 @@ struct Static {
 impl Component for Static {
     type Message = bool;
 
-    fn update(&mut self, flag: bool, _: &mut Context<Self>) {
+    fn update(&mut self, flag: bool, _: &Context<Self>) {
         self.flag = flag;
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         (self.view)(self.flag)
     }
 }

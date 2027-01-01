@@ -43,7 +43,7 @@ impl DatePicker {
 impl Component for DatePicker {
     type Message = DatePickerMessage;
 
-    fn update(&mut self, message: DatePickerMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: DatePickerMessage, cx: &Context<Self>) {
         match message {
             DatePickerMessage::Open(open) => {
                 self.open = open;
@@ -69,7 +69,7 @@ impl Component for DatePicker {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let text = self.date.map(Date::short);
         let shown = match &text {
             Some(text) => label(text.clone()),

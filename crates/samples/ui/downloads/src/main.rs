@@ -143,7 +143,7 @@ impl Downloads {
 impl Component for Downloads {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Draft(text) => self.draft = text,
             Message::Add => {
@@ -204,7 +204,7 @@ impl Component for Downloads {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let add = row()
             .spacing(8.0)
             .child(

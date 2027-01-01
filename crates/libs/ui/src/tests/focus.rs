@@ -19,7 +19,7 @@ enum FocusMessage {
 impl Component for Focuser {
     type Message = FocusMessage;
 
-    fn update(&mut self, message: FocusMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: FocusMessage, cx: &Context<Self>) {
         match message {
             FocusMessage::Changed(value) => self.value = value,
             FocusMessage::Focus(id) => cx.focus(id),
@@ -33,7 +33,7 @@ impl Component for Focuser {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .child(
                 text_field(self.value.clone())
@@ -215,11 +215,11 @@ struct Gate(bool);
 impl Component for Gate {
     type Message = bool;
 
-    fn update(&mut self, enabled: bool, _: &mut Context<Self>) {
+    fn update(&mut self, enabled: bool, _: &Context<Self>) {
         self.0 = enabled;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let rows = cx
             .list(10, 30.0, |_: &Self, index, _| {
                 button(format!("Row {index}")).into()
@@ -285,18 +285,14 @@ struct Keys {
 impl Component for Keys {
     type Message = std::result::Result<&'static str, String>;
 
-    fn update(
-        &mut self,
-        message: std::result::Result<&'static str, String>,
-        _: &mut Context<Self>,
-    ) {
+    fn update(&mut self, message: std::result::Result<&'static str, String>, _: &Context<Self>) {
         match message {
             Ok(entry) => self.log.push(entry),
             Err(value) => self.field = value,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let log = |entry| cx.message(Ok(entry));
         let pause = log("pause");
         let space = Shortcut::new(VirtualKey::Space).ctrl();
@@ -382,11 +378,11 @@ struct Layers(Vec<&'static str>);
 impl Component for Layers {
     type Message = &'static str;
 
-    fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+    fn update(&mut self, message: &'static str, _: &Context<Self>) {
         self.0.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let outer = cx.message("outer");
         column()
             .on_key_default(move |press| {
@@ -440,9 +436,9 @@ struct Chart;
 impl Component for Chart {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .child(button("A"))
@@ -483,11 +479,11 @@ enum DaysMessage {
 impl Component for Days {
     type Message = DaysMessage;
 
-    fn update(&mut self, DaysMessage::Next: DaysMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, DaysMessage::Next: DaysMessage, cx: &Context<Self>) {
         cx.focus("second");
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         row()
             .align(Align::Start)
             .on_key(VirtualKey::Right, cx.message(DaysMessage::Next))

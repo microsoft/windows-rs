@@ -17,7 +17,7 @@ enum ItemsMessage {
 impl Component for Items {
     type Message = ItemsMessage;
 
-    fn update(&mut self, message: ItemsMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: ItemsMessage, _: &Context<Self>) {
         match message {
             ItemsMessage::Click(item) => self.clicks.push(item),
             ItemsMessage::Set(items) => self.items = items,
@@ -25,7 +25,7 @@ impl Component for Items {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .children(self.items.iter().map(|item| {
                 button(format!("Item {item}"))
@@ -65,11 +65,11 @@ fn keypad_and_zoom_shortcuts_reach_the_container_with_a_button_focused() {
     impl Component for Keypad {
         type Message = VirtualKey;
 
-        fn update(&mut self, key: VirtualKey, _: &mut Context<Self>) {
+        fn update(&mut self, key: VirtualKey, _: &Context<Self>) {
             self.0.push(key);
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let mut keys =
                 column().child(button("Focused button").on_click(cx.message(VirtualKey::Other)));
             for key in shortcut_keys() {
@@ -125,7 +125,7 @@ fn a_list_header_keeps_selection_only_for_the_same_key() {
     });
 }
 
-fn check_field_key(wrap: fn(&mut ViewContext<KeyedField>, Element) -> Element) {
+fn check_field_key(wrap: fn(&ViewContext<KeyedField>, Element) -> Element) {
     let mut harness = Harness::new(KeyedField { key: 1, wrap });
     harness.send(None);
     harness.send(Some(1));
@@ -136,13 +136,13 @@ fn check_field_key(wrap: fn(&mut ViewContext<KeyedField>, Element) -> Element) {
 
 struct KeyedField {
     key: u64,
-    wrap: fn(&mut ViewContext<Self>, Element) -> Element,
+    wrap: fn(&ViewContext<Self>, Element) -> Element,
 }
 
 impl Component for KeyedField {
     type Message = Option<u64>;
 
-    fn update(&mut self, key: Self::Message, cx: &mut Context<Self>) {
+    fn update(&mut self, key: Self::Message, cx: &Context<Self>) {
         if let Some(key) = key {
             self.key = key;
         } else {
@@ -150,7 +150,7 @@ impl Component for KeyedField {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         (self.wrap)(cx, text_field("hello").id("field").key(self.key).into())
     }
 }
@@ -323,7 +323,7 @@ struct Dragger {
 impl Component for Dragger {
     type Message = DragMessage;
 
-    fn update(&mut self, message: DragMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: DragMessage, _: &Context<Self>) {
         match message {
             DragMessage::Drag(drag) => self.drags.push(drag),
             DragMessage::Click => self.clicks += 1,
@@ -332,7 +332,7 @@ impl Component for Dragger {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let moving = row()
             .align(Align::Start)
             .child(row().width(Length::Fixed(10.0)))
@@ -479,11 +479,11 @@ fn a_grouped_window_root_fits_to_its_content() {
     impl Component for FitRoot {
         type Message = Drag;
 
-        fn update(&mut self, drag: Drag, _: &mut Context<Self>) {
+        fn update(&mut self, drag: Drag, _: &Context<Self>) {
             self.drags.push(drag);
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             row()
                 .name("Root")
                 .width(Length::Fixed(300.0))
@@ -516,11 +516,11 @@ fn a_tooltip_does_not_stop_the_pointer_reaching_what_is_inside() {
     impl Component for Tips {
         type Message = ();
 
-        fn update(&mut self, (): (), _: &mut Context<Self>) {
+        fn update(&mut self, (): (), _: &Context<Self>) {
             self.clicks += 1;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             column()
                 .align(Align::Start)
                 .child(

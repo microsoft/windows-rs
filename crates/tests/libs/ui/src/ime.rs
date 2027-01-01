@@ -27,11 +27,11 @@ impl Fields {
 impl Component for Fields {
     type Message = (bool, String);
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         cx.focus("first");
     }
 
-    fn update(&mut self, (first, text): Self::Message, cx: &mut Context<Self>) {
+    fn update(&mut self, (first, text): Self::Message, cx: &Context<Self>) {
         let context = unsafe {
             let hwnd = GetActiveWindow();
             assert!(!hwnd.is_null());
@@ -63,7 +63,7 @@ impl Component for Fields {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .child(
                 text_field(self.first.clone())

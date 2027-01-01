@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) fn item(text: &str, message: u32, cx: &mut ViewContext<App>) -> Element {
+pub(super) fn item(text: &str, message: u32, cx: &ViewContext<App>) -> Element {
     button(text)
         .width(Length::Fixed(120.0))
         .height(Length::Fixed(40.0))
@@ -17,7 +17,7 @@ pub(super) fn anchor() -> Element {
 
 /// Before at 0-40, Open at 40-80, Beneath at 80-120. The popup opens below Open with A at 84-124,
 /// B at 124-164, and More at 164-204, whose own popup has Deep at 208-248.
-fn popups(cx: &mut ViewContext<App>) -> Element {
+fn popups(cx: &ViewContext<App>) -> Element {
     let more = popup(item("More", 12, cx), item("Deep", 20, cx));
     column()
         .align(Align::Start)
@@ -182,11 +182,11 @@ fn popup_focus_follows_paint_order_in_both_directions() {
     impl Component for Layers {
         type Message = u8;
 
-        fn update(&mut self, depth: u8, _: &mut Context<Self>) {
+        fn update(&mut self, depth: u8, _: &Context<Self>) {
             self.0 = depth;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let menu = popup(anchor(), button("Menu")).open(self.0 >= 1, cx.callback(|_| 0));
             let top = row().name("Top").focusable(true).selected(true);
             let content = popup(button("Middle"), top).open(self.0 >= 3, cx.callback(|_| 2));
@@ -230,11 +230,11 @@ fn changing_a_covered_popup_preserves_focus_and_the_return_path() {
     impl Component for Page {
         type Message = (bool, Upper);
 
-        fn update(&mut self, message: Self::Message, _: &mut Context<Self>) {
+        fn update(&mut self, message: Self::Message, _: &Context<Self>) {
             (self.0, self.1) = message;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let content: Element = match self.1 {
                 Button => button("Upper").into(),
                 _ => label("Hint").into(),
@@ -308,11 +308,11 @@ fn disabling_a_page_button_only_enters_a_popup_that_gains_its_first_stop() {
     }
     impl Component for Page {
         type Message = ();
-        fn update(&mut self, _: (), _: &mut Context<Self>) {
+        fn update(&mut self, _: (), _: &Context<Self>) {
             self.a = false;
             self.item = true;
         }
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let item = button("Item").enabled(self.item);
             column()
                 .child(button("A").enabled(self.a))
@@ -336,13 +336,13 @@ fn changes_to_an_open_popup_keep_enter_in_its_content() {
     struct Page(u8, Vec<u8>);
     impl Component for Page {
         type Message = u8;
-        fn update(&mut self, message: u8, _: &mut Context<Self>) {
+        fn update(&mut self, message: u8, _: &Context<Self>) {
             match message {
                 0..=2 => self.0 = message,
                 hit => self.1.push(hit),
             }
         }
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let mut content = column().child(label("Status"));
             if self.0 != 0 {
                 content = content
@@ -374,10 +374,10 @@ fn disabling_the_focused_button_advances_and_wraps_in_the_same_layer() {
     struct Page(&'static str, Option<&'static str>);
     impl Component for Page {
         type Message = &'static str;
-        fn update(&mut self, name: Self::Message, _: &mut Context<Self>) {
+        fn update(&mut self, name: Self::Message, _: &Context<Self>) {
             self.1 = Some(name);
         }
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let mut body = column();
             for name in ["A", "B", "C", "D"] {
                 body = body.child(button(name).enabled(self.1 != Some(name)));
@@ -442,10 +442,10 @@ fn a_stop_disabled_below_a_dialog_gets_focus_back_once_enabled() {
     struct Page(bool, [bool; 3], bool);
     impl Component for Page {
         type Message = (bool, [bool; 3]);
-        fn update(&mut self, message: Self::Message, _: &mut Context<Self>) {
+        fn update(&mut self, message: Self::Message, _: &Context<Self>) {
             (self.0, self.1) = message;
         }
-        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        fn view(&self, _: &ViewContext<Self>) -> Element {
             let [save, after, ok] = self.1;
             let mut body = column()
                 .child(button("Name").enabled(save || after))
@@ -491,10 +491,10 @@ fn a_page_disabled_before_a_dialog_opens_gets_focus_back() {
     struct Page(bool, bool);
     impl Component for Page {
         type Message = (bool, bool);
-        fn update(&mut self, message: Self::Message, _: &mut Context<Self>) {
+        fn update(&mut self, message: Self::Message, _: &Context<Self>) {
             (self.0, self.1) = message;
         }
-        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        fn view(&self, _: &ViewContext<Self>) -> Element {
             let mut body = column().child(button("Save").enabled(self.0));
             if self.1 {
                 body = body.child(modal(button("OK")));
@@ -517,10 +517,10 @@ fn a_dialog_enters_its_only_stop_again_once_enabled() {
     struct Page(bool);
     impl Component for Page {
         type Message = bool;
-        fn update(&mut self, enabled: bool, _: &mut Context<Self>) {
+        fn update(&mut self, enabled: bool, _: &Context<Self>) {
             self.0 = enabled;
         }
-        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        fn view(&self, _: &ViewContext<Self>) -> Element {
             column()
                 .child(button("Outside"))
                 .child(modal(button("OK").enabled(self.0)))
@@ -573,10 +573,10 @@ fn only_the_top_dialog_can_open_a_popup() {
     struct Page(u8);
     impl Component for Page {
         type Message = u8;
-        fn update(&mut self, depth: u8, _: &mut Context<Self>) {
+        fn update(&mut self, depth: u8, _: &Context<Self>) {
             self.0 = depth;
         }
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let mut body = column().child(modal(button("First")));
             if self.0 > 0 {
                 body = body.child(
@@ -611,11 +611,11 @@ fn a_dialog_opened_by_a_popup_returns_to_the_anchor() {
     impl Component for Page {
         type Message = &'static str;
 
-        fn update(&mut self, message: Self::Message, _: &mut Context<Self>) {
+        fn update(&mut self, message: Self::Message, _: &Context<Self>) {
             self.0.push(message);
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let item = column()
                 .on_focus(cx.callback(|inside| if inside { "enter" } else { "leave" }))
                 .child(button("Settings").on_click(cx.message("invoke")));
@@ -651,7 +651,7 @@ fn a_covered_popup_losing_its_item_does_not_send_enter_to_the_page() {
     struct Page(u8, bool, Vec<&'static str>);
     impl Component for Page {
         type Message = &'static str;
-        fn update(&mut self, message: Self::Message, _: &mut Context<Self>) {
+        fn update(&mut self, message: Self::Message, _: &Context<Self>) {
             match message {
                 "open" => self.0 += 1,
                 "close" => self.0 -= 1,
@@ -659,7 +659,7 @@ fn a_covered_popup_losing_its_item_does_not_send_enter_to_the_page() {
                 hit => self.2.push(hit),
             }
         }
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let lower = column()
                 .child(
                     button("Item")
@@ -752,10 +752,10 @@ fn a_stop_removed_as_the_popup_above_it_closes_is_not_replaced_by_an_older_one()
     struct Page(bool, bool);
     impl Component for Page {
         type Message = bool;
-        fn update(&mut self, hint: bool, _: &mut Context<Self>) {
+        fn update(&mut self, hint: bool, _: &Context<Self>) {
             self.1 = hint;
         }
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let hint = popup(button("B"), label("Hint")).open(self.1, cx.callback(|_| false));
             let mut stops = column().child(button("A")).child(hint);
             if self.1 {
@@ -788,11 +788,11 @@ fn a_popup_above_a_row_menu_restores_the_selected_item_in_view() {
     impl Component for Page {
         type Message = u8;
 
-        fn update(&mut self, depth: u8, _: &mut Context<Self>) {
+        fn update(&mut self, depth: u8, _: &Context<Self>) {
             self.0 = depth;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let list = cx
                 .list(1, 40.0, |this: &Self, _, cx| {
                     let menu = scroll_view(
@@ -1068,7 +1068,7 @@ enum FlyoutMessage {
 impl Component for Flyout {
     type Message = FlyoutMessage;
 
-    fn update(&mut self, message: FlyoutMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: FlyoutMessage, cx: &Context<Self>) {
         match message {
             FlyoutMessage::Request(open) => {
                 self.requests.push(open);
@@ -1087,7 +1087,7 @@ impl Component for Flyout {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let button = |text: &'static str, message| {
             button(text)
                 .width(Length::Fixed(100.0))
@@ -1187,11 +1187,11 @@ struct RowPopup {
 impl Component for RowPopup {
     type Message = (bool, bool);
 
-    fn update(&mut self, (open, modal): (bool, bool), _: &mut Context<Self>) {
+    fn update(&mut self, (open, modal): (bool, bool), _: &Context<Self>) {
         (self.open, self.modal) = (open, modal);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         cx.list(1, 40.0, |this: &Self, _, cx| {
             let shown = this.modal;
             let mut row = column().child(

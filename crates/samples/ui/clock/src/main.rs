@@ -56,9 +56,9 @@ impl Clock {
 impl Component for Clock {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let resources = Rc::clone(&self.resources);
         let startup = Rc::clone(&self.startup);
         canvas(move |ctx| {

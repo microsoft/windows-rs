@@ -44,7 +44,7 @@ fn table_columns(widths: [ColumnWidth; 3]) -> TableColumns {
 impl Component for Items {
     type Message = ItemsMessage;
 
-    fn update(&mut self, message: ItemsMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: ItemsMessage, _: &Context<Self>) {
         match message {
             ItemsMessage::Select(index) => self.selected = Some(self.items[index]),
             ItemsMessage::Open(index) => self.opened.push(self.items[index]),
@@ -64,7 +64,7 @@ impl Component for Items {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let columns = table_columns(self.widths);
         let row_columns = columns.clone();
         let list = cx

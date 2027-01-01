@@ -10,9 +10,9 @@ struct Nested {
 impl Component for Nested {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let mut column = column();
         if let Some(align) = self.align {
             column = column.align(align);
@@ -321,11 +321,11 @@ struct Overflow {
 impl Component for Overflow {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
+    fn update(&mut self, (): (), _: &Context<Self>) {
         self.clicks += 1;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .child(

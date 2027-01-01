@@ -13,12 +13,12 @@ struct Gauges {
 impl Component for Gauges {
     type Message = f64;
 
-    fn update(&mut self, value: f64, _: &mut Context<Self>) {
+    fn update(&mut self, value: f64, _: &Context<Self>) {
         self.value = value;
         self.log.push(value);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .child(button("Before"))

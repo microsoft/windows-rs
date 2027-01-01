@@ -328,7 +328,7 @@ impl Solitaire {
 impl Component for Solitaire {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         // Without animation the board places cards at once, so nothing is sliding, including
         // motions recorded before animation turned off.
         if !cx.animate() {
@@ -365,7 +365,7 @@ impl Component for Solitaire {
         &THEME
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let header = row()
             .spacing(12.0)
             .padding_xy(12.0, HEADER_PADDING)

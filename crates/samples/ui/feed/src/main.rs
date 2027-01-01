@@ -55,13 +55,13 @@ enum Message {
 impl Component for Messages {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, _: &Context<Self>) {
         match message {
             Message::Select(index) => self.selected = Some(index),
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let build = cx.builder(|messages: &Self, index: usize, cx| messages.row(index, cx));
         let feed = panel(Feed::new(COUNT, build))
             .role(Role::List)

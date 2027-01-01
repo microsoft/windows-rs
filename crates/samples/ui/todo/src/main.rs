@@ -45,7 +45,7 @@ enum Message {
 impl Component for Todo {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Draft(text) => self.draft = text,
             Message::Filter(filter) => self.filter = filter,
@@ -86,7 +86,7 @@ impl Component for Todo {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let remaining = self.items.iter().filter(|item| !item.done).count();
         let count = match remaining {
             1 => "1 task left".to_string(),

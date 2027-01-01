@@ -8,7 +8,7 @@ struct Themed {
 impl Component for Themed {
     type Message = Theme;
 
-    fn update(&mut self, theme: Theme, _: &mut Context<Self>) {
+    fn update(&mut self, theme: Theme, _: &Context<Self>) {
         self.theme = theme;
     }
 
@@ -16,7 +16,7 @@ impl Component for Themed {
         &self.theme
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let columns = TableColumns::new([table_column("Name", ColumnWidth::Fill(1.0))]);
         let row_columns = columns.clone();
         let list = cx.list(2, Metric::ControlHeight, move |_: &Self, index, _| {
@@ -141,7 +141,7 @@ struct Menu {
 impl Component for Menu {
     type Message = MenuMessage;
 
-    fn update(&mut self, message: MenuMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: MenuMessage, _: &Context<Self>) {
         match message {
             MenuMessage::Theme(theme) => self.theme = *theme,
             MenuMessage::Click(click) => self.clicks.push(click),
@@ -152,8 +152,8 @@ impl Component for Menu {
         &self.theme
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let item = |text: &'static str, click, cx: &mut ViewContext<Self>| {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
+        let item = |text: &'static str, click, cx: &ViewContext<Self>| {
             button(text)
                 .id(text)
                 .on_click(cx.message(MenuMessage::Click(click)))
@@ -209,9 +209,9 @@ struct Rows {
 impl Component for Rows {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {}
+    fn update(&mut self, (): (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let list = cx
             .list(2, 30.0, |_: &Self, _, _| {
                 row().padding_xy(12.0, 0.0).child(label("WWWW")).into()

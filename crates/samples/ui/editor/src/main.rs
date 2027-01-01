@@ -23,7 +23,7 @@ struct App {
 
 impl App {
     // The editor waits for each file operation, even on close, so it never needs to cancel one.
-    fn run(&self, effects: Vec<Effect>, cx: &mut Context<Self>) {
+    fn run(&self, effects: Vec<Effect>, cx: &Context<Self>) {
         for effect in effects {
             match effect {
                 Effect::Choose(purpose) => {
@@ -91,7 +91,7 @@ impl App {
 impl Component for App {
     type Message = Message;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         let effects = match self.path.take() {
             Some(path) => self.editor.start(path),
             None => vec![Effect::Focus(EDITOR)],
@@ -99,12 +99,12 @@ impl Component for App {
         self.run(effects, cx);
     }
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         let effects = self.editor.step(message);
         self.run(effects, cx);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let document = self.editor.document();
         let id = document.id;
         let name = document.name();

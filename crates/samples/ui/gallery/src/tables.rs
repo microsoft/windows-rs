@@ -77,7 +77,7 @@ impl Tables {
 impl Component for Tables {
     type Message = TablesMessage;
 
-    fn update(&mut self, message: TablesMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: TablesMessage, _: &Context<Self>) {
         match message {
             TablesMessage::Sort(column) => {
                 self.order = match column {
@@ -95,7 +95,7 @@ impl Component for Tables {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let columns = TableColumns::new([
             table_column("Name", self.widths[0]),
             table_column("Size", self.widths[1]).align(Align::End),

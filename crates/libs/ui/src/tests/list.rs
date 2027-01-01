@@ -13,11 +13,11 @@ pub(super) struct Rows {
 impl Component for Rows {
     type Message = usize;
 
-    fn update(&mut self, index: usize, _: &mut Context<Self>) {
+    fn update(&mut self, index: usize, _: &Context<Self>) {
         self.selected = Some(index);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         cx.list(self.count, 30.0, |_: &Self, index, _| {
             label(format!("Row {index}")).into()
         })
@@ -104,11 +104,11 @@ fn a_button_still_on_screen_receives_a_click_before_the_scrolled_frame() {
     impl Component for Buttons {
         type Message = usize;
 
-        fn update(&mut self, index: usize, _: &mut Context<Self>) {
+        fn update(&mut self, index: usize, _: &Context<Self>) {
             self.0.push(index);
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             cx.list(100, 40.0, |_, index, cx| {
                 button(format!("Row {index}"))
                     .on_click(cx.message(index))
@@ -177,14 +177,14 @@ enum ItemMessage {
 impl Component for Items {
     type Message = ItemMessage;
 
-    fn update(&mut self, message: ItemMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: ItemMessage, _: &Context<Self>) {
         match message {
             ItemMessage::Pick(index) => self.picked.push(self.items[index]),
             ItemMessage::Set(items) => self.items = items,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         cx.list(self.items.len(), 30.0, |this: &Self, index, _| {
             this.built.set(this.built.get() + 1);
             let item = this.items[index];

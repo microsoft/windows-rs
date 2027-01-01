@@ -62,7 +62,7 @@ impl NumberBox {
 impl Component for NumberBox {
     type Message = NumberBoxMessage;
 
-    fn update(&mut self, message: NumberBoxMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: NumberBoxMessage, _: &Context<Self>) {
         match message {
             NumberBoxMessage::Edit(text) => self.draft = Some(text),
             NumberBoxMessage::Focus(true) => {}
@@ -78,7 +78,7 @@ impl Component for NumberBox {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let step = |amount: f64| cx.message(NumberBoxMessage::Step(amount));
         let spin = |glyph: char, name: &str, amount: f64, enabled: bool| {
             // Spin buttons take the pointer but not focus, so the field keeps it.

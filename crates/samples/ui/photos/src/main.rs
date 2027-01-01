@@ -103,7 +103,7 @@ impl Photos {
 impl Component for Photos {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Select(index) => self.selected = Some(index),
             Message::Move(step) => self.selected = Some(self.step(step)),
@@ -124,7 +124,7 @@ impl Component for Photos {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let build = cx.builder(|photos: &Self, index: usize, cx| photos.tile(index, cx));
         let grid = Grid {
             count: self.count,

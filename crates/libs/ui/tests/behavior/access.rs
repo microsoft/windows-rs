@@ -22,7 +22,7 @@ enum Change {
 impl Component for Form {
     type Message = Change;
 
-    fn update(&mut self, change: Change, _: &mut Context<Self>) {
+    fn update(&mut self, change: Change, _: &Context<Self>) {
         match change {
             Change::Check(checked) => self.checked = checked,
             Change::Switch(on) => self.on = on,
@@ -33,7 +33,7 @@ impl Component for Form {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let rows = cx
             .list(3, 20.0, |_: &Self, index, _| {
                 label(format!("Row {index}")).into()
@@ -264,7 +264,7 @@ enum Rows {
 impl Component for Long {
     type Message = Rows;
 
-    fn update(&mut self, message: Rows, _: &mut Context<Self>) {
+    fn update(&mut self, message: Rows, _: &Context<Self>) {
         match message {
             Rows::Select(index) => self.selected = Some(index),
             Rows::Drop(count) => {
@@ -276,7 +276,7 @@ impl Component for Long {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         // In a column, so the list is 60 high; alone it would fill the window, which holds all
         // 30 rows.
         let list = cx
@@ -344,8 +344,8 @@ fn rows_of_stacks_are_named_by_their_text() {
     struct People;
     impl Component for People {
         type Message = ();
-        fn update(&mut self, _: (), _: &mut Context<Self>) {}
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn update(&mut self, _: (), _: &Context<Self>) {}
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             cx.list(1, 40.0, |_: &Self, _, _| {
                 row()
                     .child(column().child(label("Alice")).child(label("2 unread")))
@@ -416,14 +416,14 @@ impl Component for Links {
     /// A link click, or `None` to disable the label.
     type Message = Option<usize>;
 
-    fn update(&mut self, message: Option<usize>, _: &mut Context<Self>) {
+    fn update(&mut self, message: Option<usize>, _: &Context<Self>) {
         match message {
             Some(index) => self.clicks.push(index),
             None => self.enabled = false,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .padding(10.0)
             .child(
@@ -511,7 +511,7 @@ enum Tweak {
 impl Component for Custom {
     type Message = Tweak;
 
-    fn update(&mut self, tweak: Tweak, _: &mut Context<Self>) {
+    fn update(&mut self, tweak: Tweak, _: &Context<Self>) {
         match tweak {
             Tweak::Stars(stars) => self.stars = stars.round().clamp(0.0, 5.0),
             Tweak::Pin => self.pinned = !self.pinned,
@@ -519,7 +519,7 @@ impl Component for Custom {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let stars = RangeValue {
             value: self.stars,
             min: 0.0,

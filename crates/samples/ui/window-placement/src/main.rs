@@ -15,7 +15,7 @@ enum Message {
 impl Component for App {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Close(placement) => {
                 // Failing to save the placement should not keep the window open.
@@ -25,7 +25,7 @@ impl Component for App {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let content = column().padding(24.0).child(
             label("Move, resize or maximize this window. Close it and run it again.").wrap(),
         );

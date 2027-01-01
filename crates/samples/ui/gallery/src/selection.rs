@@ -41,7 +41,7 @@ pub enum SelectionMessage {
 impl Component for Selection {
     type Message = SelectionMessage;
 
-    fn update(&mut self, message: SelectionMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: SelectionMessage, _: &Context<Self>) {
         match message {
             SelectionMessage::ChooseSize(choose) => self.choose_size = choose,
             SelectionMessage::Extra(index, on) => self.extras[index] = on,
@@ -56,7 +56,7 @@ impl Component for Selection {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let all = match self.extras.iter().filter(|&&on| on).count() {
             0 => Toggle::Off,
             count if count == EXTRAS.len() => Toggle::On,

@@ -50,7 +50,7 @@ fn tick(cx: &Context<Tasks>) -> Task {
 impl Component for Tasks {
     type Message = TasksMessage;
 
-    fn update(&mut self, message: TasksMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: TasksMessage, cx: &Context<Self>) {
         match message {
             TasksMessage::Stopwatch => {
                 if self.stopwatch.take().is_none() {
@@ -85,7 +85,7 @@ impl Component for Tasks {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let running = self.stopwatch.is_some();
         card("Stopwatch")
             .child(

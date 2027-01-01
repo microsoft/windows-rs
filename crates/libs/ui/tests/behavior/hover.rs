@@ -22,7 +22,7 @@ enum HoverMessage {
 impl Component for Hovers {
     type Message = HoverMessage;
 
-    fn update(&mut self, message: HoverMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: HoverMessage, _: &Context<Self>) {
         match message {
             HoverMessage::Hover(name, hover) => self.hovers.push((name, hover)),
             HoverMessage::Top(top) => self.top = top,
@@ -31,7 +31,7 @@ impl Component for Hovers {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let inner = row()
             .name("Inner")
             .width(Length::Fixed(50.0))
@@ -177,7 +177,7 @@ fn hover_reports_leaving_when_the_handler_or_its_stack_goes() {
     impl Component for Removed {
         type Message = RemovedMessage;
 
-        fn update(&mut self, message: RemovedMessage, _: &mut Context<Self>) {
+        fn update(&mut self, message: RemovedMessage, _: &Context<Self>) {
             match message {
                 RemovedMessage::Hover(hover) => self.hovers.push(hover),
                 RemovedMessage::Handler(handler) => self.handler = handler,
@@ -185,7 +185,7 @@ fn hover_reports_leaving_when_the_handler_or_its_stack_goes() {
             }
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let mut stack = row()
                 .name("Stack")
                 .width(Length::Fixed(100.0))
@@ -242,11 +242,11 @@ struct Wheels {
 impl Component for Wheels {
     type Message = (&'static str, Wheel);
 
-    fn update(&mut self, message: (&'static str, Wheel), _: &mut Context<Self>) {
+    fn update(&mut self, message: (&'static str, Wheel), _: &Context<Self>) {
         self.wheels.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let report = cx.callback(|message| message);
         let handler = move |name, takes: fn(&Wheel) -> bool| {
             let report = report.clone();
@@ -346,11 +346,11 @@ fn a_lists_declined_wheel_drops_its_calls_and_scrolls_the_list() {
     impl Component for ListWheels {
         type Message = Wheel;
 
-        fn update(&mut self, message: Wheel, _: &mut Context<Self>) {
+        fn update(&mut self, message: Wheel, _: &Context<Self>) {
             self.wheels.push(message);
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let report = cx.callback(|wheel| wheel);
             cx.list(20, 30.0, |_: &Self, index, _| {
                 label(index.to_string()).into()
@@ -381,11 +381,11 @@ fn wheel_handlers_around_a_scroll_view_come_before_its_scrolling() {
     impl Component for OuterWheel {
         type Message = ();
 
-        fn update(&mut self, _: (), _: &mut Context<Self>) {
+        fn update(&mut self, _: (), _: &Context<Self>) {
             self.wheels += 1;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let report = cx.callback(|()| ());
             let content = column().child(row().name("Content").height(Length::Fixed(1000.0)));
             column()
@@ -430,8 +430,8 @@ fn the_wheel_over_a_modals_scrim_scrolls_nothing() {
 /// A row with a move handler around a popup anchor, Open, and a row with its own move handler
 /// around B, beside the popup's content, Inside. Each handler reports ten times its number plus
 /// the child holding the target, and takes the move.
-fn moves(cx: &mut ViewContext<App>) -> Element {
-    let report = |number: u32, cx: &mut ViewContext<App>| {
+fn moves(cx: &ViewContext<App>) -> Element {
+    let report = |number: u32, cx: &ViewContext<App>| {
         let report = cx.callback(|message| message);
         move |moved: &mut Routed<PointerMove>| {
             let child = moved.target_child().map_or(9, |child| child as u32);
@@ -581,11 +581,11 @@ struct Replaced {
 impl Component for Replaced {
     type Message = &'static str;
 
-    fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+    fn update(&mut self, message: &'static str, _: &Context<Self>) {
         self.told.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let mut stack = row()
             .on_hover(cx.callback(|_| "first hover"))
             .on_focus(cx.callback(|_| "first focus"))

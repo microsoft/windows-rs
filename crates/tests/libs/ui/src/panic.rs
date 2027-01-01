@@ -21,17 +21,17 @@ struct Panic {
 impl Component for Panic {
     type Message = ();
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         if self.case == "task" {
             self.task = Some(cx.spawn(async { background(|| ()).await }));
         }
     }
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
+    fn update(&mut self, (): (), _: &Context<Self>) {
         panic!("update for {}", self.case);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         assert_ne!(self.case, "view");
         let mut content = column()
             .padding(24.0)

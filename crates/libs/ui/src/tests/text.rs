@@ -33,7 +33,7 @@ pub(super) enum FormMessage {
 impl Component for Form {
     type Message = FormMessage;
 
-    fn update(&mut self, message: FormMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: FormMessage, cx: &Context<Self>) {
         match message {
             FormMessage::Focus => cx.focus("area"),
             FormMessage::Changed(value) => {
@@ -48,7 +48,7 @@ impl Component for Form {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let on_change = cx.callback(FormMessage::Changed);
         let editor: Element = match self.area {
             Some(height) => scroll_view(

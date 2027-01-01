@@ -419,12 +419,12 @@ impl Browser {
 impl Component for Browser {
     type Message = Message;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         cx.focus("keys");
         self.read_values(cx);
     }
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Changed(Err(error)) | Message::Snapshot(Err(error)) => {
                 self.watch = None;
@@ -636,7 +636,7 @@ impl Component for Browser {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         view::browser(self, cx)
     }
 }

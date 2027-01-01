@@ -16,14 +16,14 @@ enum Pick {
 impl Component for Picker {
     type Message = Pick;
 
-    fn update(&mut self, pick: Pick, _: &mut Context<Self>) {
+    fn update(&mut self, pick: Pick, _: &Context<Self>) {
         match pick {
             Pick::Fruit(index) => self.fruit = Some(index),
             Pick::Details(details) => self.details = details,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .child(
                 combo_box(["Apple", "Pear"], self.fruit)

@@ -342,8 +342,8 @@ impl Gallery {
             Page::Home => home(cx),
             Page::Buttons => self
                 .buttons
-                .view(&mut cx.child(|g: &Self| &g.buttons, Message::Buttons)),
-            Page::Menus => self.menus.view(&mut menus()),
+                .view(&cx.child(|g: &Self| &g.buttons, Message::Buttons)),
+            Page::Menus => self.menus.view(&menus()),
             Page::Dialogs => self.menus.dialog(&menus()),
             Page::Popups => self.menus.popup(&menus()),
             Page::ContextMenus => self
@@ -351,8 +351,8 @@ impl Gallery {
                 .context_menu(&cx.child(|g: &Self| &g.flyouts, Message::Flyouts)),
             Page::Flyouts => self
                 .flyouts
-                .view(&mut cx.child(|g: &Self| &g.flyouts, Message::Flyouts)),
-            Page::Checks => self.selection.view(&mut selection()),
+                .view(&cx.child(|g: &Self| &g.flyouts, Message::Flyouts)),
+            Page::Checks => self.selection.view(&selection()),
             Page::Radios => self.selection.radios(&selection()),
             Page::Switch => self.selection.switch(&selection()),
             Page::Combo => self.selection.combo(&selection()),
@@ -360,45 +360,45 @@ impl Gallery {
             Page::Expander => self.selection.expander(&selection()),
             Page::Lists => self
                 .lists
-                .view(&mut cx.child(|g: &Self| &g.lists, Message::Lists)),
+                .view(&cx.child(|g: &Self| &g.lists, Message::Lists)),
             Page::Inbox => self
                 .inbox
-                .view(&mut cx.child(|g: &Self| &g.inbox, Message::Inbox)),
+                .view(&cx.child(|g: &Self| &g.inbox, Message::Inbox)),
             Page::Tables => self
                 .tables
-                .view(&mut cx.child(|g: &Self| &g.tables, Message::Tables)),
+                .view(&cx.child(|g: &Self| &g.tables, Message::Tables)),
             Page::Trees => self
                 .trees
-                .view(&mut cx.child(|g: &Self| &g.trees, Message::Trees)),
+                .view(&cx.child(|g: &Self| &g.trees, Message::Trees)),
             Page::Slider => self
                 .values
-                .view(&mut cx.child(|g: &Self| &g.values, Message::Values)),
+                .view(&cx.child(|g: &Self| &g.values, Message::Values)),
             Page::Progress => self
                 .values
                 .progress(&cx.child(|g: &Self| &g.values, Message::Values)),
-            Page::Labels => self.text.view(&mut text()),
+            Page::Labels => self.text.view(&text()),
             Page::Links => self.text.links(&text()),
             Page::Fields => self.text.fields(&text()),
             Page::Areas => self.text.areas(&text()),
             Page::Status => self
                 .status
-                .view(&mut cx.child(|g: &Self| &g.status, Message::Status)),
+                .view(&cx.child(|g: &Self| &g.status, Message::Status)),
             Page::Drawing => self
                 .chart
-                .view(&mut cx.child(|g: &Self| &g.chart, Message::Chart)),
+                .view(&cx.child(|g: &Self| &g.chart, Message::Chart)),
             Page::Grid => layout(grid_example(width)),
             Page::Panes => layout(panes_example(width, cx)),
             Page::Wrap => layout(wrap_example(width)),
             Page::Timers => self
                 .tasks
-                .view(&mut cx.child(|g: &Self| &g.tasks, Message::Tasks)),
+                .view(&cx.child(|g: &Self| &g.tasks, Message::Tasks)),
             Page::Background => self
                 .tasks
                 .background_work(&cx.child(|g: &Self| &g.tasks, Message::Tasks)),
             Page::Images => images(&self.sunset),
             Page::Theme => self
                 .theme
-                .view(&mut cx.child(|g: &Self| &g.theme, Message::Theme)),
+                .view(&cx.child(|g: &Self| &g.theme, Message::Theme)),
             Page::NumberBox => number_box_page(self, cx),
             Page::DatePicker => date_picker_page(self, cx),
             Page::SearchBox => search_box_page(self, cx),
@@ -411,7 +411,7 @@ impl Gallery {
 impl Component for Gallery {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Navigate(page) => {
                 self.page = page;
@@ -420,26 +420,26 @@ impl Component for Gallery {
             Message::ToggleSection(index) => {
                 self.section = (self.section != Some(index)).then_some(index);
             }
-            Message::Filter(m) => self.filter.update(m, &mut cx.child(Message::Filter)),
-            Message::Theme(m) => self.theme.update(m, &mut cx.child(Message::Theme)),
-            Message::Buttons(m) => self.buttons.update(m, &mut cx.child(Message::Buttons)),
-            Message::Menus(m) => self.menus.update(m, &mut cx.child(Message::Menus)),
-            Message::Flyouts(m) => self.flyouts.update(m, &mut cx.child(Message::Flyouts)),
-            Message::Selection(m) => self.selection.update(m, &mut cx.child(Message::Selection)),
-            Message::Lists(m) => self.lists.update(m, &mut cx.child(Message::Lists)),
-            Message::Inbox(m) => self.inbox.update(m, &mut cx.child(Message::Inbox)),
-            Message::Tables(m) => self.tables.update(m, &mut cx.child(Message::Tables)),
-            Message::Trees(m) => self.trees.update(m, &mut cx.child(Message::Trees)),
-            Message::Values(m) => self.values.update(m, &mut cx.child(Message::Values)),
-            Message::Text(m) => self.text.update(m, &mut cx.child(Message::Text)),
-            Message::Status(m) => self.status.update(m, &mut cx.child(Message::Status)),
-            Message::Chart(m) => self.chart.update(m, &mut cx.child(Message::Chart)),
+            Message::Filter(m) => self.filter.update(m, &cx.child(Message::Filter)),
+            Message::Theme(m) => self.theme.update(m, &cx.child(Message::Theme)),
+            Message::Buttons(m) => self.buttons.update(m, &cx.child(Message::Buttons)),
+            Message::Menus(m) => self.menus.update(m, &cx.child(Message::Menus)),
+            Message::Flyouts(m) => self.flyouts.update(m, &cx.child(Message::Flyouts)),
+            Message::Selection(m) => self.selection.update(m, &cx.child(Message::Selection)),
+            Message::Lists(m) => self.lists.update(m, &cx.child(Message::Lists)),
+            Message::Inbox(m) => self.inbox.update(m, &cx.child(Message::Inbox)),
+            Message::Tables(m) => self.tables.update(m, &cx.child(Message::Tables)),
+            Message::Trees(m) => self.trees.update(m, &cx.child(Message::Trees)),
+            Message::Values(m) => self.values.update(m, &cx.child(Message::Values)),
+            Message::Text(m) => self.text.update(m, &cx.child(Message::Text)),
+            Message::Status(m) => self.status.update(m, &cx.child(Message::Status)),
+            Message::Chart(m) => self.chart.update(m, &cx.child(Message::Chart)),
             Message::PreviewWidth(width) => self.preview_width = width,
-            Message::Tasks(m) => self.tasks.update(m, &mut cx.child(Message::Tasks)),
-            Message::Quantity(m) => self.quantity.update(m, &mut cx.child(Message::Quantity)),
-            Message::Weight(m) => self.weight.update(m, &mut cx.child(Message::Weight)),
-            Message::Delivery(m) => self.delivery.update(m, &mut cx.child(Message::Delivery)),
-            Message::Search(m) => self.search.update(m, &mut cx.child(Message::Search)),
+            Message::Tasks(m) => self.tasks.update(m, &cx.child(Message::Tasks)),
+            Message::Quantity(m) => self.quantity.update(m, &cx.child(Message::Quantity)),
+            Message::Weight(m) => self.weight.update(m, &cx.child(Message::Weight)),
+            Message::Delivery(m) => self.delivery.update(m, &cx.child(Message::Delivery)),
+            Message::Search(m) => self.search.update(m, &cx.child(Message::Search)),
             Message::Topping(topping) => {
                 if let Some(index) = self.toppings.iter().position(|&t| t == topping) {
                     self.toppings.remove(index);
@@ -455,7 +455,7 @@ impl Component for Gallery {
         &self.theme.current
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let page = column()
             .padding(24.0)
             .spacing(16.0)

@@ -17,7 +17,7 @@ fn shift(key: VirtualKey) -> Shortcut {
 
 /// A, a label with the links "docs" (0) and "read the help" (1), and B. The label does not wrap:
 /// a click aims at the center of a link's bounds, which for a wrapped link is between its lines.
-fn links(cx: &mut ViewContext<App>) -> Element {
+fn links(cx: &ViewContext<App>) -> Element {
     column()
         .align(Align::Start)
         .child(button("A"))
@@ -58,7 +58,7 @@ fn each_link_is_a_tab_stop_and_enter_invokes_it() {
 }
 
 /// A label with two links, as a popup anchor or its content.
-fn link_pair(first: &str, second: &str, message: u32, cx: &mut ViewContext<App>) -> Label {
+fn link_pair(first: &str, second: &str, message: u32, cx: &ViewContext<App>) -> Label {
     label("")
         .span(span(first.to_string()).on_click(cx.message(message)))
         .span(" ")
@@ -103,11 +103,11 @@ struct LinkedPair {
 impl Component for LinkedPair {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
+    fn update(&mut self, (): (), _: &Context<Self>) {
         self.linked = false;
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let pair = |linked: bool| {
             let link = |text: &str| {
                 let text = span(text.to_string());

@@ -46,9 +46,9 @@ mod tests {
     impl Component for Ring {
         type Message = ();
 
-        fn update(&mut self, (): (), _: &mut Context<Self>) {}
+        fn update(&mut self, (): (), _: &Context<Self>) {}
 
-        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        fn view(&self, _: &ViewContext<Self>) -> Element {
             progress_ring(32.0).name("Working").into()
         }
     }

@@ -62,9 +62,9 @@ struct Recorded(Rc<RefCell<Vec<bool>>>);
 impl Component for Recorded {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {}
+    fn update(&mut self, (): (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let changes = Rc::clone(&self.0);
         scrolled(
             crate::canvas::canvas(move |cx| {

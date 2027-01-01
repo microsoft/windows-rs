@@ -34,7 +34,7 @@ pub enum ThemeMessage {
 impl Component for ThemePage {
     type Message = ThemeMessage;
 
-    fn update(&mut self, message: ThemeMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: ThemeMessage, _: &Context<Self>) {
         match message {
             ThemeMessage::Appearance(mode) => self.current.appearance = mode,
             ThemeMessage::Palette(index) => {
@@ -56,7 +56,7 @@ impl Component for ThemePage {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let modes = [
             ("Same as Windows", Appearance::System),
             ("Light", Appearance::Light),

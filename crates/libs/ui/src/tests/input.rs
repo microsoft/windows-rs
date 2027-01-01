@@ -244,7 +244,7 @@ struct Dragger {
 impl Component for Dragger {
     type Message = DragMessage;
 
-    fn update(&mut self, message: DragMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: DragMessage, _: &Context<Self>) {
         match message {
             DragMessage::Drag(drag) => self.drags.push(drag),
             DragMessage::Click => self.clicks += 1,
@@ -252,7 +252,7 @@ impl Component for Dragger {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let moving = row()
             .align(Align::Start)
             .child(row().width(Length::Fixed(if self.indent { 60.0 } else { 10.0 })))
@@ -466,11 +466,11 @@ struct Tips {
 impl Component for Tips {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
+    fn update(&mut self, (): (), _: &Context<Self>) {
         self.clicks += 1;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .child(button("Alpha").tooltip("First"))
@@ -618,9 +618,9 @@ struct Covered;
 impl Component for Covered {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {}
+    fn update(&mut self, (): (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let under = row()
             .width(Length::Fixed(200.0))
             .height(Length::Fixed(100.0))

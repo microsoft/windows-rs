@@ -21,7 +21,7 @@ pub enum Message {
 impl Component for TitleBar {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, _: &Context<Self>) {
         match message {
             Message::Show(shown) => self.shown = shown,
             Message::Maximizable(value) => self.maximizable = value,
@@ -31,7 +31,7 @@ impl Component for TitleBar {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let content = column().padding(16.0).child(
             check_box(self.shown, "Title bar")
                 .id("show")

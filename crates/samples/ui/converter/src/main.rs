@@ -23,7 +23,7 @@ fn convert(text: &str, formula: fn(f64) -> f64) -> String {
 impl Component for Converter {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, _: &Context<Self>) {
         match message {
             Message::Celsius(text) => {
                 self.fahrenheit = convert(&text, |c| c * 1.8 + 32.0);
@@ -36,7 +36,7 @@ impl Component for Converter {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .padding(24.0)
             .spacing(8.0)

@@ -308,8 +308,8 @@ impl<C: Component> Ui<C> {
             reports: Vec::new(),
         };
         ui.set_caret_blink(blink, timeout);
-        let mut context = Context::new(&ui.executor, &ui.queue, &ui.requests, ui.animate);
-        ui.component.as_mut().unwrap().start(&mut context);
+        let context = Context::new(&ui.executor, &ui.queue, &ui.requests, ui.animate);
+        ui.component.as_mut().unwrap().start(&context);
         ui.update();
         ui.prepare();
         ui
@@ -479,9 +479,8 @@ impl<C: Component> Ui<C> {
             let Some(message) = queued.wanted() else {
                 continue;
             };
-            let mut context =
-                Context::new(&self.executor, &self.queue, &self.requests, self.animate);
-            component.update(message, &mut context);
+            let context = Context::new(&self.executor, &self.queue, &self.requests, self.animate);
+            component.update(message, &context);
         }
         self.end()
     }
@@ -774,12 +773,8 @@ impl<C: Component> Ui<C> {
             let Some(message) = queued.wanted() else {
                 continue;
             };
-            let mut context =
-                Context::new(&self.executor, &self.queue, &self.requests, self.animate);
-            self.component
-                .as_mut()
-                .unwrap()
-                .update(message, &mut context);
+            let context = Context::new(&self.executor, &self.queue, &self.requests, self.animate);
+            self.component.as_mut().unwrap().update(message, &context);
             self.stale_view = true;
             self.stale_text_input = true;
         }
@@ -823,9 +818,9 @@ impl<C: Component> Ui<C> {
         }
         if self.stale_view {
             self.stale_view = false;
-            let mut context = ViewContext::new(&self.queue);
+            let context = ViewContext::new(&self.queue);
             let component = self.component.as_ref().unwrap();
-            let element = component.view(&mut context);
+            let element = component.view(&context);
             if *component.theme() != self.theme {
                 self.theme = component.theme().clone();
                 self.sync_palette();

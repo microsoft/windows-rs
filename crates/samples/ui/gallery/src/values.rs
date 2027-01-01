@@ -16,11 +16,11 @@ pub struct ValuesMessage(f64);
 impl Component for Values {
     type Message = ValuesMessage;
 
-    fn update(&mut self, message: ValuesMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: ValuesMessage, _: &Context<Self>) {
         self.volume = message.0;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         self.slider(cx).into()
     }
 }

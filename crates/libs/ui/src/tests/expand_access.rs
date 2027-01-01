@@ -20,7 +20,7 @@ enum Pick {
 impl Component for Picker {
     type Message = Pick;
 
-    fn update(&mut self, pick: Pick, _: &mut Context<Self>) {
+    fn update(&mut self, pick: Pick, _: &Context<Self>) {
         match pick {
             Pick::Fruit(index) => self.fruit = Some(index),
             Pick::Details(details) => {
@@ -31,7 +31,7 @@ impl Component for Picker {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .child(
                 combo_box(["Apple", "Pear"], self.fruit)
@@ -164,8 +164,8 @@ fn combo_boxes_open_at_their_selected_item() {
     struct Long;
     impl Component for Long {
         type Message = ();
-        fn update(&mut self, _: (), _: &mut Context<Self>) {}
-        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        fn update(&mut self, _: (), _: &Context<Self>) {}
+        fn view(&self, _: &ViewContext<Self>) -> Element {
             let items = (0..40).map(|index| format!("Item {index}"));
             column().child(combo_box(items, Some(35)).id("long")).into()
         }

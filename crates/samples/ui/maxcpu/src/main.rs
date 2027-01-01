@@ -69,7 +69,7 @@ impl MaxCpu {
         }
     }
 
-    fn listen(&mut self, cx: &mut Context<Self>) {
+    fn listen(&mut self, cx: &Context<Self>) {
         let next = self.reports.next();
         self.listening = Some(cx.spawn(async move { Message::Status(next.await) }));
     }
@@ -78,11 +78,11 @@ impl MaxCpu {
 impl Component for MaxCpu {
     type Message = Message;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         self.listen(cx);
     }
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Processors(count) => self.load.set(count),
             Message::Memory(blocks) => {
@@ -100,7 +100,7 @@ impl Component for MaxCpu {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let detail = self
             .memory_error
             .as_deref()

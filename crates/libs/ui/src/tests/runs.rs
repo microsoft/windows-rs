@@ -16,11 +16,11 @@ struct Coded {
 impl Component for Coded {
     type Message = Rope;
 
-    fn update(&mut self, value: Rope, _: &mut Context<Self>) {
+    fn update(&mut self, value: Rope, _: &Context<Self>) {
         self.value = value;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let asked = Rc::clone(&self.asked);
         let input = text_input(self.value.clone())
             .on_change(cx.callback(|value| value))

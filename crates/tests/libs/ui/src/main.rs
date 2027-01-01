@@ -12,7 +12,7 @@ struct Owned(bool);
 impl Component for Owned {
     type Message = bool;
 
-    fn update(&mut self, open: bool, cx: &mut Context<Self>) {
+    fn update(&mut self, open: bool, cx: &Context<Self>) {
         if !open {
             cx.exit();
         } else if self.0 {
@@ -22,7 +22,7 @@ impl Component for Owned {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         // A posted close request can reach the owner even while it is minimized.
         let main = window(label("Owner"))
             .key(0u32)
@@ -100,7 +100,7 @@ enum Message {
 impl Component for Controls {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Check(checked) => self.checked = checked,
             Message::Volume(volume) => self.volume = volume,
@@ -177,7 +177,7 @@ impl Component for Controls {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         assert!(
             !self.closing || self.confirming,
             "view after discard and exit"
@@ -238,7 +238,7 @@ impl Component for Controls {
 
 impl Controls {
     /// The left column: buttons, values, and fields.
-    fn form(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn form(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .width(Length::Fill(1.0))
             .spacing(12.0)
@@ -307,7 +307,7 @@ impl Controls {
 
     /// The right column: tabs, a list, a table, notes, the file, discard, and work actions, and
     /// the last close request's placement.
-    fn collections(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn collections(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .width(Length::Fill(1.0))
             .spacing(12.0)
@@ -394,7 +394,7 @@ impl Controls {
     /// Item 0 is a tree row whose children are items 1 and 2. Rows are keyed by item, and
     /// sorting reverses the items, keeping children under their parent. Resizing any column sets
     /// the Id column's width.
-    fn table(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn table(&self, cx: &ViewContext<Self>) -> Element {
         let columns = TableColumns::new([
             table_column("Name", ColumnWidth::Fill(1.0)),
             table_column("Id", self.id_width.unwrap_or(ColumnWidth::Fixed(40.0))).align(Align::End),
@@ -477,7 +477,7 @@ enum Playback {
 impl Component for Recent {
     type Message = Playback;
 
-    fn update(&mut self, message: Playback, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Playback, cx: &Context<Self>) {
         match message {
             Playback::Play(index) => {
                 let song = self.songs[index];
@@ -498,7 +498,7 @@ impl Component for Recent {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         cx.list(self.songs.len(), 40.0, |this, index, _| {
             let song = this.songs[index];
             let title = ["One", "Two", "Three", "Four", "Five"][song];
@@ -537,16 +537,16 @@ struct Startup {
 impl Component for Startup {
     type Message = bool;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         let animate = cx.animate();
         self.task = Some(cx.spawn(async move { animate }));
     }
 
-    fn update(&mut self, start: bool, cx: &mut Context<Self>) {
+    fn update(&mut self, start: bool, cx: &Context<Self>) {
         self.settings = format!("{start} {}", cx.animate());
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         label(self.settings.clone()).id("animation").into()
     }
 }
@@ -560,7 +560,7 @@ struct Repairs {
 impl Component for Repairs {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
+    fn update(&mut self, (): (), _: &Context<Self>) {
         if self.ends == self.middle {
             self.ends = !self.ends;
         } else {
@@ -568,7 +568,7 @@ impl Component for Repairs {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let marker = |id: &'static str, color| {
             row()
                 .style(Style::new().fill(color))
@@ -599,16 +599,16 @@ struct InitialFocus(String);
 impl Component for InitialFocus {
     type Message = String;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         cx.focus("editor");
         cx.select_text("editor", 1..3);
     }
 
-    fn update(&mut self, name: String, _: &mut Context<Self>) {
+    fn update(&mut self, name: String, _: &Context<Self>) {
         self.0 = name;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .child(button("Cancel"))
             .child(

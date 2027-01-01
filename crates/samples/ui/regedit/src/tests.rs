@@ -489,18 +489,18 @@ fn switching_keys_discards_a_completed_read_waiting_for_delivery() {
     impl Component for Switch {
         type Message = Message;
 
-        fn start(&mut self, cx: &mut Context<Self>) {
+        fn start(&mut self, cx: &Context<Self>) {
             // Queue both in the same turn, before the first message switches keys.
             cx.spawn(async { Message::Select(1) }).detach();
             self.0.read = Some(cx.spawn(async { Message::Values(Ok(Vec::new())) }));
         }
 
-        fn update(&mut self, message: Message, cx: &mut Context<Self>) {
-            self.0.update(message, &mut cx.child(|message| message));
+        fn update(&mut self, message: Message, cx: &Context<Self>) {
+            self.0.update(message, &cx.child(|message| message));
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-            self.0.view(&mut cx.child(|app| &app.0, |message| message))
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
+            self.0.view(&cx.child(|app| &app.0, |message| message))
         }
     }
 

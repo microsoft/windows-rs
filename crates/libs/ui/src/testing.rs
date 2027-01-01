@@ -17,11 +17,11 @@
 //! impl Component for Counter {
 //!     type Message = ();
 //!
-//!     fn update(&mut self, _: (), _: &mut Context<Self>) {
+//!     fn update(&mut self, _: (), _: &Context<Self>) {
 //!         self.0 += 1;
 //!     }
 //!
-//!     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+//!     fn view(&self, cx: &ViewContext<Self>) -> Element {
 //!         column()
 //!             .child(label(format!("Count: {}", self.0)).id("count"))
 //!             .child(button("Add").on_click(cx.message(())))

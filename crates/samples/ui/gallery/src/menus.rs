@@ -18,7 +18,7 @@ pub enum MenusMessage {
 impl Component for Menus {
     type Message = MenusMessage;
 
-    fn update(&mut self, message: MenusMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: MenusMessage, _: &Context<Self>) {
         match message {
             MenusMessage::Add(count) => self.count += count,
             MenusMessage::HideCount(hide) => self.hide_count = hide,
@@ -30,7 +30,7 @@ impl Component for Menus {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let add = || cx.message(MenusMessage::Add(1));
         let count = if self.hide_count {
             "The count is hidden".to_string()

@@ -377,12 +377,13 @@ core can avoid. In each case, show how the change simplifies the app and library
   the process on return. When free, deliver all close requests with placements and their updates
   before dropping the component, even if one requests exit. Never reenter the app or queue a
   final save behind a nested message loop. Keep both cases in `test-ui`'s lifecycle tests.
-- **State and lifetime.** Parents own child components and tasks. Declarations control values;
-  only input produces change events. Match siblings by key or unkeyed position. A change of key
-  or kind replaces the node even at a window root or list header. The tree holds focus, selection,
-  scroll and editing state. Windows, popups and modals live while declared. Drop the
-  tree before destroying the native window and ignore stale input. File dialogs run on their own
-  STA. Keep deadlines and frames running during system move, size and menu loops.
+- **State and lifetime.** Components borrow both contexts by shared reference. Only `start` and
+  `update` borrow the component mutably. Parents own child components and tasks.
+  Declarations control values; only input produces change events. Match siblings by key or
+  unkeyed position. A change of key or kind replaces the node even at a window root or list header.
+  The tree holds focus, selection, scroll and editing state. Windows, popups and modals live while
+  declared. Drop the tree before destroying the native window and ignore stale input. File dialogs
+  run on their own STA. Keep deadlines and frames running during system move, size and menu loops.
 - **Input.** Submit the first frame before showing a window. Hit-test the last submitted frame,
   respecting layers and capture. Popup focus and dismissal follow paint order: above the anchor's
   popups and below the content's. Enter layers after layout builds them and restore focus through

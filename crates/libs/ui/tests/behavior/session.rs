@@ -23,7 +23,7 @@ enum DocsMessage {
 impl Component for Docs {
     type Message = DocsMessage;
 
-    fn update(&mut self, message: DocsMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: DocsMessage, cx: &Context<Self>) {
         match message {
             DocsMessage::Edit(text) => self.docs[self.shown].0 = text,
             DocsMessage::Show(shown) => self.shown = shown,
@@ -40,7 +40,7 @@ impl Component for Docs {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let (text, session) = &self.docs[self.shown];
         let editor = scroll_view(
             text_area(text.clone())
@@ -102,7 +102,7 @@ fn document_history_and_row_identity_survive_mixed_updates() {
     impl Component for Page {
         type Message = Message;
 
-        fn update(&mut self, message: Message, _: &mut Context<Self>) {
+        fn update(&mut self, message: Message, _: &Context<Self>) {
             match message {
                 Message::Edit(text) => self.text = text,
                 Message::Reverse => self.order.reverse(),
@@ -113,7 +113,7 @@ fn document_history_and_row_identity_survive_mixed_updates() {
             }
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let editor = text_field(self.text.clone())
                 .id("edit")
                 .session(&self.session)
@@ -240,14 +240,14 @@ fn removing_an_editor_keeps_the_scroll_from_the_same_input_or_request() {
     }
     impl Component for Page {
         type Message = Message;
-        fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+        fn update(&mut self, message: Message, cx: &Context<Self>) {
             match message {
                 Message::Select => cx.select_text("editor", 150..150),
                 Message::Scrolled => self.shown = !self.hide,
                 Message::Show => self.shown = true,
             }
         }
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             if !self.shown {
                 return label("Hidden").into();
             }
@@ -335,21 +335,21 @@ fn focused_id<C: Component>(harness: &Harness<C>) -> String {
 }
 
 /// A fixed view whose message asks to focus the element with the id "area".
-struct Areas(fn(&mut ViewContext<Self>) -> Element);
+struct Areas(fn(&ViewContext<Self>) -> Element);
 
 impl Component for Areas {
     type Message = ();
 
-    fn update(&mut self, _: (), cx: &mut Context<Self>) {
+    fn update(&mut self, _: (), cx: &Context<Self>) {
         cx.focus("area");
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         (self.0)(cx)
     }
 }
 
-fn areas(view: fn(&mut ViewContext<Areas>) -> Element) -> Harness<Areas> {
+fn areas(view: fn(&ViewContext<Areas>) -> Element) -> Harness<Areas> {
     Harness::new(Areas(view)).size(300.0, 300.0)
 }
 
@@ -360,7 +360,7 @@ fn top<C: Component>(harness: &Harness<C>, id: &str) -> f32 {
 
 #[test]
 fn focusing_a_text_area_out_of_view_shows_its_caret_and_a_short_one_whole() {
-    fn tall(_: &mut ViewContext<Areas>) -> Element {
+    fn tall(_: &ViewContext<Areas>) -> Element {
         let area = text_area("line\n".repeat(40)).id("area");
         let gap = column().height(Length::Fixed(400.0));
         let view = scroll_view(column().child(area).child(gap).child(button("after")));
@@ -380,7 +380,7 @@ fn focusing_a_text_area_out_of_view_shows_its_caret_and_a_short_one_whole() {
     let offset = area.top - top(&harness, "area");
     assert!(offset > 0.0 && offset < after, "{offset} {after}");
 
-    fn short(_: &mut ViewContext<Areas>) -> Element {
+    fn short(_: &ViewContext<Areas>) -> Element {
         let gap = column().height(Length::Fixed(60.0));
         let content = column().child(gap).child(text_area("one").id("area"));
         let view = scroll_view(content.child(button("after")));
@@ -533,7 +533,7 @@ fn a_fractional_view_origin_does_not_expose_the_editor_below_it() {
 
 #[test]
 fn focusing_a_text_area_hidden_between_nested_views_shows_its_caret() {
-    fn nested(_: &mut ViewContext<Areas>) -> Element {
+    fn nested(_: &ViewContext<Areas>) -> Element {
         let inner = scroll_view(text_area("line\n".repeat(40)).id("area"));
         let gap = column().height(Length::Fixed(100.0));
         let content = column().child(button("before").id("before")).child(gap);
@@ -556,7 +556,7 @@ fn focusing_a_text_area_hidden_between_nested_views_shows_its_caret() {
 }
 
 /// A tall text area in a list's pinned header, in a scroll view.
-fn pinned(cx: &mut ViewContext<Areas>) -> Element {
+fn pinned(cx: &ViewContext<Areas>) -> Element {
     let list = cx.list(0, 30.0, |_: &Areas, _, _| column().into());
     let list = list.height(Length::Fixed(900.0));
     let list = list.header(text_area("line\n".repeat(40)).id("area"));
@@ -581,7 +581,7 @@ fn focusing_a_tall_text_area_in_a_list_header_keeps_the_scroll() {
 
 /// A tall text area in the pinned header of a short list, with more content after it in a short
 /// scroll view.
-fn band(cx: &mut ViewContext<Areas>) -> Element {
+fn band(cx: &ViewContext<Areas>) -> Element {
     let list = cx.list(0, 30.0, |_: &Areas, _, _| column().into());
     let list = list.height(Length::Fixed(80.0));
     let list = list.header(text_area("line\n".repeat(30)).id("area"));
@@ -665,11 +665,11 @@ fn a_dialog_closing_a_popup_preserves_its_editors_scroll_position() {
     impl Component for Page {
         type Message = bool;
 
-        fn update(&mut self, dialog: bool, _: &mut Context<Self>) {
+        fn update(&mut self, dialog: bool, _: &Context<Self>) {
             self.dialog = dialog;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let editor = scroll_view(
                 text_area("line\n".repeat(40))
                     .id("editor")
@@ -706,11 +706,11 @@ struct Pop {
 impl Component for Pop {
     type Message = usize;
 
-    fn update(&mut self, shown: usize, _: &mut Context<Self>) {
+    fn update(&mut self, shown: usize, _: &Context<Self>) {
         self.shown = shown;
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let content = text_field("")
             .session(&self.sessions[self.shown])
             .id("pop")
@@ -761,9 +761,9 @@ struct Fitted {
 impl Component for Fitted {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let content = cx
             .responsive(|this: &Self, _, _| {
                 text_field("").session(&this.session).id("field").into()
@@ -813,14 +813,14 @@ enum RowsMessage {
 impl Component for Rows {
     type Message = RowsMessage;
 
-    fn update(&mut self, message: RowsMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: RowsMessage, _: &Context<Self>) {
         match message {
             RowsMessage::Edit(text) => self.text = text,
             RowsMessage::Count(count) => self.count = count,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         cx.list(self.count, 40.0, |this: &Self, _, cx| {
             text_field(this.text.clone())
                 .session(&this.session)
@@ -864,7 +864,7 @@ struct Moves {
     docs: [(Rope, TextSession); 2],
     slots: [usize; 2],
     step: usize,
-    view: fn(&Self, &mut ViewContext<Self>) -> Element,
+    view: fn(&Self, &ViewContext<Self>) -> Element,
 }
 
 enum MovesMessage {
@@ -877,7 +877,7 @@ enum MovesMessage {
 impl Component for Moves {
     type Message = MovesMessage;
 
-    fn update(&mut self, message: MovesMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: MovesMessage, cx: &Context<Self>) {
         match message {
             MovesMessage::Edit(doc, text) => self.docs[doc].0 = text,
             MovesMessage::Place(slots) => self.slots = slots,
@@ -889,7 +889,7 @@ impl Component for Moves {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         (self.view)(self, cx)
     }
 }
@@ -915,7 +915,7 @@ impl Moves {
     }
 }
 
-fn moves(view: fn(&Moves, &mut ViewContext<Moves>) -> Element) -> Harness<Moves> {
+fn moves(view: fn(&Moves, &ViewContext<Moves>) -> Element) -> Harness<Moves> {
     Harness::new(Moves {
         docs: ["abc", "xyz"].map(|text| (Rope::from(text.to_string()), TextSession::new())),
         slots: [0, 1],
@@ -954,7 +954,7 @@ fn document_carets_and_undo_follow_mixed_moves() {
         }
     }
 
-    fn view(page: &Moves, cx: &mut ViewContext<Moves>) -> Element {
+    fn view(page: &Moves, cx: &ViewContext<Moves>) -> Element {
         let panel = |slot| {
             cx.responsive(move |page, _, cx| editor(page, cx, slot))
                 .height(Length::Fixed(40.0))
@@ -1203,14 +1203,14 @@ struct Batch {
     changes: Vec<String>,
     accept: bool,
     asked: bool,
-    requests: fn(&mut Context<Self>),
-    view: fn(&Self, &mut ViewContext<Self>) -> Element,
+    requests: fn(&Context<Self>),
+    view: fn(&Self, &ViewContext<Self>) -> Element,
 }
 
 impl Component for Batch {
     type Message = Option<Rope>;
 
-    fn update(&mut self, message: Option<Rope>, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Option<Rope>, cx: &Context<Self>) {
         if let Some(text) = message {
             self.changes.push(text.to_string());
             if self.accept {
@@ -1222,7 +1222,7 @@ impl Component for Batch {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         (self.view)(self, cx)
     }
 }
@@ -1238,7 +1238,7 @@ impl Batch {
     }
 
     /// The editor in a panel that builds it on every layout.
-    fn panel(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn panel(&self, cx: &ViewContext<Self>) -> Element {
         let build = cx.builder(|page: &Self, (index, _), cx| match index {
             0 => page.editor(page.text.clone(), cx),
             _ => text_area("line\n".repeat(20)).id("below").into(),
@@ -1247,7 +1247,7 @@ impl Batch {
     }
 
     /// The editor in a partly shown row, so that revealing it changes the rows the list builds.
-    fn list(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn list(&self, cx: &ViewContext<Self>) -> Element {
         cx.list(6, 40.0, |page: &Self, index, cx| match index {
             4 => page.editor(page.text.clone(), cx),
             _ => label("row").into(),
@@ -1259,8 +1259,8 @@ impl Batch {
 
     fn new(
         accept: bool,
-        view: fn(&Self, &mut ViewContext<Self>) -> Element,
-        requests: fn(&mut Context<Self>),
+        view: fn(&Self, &ViewContext<Self>) -> Element,
+        requests: fn(&Context<Self>),
     ) -> Harness<Self> {
         Harness::new(Self {
             text: "abc".to_string().into(),
@@ -1277,7 +1277,7 @@ impl Batch {
 
 #[test]
 fn building_an_editor_again_does_not_answer_its_edit() {
-    let views: [fn(&Batch, &mut ViewContext<Batch>) -> Element; 2] = [Batch::panel, Batch::list];
+    let views: [fn(&Batch, &ViewContext<Batch>) -> Element; 2] = [Batch::panel, Batch::list];
     for view in views {
         for accept in [true, false] {
             let mut harness = Batch::new(accept, view, |cx| {
