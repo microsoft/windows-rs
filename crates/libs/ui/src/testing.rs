@@ -957,7 +957,7 @@ impl Platform for Headless {
 
     fn set_theme(&mut self, _: WindowId, _: bool, _: Option<Rgba>) {}
 
-    fn activate(&mut self, id: WindowId) {
+    fn activate(&mut self, id: WindowId, _: Option<WindowId>) {
         self.activated = Some(id);
     }
 

@@ -248,7 +248,13 @@ impl FrameWait {
 
 /// Native calls that can send messages, made with the driver free.
 enum Call {
-    Create(WindowId, String, WindowStyle, Option<WINDOWPLACEMENT>),
+    Create(
+        WindowId,
+        Option<WindowId>,
+        String,
+        WindowStyle,
+        Option<WINDOWPLACEMENT>,
+    ),
     Close(Box<Native>),
     Window(WindowId, WindowCall),
 }
@@ -305,8 +311,8 @@ impl Platform for Win32 {
 
     fn perform<C: Component>(shell: &Rc<Shell<C, Self>>, call: Call) {
         let (id, hwnd, shared, call) = match call {
-            Call::Create(id, title, style, initial) => {
-                return create(shell, id, title, style, initial).unwrap();
+            Call::Create(id, owner, title, style, initial) => {
+                return create(shell, id, owner, title, style, initial).unwrap();
             }
             Call::Close(native) => return close(*native),
             Call::Window(id, call) => {
@@ -371,7 +377,9 @@ impl Platform for Win32 {
                 }
             },
             WindowCall::Activate => unsafe {
-                _ = SetForegroundWindow(hwnd);
+                if !shared.hidden() {
+                    _ = SetForegroundWindow(hwnd);
+                }
             },
             WindowCall::Capture(capture) => unsafe {
                 if capture {
@@ -441,6 +449,7 @@ impl Platform for Win32 {
         let maximized = spec.placement.is_some_and(|p| p.maximized);
         self.calls.push(Call::Create(
             id,
+            spec.owner,
             spec.title,
             spec.style,
             restore.filter(|_| maximized),
@@ -554,7 +563,10 @@ impl Platform for Win32 {
             })
     }
 
-    fn activate(&mut self, id: WindowId) {
+    fn activate(&mut self, id: WindowId, owner: Option<WindowId>) {
+        if let Some(owner) = owner {
+            self.call(owner, WindowCall::Restore);
+        }
         self.call(id, WindowCall::Restore);
         self.call(id, WindowCall::Activate);
     }
@@ -786,6 +798,7 @@ impl Platform for Win32 {
 fn create<C: Component>(
     shell: &Rc<Shell<C, Win32>>,
     id: WindowId,
+    owner: Option<WindowId>,
     title: String,
     style: WindowStyle,
     initial: Option<WINDOWPLACEMENT>,
@@ -812,7 +825,17 @@ fn create<C: Component>(
         handling: Cell::new(false),
         shared: Rc::clone(&shared),
     });
-    let hwnd = window::create(&title, styles, ex_styles, port)?;
+    let owner = if let Some(owner) = owner {
+        let driver = shell.driver.borrow();
+        let Some((hwnd, _)) = driver.platform.native(owner) else {
+            // External destruction has already queued exit.
+            return Ok(());
+        };
+        hwnd
+    } else {
+        core::ptr::null_mut()
+    };
+    let hwnd = window::create(&title, styles, ex_styles, owner, port)?;
     let dpi = unsafe { GetDpiForWindow(hwnd.as_ptr()) };
     shared.dpi.set(dpi);
     shared.hwnd.set(Some(hwnd));
@@ -2103,6 +2126,7 @@ mod tests {
             driver.platform.create(
                 id,
                 WindowSpec {
+                    owner: None,
                     title: String::new(),
                     size: Vector2::new(100.0, 100.0),
                     placement: None,
@@ -2265,7 +2289,15 @@ mod tests {
     fn a_second_window_shares_the_device_and_a_paint_loss_retires_both_chains() {
         let (shell, first, _) = hidden_window(Page);
         let second = WindowId(first.0 + 1);
-        create(&shell, second, String::new(), WindowStyle::default(), None).unwrap();
+        create(
+            &shell,
+            second,
+            None,
+            String::new(),
+            WindowStyle::default(),
+            None,
+        )
+        .unwrap();
         shell.step(|driver| {
             let platform = &mut driver.platform;
             let wake = platform.wake.clone();

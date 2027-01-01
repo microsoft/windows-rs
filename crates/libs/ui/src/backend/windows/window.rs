@@ -71,6 +71,7 @@ pub(super) fn create(
     title: &str,
     style: u32,
     ex_style: u32,
+    owner: HWND,
     handler: Rc<dyn Handler>,
 ) -> Result<NonNull<HWND__>> {
     let state = Rc::new(State {
@@ -92,7 +93,7 @@ pub(super) fn create(
             CW_USEDEFAULT,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
-            core::ptr::null_mut(),
+            owner,
             core::ptr::null_mut(),
             core::ptr::null_mut(),
             raw.cast_mut().cast(),

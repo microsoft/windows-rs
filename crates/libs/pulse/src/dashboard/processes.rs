@@ -196,7 +196,7 @@ fn process_table(app: &Monitor, cx: &ViewContext<Monitor>, selection: Option<usi
                 let end = menu_item("End process")
                     .shortcut("Del")
                     .enabled(app.end.is_none())
-                    .on_click(cx.callback(move |()| Message::AskEnd(0, id)));
+                    .on_click(cx.callback(move |()| Message::AskEnd(MAIN_WINDOW, id)));
                 context_menu(row, [end]).key(p.key).into()
             } else {
                 row.key(item.key()).into()
@@ -254,7 +254,7 @@ fn process_table(app: &Monitor, cx: &ViewContext<Monitor>, selection: Option<usi
         let id = p.id;
         table = table.on_key(
             VirtualKey::Delete,
-            cx.callback(move |()| Message::AskEnd(0, id)),
+            cx.callback(move |()| Message::AskEnd(MAIN_WINDOW, id)),
         );
     }
     table.into()

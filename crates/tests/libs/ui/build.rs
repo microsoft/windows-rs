@@ -132,6 +132,7 @@ fn main() {
             "GetWindow",
             "GetWindowDpiAwarenessContext",
             "GW_OWNER",
+            "IsWindowVisible",
             "PostMessageW",
             "GetWindowPlacement",
             "SW_SHOWMAXIMIZED",

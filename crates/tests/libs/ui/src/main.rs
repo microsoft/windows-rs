@@ -7,6 +7,37 @@ mod picker;
 mod resize;
 mod title_bar;
 
+struct Owned(bool);
+
+impl Component for Owned {
+    type Message = bool;
+
+    fn update(&mut self, open: bool, cx: &mut Context<Self>) {
+        if !open {
+            cx.exit();
+        } else if self.0 {
+            cx.activate(1u32);
+        } else {
+            self.0 = true;
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        // A posted close request can reach the owner even while it is minimized.
+        let main = window(label("Owner"))
+            .key(0u32)
+            .on_close(cx.callback(|_| true));
+        let inspector = self.0.then(|| {
+            window(label("Details"))
+                .key(1u32)
+                .owner(0u32)
+                .title("Inspector")
+                .on_close(cx.callback(|_| false))
+        });
+        windows(std::iter::once(main).chain(inspector))
+    }
+}
+
 #[derive(Default)]
 struct Controls {
     checked: bool,
@@ -629,6 +660,9 @@ fn main() -> Result<()> {
     }
     if std::env::args().any(|arg| arg == "--resize") {
         return application.run(resize::Resize::default());
+    }
+    if std::env::args().any(|arg| arg == "--owned") {
+        return application.run(Owned(false));
     }
     if std::env::args().any(|arg| arg == "--hidden") {
         return application.run(resize::Hidden::new(

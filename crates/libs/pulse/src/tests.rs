@@ -1032,10 +1032,10 @@ fn properties_windows_follow_instances_not_selection_or_reused_pids() {
         );
     };
     open(&mut ui, "worker-123.exe");
-    ui.window(0u64);
+    ui.window(MAIN_WINDOW);
     open(&mut ui, "worker-124.exe");
     let second = ui.component().properties[1].process.key;
-    ui.window(0u64);
+    ui.window(MAIN_WINDOW);
     open(&mut ui, "worker-123.exe");
     assert_eq!(ui.component().properties.len(), 2);
     assert!(ui.try_find(Query::name("Close")).is_none());
@@ -1050,7 +1050,7 @@ fn properties_windows_follow_instances_not_selection_or_reused_pids() {
     ui.key(VirtualKey::Escape);
     ui.window(second);
     assert!(ui.find(Query::name("125.0 KiB/s")).is_visible());
-    ui.window(0u64);
+    ui.window(MAIN_WINDOW);
     ui.send(Message::Search("worker-124.exe".into()));
     ui.click(Query::name("worker-124.exe"));
     ui.key(VirtualKey::Enter);
@@ -1059,7 +1059,7 @@ fn properties_windows_follow_instances_not_selection_or_reused_pids() {
     assert!(ui.try_find(Query::name("Process exited")).is_none());
     ui.key(VirtualKey::Escape);
     assert!(ui.component().properties.is_empty());
-    ui.window(0u64);
+    ui.window(MAIN_WINDOW);
     ui.key(VirtualKey::Enter);
     assert!(ui.find(Query::name("90.0 MiB")).is_visible());
     assert!(ui.try_find(Query::name("125.0 KiB/s")).is_none());
@@ -1140,7 +1140,7 @@ fn long_paths_are_read_only_and_copyable_at_minimum_size() {
     assert!(bottom <= 540.0);
     ui.key(VirtualKey::Escape);
     assert!(ui.component().properties.is_empty());
-    ui.window(0u64);
+    ui.window(MAIN_WINDOW);
     ui.click(Query::name("Search processes"));
     ui.key(ctrl(b'V'));
     assert_eq!(ui.component().model.filter, path);
@@ -1159,7 +1159,7 @@ fn double_click_opens_the_last_visible_row_without_scrolling() {
     let bounds = ui.find(Query::name(&name)).bounds();
     ui.double_click(Query::name(&name));
     assert!(ui.find(Query::name("Command line")).is_visible());
-    ui.window(0u64);
+    ui.window(MAIN_WINDOW);
     assert_eq!(ui.find(Query::name(&name)).bounds(), bounds);
 }
 

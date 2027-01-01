@@ -339,8 +339,8 @@ the behavior works. Keep Reactor issues separate from windows-ui results.
 | Composition (#5178) | Place a user component in a grid like any other child. |
 | Menus (#5403) | Test shortcuts, context targets, flyout placement and keyboard dismissal. |
 
-After the fundamentals, prioritize owned windows and OLE drag and drop. A drop can contain both
-files and text (#5619). Use #5401 and #5402 to test pre-show configuration, activation, icons
+After the fundamentals, prioritize OLE drag and drop. A drop can contain both files and text
+(#5619). Use #5401 and #5402 to test pre-show configuration, activation, icons
 and the need for native access. Treat notification icons and app notifications
 as shell services (#5404, #5550), not control types. Wait for an app before adding WebView2
 hosting, touch panning, RTL mirroring, rich text editing, SVG or animated images.
@@ -549,6 +549,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   updates showed no clear timing change. Keep collecting pointer targets:
   skipping them or reserving space for the last scene's command count cut allocation traffic
   without a consistent timing improvement.
+- **Window ownership:** keep one level of native ownership for inspectors. Win32 can leave a
+  nested inspector visible when the root minimizes, and changing an inspector's topmost state
+  can change its owner's. Keep the owner stable for the window's lifetime and retire owned
+  windows first: destroying their owner would destroy them outside the driver's close path.
 - **Window pacing:** share the GPU device, not the frame queue. Each window has a waitable
   composition chain from its first frame. A busy chain waits for a wake without holding up
   the other windows. If the pixels match, check `EndDraw` and publish the hit targets and

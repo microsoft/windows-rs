@@ -82,6 +82,7 @@ pub(crate) struct Caption {
 pub(crate) struct WindowState {
     id: WindowId,
     key: Option<Key>,
+    pub owner: Option<WindowId>,
     /// The client size and placement declared for creating the window.
     pub created: (Option<Vector2>, Option<Placement>),
     root: Option<Tree>,
@@ -125,7 +126,7 @@ pub(crate) struct WindowState {
     frames: u64,
     /// The host must apply the window style, title and theme even when minimized.
     pub stale_native: bool,
-    /// A surface wake, not an immediate frame, will retry the pending drawing.
+    /// The surface or owner will retry the pending drawing.
     pub waiting: bool,
     stale_layout: bool,
     stale_frame: bool,
@@ -207,6 +208,7 @@ impl WindowState {
         Self {
             id,
             key: None,
+            owner: None,
             created: (None, None),
             root: None,
             size: Vector2::zero(),
@@ -842,6 +844,7 @@ impl<C: Component> Ui<C> {
                 content: element,
                 title_bar: None,
                 key: None,
+                owner: None,
                 title: None,
                 on_close: None,
                 size: None,
@@ -862,17 +865,33 @@ impl<C: Component> Ui<C> {
         self.stale_sessions = true;
         let mut take = match_siblings(std::mem::take(&mut self.windows), |w| w.key, "window");
         for data in &declared {
+            let owner = data.owner.map(|key| {
+                let Some(owner) = self.windows.iter().find(|w| w.key == Some(key)) else {
+                    panic!("declare the owner before its window");
+                };
+                assert!(
+                    owner.owner.is_none(),
+                    "an owned window cannot own another window"
+                );
+                assert!(
+                    !data.style.always_on_top,
+                    "an owned window cannot set always_on_top"
+                );
+                owner.id
+            });
             let window = take(data.key).unwrap_or_else(|| {
                 let id = WindowId(self.next_window);
                 self.next_window += 1;
                 let mut window = WindowState::new(id);
+                window.key = data.key;
+                window.owner = owner;
                 window.created = (data.size, data.placement);
                 window
             });
+            assert_eq!(window.owner, owner, "cannot change a window's owner");
             self.windows.push(window);
         }
         for (w, data) in declared.into_iter().enumerate() {
-            self.windows[w].key = data.key;
             self.reconcile_window(w, data);
         }
         if self.windows.is_empty() {
