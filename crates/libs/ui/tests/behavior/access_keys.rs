@@ -6,7 +6,7 @@ use super::*;
 // nothing at a button.
 
 /// A field, then Save (S), Open (O), and a disabled Gone (G), each 100 by 40.
-fn buttons(cx: &mut ViewContext<App>) -> Element {
+fn buttons(cx: &ViewContext<App>) -> Element {
     let button = |text: &str, key: char, message: u32| {
         button(text)
             .width(Length::Fixed(100.0))
@@ -115,7 +115,7 @@ fn alt_does_nothing_without_access_keys() {
 }
 
 /// File (F) and Edit (E) menus over an Other button (N), whose key New in the File menu shares.
-fn bar(cx: &mut ViewContext<App>) -> Element {
+fn bar(cx: &ViewContext<App>) -> Element {
     column()
         .align(Align::Start)
         .child(
@@ -378,13 +378,13 @@ struct Captioned {
 impl Component for Captioned {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {}
+    fn update(&mut self, (): (), _: &Context<Self>) {}
 
     fn theme(&self) -> &Theme {
         &self.theme
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         button("Save").access_key('S').into()
     }
 }

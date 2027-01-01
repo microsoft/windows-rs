@@ -2,7 +2,7 @@ use super::*;
 
 /// A context region named Area, 240 by 100, with the button Inside at its top-left, then the
 /// button Outside, then the File menu button.
-fn view(cx: &mut ViewContext<App>) -> Element {
+fn view(cx: &ViewContext<App>) -> Element {
     let area = column()
         .name("Area")
         .width(Length::Fixed(240.0))
@@ -289,7 +289,7 @@ fn requests_from_an_open_popup_do_not_reach_regions_beneath_it() {
 }
 
 /// A File menu button at the start or end of the window, whose first item opens a submenu.
-fn submenus(cx: &mut ViewContext<App>, align: Align) -> Element {
+fn submenus(cx: &ViewContext<App>, align: Align) -> Element {
     let recent = menu_item("Recent").submenu([
         menu_item("One").on_click(cx.message(1)),
         menu_item("Two").on_click(cx.message(2)),
@@ -407,14 +407,14 @@ struct Keyed {
 impl Component for Keyed {
     type Message = Option<bool>;
 
-    fn update(&mut self, message: Option<bool>, _: &mut Context<Self>) {
+    fn update(&mut self, message: Option<bool>, _: &Context<Self>) {
         match message {
             Some(first) => self.first = first,
             None => self.clicks += 1,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let submenu = |name: &'static str, key: u32| {
             menu_item(name)
                 .key(key)
@@ -451,7 +451,7 @@ fn submenus_keep_their_state_with_their_item_key() {
 }
 
 /// A menu bar of File and Edit with an Other button below it.
-fn bar(cx: &mut ViewContext<App>) -> Element {
+fn bar(cx: &ViewContext<App>) -> Element {
     column()
         .align(Align::Start)
         .child(
@@ -756,14 +756,14 @@ impl Component for Nested {
     /// An item's name, or `None` to disable Inner.
     type Message = Option<&'static str>;
 
-    fn update(&mut self, message: Option<&'static str>, _: &mut Context<Self>) {
+    fn update(&mut self, message: Option<&'static str>, _: &Context<Self>) {
         match message {
             Some(item) => self.clicks.push(item),
             None => self.inner = false,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let inner = context_menu(
             column().name("Inner").padding(20.0).child(button("Button")),
             [menu_item("Inner item").on_click(cx.message(Some("inner")))],

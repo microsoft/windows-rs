@@ -30,7 +30,7 @@ enum FinderMessage {
 impl Component for Finder {
     type Message = FinderMessage;
 
-    fn update(&mut self, message: FinderMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: FinderMessage, cx: &Context<Self>) {
         match message {
             FinderMessage::Changed(value) => {
                 self.changes += 1;
@@ -56,7 +56,7 @@ impl Component for Finder {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let editor = text_area(self.value.clone())
             .on_change(cx.callback(FinderMessage::Changed))
             .on_select(cx.callback(FinderMessage::Selected));

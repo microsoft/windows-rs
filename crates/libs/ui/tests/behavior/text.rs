@@ -43,7 +43,7 @@ enum FormMessage {
 impl Component for Form {
     type Message = FormMessage;
 
-    fn update(&mut self, message: FormMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: FormMessage, cx: &Context<Self>) {
         match message {
             FormMessage::Changed(value) => {
                 self.changes += 1;
@@ -66,7 +66,7 @@ impl Component for Form {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let field = match self.editor {
             Editor::Field => text_field(self.value.clone()),
             Editor::Area => text_area(self.value.clone()),

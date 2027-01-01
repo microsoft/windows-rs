@@ -48,13 +48,13 @@ enum Message {
 impl Component for Counter {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, _: &Context<Self>) {
         match message {
             Message::Increment => self.count += 1,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .padding(24.0)
             .spacing(12.0)

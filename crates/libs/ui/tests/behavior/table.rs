@@ -43,7 +43,7 @@ fn table_columns(widths: [ColumnWidth; 3]) -> TableColumns {
 impl Component for Items {
     type Message = ItemsMessage;
 
-    fn update(&mut self, message: ItemsMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: ItemsMessage, _: &Context<Self>) {
         match message {
             ItemsMessage::MoveOnReselect => self.move_on_reselect = true,
             ItemsMessage::Select(item) => {
@@ -70,7 +70,7 @@ impl Component for Items {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let columns = table_columns(self.widths);
         let row_columns = columns.clone();
         let message = |make: fn(u64) -> ItemsMessage| {
@@ -1146,7 +1146,7 @@ impl Groups {
 impl Component for Groups {
     type Message = GroupsMessage;
 
-    fn update(&mut self, message: GroupsMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: GroupsMessage, _: &Context<Self>) {
         let key = |index: usize| self.rows()[index].key;
         match message {
             GroupsMessage::Select(index) => self.selected = Some(key(index)),
@@ -1159,7 +1159,7 @@ impl Component for Groups {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let columns = table_columns(self.widths);
         let row_columns = columns.clone();
         let rows = Rc::new(self.rows());
@@ -1270,9 +1270,9 @@ struct Mixed;
 impl Component for Mixed {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let columns = TableColumns::new([
             table_column("Name", ColumnWidth::Fill(1.0)),
             table_column("Action", ColumnWidth::Fixed(100.0)),
@@ -1445,9 +1445,9 @@ struct RowBuilder;
 impl Component for RowBuilder {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         column().into()
     }
 }
@@ -1459,9 +1459,9 @@ struct Delegating {
 impl Component for Delegating {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let columns = table_columns(WIDTHS);
         let row_columns = columns.clone();
         let list = cx

@@ -44,7 +44,7 @@ impl Chart {
 impl Component for Chart {
     type Message = ChartMessage;
 
-    fn update(&mut self, message: ChartMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: ChartMessage, cx: &Context<Self>) {
         match message {
             ChartMessage::Record => {
                 if self.recording.take().is_none() {
@@ -67,7 +67,7 @@ impl Component for Chart {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let count = self.samples.len();
         let selected = self.selected.unwrap_or(count.saturating_sub(1));
         let status = match self.samples.get(selected) {

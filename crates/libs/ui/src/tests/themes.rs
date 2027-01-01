@@ -11,7 +11,7 @@ struct Themed {
 impl Component for Themed {
     type Message = Theme;
 
-    fn update(&mut self, theme: Theme, _: &mut Context<Self>) {
+    fn update(&mut self, theme: Theme, _: &Context<Self>) {
         self.theme = theme;
     }
 
@@ -19,7 +19,7 @@ impl Component for Themed {
         &self.theme
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let columns = TableColumns::new([table_column("Name", ColumnWidth::Fill(1.0))]);
         let row_columns = columns.clone();
         let list = cx.list(2, Metric::ControlHeight, move |_: &Self, index, _| {
@@ -180,7 +180,7 @@ enum FieldsMessage {
 impl Component for Fields {
     type Message = FieldsMessage;
 
-    fn update(&mut self, message: FieldsMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: FieldsMessage, _: &Context<Self>) {
         match message {
             FieldsMessage::Theme(theme) => self.theme = *theme,
             FieldsMessage::Changed(value) => self.value = value,
@@ -192,7 +192,7 @@ impl Component for Fields {
         &self.theme
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .child(
@@ -377,7 +377,7 @@ struct Menu {
 impl Component for Menu {
     type Message = MenuMessage;
 
-    fn update(&mut self, MenuMessage::Theme(theme): MenuMessage, _: &mut Context<Self>) {
+    fn update(&mut self, MenuMessage::Theme(theme): MenuMessage, _: &Context<Self>) {
         self.theme = *theme;
     }
 
@@ -385,7 +385,7 @@ impl Component for Menu {
         &self.theme
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .child(popup(
@@ -452,13 +452,13 @@ struct Tipped {
 impl Component for Tipped {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {}
+    fn update(&mut self, (): (), _: &Context<Self>) {}
 
     fn theme(&self) -> &Theme {
         &self.theme
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .padding(20.0)
@@ -545,13 +545,13 @@ struct Stock {
 impl Component for Stock {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {}
+    fn update(&mut self, (): (), _: &Context<Self>) {}
 
     fn theme(&self) -> &Theme {
         &self.theme
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let list = cx
             .list(2, 30.0, |_: &Self, index, _| {
                 let row = row().padding_xy(12.0, 0.0).child(label("Row"));

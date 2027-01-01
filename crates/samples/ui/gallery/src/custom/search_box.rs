@@ -27,7 +27,7 @@ impl SearchBox {
 impl Component for SearchBox {
     type Message = SearchBoxMessage;
 
-    fn update(&mut self, message: SearchBoxMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: SearchBoxMessage, cx: &Context<Self>) {
         match message {
             SearchBoxMessage::Change(text) => self.text = text,
             SearchBoxMessage::Clear => {
@@ -39,7 +39,7 @@ impl Component for SearchBox {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let field = text_field(self.text.as_str())
             .name(self.placeholder.as_str())
             .placeholder(self.placeholder.as_str())

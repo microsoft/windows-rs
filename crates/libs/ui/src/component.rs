@@ -10,13 +10,13 @@ pub trait Component: 'static {
     type Message: 'static;
 
     /// Called once before the first view, for example to start tasks.
-    fn start(&mut self, _context: &mut Context<Self>) {}
+    fn start(&mut self, _context: &Context<Self>) {}
 
     /// Applies a message raised by the view or a task.
-    fn update(&mut self, message: Self::Message, context: &mut Context<Self>);
+    fn update(&mut self, message: Self::Message, context: &Context<Self>);
 
     /// Describes the current interface.
-    fn view(&self, context: &mut ViewContext<Self>) -> Element;
+    fn view(&self, context: &ViewContext<Self>) -> Element;
 
     /// The colors and sizes the interface's roles resolve to. Only the root component's theme is
     /// used. It is read with each view, so a message can change it.

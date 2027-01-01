@@ -209,9 +209,9 @@ struct Disabled;
 impl Component for Disabled {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let row = |_: &Self, _, _: &ViewContext<Self>| label("Off").into();
         column()
             .spacing(4.0)

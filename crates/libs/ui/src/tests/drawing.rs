@@ -90,11 +90,11 @@ fn requested_frames_advance_time_without_rebuilding_view_or_layout() {
     impl Component for Animated {
         type Message = bool;
 
-        fn update(&mut self, running: bool, _: &mut Context<Self>) {
+        fn update(&mut self, running: bool, _: &Context<Self>) {
             self.running = running;
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             self.views.set(self.views.get() + 1);
             let frames = Rc::clone(&self.frames);
             let running = self.running;
@@ -206,9 +206,9 @@ fn drawings_clipped_inside_a_retained_list_row_stop_requesting_frames() {
     impl Component for List {
         type Message = ();
 
-        fn update(&mut self, _: (), _: &mut Context<Self>) {}
+        fn update(&mut self, _: (), _: &Context<Self>) {}
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             column()
                 .child(label("spacer").height(Length::Fixed(100.0)))
                 .child(

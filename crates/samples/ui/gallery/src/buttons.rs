@@ -21,7 +21,7 @@ pub enum ButtonsMessage {
 impl Component for Buttons {
     type Message = ButtonsMessage;
 
-    fn update(&mut self, message: ButtonsMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: ButtonsMessage, _: &Context<Self>) {
         match message {
             ButtonsMessage::Click => self.clicks += 1,
             ButtonsMessage::Send(how) => self.sent = Some(how),
@@ -36,7 +36,7 @@ impl Component for Buttons {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let click = || cx.message(ButtonsMessage::Click);
         let send = |how| cx.message(ButtonsMessage::Send(how));
         let buttons = card("Button")

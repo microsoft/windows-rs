@@ -217,14 +217,14 @@ enum TagMessage {
 impl Component for Tags {
     type Message = TagMessage;
 
-    fn update(&mut self, message: TagMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: TagMessage, _: &Context<Self>) {
         match message {
             TagMessage::Click(name) => self.clicked.push(name),
             TagMessage::Spacing(spacing) => self.spacing = spacing,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         panel(Wrap {
             spacing: self.spacing,
         })
@@ -304,15 +304,15 @@ struct Slider {
 impl Component for Slider {
     type Message = ();
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         self.start = Some(cx.now());
     }
 
-    fn update(&mut self, (): (), cx: &mut Context<Self>) {
+    fn update(&mut self, (): (), cx: &Context<Self>) {
         self.animate.push(cx.animate());
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         self.views.set(self.views.get() + 1);
         panel(Slide {
             start: self.start.unwrap(),
@@ -452,7 +452,7 @@ fn fill_visible(enough: f32) -> Element {
 #[test]
 fn a_requesting_layout_keeps_the_viewport_its_animated_parent_gave_it() {
     // The second stops requesting frames when its parent gives it 60 DIPs.
-    let views: [fn(&mut ViewContext<App>) -> Element; 2] = [
+    let views: [fn(&ViewContext<App>) -> Element; 2] = [
         |_| panel(Grow(None)).child(fill_visible(f32::INFINITY)).into(),
         |_| panel(Grow(None)).child(fill_visible(60.0)).into(),
     ];
@@ -845,9 +845,9 @@ struct Gallery;
 impl Component for Gallery {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let build = cx.builder(|_: &Self, index: usize, _| {
             button(format!("photo {index}")).key(index).into()
         });
@@ -938,7 +938,7 @@ struct Panes {
 impl Component for Panes {
     type Message = Drag;
 
-    fn update(&mut self, drag: Drag, _: &mut Context<Self>) {
+    fn update(&mut self, drag: Drag, _: &Context<Self>) {
         match drag.phase {
             DragPhase::Start => self.from = self.left,
             DragPhase::Move | DragPhase::End => self.left = self.from + drag.dx,
@@ -946,7 +946,7 @@ impl Component for Panes {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let handle = column()
             .name("handle")
             .cursor(Cursor::ResizeHorizontal)
@@ -1044,13 +1044,13 @@ struct Kept {
 impl Component for Kept {
     type Message = Option<Rope>;
 
-    fn update(&mut self, text: Option<Rope>, _: &mut Context<Self>) {
+    fn update(&mut self, text: Option<Rope>, _: &Context<Self>) {
         if let Some(text) = text {
             self.text = text;
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let build = cx.builder(|this: &Self, _: (), cx| {
             text_area(this.text.clone())
                 .session(&this.session)
@@ -1121,9 +1121,9 @@ struct Flyout;
 impl Component for Flyout {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let build = cx.builder(|_: &Self, _: (), _| button("Inside").into());
         let flyout = popup(popup::anchor(), panel(Always(build)));
         column()
@@ -1160,9 +1160,9 @@ struct Listed(Rc<RefCell<Vec<(usize, f32)>>>);
 impl Component for Listed {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let list = cx.list(10, 40.0, |this: &Self, index: usize, _| {
             panel(Seen(index, this.0.clone())).into()
         });

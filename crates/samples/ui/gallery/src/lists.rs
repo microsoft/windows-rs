@@ -18,7 +18,7 @@ pub enum ListsMessage {
 impl Component for Lists {
     type Message = ListsMessage;
 
-    fn update(&mut self, message: ListsMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: ListsMessage, _: &Context<Self>) {
         match message {
             ListsMessage::Filter(multiples) => self.multiples = multiples,
             ListsMessage::Select(number) => self.selected = Some(number),
@@ -27,7 +27,7 @@ impl Component for Lists {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let step = if self.multiples { 5 } else { 1 };
         let number = move |index: usize| (index + 1) * step;
         // The number identifies the row. Its index belongs only to this filtered view.

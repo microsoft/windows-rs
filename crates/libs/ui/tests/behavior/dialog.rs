@@ -28,7 +28,7 @@ enum Step {
 impl Component for Page {
     type Message = Step;
 
-    fn update(&mut self, step: Step, _: &mut Context<Self>) {
+    fn update(&mut self, step: Step, _: &Context<Self>) {
         match step {
             Step::Open => self.open = true,
             Step::Close => self.open = false,
@@ -42,7 +42,7 @@ impl Component for Page {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let mut page = column()
             .align(Align::Start)
             .on_key(
@@ -273,14 +273,14 @@ fn winui_content_dialog_enables_save_without_disturbing_the_editor() {
     impl Component for Edit {
         type Message = Message;
 
-        fn update(&mut self, message: Message, _: &mut Context<Self>) {
+        fn update(&mut self, message: Message, _: &Context<Self>) {
             match message {
                 Message::Name(name) => self.name = name,
                 Message::Save => self.saved = Some(self.name.clone()),
             }
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let field = text_field(self.name.clone())
                 .id("name")
                 .on_change(cx.callback(Message::Name));

@@ -38,13 +38,13 @@ impl Clock {
 impl Component for Clock {
     type Message = ClockMessage;
 
-    fn start(&mut self, context: &mut Context<Self>) {
+    fn start(&mut self, context: &Context<Self>) {
         for ms in self.start.clone() {
             self.tasks.push(Self::after(context, ms));
         }
     }
 
-    fn update(&mut self, message: ClockMessage, context: &mut Context<Self>) {
+    fn update(&mut self, message: ClockMessage, context: &Context<Self>) {
         match message {
             ClockMessage::Fired(ms) => self.log.push(ms),
             ClockMessage::After(ms) => self.tasks.push(Self::after(context, ms)),
@@ -78,7 +78,7 @@ impl Component for Clock {
         }
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         label("clock").into()
     }
 }

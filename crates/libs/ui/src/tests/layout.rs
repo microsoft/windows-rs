@@ -12,9 +12,9 @@ const ROUNDED: &str = "Ellipsis";
 impl Component for Rounding {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         column()
             .child(
                 row()
@@ -85,9 +85,9 @@ struct Columns;
 impl Component for Columns {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let paragraph = || {
             column()
                 .width(Length::Fill(1.0))
@@ -165,14 +165,14 @@ struct Overflow {
 impl Component for Overflow {
     type Message = Option<f32>;
 
-    fn update(&mut self, room: Option<f32>, _: &mut Context<Self>) {
+    fn update(&mut self, room: Option<f32>, _: &Context<Self>) {
         match room {
             Some(room) => self.room = room,
             None => self.clicks += 1,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .child(
@@ -271,9 +271,9 @@ struct Sweep {
 impl Component for Sweep {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let items = ["Open", "Rename", "Delete", "Properties"].map(menu_item);
         // Rows of whole device pixels whose height in DIPs is inexact as a float.
         let row_height = 31.0 / self.scale;

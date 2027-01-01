@@ -30,7 +30,7 @@ enum Action {
 impl Component for Countdown {
     type Message = Action;
 
-    fn update(&mut self, action: Action, cx: &mut Context<Self>) {
+    fn update(&mut self, action: Action, cx: &Context<Self>) {
         self.state = match action {
             Action::Toggle if matches!(self.state, State::Running { .. }) => State::Ready,
             Action::Toggle => {
@@ -49,7 +49,7 @@ impl Component for Countdown {
         };
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let (status, action) = match self.state {
             State::Ready => ("Ready", "Start"),
             State::Running { .. } => ("Running", "Cancel"),
@@ -100,12 +100,12 @@ impl Timers {
 impl Component for Timers {
     type Message = Message;
 
-    fn start(&mut self, _: &mut Context<Self>) {
+    fn start(&mut self, _: &Context<Self>) {
         self.add();
         self.add();
     }
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Add => self.add(),
             Message::Reverse => self.timers.reverse(),
@@ -123,13 +123,13 @@ impl Component for Timers {
                     Action::Close => {
                         self.timers.remove(index);
                     }
-                    action => self.timers[index].update(action, &mut cx.child(route(id))),
+                    action => self.timers[index].update(action, &cx.child(route(id))),
                 }
             }
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .padding(16.0)
             .spacing(12.0)
@@ -143,8 +143,8 @@ impl Component for Timers {
             .child(cx.list(self.timers.len(), 48.0, |app, index, cx| {
                 let timer = &app.timers[index];
                 // The index is valid for this view. Messages can outlive it.
-                let mut cx = cx.child(move |app| &app.timers[index], route(timer.id));
-                timer.view(&mut cx)
+                let cx = cx.child(move |app| &app.timers[index], route(timer.id));
+                timer.view(&cx)
             }))
             .into()
     }

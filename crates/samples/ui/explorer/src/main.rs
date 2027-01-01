@@ -121,7 +121,7 @@ impl Explorer {
     }
 
     /// Starts listing `folder`, the root when `None`. A load already running for it continues.
-    fn load(&mut self, folder: Option<usize>, cx: &mut Context<Self>) {
+    fn load(&mut self, folder: Option<usize>, cx: &Context<Self>) {
         if self.loads.contains_key(&folder) {
             return;
         }
@@ -219,7 +219,7 @@ impl Explorer {
         }
     }
 
-    fn expand(&mut self, id: usize, open: bool, cx: &mut Context<Self>) {
+    fn expand(&mut self, id: usize, open: bool, cx: &Context<Self>) {
         let entry = &mut self.entries[id];
         if !entry.info.folder {
             return;
@@ -266,11 +266,11 @@ fn size(bytes: u64) -> String {
 impl Component for Explorer {
     type Message = Message;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         self.load(None, cx);
     }
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Up => {
                 if let Some(parent) = self.folder.parent() {
@@ -304,7 +304,7 @@ impl Component for Explorer {
         self.refresh();
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let columns = TableColumns::new(COLUMNS.iter().zip(self.widths).map(|(column, width)| {
             let header = table_column(column.label(), width);
             if *column == Column::Size {

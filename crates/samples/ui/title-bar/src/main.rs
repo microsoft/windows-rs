@@ -22,7 +22,7 @@ enum Message {
 impl Component for App {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, _: &Context<Self>) {
         match message {
             Message::Search(search) => {
                 self.search = search;
@@ -33,7 +33,7 @@ impl Component for App {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let title_bar = row()
             .padding(8.0)
             .spacing(12.0)

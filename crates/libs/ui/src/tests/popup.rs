@@ -4,23 +4,23 @@
 use super::*;
 
 pub(super) struct Popper {
-    pub(super) view: fn(&mut ViewContext<Self>) -> Element,
+    pub(super) view: fn(&ViewContext<Self>) -> Element,
     pub(super) clicks: Vec<u32>,
 }
 
 impl Component for Popper {
     type Message = u32;
 
-    fn update(&mut self, message: u32, _: &mut Context<Self>) {
+    fn update(&mut self, message: u32, _: &Context<Self>) {
         self.clicks.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         (self.view)(cx)
     }
 }
 
-pub(super) fn popper(view: fn(&mut ViewContext<Popper>) -> Element) -> Ui<Popper> {
+pub(super) fn popper(view: fn(&ViewContext<Popper>) -> Element) -> Ui<Popper> {
     let mut ui = new_ui(Popper {
         view,
         clicks: Vec::new(),
@@ -30,7 +30,7 @@ pub(super) fn popper(view: fn(&mut ViewContext<Popper>) -> Element) -> Ui<Popper
     ui
 }
 
-pub(super) fn item(text: &str, message: u32, cx: &mut ViewContext<Popper>) -> Element {
+pub(super) fn item(text: &str, message: u32, cx: &ViewContext<Popper>) -> Element {
     button(text)
         .width(Length::Fixed(120.0))
         .height(Length::Fixed(40.0))
@@ -76,14 +76,14 @@ fn restoring_a_window_enters_layout_built_content_unless_focus_was_requested() {
     impl Component for Page {
         type Message = ();
 
-        fn update(&mut self, _: (), cx: &mut Context<Self>) {
+        fn update(&mut self, _: (), cx: &Context<Self>) {
             self.0 = true;
             if self.1 {
                 cx.focus("day");
             }
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let content = scroll_view(
                 column()
                     .child(
@@ -141,11 +141,11 @@ fn a_minimized_dialog_keeps_its_focus_scope_until_layout_rebuilds_it() {
     struct Page(bool);
     impl Component for Page {
         type Message = ();
-        fn update(&mut self, _: (), cx: &mut Context<Self>) {
+        fn update(&mut self, _: (), cx: &Context<Self>) {
             self.0 = true;
             cx.focus("last");
         }
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             column()
                 .child(
                     cx.responsive(|_, _, _| {
@@ -190,7 +190,7 @@ fn a_popup_opened_from_the_keyboard_keeps_the_focus_ring() {
 
 #[test]
 fn raised_popups_cast_shadows_outside_their_bounds_except_in_high_contrast() {
-    fn raised(_: &mut ViewContext<Popper>) -> Element {
+    fn raised(_: &ViewContext<Popper>) -> Element {
         let content = column()
             .width(Length::Fixed(100.0))
             .height(Length::Fixed(60.0))
@@ -201,7 +201,7 @@ fn raised_popups_cast_shadows_outside_their_bounds_except_in_high_contrast() {
             .child(popup(anchor(), content))
             .into()
     }
-    fn flat(_: &mut ViewContext<Popper>) -> Element {
+    fn flat(_: &ViewContext<Popper>) -> Element {
         let content = column()
             .width(Length::Fixed(100.0))
             .height(Length::Fixed(60.0))

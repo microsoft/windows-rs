@@ -28,7 +28,7 @@ enum DocsMessage {
 impl Component for Docs {
     type Message = DocsMessage;
 
-    fn update(&mut self, message: DocsMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: DocsMessage, cx: &Context<Self>) {
         match message {
             DocsMessage::Edit(text) => self.docs[self.shown.unwrap()].0 = text,
             DocsMessage::Focus => cx.focus("editor"),
@@ -40,7 +40,7 @@ impl Component for Docs {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let mut root = column();
         if let Some(shown) = self.shown {
             let (text, session) = &self.docs[shown];
@@ -252,10 +252,10 @@ fn a_minimized_panel_cannot_reshape_a_session_in_another_window() {
     struct Page(TextSession, bool);
     impl Component for Page {
         type Message = ();
-        fn update(&mut self, _: (), _: &mut Context<Self>) {
+        fn update(&mut self, _: (), _: &Context<Self>) {
             self.1 = true;
         }
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let panel = cx.responsive(|page: &Self, _, _| {
                 if page.1 {
                     row().into()
@@ -400,7 +400,7 @@ enum RowsMessage {
 impl Component for Rows {
     type Message = RowsMessage;
 
-    fn update(&mut self, message: RowsMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: RowsMessage, cx: &Context<Self>) {
         match message {
             RowsMessage::Select(index) => cx.select_text(&self.sessions[index], 0..1),
             RowsMessage::Selected(index) => self.selections.push(index),
@@ -418,7 +418,7 @@ impl Component for Rows {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let mut list = cx
             .list(self.count, 40.0, |this: &Self, index, cx| {
                 text_field(this.texts[index].clone())

@@ -99,7 +99,7 @@ impl Contacts {
 impl Component for Contacts {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Filter(text) => self.search(text),
             Message::Select(row) => self.selected = Some(self.visible[row]),
@@ -141,7 +141,7 @@ impl Component for Contacts {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let total = self.contacts.len();
         let count = if self.filter.is_empty() {
             total.to_string()

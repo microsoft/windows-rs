@@ -28,7 +28,7 @@ enum Change {
 impl Component for Form {
     type Message = Change;
 
-    fn update(&mut self, change: Change, _: &mut Context<Self>) {
+    fn update(&mut self, change: Change, _: &Context<Self>) {
         match change {
             Change::Check(checked) => self.checked = checked,
             Change::Switch(on) => self.on = on,
@@ -40,7 +40,7 @@ impl Component for Form {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let rows = cx
             .list(3, 20.0, |_: &Self, index, _| {
                 label(format!("Row {index}")).into()
@@ -233,7 +233,7 @@ struct Mixed(Toggle);
 impl Component for Mixed {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
+    fn update(&mut self, (): (), _: &Context<Self>) {
         self.0 = match self.0 {
             Toggle::Off => Toggle::Indeterminate,
             Toggle::Indeterminate => Toggle::On,
@@ -241,7 +241,7 @@ impl Component for Mixed {
         };
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         row()
             .id("all")
             .role(Role::CheckBox)
@@ -400,11 +400,11 @@ struct Sizes(usize);
 impl Component for Sizes {
     type Message = usize;
 
-    fn update(&mut self, index: usize, _: &mut Context<Self>) {
+    fn update(&mut self, index: usize, _: &Context<Self>) {
         self.0 = index;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         row()
             .roving(Roving::Select)
             .children(
@@ -464,7 +464,7 @@ enum Rows {
 impl Component for Long {
     type Message = Rows;
 
-    fn update(&mut self, message: Rows, _: &mut Context<Self>) {
+    fn update(&mut self, message: Rows, _: &Context<Self>) {
         match message {
             Rows::Select(index) => self.selected = Some(index),
             Rows::Drop(count) => {
@@ -476,7 +476,7 @@ impl Component for Long {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         cx.list(self.count, 20.0, |long: &Self, index, _| {
             let item = long.first + index;
             label(format!("Row {item}")).key(item as u64).into()
@@ -670,14 +670,14 @@ impl Component for Links {
     /// A link click, or `None` to disable the label.
     type Message = Option<usize>;
 
-    fn update(&mut self, message: Option<usize>, _: &mut Context<Self>) {
+    fn update(&mut self, message: Option<usize>, _: &Context<Self>) {
         match message {
             Some(index) => self.clicks.push(index),
             None => self.enabled = false,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .padding(10.0)
             .child(
@@ -745,12 +745,12 @@ struct Status {
 impl Component for Status {
     type Message = usize;
 
-    fn update(&mut self, count: usize, _: &mut Context<Self>) {
+    fn update(&mut self, count: usize, _: &Context<Self>) {
         self.count = count;
         self.error = count > 2;
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let mut content = column()
             .child(
                 label(format!("{} results", self.count))

@@ -114,9 +114,9 @@ struct Slider;
 impl Component for Slider {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {}
+    fn update(&mut self, (): (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         panel(Slide {
             start: at(1000),
             to: 100.0,
@@ -335,9 +335,9 @@ struct Beside(Rc<Cell<usize>>);
 impl Component for Beside {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {}
+    fn update(&mut self, (): (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let square = sized(10.0, 10.0).style(Style::new().fill(Color::rgb(255, 0, 0)));
         let below = sized(10.0, 10.0).style(Style::new().fill(Color::rgb(0, 0, 255)));
         let slide = panel(Slide {

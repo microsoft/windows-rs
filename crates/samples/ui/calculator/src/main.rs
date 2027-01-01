@@ -13,11 +13,11 @@ use windows_ui::*;
 impl Component for Calculator {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, _: &Context<Self>) {
         self.press(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         use Message::*;
         use Operator::*;
 

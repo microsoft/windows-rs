@@ -17,13 +17,13 @@ pub(super) enum ScrollerMessage {
 impl Component for Scroller {
     type Message = ScrollerMessage;
 
-    fn update(&mut self, message: ScrollerMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: ScrollerMessage, _: &Context<Self>) {
         let ScrollerMessage::Click(item) = message;
         self.clicks.push(item);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let items = |range: Range<usize>, cx: &mut ViewContext<Self>| {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
+        let items = |range: Range<usize>, cx: &ViewContext<Self>| {
             column().children(range.map(|item| {
                 button(format!("Item {item}"))
                     .key(item as u64)

@@ -39,7 +39,7 @@ pub fn navigation(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Stack {
     let mut search = row().padding(8.0).child(
         gallery
             .filter
-            .view(&mut cx.child(|g: &Gallery| &g.filter, Message::Filter)),
+            .view(&cx.child(|g: &Gallery| &g.filter, Message::Filter)),
     );
     let link = |page: Page| {
         nav_item(page.title(), page == gallery.page)

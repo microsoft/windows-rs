@@ -18,14 +18,14 @@ pub enum StatusMessage {
 impl Component for Status {
     type Message = StatusMessage;
 
-    fn update(&mut self, message: StatusMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: StatusMessage, _: &Context<Self>) {
         match message {
             StatusMessage::Close(index) => self.0[index] = false,
             StatusMessage::ShowAll => *self = Self::default(),
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let close = |index| cx.message(StatusMessage::Close(index));
         let bars = [
             info_bar(

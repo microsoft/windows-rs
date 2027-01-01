@@ -28,7 +28,7 @@ enum WorkspaceMessage {
 impl Component for Workspace {
     type Message = WorkspaceMessage;
 
-    fn update(&mut self, message: WorkspaceMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: WorkspaceMessage, _: &Context<Self>) {
         match message {
             WorkspaceMessage::Navigate(page) => self.page = page,
             WorkspaceMessage::Increment => self.count += 1,
@@ -36,7 +36,7 @@ impl Component for Workspace {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let page: Element = match self.page {
             0 => column()
                 .spacing(12.0)
@@ -91,7 +91,7 @@ impl Workspaces {
 
     fn window(&self, index: usize, cx: &ViewContext<Self>) -> Window {
         let workspace = self.workspaces[index].as_ref().unwrap();
-        let mut child = cx.child(
+        let child = cx.child(
             move |app: &Self| app.workspaces[index].as_ref().unwrap(),
             move |message| Message::Workspace(index, message),
         );
@@ -107,7 +107,7 @@ impl Workspaces {
                 })
                 .on_click(cx.message(Message::ToggleTheme)),
             );
-        window(column().child(header).child(workspace.view(&mut child)))
+        window(column().child(header).child(workspace.view(&child)))
             .key(index)
             .title(NAMES[index])
             .size(760.0, 480.0)
@@ -118,7 +118,7 @@ impl Workspaces {
 impl Component for Workspaces {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Open(index) => {
                 self.workspaces[index].get_or_insert_default();
@@ -136,10 +136,7 @@ impl Component for Workspaces {
             Message::Workspace(index, message) => {
                 // A message from a closed workspace's window has nowhere to go.
                 if let Some(workspace) = &mut self.workspaces[index] {
-                    workspace.update(
-                        message,
-                        &mut cx.child(move |m| Message::Workspace(index, m)),
-                    );
+                    workspace.update(message, &cx.child(move |m| Message::Workspace(index, m)));
                 }
             }
         }
@@ -149,7 +146,7 @@ impl Component for Workspaces {
         &self.theme
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         windows(
             (0..self.workspaces.len())
                 .filter(|&index| self.workspaces[index].is_some())

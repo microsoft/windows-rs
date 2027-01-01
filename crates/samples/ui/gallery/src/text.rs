@@ -22,7 +22,7 @@ pub enum TextMessage {
 impl Component for Text {
     type Message = TextMessage;
 
-    fn update(&mut self, message: TextMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: TextMessage, _: &Context<Self>) {
         match message {
             TextMessage::Click => self.clicks += 1,
             TextMessage::Reset => self.clicks = 0,
@@ -31,7 +31,7 @@ impl Component for Text {
         }
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         card("Wrapping and trimming")
             .child(label(PARAGRAPH).wrap())
             .child(label(PARAGRAPH).max_lines(2))

@@ -37,12 +37,12 @@ enum BoardMessage {
 impl Component for Panel {
     type Message = PanelMessage;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         let first = if self.name == "A" { 10 } else { 20 };
         self.update(PanelMessage::Start(first), cx);
     }
 
-    fn update(&mut self, message: PanelMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: PanelMessage, cx: &Context<Self>) {
         match message {
             PanelMessage::Click => self.clicks += 1,
             PanelMessage::Start(ms) => {
@@ -58,7 +58,7 @@ impl Component for Panel {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let name = self.name;
         column()
             .key(self.id)
@@ -92,18 +92,18 @@ impl Board {
 impl Component for Board {
     type Message = BoardMessage;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         for panel in &mut self.panels {
-            panel.start(&mut cx.child(map(panel.id)));
+            panel.start(&cx.child(map(panel.id)));
         }
     }
 
-    fn update(&mut self, message: BoardMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: BoardMessage, cx: &Context<Self>) {
         match message {
             // A message from a removed panel is dropped.
             BoardMessage::Panel(id, message) => {
                 if let Some(index) = self.position(id) {
-                    self.panels[index].update(message, &mut cx.child(map(id)));
+                    self.panels[index].update(message, &cx.child(map(id)));
                 }
             }
             BoardMessage::Remove(id) => {
@@ -114,14 +114,14 @@ impl Component for Board {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         // The state lookup only needs to hold while this view is current, so a position is
         // enough there.
         row()
             .children((0..self.panels.len()).map(|index| {
                 let id = self.panels[index].id;
-                let mut cx = cx.child(move |board: &Self| &board.panels[index], map(id));
-                self.panels[index].view(&mut cx)
+                let cx = cx.child(move |board: &Self| &board.panels[index], map(id));
+                self.panels[index].view(&cx)
             }))
             .into()
     }

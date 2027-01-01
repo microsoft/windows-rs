@@ -12,11 +12,11 @@ struct Board {
 impl Component for Board {
     type Message = bool;
 
-    fn update(&mut self, open: bool, _: &mut Context<Self>) {
+    fn update(&mut self, open: bool, _: &Context<Self>) {
         self.open = open;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let builds = Rc::clone(&self.builds);
         column()
             .child(label("Header").height(Length::Fixed(40.0)))

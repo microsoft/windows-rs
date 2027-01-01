@@ -25,14 +25,14 @@ enum Code {
 impl Component for Coded {
     type Message = Code;
 
-    fn update(&mut self, message: Code, _: &mut Context<Self>) {
+    fn update(&mut self, message: Code, _: &Context<Self>) {
         match message {
             Code::Changed(value) => self.value = value,
             Code::Runs(runs) => self.runs = runs,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let asked = Rc::clone(&self.asked);
         let input = text_input(self.value.clone())
             .id("input")

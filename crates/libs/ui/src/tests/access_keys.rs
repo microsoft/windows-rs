@@ -5,7 +5,7 @@
 use super::*;
 
 /// A field, then Save (S), Open (O), and a disabled Gone (G), each 100 by 40.
-fn buttons(cx: &mut ViewContext<Popper>) -> Element {
+fn buttons(cx: &ViewContext<Popper>) -> Element {
     let button = |text: &str, key: char, message: u32| {
         button(text)
             .width(Length::Fixed(100.0))
@@ -169,7 +169,7 @@ fn modifiers_keep_the_mode_and_other_keys_end_it() {
 }
 
 /// File (F) and Edit (E) menus over an Other button (N), whose key New in the File menu shares.
-fn bar(cx: &mut ViewContext<Popper>) -> Element {
+fn bar(cx: &ViewContext<Popper>) -> Element {
     column()
         .align(Align::Start)
         .child(

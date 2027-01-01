@@ -34,13 +34,13 @@ enum BoardMessage {
 impl Component for Panel {
     type Message = PanelMessage;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         assert!(self.task.is_none(), "child already started");
         let first = if self.name == "A" { 10 } else { 20 };
         self.update(PanelMessage::Start(first), cx);
     }
 
-    fn update(&mut self, message: PanelMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: PanelMessage, cx: &Context<Self>) {
         match message {
             PanelMessage::Click => self.clicks += 1,
             PanelMessage::Start(ms) => {
@@ -56,7 +56,7 @@ impl Component for Panel {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let name = self.name;
         column()
             .key(self.id)
@@ -83,21 +83,21 @@ fn map(id: u32) -> impl Fn(PanelMessage) -> BoardMessage {
 impl Component for Board {
     type Message = BoardMessage;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         for panel in &mut self.panels {
-            panel.start(&mut cx.child(map(panel.id)));
+            panel.start(&cx.child(map(panel.id)));
         }
     }
 
-    fn update(&mut self, message: BoardMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: BoardMessage, cx: &Context<Self>) {
         match message {
             BoardMessage::Add(mut panel) => {
-                panel.start(&mut cx.child(map(panel.id)));
+                panel.start(&cx.child(map(panel.id)));
                 self.panels.push(panel);
             }
             BoardMessage::Panel(id, message) => {
                 if let Some(panel) = self.panels.iter_mut().find(|panel| panel.id == id) {
-                    panel.update(message, &mut cx.child(map(id)));
+                    panel.update(message, &cx.child(map(id)));
                 }
             }
             BoardMessage::Remove(id) => {
@@ -108,11 +108,11 @@ impl Component for Board {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         row()
             .children(self.panels.iter().enumerate().map(|(index, panel)| {
-                let mut cx = cx.child(move |board| &board.panels[index], map(panel.id));
-                panel.view(&mut cx)
+                let cx = cx.child(move |board| &board.panels[index], map(panel.id));
+                panel.view(&cx)
             }))
             .into()
     }

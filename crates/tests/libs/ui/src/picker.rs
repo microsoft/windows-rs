@@ -19,7 +19,7 @@ struct Owner {
 impl Component for Owner {
     type Message = Option<usize>;
 
-    fn update(&mut self, owner: Self::Message, cx: &mut Context<Self>) {
+    fn update(&mut self, owner: Self::Message, cx: &Context<Self>) {
         if let Some(owner) = owner {
             unsafe {
                 let mut pid = 0;
@@ -42,7 +42,7 @@ impl Component for Owner {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         button("Choose")
             .id("choose")
             .on_click(cx.message(None))

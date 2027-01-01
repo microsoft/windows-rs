@@ -14,14 +14,14 @@ enum NotesMessage {
 impl Component for Notes {
     type Message = NotesMessage;
 
-    fn update(&mut self, message: NotesMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: NotesMessage, _: &Context<Self>) {
         match message {
             NotesMessage::Changed(value) => self.value = value,
             NotesMessage::Set(value) => self.value = value.into(),
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let area = text_area(self.value.clone()).on_change(cx.callback(NotesMessage::Changed));
         column()
             .child(scroll_view(area).height(Length::Fixed(200.0)))

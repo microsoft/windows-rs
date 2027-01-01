@@ -20,7 +20,7 @@ enum Message {
 impl Component for WordCount {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Edited(text) => {
                 self.text = text.clone();
@@ -47,7 +47,7 @@ impl Component for WordCount {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let status = if self.pending.is_some() {
             row()
                 .align(Align::Center)

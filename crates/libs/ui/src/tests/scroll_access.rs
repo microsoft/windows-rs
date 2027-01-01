@@ -10,12 +10,12 @@ struct Scrolling {
 impl Component for Scrolling {
     type Message = usize;
 
-    fn update(&mut self, count: usize, _: &mut Context<Self>) {
+    fn update(&mut self, count: usize, _: &Context<Self>) {
         self.count = count;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let rows = |cx: &mut ViewContext<Self>, id| {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
+        let rows = |cx: &ViewContext<Self>, id| {
             cx.list(self.count, 20.0, |_: &Self, index, _| {
                 label(format!("Row {index}")).into()
             })

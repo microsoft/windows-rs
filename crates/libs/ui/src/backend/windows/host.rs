@@ -2146,9 +2146,9 @@ mod tests {
     impl Component for Page {
         type Message = ();
 
-        fn update(&mut self, (): (), _: &mut Context<Self>) {}
+        fn update(&mut self, (): (), _: &Context<Self>) {}
 
-        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        fn view(&self, _: &ViewContext<Self>) -> Element {
             label("Page").into()
         }
     }
@@ -2365,11 +2365,11 @@ mod tests {
         impl Component for Page {
             type Message = HWND;
 
-            fn update(&mut self, hwnd: HWND, _: &mut Context<Self>) {
+            fn update(&mut self, hwnd: HWND, _: &Context<Self>) {
                 self.destroy = Some(hwnd);
             }
 
-            fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            fn view(&self, _: &ViewContext<Self>) -> Element {
                 if let Some(hwnd) = self.destroy {
                     unsafe { DestroyWindow(hwnd).ok().unwrap() };
                     if self.remove {
@@ -2478,12 +2478,12 @@ mod tests {
         impl Component for Rearm {
             type Message = Waker;
 
-            fn update(&mut self, wake: Waker, cx: &mut Context<Self>) {
+            fn update(&mut self, wake: Waker, cx: &Context<Self>) {
                 wake.wake();
                 cx.exit();
             }
 
-            fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            fn view(&self, _: &ViewContext<Self>) -> Element {
                 label("wake").into()
             }
         }

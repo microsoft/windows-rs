@@ -209,11 +209,11 @@ impl Monitor {
 impl Component for Monitor {
     type Message = Message;
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    fn start(&mut self, cx: &Context<Self>) {
         self.sample(Duration::ZERO, cx);
     }
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         if !matches!(
             message,
             Message::Sampled(_)
@@ -356,7 +356,7 @@ impl Component for Monitor {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         dashboard::view(self, cx)
     }
 }

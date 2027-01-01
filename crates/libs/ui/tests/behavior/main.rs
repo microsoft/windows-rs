@@ -48,24 +48,24 @@ mod wrap;
 
 /// A view of buttons and menus that records the messages they send.
 struct App {
-    view: fn(&mut ViewContext<Self>) -> Element,
+    view: fn(&ViewContext<Self>) -> Element,
     clicks: Vec<u32>,
 }
 
 impl Component for App {
     type Message = u32;
 
-    fn update(&mut self, message: u32, _: &mut Context<Self>) {
+    fn update(&mut self, message: u32, _: &Context<Self>) {
         self.clicks.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         (self.view)(cx)
     }
 }
 
 /// Runs `view` in a 300 by 300 window.
-fn app(view: fn(&mut ViewContext<App>) -> Element) -> Harness<App> {
+fn app(view: fn(&ViewContext<App>) -> Element) -> Harness<App> {
     Harness::new(App {
         view,
         clicks: Vec::new(),
@@ -111,11 +111,11 @@ struct Flag {
 impl Component for Flag {
     type Message = bool;
 
-    fn update(&mut self, flag: bool, _: &mut Context<Self>) {
+    fn update(&mut self, flag: bool, _: &Context<Self>) {
         self.flag = flag;
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         (self.view)(self.flag)
     }
 }
@@ -131,9 +131,9 @@ struct Built(Box<dyn Fn() -> Element>);
 impl Component for Built {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         (self.0)()
     }
 }

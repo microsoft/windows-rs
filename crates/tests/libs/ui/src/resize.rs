@@ -52,7 +52,7 @@ pub enum Message {
 impl Component for Destroy {
     type Message = Message;
 
-    fn update(&mut self, message: Self::Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Self::Message, cx: &Context<Self>) {
         match message {
             Message::Start => cx.spawn(async { Message::Arm }).detach(),
             Message::Arm if self.mode != Mode::Resize => {
@@ -81,7 +81,7 @@ impl Component for Destroy {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         if let Mode::Check(hwnd) = self.mode {
             return window(
                 drawing(move |_| unsafe {
@@ -152,7 +152,7 @@ impl Hidden {
 impl Component for Hidden {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
+    fn update(&mut self, (): (), _: &Context<Self>) {
         if let Some(hwnd) = self.window {
             self.restored = true;
             unsafe { _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
@@ -161,7 +161,7 @@ impl Component for Hidden {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let content = window(cx.responsive(|this: &Self, size, _| {
             if let Some(hwnd) = this.window {
                 assert!(unsafe { IsWindowVisible(hwnd) }.as_bool());
@@ -219,7 +219,7 @@ pub struct Resize {
 impl Component for Resize {
     type Message = ();
 
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
+    fn update(&mut self, (): (), _: &Context<Self>) {
         let hwnd = window_handle();
         unsafe {
             self.window = Some(hwnd);
@@ -232,7 +232,7 @@ impl Component for Resize {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let Some(hwnd) = self.window else {
             return button("Resize")
                 .id("resize")

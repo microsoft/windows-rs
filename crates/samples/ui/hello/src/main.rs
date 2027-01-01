@@ -10,11 +10,11 @@ struct Hello {
 impl Component for Hello {
     type Message = String;
 
-    fn update(&mut self, name: String, _: &mut Context<Self>) {
+    fn update(&mut self, name: String, _: &Context<Self>) {
         self.name = name;
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let name = if self.name.is_empty() {
             "world"
         } else {

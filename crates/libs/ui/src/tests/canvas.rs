@@ -16,13 +16,13 @@ struct Scene {
 impl Component for Scene {
     type Message = (bool, f32, f32);
 
-    fn update(&mut self, (native, width, padding): Self::Message, _: &mut Context<Self>) {
+    fn update(&mut self, (native, width, padding): Self::Message, _: &Context<Self>) {
         self.native = native;
         self.width = width;
         self.padding = padding;
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let paint = Rc::clone(&self.paint);
         let image: Element = if self.native {
             native_canvas(move |ctx| paint(ctx))

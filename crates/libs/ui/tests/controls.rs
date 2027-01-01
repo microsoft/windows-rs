@@ -23,9 +23,9 @@ mod hooks {
     impl Component for Bar {
         type Message = ();
 
-        fn update(&mut self, _: (), _: &mut Context<Self>) {}
+        fn update(&mut self, _: (), _: &Context<Self>) {}
 
-        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        fn view(&self, _: &ViewContext<Self>) -> Element {
             column()
                 .child(
                     controls::menu_bar()
@@ -107,14 +107,14 @@ mod hooks {
     impl Component for Tree {
         type Message = Message;
 
-        fn update(&mut self, message: Message, _: &mut Context<Self>) {
+        fn update(&mut self, message: Message, _: &Context<Self>) {
             match message {
                 Message::Expand(expanded) => self.expanded = expanded,
                 Message::Select(index) => self.selected = index,
             }
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let expanded = self.expanded;
             let on_expand = cx.callback(|(_, expanded)| Message::Expand(expanded));
             cx.list(1 + expanded as usize, 30.0, |_, index, _| {

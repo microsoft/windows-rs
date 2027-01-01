@@ -18,7 +18,7 @@ struct Choices {
 impl Component for Choices {
     type Message = Choice;
 
-    fn update(&mut self, message: Choice, _: &mut Context<Self>) {
+    fn update(&mut self, message: Choice, _: &Context<Self>) {
         match message {
             Choice::Check(checked) => self.checked = checked,
             Choice::Switch(on) => self.on = on,
@@ -26,7 +26,7 @@ impl Component for Choices {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .child(
@@ -154,7 +154,7 @@ struct Gauges {
 impl Component for Gauges {
     type Message = GaugeMessage;
 
-    fn update(&mut self, message: GaugeMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: GaugeMessage, _: &Context<Self>) {
         match message {
             GaugeMessage::Value(value) => self.value = value,
             GaugeMessage::Select(tab) => self.tab = tab,
@@ -163,7 +163,7 @@ impl Component for Gauges {
         self.log.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         column()
             .align(Align::Start)
             .child(button("Before"))
@@ -330,11 +330,11 @@ fn split_buttons_are_one_element_that_runs_its_action_or_opens_its_menu() {
     impl Component for Split {
         type Message = String;
 
-        fn update(&mut self, message: String, _: &mut Context<Self>) {
+        fn update(&mut self, message: String, _: &Context<Self>) {
             self.log.push(message);
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             column()
                 .align(Align::Start)
                 .child(
@@ -433,7 +433,7 @@ fn chips(spacing: f32) -> Element {
 
 #[test]
 fn wrap_panels_start_a_line_when_the_next_child_does_not_fit() {
-    let corners = |view: fn(&mut ViewContext<App>) -> Element| {
+    let corners = |view: fn(&ViewContext<App>) -> Element| {
         app(view)
             .find_all(&Query::role(Role::Button))
             .iter()

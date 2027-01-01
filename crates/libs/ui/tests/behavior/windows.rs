@@ -20,7 +20,7 @@ enum Step {
 impl Component for Documents {
     type Message = Step;
 
-    fn update(&mut self, step: Step, cx: &mut Context<Self>) {
+    fn update(&mut self, step: Step, cx: &Context<Self>) {
         match step {
             Step::Open(document) => self.documents.push(document),
             Step::Click(document) => self.log.push((document, "click")),
@@ -35,7 +35,7 @@ impl Component for Documents {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let main = window(content(0, "main", cx)).key(0u64);
         let documents = self.documents.iter().map(|&document| {
             let tag = if document == 1 { "one" } else { "other" };
@@ -45,7 +45,7 @@ impl Component for Documents {
     }
 }
 
-fn content(document: u64, tag: &'static str, cx: &mut ViewContext<Documents>) -> Element {
+fn content(document: u64, tag: &'static str, cx: &ViewContext<Documents>) -> Element {
     column()
         .child(
             button("Click")
@@ -106,17 +106,17 @@ fn initial_focus_finds_controls_built_during_layout() {
     impl Component for Editor {
         type Message = ();
 
-        fn start(&mut self, cx: &mut Context<Self>) {
+        fn start(&mut self, cx: &Context<Self>) {
             cx.focus("row");
         }
 
-        fn update(&mut self, _: (), cx: &mut Context<Self>) {
+        fn update(&mut self, _: (), cx: &Context<Self>) {
             self.0 = true;
             cx.focus("name");
             cx.select_text("name", 1..3);
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             let rows = cx
                 .list(1, 40.0, |_, _, _| button("Open").id("row").into())
                 .height(Length::Fixed(40.0));

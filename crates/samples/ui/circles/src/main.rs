@@ -26,14 +26,14 @@ impl Default for Circles {
 impl Component for Circles {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, _: &Context<Self>) {
         match message {
             Message::Add => self.count += 1,
             Message::Remove => self.count = self.count.saturating_sub(1),
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let count = self.count;
         let start = self.start;
         let surface = drawing(move |draw| {

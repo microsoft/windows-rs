@@ -1371,9 +1371,9 @@ struct Pair(Rope);
 impl Component for Pair {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let area = || scroll_view(text_area(self.0.clone())).height(Length::Fixed(150.0));
         column().child(area()).child(area()).into()
     }

@@ -80,7 +80,7 @@ enum Step {
 impl Component for App {
     type Message = Step;
 
-    fn update(&mut self, step: Step, cx: &mut Context<Self>) {
+    fn update(&mut self, step: Step, cx: &Context<Self>) {
         match step {
             Step::Open(document) => self.documents.push(document),
             Step::Close(document) => {
@@ -103,7 +103,7 @@ impl Component for App {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let main = self.main.then(|| {
             window(content(0, "main", cx))
                 .key(0u64)
@@ -122,7 +122,7 @@ impl Component for App {
     }
 }
 
-fn content(document: u64, tag: &'static str, cx: &mut ViewContext<App>) -> Element {
+fn content(document: u64, tag: &'static str, cx: &ViewContext<App>) -> Element {
     column()
         .child(
             button("Click")

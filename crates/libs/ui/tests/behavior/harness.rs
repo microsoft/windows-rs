@@ -7,12 +7,12 @@ fn exiting_from_a_click_completes_an_unshown_file_choice() {
     impl Component for Choose {
         type Message = ();
 
-        fn update(&mut self, (): (), cx: &mut Context<Self>) {
+        fn update(&mut self, (): (), cx: &Context<Self>) {
             self.0.set(Some(cx.choose_file(FileDialog::open())));
             cx.exit();
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             button("Choose").on_click(cx.message(())).into()
         }
     }
@@ -35,11 +35,11 @@ fn retained_callbacks_do_not_keep_messages_alive_after_teardown() {
     impl Component for Receiver {
         type Message = Rc<Cell<bool>>;
 
-        fn update(&mut self, delivered: Self::Message, _: &mut Context<Self>) {
+        fn update(&mut self, delivered: Self::Message, _: &Context<Self>) {
             delivered.set(true);
         }
 
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
             self.0.get_or_init(|| cx.callback(|message| message));
             label("Receiver").into()
         }
@@ -78,7 +78,7 @@ enum Message {
 impl Component for Counter {
     type Message = Message;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &Context<Self>) {
         match message {
             Message::Add => self.count += 1,
             Message::Set(count) => self.count = count,
@@ -96,7 +96,7 @@ impl Component for Counter {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let mut root = column()
             .child(button("Add").on_click(cx.message(Message::Add)))
             .child(menu(
@@ -167,9 +167,9 @@ struct Busy;
 impl Component for Busy {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         progress_bar(0.0).indeterminate().into()
     }
 }
@@ -197,7 +197,7 @@ struct Opener {
 impl Component for Opener {
     type Message = Option<Result<Option<std::path::PathBuf>>>;
 
-    fn update(&mut self, message: Self::Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Self::Message, cx: &Context<Self>) {
         match message {
             None => {
                 let choice = cx.choose_file(FileDialog::open());
@@ -207,7 +207,7 @@ impl Component for Opener {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         button("Open").on_click(cx.message(None)).into()
     }
 }
@@ -224,9 +224,9 @@ struct Rows;
 impl Component for Rows {
     type Message = ();
 
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+    fn update(&mut self, _: (), _: &Context<Self>) {}
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         let row = |name: &str| {
             row().name(name).child(
                 column()
@@ -271,7 +271,7 @@ enum Pairs {
 impl Component for Pair {
     type Message = Pairs;
 
-    fn update(&mut self, message: Pairs, cx: &mut Context<Self>) {
+    fn update(&mut self, message: Pairs, cx: &Context<Self>) {
         match message {
             Pairs::Click(index) => self.clicks[index] += 1,
             Pairs::Close(index) => self.closed[index] = true,
@@ -280,7 +280,7 @@ impl Component for Pair {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let open = (0..2usize).filter(|&index| !self.closed[index]);
         windows(open.map(|index| {
             window(
@@ -369,11 +369,11 @@ struct Overlap {
 impl Component for Overlap {
     type Message = &'static str;
 
-    fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+    fn update(&mut self, message: &'static str, _: &Context<Self>) {
         self.pressed.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let at = At(vec![
             Rect::from_xywh(0.0, 0.0, 100.0, 60.0),
             Rect::from_xywh(0.0, 24.0, 100.0, 60.0),

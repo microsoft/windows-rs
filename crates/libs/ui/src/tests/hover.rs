@@ -21,14 +21,14 @@ enum HoverMessage {
 impl Component for Hovers {
     type Message = HoverMessage;
 
-    fn update(&mut self, message: HoverMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: HoverMessage, _: &Context<Self>) {
         match message {
             HoverMessage::Hover(name, hover) => self.hovers.push((name, hover)),
             HoverMessage::Top(top) => self.top = top,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let inner = row()
             .width(Length::Fixed(50.0))
             .height(Length::Fixed(50.0))
@@ -130,11 +130,11 @@ struct Wheels {
 impl Component for Wheels {
     type Message = (&'static str, Wheel);
 
-    fn update(&mut self, message: (&'static str, Wheel), _: &mut Context<Self>) {
+    fn update(&mut self, message: (&'static str, Wheel), _: &Context<Self>) {
         self.wheels.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let report = cx.callback(|message| message);
         let handler = move |name, takes: fn(&Wheel) -> bool| {
             let report = report.clone();
@@ -273,11 +273,11 @@ struct ListWheels {
 impl Component for ListWheels {
     type Message = Wheel;
 
-    fn update(&mut self, message: Wheel, _: &mut Context<Self>) {
+    fn update(&mut self, message: Wheel, _: &Context<Self>) {
         self.wheels.push(message);
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let report = cx.callback(|wheel| wheel);
         cx.list(20, 30.0, |_: &Self, index, _| {
             label(index.to_string()).into()
@@ -313,7 +313,7 @@ fn a_lists_wheel_handler_comes_before_its_scrolling() {
 #[test]
 fn moves_pass_disabled_elements() {
     let mut ui = popper(|cx| {
-        let handler = |number: u32, cx: &mut ViewContext<Popper>| {
+        let handler = |number: u32, cx: &ViewContext<Popper>| {
             let report = cx.callback(|message| message);
             move |moved: &mut Routed<PointerMove>| {
                 moved.call(&report, number);

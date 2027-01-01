@@ -22,7 +22,7 @@ enum FilesMessage {
 impl Component for Files {
     type Message = FilesMessage;
 
-    fn update(&mut self, message: FilesMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: FilesMessage, cx: &Context<Self>) {
         match message {
             FilesMessage::Choose(dialog) => {
                 let choice = cx.choose_file(dialog);
@@ -40,7 +40,7 @@ impl Component for Files {
         }
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, _: &ViewContext<Self>) -> Element {
         label("files").into()
     }
 }

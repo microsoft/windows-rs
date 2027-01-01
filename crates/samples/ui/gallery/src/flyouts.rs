@@ -28,7 +28,7 @@ pub enum FlyoutsMessage {
 impl Component for Flyouts {
     type Message = FlyoutsMessage;
 
-    fn update(&mut self, message: FlyoutsMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: FlyoutsMessage, _: &Context<Self>) {
         match message {
             FlyoutsMessage::Open(open) => self.open = open,
             FlyoutsMessage::Extensions(show) => self.extensions = show,
@@ -41,7 +41,7 @@ impl Component for Flyouts {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let commands = FORMATS
             .iter()
             .enumerate()

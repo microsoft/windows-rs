@@ -354,14 +354,14 @@ enum LinkMessage {
 impl Component for Links {
     type Message = LinkMessage;
 
-    fn update(&mut self, message: LinkMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: LinkMessage, _: &Context<Self>) {
         match message {
             LinkMessage::Click(index) => self.clicks.push(index),
             LinkMessage::Count(count) => self.count = count,
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let link = |text: &str, index: usize| {
             let text = span(text.to_string());
             if index < self.count {

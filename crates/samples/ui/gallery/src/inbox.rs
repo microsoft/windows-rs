@@ -105,7 +105,7 @@ pub enum InboxMessage {
 impl Component for Inbox {
     type Message = InboxMessage;
 
-    fn update(&mut self, message: InboxMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: InboxMessage, cx: &Context<Self>) {
         match message {
             InboxMessage::Focus => cx.focus("inbox"),
             InboxMessage::Select(index) => self.selected = index,
@@ -122,7 +122,7 @@ impl Component for Inbox {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let unread = self.messages.iter().filter(|mail| mail.unread).count();
         let list = cx
             .list(self.messages.len(), 56.0, |inbox, index, _| {

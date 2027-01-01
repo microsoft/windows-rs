@@ -37,7 +37,7 @@ enum Message {
 impl Component for Bars {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, _: &Context<Self>) {
         match message {
             Message::Strip(strip) => self.strip = strip,
             Message::Menu(open) => self.menu = open,
@@ -49,7 +49,7 @@ impl Component for Bars {
         }
     }
 
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
         let content = column().id("content").role(Role::Group).child(
             text_field(&self.text)
                 .id("field")
