@@ -86,7 +86,8 @@ impl Component for NumberBox {
                 .width(Length::Fixed(28.0))
                 .height(Length::Fixed(24.0))
                 .focusable(false)
-                .enabled(enabled)
+                // A step also commits a draft, even at a limit of the committed value.
+                .enabled(self.draft.is_some() || enabled)
                 .on_click(step(amount))
         };
         let (small, large) = (self.small_change, self.large_change);
@@ -189,6 +190,27 @@ mod tests {
         assert!(!harness.find(Query::name("Increase")).is_enabled());
         harness.click(Query::name("Increase"));
         assert_eq!(value(&harness), 99.0);
+    }
+
+    #[test]
+    fn spin_buttons_step_from_the_draft_at_either_limit() {
+        for (limit, button, key, expected) in [
+            (1.0, "Decrease", VirtualKey::Down, 19.0),
+            (99.0, "Increase", VirtualKey::Up, 21.0),
+        ] {
+            let mut ui = Harness::new(NumberBox::new("Quantity", limit, 1.0, 99.0));
+            ui.click(field());
+            retype(&mut ui, "20");
+            assert_eq!(value(&ui), limit);
+            ui.click(Query::name(button));
+            assert_eq!(value(&ui), expected);
+            assert!(ui.find(field()).is_focused());
+
+            ui.set_value(spinner(), limit);
+            retype(&mut ui, "20");
+            ui.key(key);
+            assert_eq!(value(&ui), expected);
+        }
     }
 
     #[test]

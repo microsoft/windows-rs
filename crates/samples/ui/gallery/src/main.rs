@@ -5,6 +5,7 @@
 
 mod buttons;
 mod custom;
+mod design;
 mod drawing;
 mod flyouts;
 mod images;
@@ -49,6 +50,7 @@ enum Page {
     Dialogs,
     Popups,
     Flyouts,
+    Tooltips,
     ContextMenus,
     Checks,
     Radios,
@@ -69,12 +71,19 @@ enum Page {
     Status,
     Images,
     Drawing,
+    Stacks,
+    ScrollViews,
+    Borders,
     Grid,
     Panes,
     Wrap,
     Timers,
     Background,
     Theme,
+    Typography,
+    Colors,
+    Spacing,
+    Icons,
     NumberBox,
     DatePicker,
     SearchBox,
@@ -108,19 +117,37 @@ const SECTIONS: &[(&str, &[Page])] = &[
             Page::Dialogs,
             Page::Popups,
             Page::Flyouts,
+            Page::Tooltips,
         ],
     ),
     (
         "Text",
         &[Page::Labels, Page::Links, Page::Fields, Page::Areas],
     ),
-    ("Layout", &[Page::Grid, Page::Panes, Page::Wrap]),
+    (
+        "Layout",
+        &[
+            Page::Stacks,
+            Page::Grid,
+            Page::Panes,
+            Page::Wrap,
+            Page::ScrollViews,
+            Page::Borders,
+        ],
+    ),
     ("Media", &[Page::Images, Page::Drawing]),
     ("Status and feedback", &[Page::Status, Page::Progress]),
     (
-        "Application",
-        &[Page::Theme, Page::Timers, Page::Background],
+        "Design",
+        &[
+            Page::Typography,
+            Page::Colors,
+            Page::Spacing,
+            Page::Icons,
+            Page::Theme,
+        ],
     ),
+    ("Application", &[Page::Timers, Page::Background]),
     (
         "Build your own",
         &[
@@ -134,65 +161,85 @@ const SECTIONS: &[(&str, &[Page])] = &[
 ];
 
 impl Page {
+    fn section(self) -> Option<usize> {
+        SECTIONS.iter().position(|(_, pages)| pages.contains(&self))
+    }
+
     fn title(self) -> &'static str {
+        self.entry().0
+    }
+
+    /// The navigation title and other terms a reader might search for.
+    fn entry(self) -> (&'static str, &'static str) {
         match self {
-            Self::Home => "Home",
-            Self::Buttons => "Buttons",
-            Self::Menus => "Menus",
-            Self::ContextMenus => "Context menus",
-            Self::Dialogs => "Dialogs",
-            Self::Popups => "Popups",
-            Self::Flyouts => "Flyouts",
-            Self::Checks => "Check boxes",
-            Self::Radios => "Radio buttons",
-            Self::Switch => "Toggle switch",
-            Self::Combo => "Combo box",
-            Self::Tabs => "Tabs",
-            Self::Expander => "Expander",
-            Self::Lists => "Lists",
-            Self::Inbox => "Inbox",
-            Self::Tables => "Tables",
-            Self::Trees => "Trees",
-            Self::Slider => "Slider",
-            Self::Progress => "Progress bars",
-            Self::Labels => "Labels",
-            Self::Links => "Spans and links",
-            Self::Fields => "Text fields",
-            Self::Areas => "Text areas",
-            Self::Status => "Info bars",
-            Self::Images => "Images",
-            Self::Drawing => "Drawing",
-            Self::Grid => "Grid",
-            Self::Panes => "Responsive panes",
-            Self::Wrap => "Wrap panel",
-            Self::Timers => "Timers",
-            Self::Background => "Background work",
-            Self::Theme => "Theme",
-            Self::NumberBox => "Number box",
-            Self::DatePicker => "Date picker",
-            Self::SearchBox => "Search box",
-            Self::Chips => "Chips",
-            Self::ProgressRing => "Progress ring",
+            Self::Home => ("Home", ""),
+            Self::Buttons => ("Buttons", "favorite icon button split button toggle send"),
+            Self::Menus => ("Menus", "menu bar commands"),
+            Self::ContextMenus => ("Context menus", "right-click pin report"),
+            Self::Dialogs => ("Dialogs", "confirmation reset"),
+            Self::Popups => ("Popups", "anchor dismiss"),
+            Self::Flyouts => ("Flyouts", "export format"),
+            Self::Tooltips => ("Tooltips", "access keys hints send draft"),
+            Self::Checks => ("Check boxes", "select all indeterminate"),
+            Self::Radios => ("Radio buttons", "size choice"),
+            Self::Switch => ("Toggle switch", "notifications"),
+            Self::Combo => ("Combo box", "drop-down list pizza crust"),
+            Self::Tabs => ("Tabs", "logs reorder selection"),
+            Self::Expander => ("Expander", "collapse options"),
+            Self::Lists => ("Lists", "virtualized list filter selection"),
+            Self::Inbox => ("Inbox", "mail messages unread"),
+            Self::Tables => ("Tables", "files sort columns resize"),
+            Self::Trees => ("Trees", "tree table folders expand collapse"),
+            Self::Slider => ("Slider", "volume"),
+            Self::Progress => ("Progress bars", "determinate indeterminate"),
+            Self::Labels => ("Labels", "wrap trimming ellipsis"),
+            Self::Links => ("Spans and links", "formatted text hyperlink bold italic"),
+            Self::Fields => ("Text fields", "password validation pickup code disabled"),
+            Self::Areas => ("Text areas", "multiline notes editor"),
+            Self::Status => ("Info bars", "status warning error success"),
+            Self::Images => ("Images", "stretch pixels"),
+            Self::Drawing => ("Drawing", "chart load history"),
+            Self::Stacks => ("Stacks", "row column alignment"),
+            Self::ScrollViews => ("Scroll views", "conference schedule"),
+            Self::Borders => ("Borders", "stroke fill corners"),
+            Self::Grid => ("Grid", "columns span cells"),
+            Self::Panes => ("Responsive panes", "responsive layout"),
+            Self::Wrap => ("Wrap panel", "flow layout"),
+            Self::Timers => ("Timers", "stopwatch laps"),
+            Self::Background => ("Background work", "async tasks cancel primes"),
+            Self::Theme => ("Theme", "appearance palette light dark compact density"),
+            Self::Typography => ("Typography", "font size caption title"),
+            Self::Colors => ("Colors", "palette accent light dark"),
+            Self::Spacing => ("Spacing", "padding gaps compact"),
+            Self::Icons => ("Icons", "segoe fluent glyphs unicode"),
+            Self::NumberBox => ("Number box", "numeric spinner step"),
+            Self::DatePicker => ("Date picker", "calendar delivery"),
+            Self::SearchBox => ("Search box", "filter toppings clear undo"),
+            Self::Chips => ("Chips", "toppings toggle"),
+            Self::ProgressRing => ("Progress ring", "animation working"),
         }
     }
 
     fn about(self) -> &'static str {
         match self {
             Self::Home => {
-                "Explore the controls and layouts in windows-ui. Pick an example below or search by name."
+                "Pick an example below or search by control or topic, such as password or calendar."
             }
-            Self::Buttons => "Buttons that run a command, and buttons with a menu of others.",
-            Self::Menus => "Share commands between a menu button, a menu bar and a context menu.",
+            Self::Buttons => "Toggle a favorite or open a split button's menu.",
+            Self::Menus => {
+                "Try the same commands from the menu button, menu bar or by right-clicking Add one."
+            }
             Self::ContextMenus => "Act on the row under the pointer or the keyboard selection.",
             Self::Dialogs => "Ask for confirmation before resetting a counter.",
             Self::Popups => "Anchor interactive content to a button. Press Escape to dismiss it.",
+            Self::Tooltips => "Hover over a button for a hint, or tap Alt to see its access key.",
             Self::Flyouts => {
                 "Choose a format to close the flyout, or press Escape to leave it unchanged."
             }
             Self::Checks => "Change several options together or select them individually.",
             Self::Radios => "Enable the group, then use the arrow keys to choose one size.",
             Self::Switch => "Turn notifications on or off with a click or the Space key.",
-            Self::Combo => "Choose an item from a drop-down list.",
+            Self::Combo => "Pick a crust to see its description, then clear the choice.",
             Self::Tabs => {
                 "Shorten both labels and reverse the order. The selected log stays the same."
             }
@@ -207,33 +254,51 @@ impl Page {
                  Use the Left and Right arrow keys to collapse and expand folders."
             }
             Self::Slider => "Adjust the volume in steps of five.",
-            Self::Progress => "Compare a known fraction with an operation of unknown duration.",
+            Self::Progress => "Move the slider to compare determinate and indeterminate progress.",
             Self::Labels => "Resize the window to compare wrapping and trimming.",
             Self::Links => "Mix text styles and keyboard-accessible links in a paragraph.",
-            Self::Fields => "Enter a single line of text.",
+            Self::Fields => "Press Enter to check the code. Tab skips the disabled field.",
             Self::Areas => "Edit multiple lines and scroll through longer notes.",
-            Self::Status => "Messages about the state of the application.",
-            Self::Images => "One image, fitted to its space in four ways.",
-            Self::Drawing => "A chart drawn with lines and polygons that also takes input.",
+            Self::Status => {
+                "Dismiss a warning or error, then select Show all to restore the messages."
+            }
+            Self::Images => "Compare four ways to stretch an image to fit its frame.",
+            Self::Drawing => {
+                "Select Record, then drag across the chart or use the arrow keys to inspect a sample."
+            }
+            Self::Stacks => {
+                "Change the width to see how a row aligns its children or shares the space between them."
+            }
+            Self::ScrollViews => {
+                "Scroll or use Up and Down to browse sessions without moving the schedule heading."
+            }
+            Self::Borders => "Compare a stroke, a fill and rounded corners on the same stack.",
             Self::Grid => "Compare fixed, automatic and proportional columns with spanning cells.",
             Self::Panes => "Narrow the preview to stack the reading pane below the inbox.",
             Self::Wrap => "Change the available width to move whole items onto the next line.",
             Self::Timers => "Run a stopwatch and record laps as a timer updates the display.",
-            Self::Background => "Start or cancel a calculation without blocking the window.",
+            Self::Background => {
+                "Count primes on a background thread. Stop waiting discards the result without stopping the calculation."
+            }
             Self::Theme => {
                 "Change colors and spacing across the gallery without resetting the controls."
             }
+            Self::Typography => "Switch to Compact to compare font sizes across the gallery.",
+            Self::Colors => "Switch appearance and palette to see how the same color roles adapt.",
+            Self::Spacing => {
+                "Compare padding inside a control with the gap between controls. Try Compact."
+            }
+            Self::Icons => {
+                "Use Left and Right to browse the glyphs. Pass a Unicode character to icon() to draw it."
+            }
             Self::NumberBox => {
-                "A text field and two buttons that leave focus in it. The text is a draft until \
-                 Enter, a step, or a change of focus commits it."
+                "Type a number, then press Enter, use a spin button or leave the field to commit it."
             }
             Self::DatePicker => {
-                "A button and a popup holding a grid of days. The arrow keys, Page Up, and Page \
-                 Down move through the days."
+                "Open the calendar and use the arrow keys, Page Up or Page Down to move between dates."
             }
             Self::SearchBox => {
-                "A text field with an icon and a clear button over its ends. Ctrl+Z restores the \
-                 text that was cleared."
+                "Filter the toppings, then clear the search. Press Ctrl+Z to restore the text."
             }
             Self::Chips => "Rounded toggles in a wrap panel: one Tab stop, with arrow keys.",
             Self::ProgressRing => "A drawing that repaints itself while it is shown.",
@@ -246,6 +311,7 @@ struct Gallery {
     page: Page,
     section: Option<usize>,
     filter: SearchBox,
+    first_result: FocusHandle,
     theme: ThemePage,
     buttons: Buttons,
     menus: Menus,
@@ -306,6 +372,7 @@ impl Gallery {
             page: Page::default(),
             section: None,
             filter: SearchBox::new("Find an example"),
+            first_result: FocusHandle::new(),
             theme: ThemePage::default(),
             buttons: Buttons::default(),
             menus: Menus::default(),
@@ -336,11 +403,13 @@ impl Gallery {
         let selection = || cx.child(|g: &Self| &g.selection, Message::Selection);
         let menus = || cx.child(|g: &Self| &g.menus, Message::Menus);
         let text = || cx.child(|g: &Self| &g.text, Message::Text);
+        let theme = || cx.child(|g: &Self| &g.theme, Message::Theme);
+        let buttons = || cx.child(|g: &Self| &g.buttons, Message::Buttons);
         let layout = |example| layout_page(self.preview_width, cx, example);
         let width = self.preview_width as f32;
         match self.page {
             Page::Home => home(cx),
-            Page::Buttons => cx.view(self, |g| &g.buttons, Message::Buttons),
+            Page::Buttons => self.buttons.view(&buttons()),
             Page::Menus => self.menus.view(&menus()),
             Page::Dialogs => self.menus.dialog(&menus()),
             Page::Popups => self.menus.popup(&menus()),
@@ -362,12 +431,16 @@ impl Gallery {
             Page::Progress => self
                 .values
                 .progress(&cx.child(|g: &Self| &g.values, Message::Values)),
+            Page::Tooltips => self.buttons.tooltips(&buttons()),
             Page::Labels => self.text.view(&text()),
             Page::Links => self.text.links(&text()),
             Page::Fields => self.text.fields(&text()),
             Page::Areas => self.text.areas(&text()),
             Page::Status => cx.view(self, |g| &g.status, Message::Status),
             Page::Drawing => cx.view(self, |g| &g.chart, Message::Chart),
+            Page::Stacks => layout(stacks_example(width)),
+            Page::ScrollViews => scroll_example().into(),
+            Page::Borders => borders_example().into(),
             Page::Grid => layout(grid_example(width)),
             Page::Panes => layout(panes_example(width, cx)),
             Page::Wrap => layout(wrap_example(width)),
@@ -376,7 +449,11 @@ impl Gallery {
                 .tasks
                 .background_work(&cx.child(|g: &Self| &g.tasks, Message::Tasks)),
             Page::Images => images(&self.sunset),
-            Page::Theme => cx.view(self, |g| &g.theme, Message::Theme),
+            Page::Theme => self.theme.view(&theme()),
+            Page::Typography => self.theme.typography(&theme()),
+            Page::Colors => self.theme.colors(&theme()),
+            Page::Spacing => self.theme.spacing(&theme()),
+            Page::Icons => design::icons(),
             Page::NumberBox => number_box_page(self, cx),
             Page::DatePicker => date_picker_page(self, cx),
             Page::SearchBox => search_box_page(self, cx),
@@ -393,12 +470,21 @@ impl Component for Gallery {
         match message {
             Message::Navigate(page) => {
                 self.page = page;
-                self.section = SECTIONS.iter().position(|(_, pages)| pages.contains(&page));
+                self.section = page.section();
+                cx.reveal(page.title());
             }
             Message::ToggleSection(index) => {
                 self.section = (self.section != Some(index)).then_some(index);
             }
-            Message::Filter(m) => self.filter.update(m, &cx.child(Message::Filter)),
+            Message::Filter(m) => {
+                self.filter.update(m, &cx.child(Message::Filter));
+                if self.filter.text.trim().is_empty() {
+                    self.section = self.page.section();
+                    cx.reveal(self.page.title());
+                } else {
+                    cx.reveal(&self.first_result);
+                }
+            }
             Message::Theme(m) => self.theme.update(m, &cx.child(Message::Theme)),
             Message::Buttons(m) => self.buttons.update(m, &cx.child(Message::Buttons)),
             Message::Menus(m) => self.menus.update(m, &cx.child(Message::Menus)),
@@ -478,6 +564,10 @@ fn card(title: &str) -> Stack {
 
 fn fill_card(title: &str) -> Stack {
     card(title).height(Length::Fill(1.0)).align(Align::Stretch)
+}
+
+fn preview(title: &str) -> Stack {
+    card(title).focusable(true).role(Role::Group).name(title)
 }
 
 fn cards(cards: impl IntoIterator<Item = Stack>) -> Element {

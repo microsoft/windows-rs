@@ -127,7 +127,7 @@ impl Tasks {
                     .align(Align::Center)
                     .child(
                         button(if self.counting.is_some() {
-                            "Cancel"
+                            "Stop waiting"
                         } else {
                             "Count primes"
                         })
@@ -142,7 +142,8 @@ impl Tasks {
                             }
                             (None, None) => String::new(),
                         })
-                        .wrap(),
+                        .wrap()
+                        .live(Politeness::Polite),
                     ),
             )
             .children(self.counting.is_some().then(|| {

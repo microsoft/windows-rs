@@ -42,6 +42,7 @@ pub fn navigation(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Stack {
     let link = |page: Page| {
         nav_item(page.title(), page == gallery.page)
             .key(page as usize)
+            .id(page.title())
             .on_click(cx.callback(move |()| Message::Navigate(page)))
     };
     let mut list = column()
@@ -73,17 +74,30 @@ pub fn navigation(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Stack {
             }
         }
     } else {
-        let mut matches = SECTIONS
-            .iter()
-            .flat_map(|(_, pages)| pages.iter().copied())
-            .filter(|page| page.title().to_lowercase().contains(&filter))
-            .peekable();
-        if let Some(&first) = matches.peek() {
+        let mut matches = Vec::new();
+        for &(_, pages) in SECTIONS {
+            for &page in pages {
+                let (title, topics) = page.entry();
+                let title = title.to_lowercase();
+                if title.starts_with(&filter) {
+                    matches.push((0, page));
+                } else if title.contains(&filter) {
+                    matches.push((1, page));
+                } else if topics.contains(&filter) {
+                    matches.push((2, page));
+                }
+            }
+        }
+        matches.sort_by_key(|&(rank, _)| rank);
+        let mut matches = matches.into_iter().map(|(_, page)| page);
+        if let Some(first) = matches.next() {
             search = search.on_key(
                 VirtualKey::Enter,
                 cx.callback(move |()| Message::Navigate(first)),
             );
-            list = list.children(matches.map(link));
+            list = list
+                .child(link(first).focus_handle(&gallery.first_result))
+                .children(matches.map(link));
         } else {
             list = list.child(label("No matching examples").color(Color::TextSecondary));
         }

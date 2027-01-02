@@ -25,7 +25,8 @@ See the [programming guide](../../libs/ui/guide.md) for how to put the examples 
 
 ## Find a control
 
-Search the Gallery by page name. Each link below goes to the code for that example.
+Search the Gallery by page name or topic, such as `password` or `calendar`. Press Enter to open
+the first match and Escape to clear the search.
 
 | Page | Try it |
 | --- | --- |
@@ -35,6 +36,8 @@ Search the Gallery by page name. Each link below goes to the code for that examp
 | [Menus](gallery/src/menus.rs) | Share commands between a button and a menu bar. |
 | [Inbox](gallery/src/inbox.rs) | Scroll away, then focus the list to reveal the selected message. |
 | [Flyouts](gallery/src/flyouts.rs) | Toggle an option, then choose a format to close the flyout. |
+| [Layout](gallery/src/layout.rs) | Change the preview width to compare stacks, grids and wrapping. |
+| [Design](gallery/src/design.rs) | Try Compact on Typography, then compare the gaps on Spacing. |
 | [Theme](gallery/src/theme.rs) | Change the palette and spacing across the app. |
 | [Build your own](gallery/src/custom) | Build a date picker, search box or progress ring. |
 
