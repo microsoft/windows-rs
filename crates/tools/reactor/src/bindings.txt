@@ -237,6 +237,7 @@ Microsoft::UI::Xaml::Controls::WebView2::CreateInstance
 Microsoft::UI::Xaml::Controls::XamlControlsResources::CreateInstance
 Microsoft::UI::Xaml::CornerRadius
 Microsoft::UI::Xaml::DataTemplate::{}
+Microsoft::UI::Xaml::DependencyProperty::RegisterAttached
 Microsoft::UI::Xaml::DispatcherShutdownMode::OnExplicitShutdown
 Microsoft::UI::Xaml::Documents::Block::{}
 Microsoft::UI::Xaml::Documents::Hyperlink::CreateInstance
@@ -408,7 +409,7 @@ Windows::Storage::IStorageItem::{get_Name, get_Path}
 Windows::Storage::Streams::IRandomAccessStream::{}
 Windows::System::{VirtualKey, VirtualKeyModifiers}
 Windows::UI::Text::FontStyle::Italic
-Windows::UI::Xaml::Interop::TypeKind::Metadata
+Windows::UI::Xaml::Interop::TypeKind::{Custom, Metadata, Primitive}
 Windows::Win32::AddPackageDependency
 Windows::Win32::APPMODEL_ERROR_NO_PACKAGE
 Windows::Win32::COINIT_APARTMENTTHREADED

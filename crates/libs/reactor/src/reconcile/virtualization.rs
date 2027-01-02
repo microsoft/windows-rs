@@ -219,12 +219,8 @@ impl RetainedGraph {
                 index,
                 ..
             } => {
-                let items = self
-                    .get(collection)
-                    .unwrap()
-                    .virtual_items
-                    .as_ref()
-                    .unwrap();
+                let list = self.get(collection).unwrap();
+                let items = list.virtual_items.as_ref().unwrap();
                 let key = items.keys[index].clone();
                 let revision = match items.active.get(&key) {
                     Some((revision, _)) => *revision,
@@ -238,7 +234,7 @@ impl RetainedGraph {
                         revision,
                     },
                     index,
-                    view: Box::new(items.items.view(index).unwrap()),
+                    view: Box::new(list.origin.build_row(|| items.items.view(index).unwrap())),
                     owner: items.owner,
                 })
             }

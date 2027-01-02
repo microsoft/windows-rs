@@ -60,10 +60,17 @@ pub enum Mutation {
     Create {
         object: ObjectId,
         kind: ObjectType,
+        origin: Origin,
     },
     Replace {
         object: ObjectId,
         kind: ObjectType,
+        origin: Origin,
+    },
+    SetOrigin {
+        object: ObjectId,
+        kind: ObjectType,
+        origin: Origin,
     },
     SetProperties {
         object: ObjectId,
@@ -350,6 +357,7 @@ struct RetainedObject {
     events: Option<Rc<Vec<Event>>>,
     relations: Vec<RetainedRelation>,
     virtual_items: Option<Box<RetainedVirtualItems>>,
+    origin: Origin,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -503,3 +511,7 @@ fn defer_window_title_bar_sets(mutations: &mut Vec<Mutation>) {
     *mutations = immediate;
     mutations.extend(deferred);
 }
+
+#[cfg(all(test, debug_assertions))]
+#[path = "../tests/reconcile.rs"]
+mod tests;

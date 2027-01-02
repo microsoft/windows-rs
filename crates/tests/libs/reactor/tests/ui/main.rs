@@ -41,6 +41,7 @@ mod scale;
 mod scroll;
 mod selection;
 mod smoke;
+mod source;
 mod surface;
 mod tab;
 mod text;

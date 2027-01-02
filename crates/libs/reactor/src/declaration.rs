@@ -1820,7 +1820,7 @@ impl DeclaredAttachments {
     };
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug)]
 pub(crate) struct Declaration {
     pub kind: ObjectType,
     pub key: Option<Key>,
@@ -1832,11 +1832,41 @@ pub(crate) struct Declaration {
     pub events: SharedList<Event>,
     pub relations: SharedList<DeclaredRelation>,
     pub virtual_items: Option<Box<DeclaredVirtualItems>>,
+    pub origin: Origin,
 }
 
 impl Clone for Declaration {
     fn clone(&self) -> Self {
         self.clone_with_attachments(self.attachments.clone())
+    }
+}
+
+impl PartialEq for Declaration {
+    /// Ignores the origin, so that source labels never cause app code to run.
+    fn eq(&self, other: &Self) -> bool {
+        let Self {
+            kind,
+            key,
+            component,
+            reference,
+            window_title_bar,
+            attachments,
+            properties,
+            events,
+            relations,
+            virtual_items,
+            origin: _,
+        } = self;
+        *kind == other.kind
+            && *key == other.key
+            && *component == other.component
+            && *reference == other.reference
+            && *window_title_bar == other.window_title_bar
+            && *attachments == other.attachments
+            && *properties == other.properties
+            && *events == other.events
+            && *relations == other.relations
+            && *virtual_items == other.virtual_items
     }
 }
 
@@ -2128,9 +2158,11 @@ impl Declaration {
             events: self.events.clone(),
             relations: self.relations.clone(),
             virtual_items: self.virtual_items.clone(),
+            origin: self.origin,
         }
     }
 
+    #[cfg_attr(debug_assertions, track_caller)]
     pub(crate) fn new(kind: ObjectType) -> Self {
         Self {
             kind,
@@ -2143,6 +2175,7 @@ impl Declaration {
             events: SharedList::Empty,
             relations: SharedList::Empty,
             virtual_items: None,
+            origin: Origin::caller(),
         }
     }
 
