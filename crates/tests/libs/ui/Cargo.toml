@@ -19,6 +19,7 @@ path = "src/panic.rs"
 test = false
 
 [dependencies]
+windows-canvas = { workspace = true }
 windows-core = { workspace = true }
 windows-ui = { workspace = true, features = ["accessibility"] }
 

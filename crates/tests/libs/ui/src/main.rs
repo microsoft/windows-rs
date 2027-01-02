@@ -5,6 +5,7 @@ use windows_ui::*;
 mod ime;
 mod picker;
 mod resize;
+mod software;
 mod title_bar;
 
 struct Windowless(bool);
@@ -671,6 +672,11 @@ fn main() -> Result<()> {
         });
     }
     let application = Application::new("windows-ui test fixture").size(720.0, 620.0);
+    if std::env::args().any(|arg| arg == "--software") {
+        return application
+            .software_rendering()
+            .run(software::Software::default());
+    }
     if std::env::args().any(|arg| arg == "--windowless") {
         return application.keep_alive(true).run(Windowless(false));
     }

@@ -218,16 +218,35 @@ For apps that outlive their windows (#5780), keep the root and its executor, not
 application window or a second dispatcher. The Windows wake window must receive broadcasts
 while no windows are declared. Keep notification icons separate from this lifetime policy.
 
-Check the cost of recreating the last window before retaining a graphics device between opens.
-In three x64 release runs, a root waiting for a worker used 2 MiB private before first show,
-54-55 MiB with one 260x120 DIP label window and 19-20 MiB after closing it. Median time from
-sending the worker command to a visible HWND was 178-181 ms on reopen, not time to display.
-In a 200-cycle run, private bytes after close reached 29 MiB at 50, 31 MiB at 100 and 31 MiB
-at 200 with 248 handles throughout. On the NVIDIA T1000 (621.47), GPU Process Memory reported
-no entry before opening, about 10 MiB committed while open and 16 KiB after closing.
-Bare hardware `D3D11CreateDevice` took 148 ms median and private bytes grew 12 MiB over 100
-creations despite final release. WARP took 2.4 ms and stayed flat. This does not account for
-all retained memory. Recheck on other drivers before trading idle memory for faster opens.
+Keep hardware rendering as the default. A small utility can select WARP for all its windows.
+Choose the adapter when creating the shared device, including after loss or closing the last
+window. Keep this independent of application lifetime. The live software test checks the DXGI
+adapter and a screen pixel after a canvas reports loss, not native device removal.
+
+Three x64 release runs at 144 DPI on an NVIDIA T1000 (621.47), with a 360x240 DIP settings
+window (label, toggle, checkbox and button). Times run from sending a worker command to a
+visible HWND, not display. Each reopen value is the median of eight opens.
+
+| Settings | Hardware | WARP |
+| --- | --- | --- |
+| First open | 221-235 ms | 31-38 ms |
+| Reopen | 164-171 ms | 12-13 ms |
+| Private before first open | 2 MiB | 2 MiB |
+| Private open or minimized | 54-55 MiB | 6 MiB |
+| Private after first close | 19-20 MiB | 4.4-4.5 MiB |
+
+In one run, GPU Process Memory reported 11.4 MiB committed on hardware and 2.1 MiB on WARP
+while open, then 16 KiB and zero after close. In separate 200-cycle runs, private memory
+after 50, 100 and 200 closes was 33, 36 and 38 MiB on hardware and 6.7, 7.5 and 8 MiB on
+WARP. A longer WARP run held 9 MiB and 205 handles at both 500 and 1000 closes. Bare
+`D3D11CreateDevice` took 148 ms median on hardware and 2.4 ms on WARP. Recheck on other
+drivers before trading idle memory for faster opens.
+
+In three release runs of the ui-compare workloads at 144 DPI, scrolling a 10,000-row table
+with 120 wheel messages 33 ms apart took 0.52-0.63 s of process CPU on hardware and
+1.33-1.56 s on WARP. Both reached Worker 0320 from Worker 0000. For 128 graphs, CPU from
+startup through 150 model updates was 0.86-1.19 s on hardware and 10.66-14.55 s on WARP.
+The same checksum and 15 s of updates do not establish equal frame rates.
 
 Keep resize cost separate from alignment. Drag the editor's bottom right with 22 MB of varied
 prose at 144 DPI (1600x1080, 72 steps of 3x2 pixels in and back at 60 steps/s). Match caption

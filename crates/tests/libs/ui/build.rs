@@ -324,6 +324,15 @@ fn main() {
         .write();
 
     windows_bindgen::builder()
+        .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("software.rs"))
+        .filters([
+            "IDXGIDevice::GetAdapter",
+            "IDXGIAdapter1::GetDesc1",
+            "DXGI_ADAPTER_FLAG_SOFTWARE",
+        ])
+        .write();
+
+    windows_bindgen::builder()
         .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("resize.rs"))
         .filters([
             "DestroyWindow",
