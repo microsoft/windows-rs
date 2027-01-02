@@ -80,12 +80,10 @@ impl Text {
                     .span(span("count a click").on_click(cx.message(TextMessage::Click)))
                     .span(" or ")
                     .span(span("reset the count").on_click(cx.message(TextMessage::Reset)))
-                    .span(format!(
-                        ", and each is its own Tab stop. Clicked {} times.",
-                        self.clicks
-                    ))
+                    .span(". Each link is a Tab stop.")
                     .wrap(),
             )
+            .child(label(format!("Clicks: {}", self.clicks)).live(Politeness::Polite))
             .into()
     }
 
@@ -99,7 +97,7 @@ impl Text {
                         text_field(&self.code)
                             .id("code")
                             .name("Pickup code")
-                            .placeholder("Four digits")
+                            .placeholder("Four digits (0-9)")
                             .width(Length::Fixed(160.0))
                             .on_change(cx.callback(TextMessage::Code))
                             .on_key(VirtualKey::Enter, check.clone()),
@@ -110,25 +108,26 @@ impl Text {
                 let result = if valid {
                     label("Code accepted.")
                 } else {
-                    label("Enter four digits.").color(Color::Critical)
+                    label("Enter four digits (0-9).").color(Color::Critical)
                 };
                 result.live(Politeness::Polite)
             }));
-        let password = card("Sample password").child(
-            text_field(&self.password)
-                .name("Sample password")
-                .placeholder("Try typing here")
-                .password()
-                .width(Length::Fixed(280.0))
-                .on_change(cx.callback(TextMessage::Password)),
-        );
-        let disabled = card("Disabled field").child(
-            text_field("Guest")
-                .name("Account")
-                .width(Length::Fixed(280.0))
-                .enabled(false),
-        );
-        cards([code, disabled, password])
+        let account = card("Disabled account and masked password")
+            .child(
+                text_field("Guest")
+                    .name("Account")
+                    .width(Length::Fixed(280.0))
+                    .enabled(false),
+            )
+            .child(
+                text_field(&self.password)
+                    .name("Sample password")
+                    .placeholder("Sample password")
+                    .password()
+                    .width(Length::Fixed(280.0))
+                    .on_change(cx.callback(TextMessage::Password)),
+            );
+        cards([code, account])
     }
 
     pub fn areas(&self, cx: &ViewContext<Self>) -> Element {

@@ -47,6 +47,9 @@ fn search_finds_examples_inside_pages_but_prefers_page_titles() {
         (" Password ", Page::Fields),
         ("validation", Page::Fields),
         ("favorite", Page::Buttons),
+        ("text", Page::Fields),
+        ("calendar", Page::DatePicker),
+        ("stopwatch", Page::Timers),
         ("wrap", Page::Wrap),
     ] {
         ui.type_text(query);
@@ -58,6 +61,67 @@ fn search_finds_examples_inside_pages_but_prefers_page_titles() {
         ui.key(VirtualKey::Escape);
         assert_eq!(ui.find(nav(page)).selected(), Some(true));
     }
+}
+
+#[test]
+fn editing_a_long_filter_reveals_the_enter_target_without_moving_focus() {
+    let mut ui = show(Page::ProgressRing).size(640.0, 400.0);
+    ui.focus(nav(Page::ProgressRing));
+    ui.advance(std::time::Duration::from_secs(1));
+    let search = || Query::name("Find an example");
+    ui.click(search());
+    for query in ["a", "the"] {
+        select_everything(&mut ui);
+        ui.type_text(query);
+        ui.advance(std::time::Duration::from_secs(1));
+        let first = ui.find_all(&Query::role(Role::ListItem)).remove(0);
+        assert!(first.is_visible(), "{query}: {}", first.name());
+        if query == "a" {
+            ui.wheel(Query::id(first.name()), -20.0);
+            ui.advance(std::time::Duration::from_secs(1));
+            assert!(!ui.find(Query::id(first.name())).is_visible());
+        }
+        assert!(ui.find(search()).is_focused());
+        ui.key(VirtualKey::Enter);
+        ui.advance(std::time::Duration::from_secs(1));
+        assert_eq!(ui.component().page.title(), first.name());
+        assert!(ui.find(nav(ui.component().page)).is_visible());
+    }
+    assert_eq!(ui.component().page, Page::Theme);
+}
+
+#[test]
+fn clearing_a_search_reveals_the_selected_page_in_its_section() {
+    let mut ui = show(Page::Home).size(640.0, 400.0);
+    ui.click(Query::name("Find an example"));
+    for page in pages().skip(1) {
+        ui.type_text(page.title());
+        ui.key(VirtualKey::Enter);
+        ui.key(VirtualKey::Escape);
+        ui.advance(std::time::Duration::from_secs(1));
+        let item = ui.find(nav(page));
+        assert_eq!(item.selected(), Some(true), "{page:?}");
+        assert!(item.is_visible(), "{page:?}");
+        assert!(ui.find(Query::name("Find an example")).is_focused());
+    }
+}
+
+#[test]
+fn clearing_a_filter_reopens_the_current_pages_section() {
+    let mut ui = show(Page::Buttons).size(640.0, 400.0);
+    ui.click(Query::name("Collections"));
+    ui.click(Query::name("Find an example"));
+    ui.type_text("calendar");
+    ui.key(VirtualKey::Escape);
+    assert!(ui.find(nav(Page::Buttons)).is_visible());
+}
+
+#[test]
+fn home_links_reveal_the_destination_in_the_sidebar() {
+    let mut ui = show(Page::Home).size(640.0, 400.0);
+    ui.click(Query::name("Explore Theme"));
+    ui.advance(std::time::Duration::from_secs(1));
+    assert!(ui.find(nav(Page::Theme)).is_visible());
 }
 
 #[test]
@@ -118,12 +182,13 @@ fn tab_reveals_the_last_examples_in_a_short_window() {
     for (page, name) in [
         (
             Page::Typography,
-            "Meet at the lighthouse for a guided walk. Bring water and a rain jacket.",
+            "Choose sizes and spacing that work for both fingers and a mouse.",
         ),
-        (Page::Spacing, "Overlay"),
-        (Page::Colors, "Critical swatch"),
+        (Page::Spacing, "11 DIP gap"),
+        (Page::Colors, "Critical swatch: Cannot connect"),
         (Page::Fields, "Account"),
         (Page::Buttons, "Notifications are off"),
+        (Page::SearchBox, "Artichokes"),
     ] {
         let mut ui = show(page).size(640.0, 400.0);
         ui.focus(Query::name("Find an example"));
@@ -135,6 +200,49 @@ fn tab_reveals_the_last_examples_in_a_short_window() {
             "{page:?}: {bounds:?}"
         );
     }
+}
+
+#[test]
+fn button_and_field_examples_fit_before_interaction() {
+    for (page, name) in [
+        (Page::Buttons, "Notifications are off"),
+        (Page::Fields, "Sample password"),
+    ] {
+        let ui = show(page).size(640.0, 400.0);
+        let item = ui.find(Query::name(name));
+        assert!(item.is_visible() && item.bounds().bottom <= 400.0, "{name}");
+    }
+}
+
+#[test]
+fn the_four_image_examples_fit_the_smallest_window() {
+    let ui = show(Page::Images).size(640.0, 400.0);
+    let images = ui.find_all(&Query::role(Role::Image));
+    assert_eq!(images.len(), 4);
+    for image in images {
+        let caption = ui.find(Query::name(image.name()).and(Query::role(Role::Text)));
+        assert!(image.is_visible() && image.bounds().top >= 0.0);
+        assert!(
+            caption.is_visible() && caption.bounds().bottom <= 400.0,
+            "{:?}",
+            caption.bounds()
+        );
+    }
+}
+
+#[test]
+fn the_send_result_is_visible_without_leaving_the_button() {
+    let mut ui = show(Page::Buttons).size(640.0, 400.0);
+    ui.focus(nav(Page::Buttons));
+    for _ in 0..4 {
+        ui.key(VirtualKey::Tab);
+    }
+    ui.advance(std::time::Duration::from_secs(1));
+    assert!(ui.find(Query::name("Send")).is_focused());
+    ui.key(VirtualKey::Enter);
+    let result = ui.find(Query::name("Sent"));
+    assert!(result.is_visible() && result.bounds().bottom <= 400.0);
+    assert_eq!(result.live(), Some(Politeness::Polite));
 }
 
 #[test]
@@ -208,6 +316,49 @@ fn clearing_with_the_keyboard_returns_to_the_crust_picker() {
 }
 
 #[test]
+fn menu_commands_share_visible_feedback_and_the_view_setting() {
+    let mut ui = show(Page::Menus).size(640.0, 400.0);
+    ui.focus(Query::name("Add one"));
+    ui.key(Shortcut::new(VirtualKey::Function(10)).shift());
+    ui.key(VirtualKey::Enter);
+    ui.advance(std::time::Duration::from_secs(1));
+    let count = ui.find(Query::name("The count is 1"));
+    assert!(count.is_visible());
+    assert_eq!(count.live(), Some(Politeness::Polite));
+    ui.alt_key(VirtualKey::Letter(b'V'));
+    ui.key(VirtualKey::Enter);
+    ui.find(Query::name("The count is hidden"));
+    ui.click(Query::name("Options"));
+    assert_eq!(
+        ui.find(Query::name("Hide count")).toggled(),
+        Some(Toggle::On)
+    );
+}
+
+#[test]
+fn the_popup_shows_the_count_beside_its_anchor_and_closes_on_command() {
+    let mut ui = show(Page::Popups).size(640.0, 400.0);
+    ui.click(Query::name("Details"));
+    let anchor = ui.find(Query::name("Details"));
+    assert!(ui.find(Query::name("Count: 0")).bounds().bottom <= anchor.bounds().bottom);
+    ui.click(Query::name("Add one"));
+    assert!(ui.find(Query::name("Details")).is_focused());
+    assert!(ui.try_find(Query::name("Add one")).is_none());
+    assert!(ui.find(Query::name("Count: 1")).is_visible());
+}
+
+#[test]
+fn restoring_info_bars_returns_focus_to_the_messages() {
+    let mut ui = show(Page::Status).size(640.0, 400.0);
+    ui.click(Query::name("Restart"));
+    ui.focus(Query::name("Show all"));
+    ui.key(VirtualKey::Enter);
+    ui.advance(std::time::Duration::from_secs(1));
+    let action = ui.find(Query::name("Restart"));
+    assert!(action.is_focused() && action.is_visible());
+}
+
+#[test]
 fn the_format_flyout_stays_open_for_options_and_closes_on_a_choice() {
     let mut ui = show(Page::Flyouts).size(640.0, 400.0);
     let anchor = || Query::name("Choose format");
@@ -267,12 +418,12 @@ fn checking_a_code_selects_it_for_correction() {
     let mut ui = show(Page::Fields);
     let code = || Query::name("Pickup code").and(Query::role(Role::Edit));
     ui.click(code());
-    ui.type_text("12é4");
+    ui.type_text("١٢٣٤");
     ui.click(Query::name("Check code"));
     let field = ui.find(code());
     assert!(field.is_focused());
-    assert_eq!(field.selection(), Some(0.."12é4".len()));
-    let error = || Query::name("Enter four digits.");
+    assert_eq!(field.selection(), Some(0.."١٢٣٤".len()));
+    let error = || Query::name("Enter four digits (0-9).");
     assert_eq!(ui.find(error()).live(), Some(Politeness::Polite));
     ui.type_text("0123");
     assert!(ui.try_find(error()).is_none());
@@ -698,38 +849,20 @@ fn rounding_a_border_leaves_the_corner_outside_the_fill() {
 }
 
 #[test]
-fn volume_buttons_expose_their_hints_and_respond_to_access_keys() {
+fn tooltip_commands_expose_their_hints_and_respond_to_access_keys() {
     let mut ui = show(Page::Menus);
     ui.click(nav(Page::Tooltips));
-    let up = ui.find(Query::name("Volume up"));
-    assert_eq!(up.help_text(), "Increase volume by 5");
-    assert_eq!(up.access_key(), Some('U'));
+    let send = ui.find(Query::name("Send"));
+    assert_eq!(send.help_text(), "Send the message now");
+    assert_eq!(send.access_key(), Some('S'));
     ui.alt();
-    ui.type_text("u");
+    ui.type_text("s");
     assert_eq!(
-        ui.find(Query::name("Volume 45")).live(),
+        ui.find(Query::name("Sent")).live(),
         Some(Politeness::Polite)
     );
-    ui.click(Query::name("Volume down"));
-    assert_eq!(
-        ui.find(Query::name("Volume 40")).live(),
-        Some(Politeness::Polite)
-    );
-}
-
-#[test]
-fn reaching_a_volume_limit_keeps_focus_on_the_other_button() {
-    let mut ui = show(Page::Tooltips);
-    for (button, other, steps) in [
-        ("Volume up", "Volume down", 12),
-        ("Volume down", "Volume up", 20),
-    ] {
-        for _ in 0..steps {
-            ui.click(Query::name(button));
-        }
-        assert!(!ui.find(Query::name(button)).is_enabled());
-        assert!(ui.find(Query::name(other)).is_focused());
-    }
+    ui.click(Query::name("Save as draft"));
+    ui.find(Query::name("Saved as a draft"));
 }
 
 #[test]
@@ -750,8 +883,11 @@ fn narrowing_the_preview_stacks_the_panes_and_wraps_the_last_item() {
 
     ui.focus(Query::name("Maximum width"));
     ui.key(VirtualKey::End);
-    let mut ui = ui.size(640.0, 680.0);
+    let mut ui = ui.size(640.0, 400.0);
+    assert_eq!(bounds(&ui, "Inbox").top, bounds(&ui, "Reading pane").top);
+    ui.key(VirtualKey::Home);
     assert!(bounds(&ui, "Inbox").bottom < bounds(&ui, "Reading pane").top);
+    ui.key(VirtualKey::End);
     ui.send(Message::Navigate(Page::Wrap));
     assert!(bounds(&ui, "Monday").bottom < bounds(&ui, "Sunday").top);
 }
@@ -801,7 +937,9 @@ fn color_samples_follow_the_gallery_palette_and_appearance() {
     let mut ui = show(Page::Theme);
     ui.click(nav(Page::Colors));
     let accent = |ui: &Harness<Gallery>| {
-        let bounds = ui.find(Query::name("Accent swatch")).bounds();
+        let bounds = ui
+            .find(Query::name("Accent swatch: Text on accent"))
+            .bounds();
         ui.screenshot()
             .pixel(bounds.left as u32 + 8, bounds.top as u32 + 8)
     };
@@ -821,6 +959,8 @@ fn the_icon_catalog_is_one_tab_stop_and_reveals_the_last_tile() {
     assert_eq!(ui.focused().unwrap().name(), "Home U+E80F");
     ui.key(VirtualKey::Right);
     assert_eq!(ui.focused().unwrap().name(), "Settings U+E713");
+    ui.key(VirtualKey::Down);
+    assert_eq!(ui.focused().unwrap().name(), "Settings U+E713");
     ui.key(VirtualKey::End);
     ui.advance(std::time::Duration::from_secs(1));
     let last = ui.focused().unwrap();
@@ -838,8 +978,9 @@ fn the_icon_catalog_wraps_whole_examples() {
     let top = |ui: &Harness<Gallery>, name| ui.find(Query::name(name)).bounds().top;
     assert_eq!(top(&ui, "Search"), top(&ui, "Mail"));
     let ui = ui.size(640.0, 800.0);
-    assert!(top(&ui, "Search") < top(&ui, "Mail icon"));
-    assert!(top(&ui, "Mail icon") < top(&ui, "Mail"));
+    assert!(ui.try_find(Query::name("Mail icon")).is_none());
+    assert!(top(&ui, "Search") < top(&ui, "Mail U+E715"));
+    assert!(top(&ui, "Mail U+E715") < top(&ui, "Mail"));
     assert!(top(&ui, "U+E715") > top(&ui, "Mail"));
 }
 
@@ -884,5 +1025,6 @@ fn compact_spacing_preserves_the_palette_and_reset_keeps_preview_choices() {
     ui.click(Query::name("Mute"));
     ui.click(Query::name("Reset theme"));
     assert_eq!(*ui.component().theme(), Theme::FLUENT);
+    assert!(ui.find(Query::name("Same as Windows")).is_focused());
     assert!(!ui.find(Query::role(Role::Slider)).is_enabled());
 }

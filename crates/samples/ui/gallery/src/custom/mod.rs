@@ -65,7 +65,7 @@ pub fn search_box_page(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Element 
     cards([card("Toppings")
         .child(search)
         .child(count)
-        .child(column().spacing(4.0).children(found))])
+        .child(wrap_panel(12.0).width(Length::Fill(1.0)).children(found))])
 }
 
 pub fn chips_page(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Element {

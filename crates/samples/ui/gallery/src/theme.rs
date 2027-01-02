@@ -34,7 +34,7 @@ pub enum ThemeMessage {
 impl Component for ThemePage {
     type Message = ThemeMessage;
 
-    fn update(&mut self, message: ThemeMessage, _: &Context<Self>) {
+    fn update(&mut self, message: ThemeMessage, cx: &Context<Self>) {
         match message {
             ThemeMessage::Appearance(mode) => self.current.appearance = mode,
             ThemeMessage::Palette(index) => {
@@ -49,6 +49,7 @@ impl Component for ThemePage {
             ThemeMessage::Reset => {
                 self.current = Theme::FLUENT;
                 self.palette = 0;
+                cx.focus("appearance");
             }
             ThemeMessage::Output(index) => self.output = index,
             ThemeMessage::Volume(volume) => self.volume = volume,
@@ -57,7 +58,7 @@ impl Component for ThemePage {
     }
 
     fn view(&self, cx: &ViewContext<Self>) -> Element {
-        let appearance = card("Appearance").child(self.appearance(cx));
+        let appearance = card("Appearance").child(self.appearance(cx).id("appearance"));
         let style = card("Palette and density")
             .child(self.palettes(cx))
             .child(self.compact(cx))

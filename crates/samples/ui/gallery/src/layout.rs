@@ -105,7 +105,7 @@ pub fn grid_example(width: f32) -> Stack {
 pub fn panes_example(width: f32, cx: &ViewContext<Gallery>) -> Stack {
     let panes = cx
         .responsive(|_, size, _| {
-            let layout = if size.x >= 440.0 { row() } else { column() };
+            let layout = if size.x >= 320.0 { row() } else { column() };
             layout
                 .spacing(8.0)
                 .children(["Inbox", "Reading pane"].map(|name| {

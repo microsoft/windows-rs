@@ -18,10 +18,13 @@ pub enum StatusMessage {
 impl Component for Status {
     type Message = StatusMessage;
 
-    fn update(&mut self, message: StatusMessage, _: &Context<Self>) {
+    fn update(&mut self, message: StatusMessage, cx: &Context<Self>) {
         match message {
             StatusMessage::Close(index) => self.0[index] = false,
-            StatusMessage::ShowAll => *self = Self::default(),
+            StatusMessage::ShowAll => {
+                *self = Self::default();
+                cx.focus("messages");
+            }
         }
     }
 
@@ -51,9 +54,10 @@ impl Component for Status {
             .enumerate()
             .filter(|(index, _)| self.0[*index])
             .map(|(index, bar)| bar.key(index).on_close(close(index)));
-        let bars = card("Info bar")
+        card("Messages")
             .child(
                 column()
+                    .id("messages")
                     .spacing(8.0)
                     .width(Length::Fill(1.0))
                     .children(bars),
@@ -62,7 +66,7 @@ impl Component for Status {
                 button("Show all")
                     .enabled(self.0.contains(&false))
                     .on_click(cx.message(StatusMessage::ShowAll)),
-            );
-        cards([bars])
+            )
+            .into()
     }
 }

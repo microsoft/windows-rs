@@ -31,34 +31,25 @@ impl Component for Menus {
     }
 
     fn view(&self, cx: &ViewContext<Self>) -> Element {
-        let add = || cx.message(MenusMessage::Add(1));
         let count = if self.hide_count {
             "The count is hidden".to_string()
         } else {
             format!("The count is {}", self.count)
         };
-        let menus = card("Menu")
-            .child(menu(button("Options"), self.items(cx)))
-            .child(label(count));
-        let bar = card("Menu bar").child(
-            menu_bar()
-                .menu(menu_item("Count").access_key('C'), self.items(cx))
-                .menu(
-                    menu_item("Help").access_key('H'),
-                    [menu_item("Add one").access_key('A').on_click(add())],
-                ),
-        );
-        let target = row()
-            .spacing(12.0)
-            .align(Align::Center)
-            .child(button("Add one").on_click(add()))
+        let bar = menu_bar()
+            .menu(menu_item("Count").access_key('C'), self.commands(cx))
+            .menu(menu_item("View").access_key('V'), [self.hide(cx)]);
+        let target = button("Add one").on_click(cx.message(MenusMessage::Add(1)));
+        card("Shared commands")
+            .child(bar)
             .child(
-                label("Right-click here, or press Shift+F10 on the button.")
-                    .width(Length::Fill(1.0))
-                    .wrap(),
-            );
-        let context = card("Context menu").child(context_menu(target, self.items(cx)));
-        cards([menus, bar, context])
+                row()
+                    .spacing(8.0)
+                    .child(menu(button("Options"), self.items(cx)))
+                    .child(context_menu(target, self.items(cx))),
+            )
+            .child(label(count).live(Politeness::Polite))
+            .into()
     }
 }
 
@@ -71,15 +62,20 @@ impl Menus {
             .align(Align::Start)
             .child(label("A popup holds any content. Escape or a press outside closes it.").wrap())
             .child(button("Add one").on_click(cx.message(MenusMessage::Add(1))));
-        card("Details")
-            .child(popup(button("Details"), details))
-            .child(label(format!("Count: {}", self.count)))
+        card("Anchored popup")
+            .child(
+                row()
+                    .align(Align::Center)
+                    .spacing(12.0)
+                    .child(popup(button("Details"), details))
+                    .child(label(format!("Count: {}", self.count)).live(Politeness::Polite)),
+            )
             .into()
     }
 
     pub fn dialog(&self, cx: &ViewContext<Self>) -> Element {
         card("Confirmation")
-            .child(label(format!("Count: {}", self.count)))
+            .child(label(format!("Count: {}", self.count)).live(Politeness::Polite))
             .child(button("Add one").on_click(cx.message(MenusMessage::Add(1))))
             .child(button("Reset the count...").on_click(cx.message(MenusMessage::Confirm(true))))
             .children(self.confirming.then(|| {
@@ -97,7 +93,8 @@ impl Menus {
             }))
             .into()
     }
-    fn items(&self, cx: &ViewContext<Self>) -> Vec<MenuItem> {
+
+    fn commands(&self, cx: &ViewContext<Self>) -> Vec<MenuItem> {
         vec![
             menu_item("Add one")
                 .icon('\u{E710}')
@@ -110,10 +107,18 @@ impl Menus {
                 menu_item("Add 5").on_click(cx.message(MenusMessage::Add(5))),
                 menu_item("Add 10").on_click(cx.message(MenusMessage::Add(10))),
             ]),
-            menu_separator(),
-            menu_item("Hide count")
-                .checked(self.hide_count)
-                .on_click(cx.message(MenusMessage::HideCount(!self.hide_count))),
         ]
+    }
+
+    fn hide(&self, cx: &ViewContext<Self>) -> MenuItem {
+        menu_item("Hide count")
+            .checked(self.hide_count)
+            .on_click(cx.message(MenusMessage::HideCount(!self.hide_count)))
+    }
+
+    fn items(&self, cx: &ViewContext<Self>) -> Vec<MenuItem> {
+        let mut items = self.commands(cx);
+        items.extend([menu_separator(), self.hide(cx)]);
+        items
     }
 }

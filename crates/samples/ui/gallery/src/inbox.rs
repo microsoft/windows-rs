@@ -142,6 +142,10 @@ impl Component for Inbox {
         .on_click(cx.message(InboxMessage::ToggleRead(self.selected)));
         fill_card("Messages")
             .child(
+                label("Right-click a message or press Shift+F10 to mark it as read or unread.")
+                    .wrap(),
+            )
+            .child(
                 row()
                     .align(Align::Center)
                     .child(label(format!("{unread} unread")).width(Length::Fill(1.0)))
@@ -153,10 +157,6 @@ impl Component for Inbox {
                 context_menu(list, [mark])
                     .height(Length::Fill(1.0))
                     .min_height(168.0),
-            )
-            .child(
-                label("Right-click a message or press Shift+F10 to mark it as read or unread.")
-                    .wrap(),
             )
             .children(self.reading.then(|| {
                 dialog(
