@@ -260,6 +260,7 @@ fn main() {
             "VK_SHIFT",
             "WindowFromPoint",
             "EnumWindows",
+            "FindWindowExW",
             "IsWindowVisible",
             "GetClientRect",
             "GetWindowLongW",
