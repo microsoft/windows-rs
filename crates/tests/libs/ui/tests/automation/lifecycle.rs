@@ -772,36 +772,44 @@ fn windows_keep_their_declared_size_limits_and_frame() {
     fixture.close();
 }
 
+// Check ownership and destruction on the picker HWND, not its presence in the UIA tree.
+fn open_picker(fixture: &Fixture, button: &IUIAutomationElement, owner: HWND) -> HWND {
+    invoke_element(button);
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        let mut hwnd = core::ptr::null_mut();
+        unsafe {
+            loop {
+                hwnd = FindWindowExW(
+                    core::ptr::null_mut(),
+                    hwnd,
+                    PCWSTR::null(),
+                    w!("Fixture file"),
+                );
+                if hwnd.is_null() {
+                    break;
+                }
+                let mut pid = 0;
+                GetWindowThreadProcessId(hwnd, &mut pid);
+                if pid == fixture.child.id() && IsWindowVisible(hwnd).as_bool() {
+                    assert_eq!(GetWindow(hwnd, GW_OWNER as u32), owner);
+                    return hwnd;
+                }
+            }
+        }
+        assert!(Instant::now() < deadline, "Fixture file not shown");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 #[test]
 fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
     let fixture = Fixture::start();
     unsafe {
-        let invoke = |element: &IUIAutomationElement| {
-            let pattern: IUIAutomationInvokePattern =
-                element.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
-            pattern.Invoke().ok().unwrap();
-        };
         let main = fixture.window.CurrentNativeWindowHandle().unwrap();
-        // UI Automation lists an owned window under its owner, not under the desktop.
-        let named = fixture
-            .client
-            .CreatePropertyCondition(UIA_NamePropertyId, &string("Fixture file"))
-            .unwrap();
-        let wait_for_dialog = |owner: &IUIAutomationElement, shown: bool| {
-            let deadline = Instant::now() + TIMEOUT;
-            loop {
-                match owner.FindFirst(TreeScope_Children, &named) {
-                    Ok(dialog) if shown => return Some(dialog),
-                    Err(_) if !shown => return None,
-                    _ => {}
-                }
-                assert!(Instant::now() < deadline, "the dialog is shown: {}", !shown);
-                std::thread::sleep(Duration::from_millis(20));
-            }
-        };
         // Opens the inspector and a dialog it owns.
         let choose = || {
-            invoke(&fixture.find("inspect"));
+            invoke_element(&fixture.find("inspect"));
             let inspector = wait_for_windows(&fixture, 2)
                 .into_iter()
                 .find(|window| window.CurrentName().unwrap() == "Inspector")
@@ -810,29 +818,25 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
                 .client
                 .CreatePropertyCondition(UIA_AutomationIdPropertyId, &string("choose"))
                 .unwrap();
-            invoke(
-                &inspector
-                    .FindFirst(TreeScope_Descendants, &condition)
-                    .unwrap(),
-            );
-            let dialog = wait_for_dialog(&inspector, true).unwrap();
-            let hwnd = dialog.CurrentNativeWindowHandle().unwrap();
-            let owner = inspector.CurrentNativeWindowHandle().unwrap();
-            assert_eq!(GetWindow(hwnd.cast(), GW_OWNER as u32), owner.cast());
+            let button = inspector
+                .FindFirst(TreeScope_Descendants, &condition)
+                .unwrap();
+            let owner = inspector.CurrentNativeWindowHandle().unwrap().cast();
+            let hwnd = open_picker(&fixture, &button, owner);
             // The dialog's thread scales for each monitor's DPI like the application's windows.
             assert!(
                 AreDpiAwarenessContextsEqual(
-                    GetWindowDpiAwarenessContext(hwnd.cast()),
+                    GetWindowDpiAwarenessContext(hwnd),
                     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
                 )
                 .as_bool()
             );
-            (inspector, hwnd)
+            (owner, hwnd)
         };
 
         // The main window keeps updating while the dialog is open, and dropping the task closes
         // the dialog.
-        let (inspector, _) = choose();
+        let (_, dialog) = choose();
         let value: IUIAutomationValuePattern = fixture
             .find("name")
             .GetCurrentPatternAs(UIA_ValuePatternId)
@@ -843,8 +847,10 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
             UIA_NamePropertyId,
             "Hello Ada".into(),
         ));
-        invoke(&fixture.find("forget"));
-        wait_for_dialog(&inspector, false);
+        invoke_element(&fixture.find("forget"));
+        wait_until("picker still open after dropping its task", &|| {
+            !IsWindow(dialog).as_bool()
+        });
         fixture.log.wait(&Observed::Property(
             "file".into(),
             UIA_NamePropertyId,
@@ -854,15 +860,14 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
         // Removing the owner closes its dialog, which completes as cancelled. Forgetting raised
         // the same "Idle", so only events after the close count.
         fixture.log.clear();
-        let (inspector, dialog) = choose();
-        let owner = inspector.CurrentNativeWindowHandle().unwrap();
+        let (owner, dialog) = choose();
         fixture.log.wait(&Observed::Property(
             "file".into(),
             UIA_NamePropertyId,
             "Choosing".into(),
         ));
         fixture.log.clear();
-        assert!(PostMessageW(owner.cast(), WM_CLOSE as u32, 0, 0).as_bool());
+        assert!(PostMessageW(owner, WM_CLOSE as u32, 0, 0).as_bool());
         // The picker runs on another thread and can briefly outlive its owner. Wait for the
         // choice to complete before checking which windows remain.
         fixture.log.wait(&Observed::Property(
@@ -870,14 +875,8 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
             UIA_NamePropertyId,
             "Idle".into(),
         ));
-        assert!(
-            !IsWindow(owner.cast()).as_bool(),
-            "inspector {owner:?} still open"
-        );
-        assert!(
-            !IsWindow(dialog.cast()).as_bool(),
-            "dialog {dialog:?} still open"
-        );
+        assert!(!IsWindow(owner).as_bool(), "inspector {owner:?} still open");
+        assert!(!IsWindow(dialog).as_bool(), "dialog {dialog:?} still open");
         let remaining: Vec<_> = windows(&fixture)
             .iter()
             .map(|window| window.CurrentNativeWindowHandle().unwrap())
@@ -895,9 +894,8 @@ fn destroying_the_owner_cancels_a_choice_held_past_exit() {
     use std::io::Write;
 
     let mut fixture = Fixture::start_args(&["--destroy-picker"]);
-    let dialog = show_box(&fixture, "choose", "Fixture file");
     let owner = fixture.hwnd();
-    assert_eq!(unsafe { GetWindow(dialog, GW_OWNER as u32) }, owner);
+    let dialog = open_picker(&fixture, &fixture.find("choose"), owner);
     let mut input = fixture.child.stdin.take().unwrap();
     writeln!(input, "{}", owner as usize).unwrap();
     writeln!(input, "{}", dialog as usize).unwrap();
