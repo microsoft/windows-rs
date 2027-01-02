@@ -746,6 +746,7 @@ impl Input {
             return;
         };
         let path = outward(path);
+        let mut heading = None;
         if let Some(point) = point
             && let Some(Target {
                 id,
@@ -755,12 +756,10 @@ impl Input {
             && list.scrollbar_at(point).is_none()
             && let Some((index, key)) = list.entry_at(point)
         {
-            // A passive group header must not offer commands for the selected row.
-            if matches!(key, ElementKey::Group(_)) {
-                return;
-            }
             let id = *id;
-            if let Some(node) = root.find(id).filter(|node| node.accepts_pointer()) {
+            if matches!(key, ElementKey::Group(_)) {
+                heading = Some(id);
+            } else if let Some(node) = root.find(id).filter(|node| node.accepts_pointer()) {
                 if node.is_focusable() {
                     self.set_focus(Some((id, 0)));
                     self.focus_visible = false;
@@ -777,7 +776,8 @@ impl Input {
             if popup.children[0].id != child.id {
                 return;
             }
-            if state.context && popup.enabled {
+            // A heading has no row commands, but enclosing regions still apply.
+            if state.context && popup.enabled && heading != Some(child.id) {
                 let bounds = path[0].bounds;
                 let at = point.map_or(
                     Rect::new(bounds.left, bounds.top, bounds.left, bounds.bottom),

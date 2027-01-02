@@ -474,6 +474,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   A scrolling group header has its own bounds but shares its first row's index. Build the
   two independently. As in WinUI ListView with non-sticky headers and `IsTabStop` off,
   headers take space when paging but do not take selection, focus or an item position.
+  A group key identifies the heading and its named accessibility group across changes to
+  the first row. The group contains its built rows even when the heading is out of view.
+  The list owns selection across groups.
   A button on the last submitted frame can still take a click before the next submission.
   A popup follows its anchor and stays inside the window rather than remembering a fixed
   screen position as WinUI does.

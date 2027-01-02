@@ -611,6 +611,36 @@ pub(super) fn selection(pattern: &IUIAutomationSelectionPattern) -> Vec<String> 
 }
 
 #[test]
+fn grouped_rows_belong_to_the_list_selection_even_without_a_visible_heading() {
+    let fixture = Fixture::start_args(&["--grouped"]);
+    unsafe {
+        let rows = fixture.find("rows");
+        let scroll: IUIAutomationScrollPattern =
+            rows.GetCurrentPatternAs(UIA_ScrollPatternId).unwrap();
+        scroll.SetScrollPercent(-1.0, 100.0).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "rows".into(),
+            UIA_ScrollVerticalScrollPercentPropertyId,
+            "100".into(),
+        ));
+        let row = fixture.search(UIA_NamePropertyId, "Row 99").unwrap();
+        let item: IUIAutomationSelectionItemPattern =
+            row.GetCurrentPatternAs(UIA_SelectionItemPatternId).unwrap();
+        let container = item.CurrentSelectionContainer().unwrap();
+        assert_eq!(container.CurrentAutomationId().unwrap(), "rows");
+        item.Select().ok().unwrap();
+        fixture.log.wait(&Observed::Event(
+            "Row 99".into(),
+            UIA_SelectionItem_ElementSelectedEventId,
+        ));
+        let pattern: IUIAutomationSelectionPattern =
+            rows.GetCurrentPatternAs(UIA_SelectionPatternId).unwrap();
+        assert_eq!(selection(&pattern), ["Row 99"]);
+        fixture.search(UIA_NamePropertyId, "Group 50").unwrap();
+    }
+}
+
+#[test]
 fn lists_and_tabs_expose_selection_scrolling_and_set_positions() {
     let fixture = Fixture::start();
     unsafe {

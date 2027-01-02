@@ -13,7 +13,7 @@ fn collapsed_rows_do_not_leave_a_scrollable_group_extent() {
         fn update(&mut self, _: (), _: &Context<Self>) {}
         fn view(&self, cx: &ViewContext<Self>) -> Element {
             cx.list(3, 0.0, |_, _, _| unreachable!())
-                .group_headers([0, 1, 2], 40.0, |_| unreachable!())
+                .group_headers::<usize>([0, 1, 2], 40.0, |_| unreachable!())
                 .into()
         }
     }
@@ -82,7 +82,7 @@ fn scrolling_irregular_groups_builds_exactly_the_intersecting_slots() {
         fn update(&mut self, _: (), _: &Context<Self>) {}
         fn view(&self, cx: &ViewContext<Self>) -> Element {
             cx.list(7, 30.0, |_, _, _| row().into())
-                .group_headers([1, 4, 5], 19.0, |_| "Group".into())
+                .group_headers([1, 4, 5], 19.0, |i| (i, "Group".into()))
                 .into()
         }
     }

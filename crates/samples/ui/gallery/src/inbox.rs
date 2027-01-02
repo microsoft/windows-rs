@@ -105,10 +105,14 @@ impl Inbox {
             .name("Inbox")
             .on_select(action(InboxMessage::Select))
             .on_invoke(action(InboxMessage::Open))
-            .group_headers(starts, 32.0, move |index| match id(index) / PER_DAY {
-                0 => "Today".into(),
-                1 => "Yesterday".into(),
-                days => today.add_days(-(days as i64)).long(),
+            .group_headers(starts, 32.0, move |index| {
+                let day = id(index) / PER_DAY;
+                let title = match day {
+                    0 => "Today".into(),
+                    1 => "Yesterday".into(),
+                    _ => today.add_days(-(day as i64)).long(),
+                };
+                (day, title)
             })
     }
 
@@ -162,7 +166,12 @@ impl Component for Inbox {
 
     fn update(&mut self, message: InboxMessage, cx: &Context<Self>) {
         match message {
-            InboxMessage::Filter(only) => self.unread_only = only,
+            InboxMessage::Filter(only) => {
+                self.unread_only = only;
+                if !only || self.unread.contains(&self.selected) {
+                    cx.reveal("inbox");
+                }
+            }
             InboxMessage::Focus => cx.focus("inbox"),
             InboxMessage::Select(id) => self.selected = id,
             InboxMessage::Open(id) => {

@@ -257,6 +257,13 @@ impl ListEntry {
     }
 }
 
+pub(crate) struct ListGroup {
+    start: usize,
+    key: Key,
+    pub id: NodeId,
+    pub title: String,
+}
+
 pub(crate) struct ListState {
     pub count: usize,
     pub row_height: f32,
@@ -271,16 +278,71 @@ pub(crate) struct ListState {
     pub header: bool,
     /// One entry per scrolling child, in list order, even across gaps.
     realized: Vec<ListEntry>,
+    groups: Box<[ListGroup]>,
     current: bool,
 }
 
 impl ListState {
+    /// Only built entries have a group here. A retained row can be many groups away
+    /// from the visible ones.
+    pub fn group(&self, index: usize) -> Option<&ListGroup> {
+        let end = self.groups.partition_point(|group| group.start <= index);
+        self.groups[..end].last()
+    }
+
+    fn realize_groups(&mut self, entries: &[ListEntry], ids: &mut Ids) {
+        let Some(groups) = &self.source.groups else {
+            self.groups = Box::default();
+            return;
+        };
+        let mut next = 0;
+        let starts = entries.iter().filter_map(move |entry| {
+            if entry.index < next {
+                return None;
+            }
+            let end = groups.starts.partition_point(|&i| i <= entry.index);
+            next = groups.starts.get(end).copied().unwrap_or(usize::MAX);
+            groups.starts[..end].last().copied()
+        });
+        if self.current
+            && starts
+                .clone()
+                .eq(self.groups.iter().map(|group| group.start))
+        {
+            return;
+        }
+        // While scrolling, a retained start still names the same group. A new
+        // declaration can move it, so match by key in either case.
+        let mut previous = std::mem::take(&mut self.groups);
+        let old = previous.iter().map(|g| (g.key, g.id)).collect();
+        let mut take = match_siblings(old, |g| Some(g.0), "list group");
+        self.groups = starts
+            .map(|start| {
+                let (key, title) = if self.current
+                    && let Ok(i) = previous.binary_search_by_key(&start, |g| g.start)
+                {
+                    let group = &mut previous[i];
+                    (group.key, std::mem::take(&mut group.title))
+                } else {
+                    (groups.build)(start)
+                };
+                let id = take(Some(key)).map_or_else(|| ids.next(), |(_, id)| id);
+                ListGroup {
+                    start,
+                    key,
+                    id,
+                    title,
+                }
+            })
+            .collect();
+    }
+
     fn build_header(&self, index: usize) -> Element {
-        let groups = self.source.groups.as_ref().unwrap();
-        let title = (groups.title)(index);
+        let group = self.group(index).unwrap();
+        let title = &group.title;
         let mut header: Element = row()
             .role(Role::Text)
-            .name(&title)
+            .name(title)
             .align(Align::Center)
             .padding_xy(Metric::ControlPaddingX, 0.0)
             .child(
@@ -290,7 +352,7 @@ impl ListState {
                     .ellipsis(),
             )
             .into();
-        header.key = Some(ElementKey::Group(index));
+        header.key = Some(ElementKey::Group(group.key));
         header
     }
 
@@ -392,6 +454,7 @@ impl ListState {
         if self.current && self.realized == wanted {
             return;
         }
+        self.realize_groups(&wanted, ids);
         let old = if self.header {
             children.split_off(1)
         } else {
@@ -633,8 +696,16 @@ impl ListState {
             };
         }
         // With headers, move to the last or first complete row, then by a page.
-        let view = self.viewport_pixels();
+        let mut view = self.viewport_pixels();
         let page = view.end - view.start;
+        // Scrolling can leave the selection a long way outside the viewport. Page
+        // from the nearest viewport showing that row, without scrolling twice.
+        let [_, top, bottom] = self.row_edges(index);
+        if top >= view.end {
+            view = bottom - page..bottom;
+        } else if bottom <= view.start {
+            view = top..top + page;
+        }
         if down {
             let last = |bottom| self.row_at(bottom).saturating_sub(1);
             let edge = last(view.end);
@@ -1249,6 +1320,7 @@ impl NodeKind {
                 },
                 header: false,
                 realized: Vec::new(),
+                groups: Box::default(),
                 current: false,
             }),
             Kind::TextField(_) => Self::TextField(Box::new(FieldState::new())),

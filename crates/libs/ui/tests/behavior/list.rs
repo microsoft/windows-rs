@@ -2,24 +2,32 @@ use super::*;
 use std::cell::Cell;
 use std::rc::Rc;
 
+fn heading(name: &str) -> Query {
+    Query::role(Role::Text).and(Query::name(name))
+}
+
+fn group(i: usize) -> (usize, String) {
+    (i, format!("Group {i}"))
+}
+
 // WinUI 2.6.4 ListView with IsTabStop off on ListViewHeaderItem: Down from the last
 // item in a group selects the next item. Group headers don't count as items.
 #[test]
 fn group_headers_scroll_with_rows_but_are_not_items() {
     let mut ui = app(|cx| {
         cx.list(4, 40.0, |_, i, _| label(format!("Item {i}")).into())
-            .group_headers([0, 2], 24.0, |i| format!("Group {i}"))
+            .group_headers([0, 2], 24.0, group)
             .selected(Some(1))
             .on_select(cx.callback(|i| i as u32))
             .on_invoke(cx.callback(|i| 10 + i as u32))
             .into()
     });
-    let header = ui.find(Query::name("Group 2"));
+    let header = ui.find(heading("Group 2"));
     assert!(!header.is_focusable());
     assert_eq!(header.selected(), None);
     assert_eq!(header.bounds().top, 104.0);
     assert_eq!(header.bounds().bottom, 128.0);
-    ui.double_click(Query::name("Group 2"));
+    ui.double_click(&header);
     assert!(ui.component().clicks.is_empty());
     ui.focus(Query::role(Role::List));
     ui.key(VirtualKey::Down);
@@ -29,6 +37,75 @@ fn group_headers_scroll_with_rows_but_are_not_items() {
     assert_eq!(row.bounds().top, header.bounds().bottom);
     ui.double_click(Query::name("Item 2").and(Query::role(Role::ListItem)));
     assert_eq!(ui.component().clicks.last(), Some(&12));
+}
+
+#[test]
+fn grouped_rows_keep_their_group_when_the_heading_scrolls_away() {
+    // WinUI ListView exposes the group's items under a named Group automation peer.
+    let mut ui = app(|cx| {
+        let built = Cell::new(false);
+        cx.list(20, 40.0, |_, i, _| label(format!("Item {i}")).into())
+            .group_headers([0, 10], 24.0, move |i| {
+                if i == 0 {
+                    assert!(!built.replace(true), "rebuilt a retained group");
+                }
+                group(i)
+            })
+            .into()
+    })
+    .size(300.0, 120.0);
+    let held = ui.find(Query::role(Role::Group).and(Query::name("Group 0")));
+    ui.wheel(Query::role(Role::List), -1.0);
+    assert!(ui.try_find(heading("Group 0")).is_none());
+    let rows = ui.find_all(&Query::role(Role::ListItem));
+    assert!(!rows.is_empty());
+    assert_eq!(
+        ui.find_all(&Query::role(Role::ListItem).inside(&held))
+            .len(),
+        rows.len()
+    );
+}
+
+#[test]
+fn grouped_headings_pass_context_requests_to_the_page() {
+    let mut ui = app(|cx| {
+        let list = cx
+            .list(4, 40.0, |_, i, _| label(format!("Item {i}")).into())
+            .group_headers([0], 24.0, |i| (i, "Today".into()))
+            .selected(Some(1))
+            .on_select(cx.callback(|i| i as u32));
+        context_menu(
+            column().child(context_menu(list, [menu_item("Row command")])),
+            [menu_item("Page command")],
+        )
+        .into()
+    });
+    ui.right_click(heading("Today"));
+    ui.find(Query::name("Page command"));
+    assert!(ui.try_find(Query::name("Row command")).is_none());
+    assert!(ui.component().clicks.is_empty());
+}
+
+#[test]
+fn grouped_paging_starts_from_the_offscreen_selection() {
+    for (wheel, key, expected) in [
+        (20.0, VirtualKey::PageDown, 14),
+        (-20.0, VirtualKey::PageUp, 6),
+    ] {
+        let mut ui = app(|cx| {
+            cx.list(30, 40.0, |_, i, _| label(format!("Item {i}")).into())
+                .group_headers((0..30).step_by(2), 20.0, group)
+                .selected(Some(10))
+                .on_select(cx.callback(|i| i as u32))
+                .into()
+        })
+        .size(300.0, 200.0);
+        ui.focus(Query::role(Role::List));
+        ui.wheel(Query::role(Role::List), wheel);
+        assert!(ui.try_find(Query::selected(true)).is_none());
+        ui.key(key);
+        assert_eq!(ui.component().clicks, [expected]);
+    }
 }
 
 #[test]
@@ -43,7 +120,7 @@ fn paging_a_grouped_list_counts_the_space_taken_by_headers() {
         }
         fn view(&self, cx: &ViewContext<Self>) -> Element {
             cx.list(12, 40.0, |_, i, _| label(format!("Item {i}")).into())
-                .group_headers([0, 2, 4, 6, 8, 10], 48.0, |i| format!("Group {i}"))
+                .group_headers([0, 2, 4, 6, 8, 10], 48.0, group)
                 .selected(Some(self.0))
                 .on_select(cx.callback(|i| i))
                 .into()
@@ -68,10 +145,11 @@ fn paging_a_grouped_list_counts_the_space_taken_by_headers() {
 fn a_half_pixel_header_does_not_hide_the_first_painted_row() {
     let ui = app(|cx| {
         cx.list(101, 1e-18, |_, i, _| label(format!("Item {i}")).into())
-            .group_headers([0], 0.5, |_| panic!("header rounds to zero"))
+            .group_headers([0], 0.5, |i| (i, "Group".into()))
             .into()
     });
     let rows = ui.find_all(&Query::role(Role::ListItem));
+    assert!(ui.try_find(heading("Group")).is_none());
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].bounds().height(), 1.0);
 }
@@ -82,23 +160,27 @@ fn visible_headers_do_not_realize_the_collapsed_rows_between_them() {
         cx.list(100_001, 0.000001, |_, i, _| {
             panic!("built invisible row {i}")
         })
-        .group_headers([0, 100_000], 40.0, |i| format!("Group {i}"))
+        .group_headers([0, 100_000], 40.0, group)
         .into()
     });
-    assert_eq!(ui.find(Query::name("Group 0")).bounds().bottom, 40.0);
-    assert_eq!(ui.find(Query::name("Group 100000")).bounds().top, 40.0);
+    assert_eq!(ui.find(heading("Group 0")).bounds().bottom, 40.0);
+    assert_eq!(ui.find(heading("Group 100000")).bounds().top, 40.0);
 }
 
 #[test]
 fn group_headers_are_built_only_when_they_cover_pixels() {
     let ui = app(|cx| {
         cx.list(5, 30.0, |_, i, _| label(format!("Item {i}")).into())
-            .group_headers([1, 2, 3, 4], 0.25, |i| {
-                assert_eq!(i, 3, "built a header rounded to zero pixels");
-                format!("Group {i}")
-            })
+            .group_headers([1, 2, 3, 4], 0.25, group)
             .into()
     });
+    assert_eq!(ui.find_all(&Query::role(Role::Group)).len(), 4);
+    for i in 1..=4 {
+        assert_eq!(
+            ui.try_find(heading(&format!("Group {i}"))).is_some(),
+            i == 3
+        );
+    }
     assert_eq!(ui.find(Query::name("Item 0")).bounds().top, 0.0);
     assert_eq!(ui.find(Query::name("Item 3")).bounds().top, 91.0);
     assert_eq!(ui.find(Query::name("Item 4")).bounds().top, 121.0);
@@ -110,7 +192,7 @@ fn a_focused_row_survives_when_only_its_header_is_visible() {
         cx.list(4, 40.0, |_, i, _| {
             row().child(button(format!("Open {i}"))).into()
         })
-        .group_headers([1], 24.0, |_| "Yesterday".into())
+        .group_headers([1], 24.0, |i| (i, "Yesterday".into()))
         .into()
     })
     .size(300.0, 60.0);
@@ -119,7 +201,7 @@ fn a_focused_row_survives_when_only_its_header_is_visible() {
     let button = ui.find(Query::role(Role::Button).and(Query::name("Open 1")));
     ui.focus(&button);
     ui.wheel(list(), 1.0);
-    assert!(ui.find(Query::name("Yesterday")).is_visible());
+    assert!(ui.find(heading("Yesterday")).is_visible());
     assert!(!ui.find(&button).is_visible());
     assert!(ui.find(&button).is_focused());
     ui.wheel(list(), -0.5);
@@ -136,24 +218,25 @@ fn a_visible_header_does_not_build_its_offscreen_row() {
                     assert!(matches!(i, 0 | 99_998 | 99_999), "built row {i}");
                     label(format!("Item {i}")).into()
                 })
-                .group_headers([0, 1, 50_000, 99_999], 24.0, |i| {
-                    assert_ne!(i, 50_000);
-                    format!("Group {i}")
+                .group_headers([0, 1, 20_000, 50_000, 99_999], 24.0, |i| {
+                    assert_ne!(i, 20_000, "named a group with no built entries");
+                    group(i)
                 })
                 .height(Length::Fixed(72.0))
                 .on_select(cx.callback(|i| i as u32)),
             )
             .into()
     });
-    assert!(ui.find(Query::name("Group 0")).is_visible());
-    assert!(ui.find(Query::name("Group 1")).is_visible());
+    assert!(ui.find(heading("Group 0")).is_visible());
+    assert!(ui.find(heading("Group 1")).is_visible());
     ui.focus(Query::role(Role::List));
     ui.key(VirtualKey::End);
     assert_eq!(ui.component().clicks, [99_999]);
+    assert!(ui.try_find(heading("Group 50000")).is_none());
     assert_eq!(ui.find(Query::name("Item 99998")).bounds().bottom, 8.0);
     assert_eq!(ui.find(Query::name("Item 99999")).bounds().bottom, 72.0);
     ui.key(VirtualKey::Home);
-    assert_eq!(ui.find(Query::name("Group 0")).bounds().top, 0.0);
+    assert_eq!(ui.find(heading("Group 0")).bounds().top, 0.0);
 }
 
 #[test]

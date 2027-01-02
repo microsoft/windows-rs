@@ -282,6 +282,8 @@ pub(crate) struct AccessNode {
     pub id: NodeId,
     pub parent: Option<usize>,
     pub children: Vec<usize>,
+    /// A list's named group, present while any of its entries are built.
+    pub list_group: bool,
     /// `None` for the window.
     pub role: Option<Role>,
     pub name: String,
@@ -345,6 +347,7 @@ impl AccessNode {
             id,
             parent,
             children: Vec::new(),
+            list_group: false,
             role,
             name: String::new(),
             help: String::new(),
@@ -473,14 +476,12 @@ impl AccessTree {
         });
         // A focused list reports focus on its selected row, which the arrow keys move, as
         // WinUI's ListView does.
-        if let Some(&list) = tree.focus.and_then(|id| tree.index.get(&id))
-            && let Some(&row) = tree.nodes[list]
-                .children
-                .iter()
-                .find(|&&child| tree.nodes[child].selected == Some(true))
+        if let Some(row) = tree
+            .focus
+            .and_then(|id| tree.selection(tree.get(id)?).next())
         {
             tree.focus_list = tree.focus;
-            tree.focus = Some(tree.nodes[row].id);
+            tree.focus = Some(row);
         }
         tree
     }
@@ -556,8 +557,11 @@ impl AccessTree {
                 }
                 let visible = intersect(list.scroll.viewport, visible);
                 for (entry, child) in list.entries().zip(rows) {
+                    let container = list.group(entry.index).map_or(parent, |group| {
+                        self.list_group(parent, group, child.bounds, visible)
+                    });
                     if entry.part == ListPart::Header {
-                        self.walk(child, parent, visible, old, layer, inherited);
+                        self.walk(child, container, visible, old, layer, inherited);
                         continue;
                     }
                     let index = entry.index;
@@ -572,7 +576,7 @@ impl AccessTree {
                         invokable: list.on_invoke.is_some(),
                         tree: list.tree_item(index),
                     };
-                    self.walk(child, parent, visible, old, layer, hint);
+                    self.walk(child, container, visible, old, layer, hint);
                 }
                 if list.selected.is_some() && self.nodes[parent].selected_key.is_none() {
                     self.nodes[parent].selected_key =
@@ -610,11 +614,34 @@ impl AccessTree {
         }
     }
 
+    /// The group spans its built entries, which need not include the heading.
+    fn list_group(&mut self, parent: usize, group: &ListGroup, bounds: Rect, clip: Rect) -> usize {
+        if let Some(&index) = self.index.get(&group.id) {
+            let node = &mut self.nodes[index];
+            node.bounds = union(node.bounds, bounds);
+            node.visible = intersect(node.bounds, clip);
+            return index;
+        }
+        let list = &self.nodes[parent];
+        let mut node = AccessNode::new(
+            group.id,
+            Some(parent),
+            Some(Role::Group),
+            bounds,
+            intersect(bounds, clip),
+            list.layer,
+        );
+        node.enabled = list.enabled;
+        node.list_group = true;
+        node.name.clone_from(&group.title);
+        self.push(node)
+    }
+
     /// The role `node` is exposed with under `parent`, if any. Items are children of their
     /// container, as in WinUI, so a scroll view holding them is part of the container, and the
     /// rows of a table are table rows.
     fn exposed_role(&self, node: &Node, parent: usize, hint: Hint) -> Option<Role> {
-        let parent_role = self.nodes[parent].role;
+        let parent_role = self.item_container(parent).role;
         match role(node, hint) {
             Some(Role::ScrollView)
                 if matches!(node.kind, NodeKind::Scroll(_))
@@ -763,6 +790,39 @@ impl AccessTree {
         Some(self.nodes[self.get(id)?.parent?].id)
     }
 
+    /// A list group owns the row in the navigation tree, not in the selection or grid.
+    fn item_container(&self, parent: usize) -> &AccessNode {
+        let node = &self.nodes[parent];
+        if node.list_group {
+            return &self.nodes[node.parent.unwrap()];
+        }
+        node
+    }
+
+    pub fn selection_container(&self, node: &AccessNode) -> Option<NodeId> {
+        Some(self.item_container(node.parent?).id)
+    }
+
+    fn items<'a>(&'a self, node: &'a AccessNode) -> impl Iterator<Item = &'a AccessNode> {
+        node.children
+            .iter()
+            .flat_map(|index| {
+                let child = &self.nodes[*index];
+                if child.list_group {
+                    &child.children[..]
+                } else {
+                    std::slice::from_ref(index)
+                }
+            })
+            .map(|&index| &self.nodes[index])
+    }
+
+    pub fn selection<'a>(&'a self, node: &'a AccessNode) -> impl Iterator<Item = NodeId> + 'a {
+        self.items(node)
+            .filter(|item| item.selected == Some(true))
+            .map(|item| item.id)
+    }
+
     pub fn child(&self, id: NodeId, last: bool) -> Option<NodeId> {
         let children = &self.get(id)?.children;
         let index = if last {
@@ -823,10 +883,7 @@ impl AccessTree {
     /// The cell of a table at a row and column, if its row is built.
     pub fn table_cell(&self, table: NodeId, row: usize, column: usize) -> Option<NodeId> {
         let table = self.get(table)?;
-        table
-            .children
-            .iter()
-            .map(|&index| &self.nodes[index])
+        self.items(table)
             .filter(|node| node.role == Some(Role::TableRow))
             .flat_map(|node| &node.children)
             .map(|&index| &self.nodes[index])
@@ -881,7 +938,7 @@ impl AccessTree {
                 // without selecting it.
                 if node.selected == Some(true)
                     && matches!(node.role, Some(Role::ListItem | Role::TableRow))
-                    && let Some(list) = node.parent.map(|parent| &self.nodes[parent])
+                    && let Some(list) = node.parent.map(|parent| self.item_container(parent))
                     && old
                         .get(list.id)
                         .is_some_and(|before| before.selected_key != list.selected_key)

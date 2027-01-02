@@ -40,6 +40,7 @@ impl Component for Owned {
 
 #[derive(Default)]
 struct Controls {
+    grouped: bool,
     checked: bool,
     volume: f64,
     extra: bool,
@@ -178,6 +179,15 @@ impl Component for Controls {
     }
 
     fn view(&self, cx: &ViewContext<Self>) -> Element {
+        if self.grouped {
+            return cx
+                .list(100, 40.0, |_, i, _| label(format!("Row {i}")).into())
+                .group_headers([0, 50], 24.0, |i| (i, format!("Group {i}")))
+                .id("rows")
+                .selected(self.row)
+                .on_select(cx.callback(Message::Row))
+                .into();
+        }
         assert!(
             !self.closing || self.confirming,
             "view after discard and exit"
@@ -638,6 +648,12 @@ fn main() -> Result<()> {
         });
     }
     let application = Application::new("windows-ui test fixture").size(720.0, 620.0);
+    if std::env::args().any(|arg| arg == "--grouped") {
+        return application.run(Controls {
+            grouped: true,
+            ..Default::default()
+        });
+    }
     if std::env::args().any(|arg| arg == "--ime") {
         return application.run(ime::Fields::default());
     }

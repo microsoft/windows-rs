@@ -1231,6 +1231,11 @@ impl<C: Component> Ui<C> {
                     && !window.stale_layout
                 {
                     assert_eq!(list.entries().count(), list.split(&node.children).1.len());
+                    for entry in list.entries() {
+                        if let Some(group) = list.group(entry.index) {
+                            live.insert(group.id);
+                        }
+                    }
                     let mut previous = None;
                     for (index, row) in list.rows(&node.children) {
                         assert!(index < list.count && previous.is_none_or(|i| i < index));

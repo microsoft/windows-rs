@@ -377,14 +377,14 @@ fn inbox_dates_group_virtual_messages_without_taking_keyboard_stops() {
     let rows = ui.find_all(&items());
     let (_, count) = rows[0].position().unwrap();
     assert!(count >= 2000 && rows.len() < 20);
-    let today = ui.find(Query::name("Today"));
-    let yesterday = ui.find(Query::name("Yesterday"));
+    let today = ui.find(Query::role(Role::Text).and(Query::name("Today")));
+    let yesterday = ui.find(Query::role(Role::Text).and(Query::name("Yesterday")));
     assert!(today.bounds().bottom <= rows[0].bounds().top);
     assert!(yesterday.bounds().top >= rows[2].bounds().bottom);
     assert!(yesterday.bounds().bottom <= rows[3].bounds().top);
-    ui.right_click(Query::name("Today"));
+    ui.right_click(&today);
     assert!(ui.try_find(Query::name("Mark as read")).is_none());
-    ui.double_click(Query::name("Yesterday"));
+    ui.double_click(&yesterday);
     assert!(ui.try_find(Query::role(Role::Dialog)).is_none());
     assert_eq!(
         ui.find(Query::name("Maya, Design review, unread"))
@@ -428,6 +428,52 @@ fn opening_the_last_unread_message_returns_to_the_filter() {
 }
 
 #[test]
+fn inbox_group_identity_follows_the_day_not_its_first_row() {
+    let mut ui = show(Page::Inbox);
+    ui.click(Query::name("Unread only"));
+    for role in [Role::Group, Role::Text] {
+        let day = |name| Query::role(role).and(Query::name(name));
+        let today = ui.find(day("Today"));
+        let yesterday = ui.find(day("Yesterday"));
+        ui.send(Message::Inbox(InboxMessage::ToggleRead(0)));
+        assert!(ui.try_find(&today).is_none());
+        assert_eq!(ui.find(&yesterday).name(), "Yesterday");
+        ui.send(Message::Inbox(InboxMessage::ToggleRead(0)));
+        assert!(ui.try_find(&today).is_none());
+    }
+}
+
+#[test]
+fn enabling_the_inbox_filter_reveals_a_surviving_selection() {
+    let mut ui = show(Page::Inbox).size(900.0, 480.0);
+    for id in (300..600).step_by(30) {
+        ui.send(Message::Inbox(InboxMessage::ToggleRead(id)));
+    }
+    ui.send(Message::Inbox(InboxMessage::Select(300)));
+    ui.click(Query::name("Show selected message"));
+    let selected = || Query::selected(true).inside(Query::id("inbox"));
+    assert_eq!(ui.find(selected()).position().unwrap().0, 301);
+    ui.click(Query::name("Unread only"));
+    assert_eq!(ui.find(selected()).position(), Some((4, 13)));
+    assert!(ui.find(Query::name("Unread only")).is_focused());
+}
+
+#[test]
+fn clearing_the_inbox_filter_reveals_selection_without_taking_focus() {
+    let mut ui = show(Page::Inbox);
+    ui.focus(Query::id("inbox"));
+    ui.key(VirtualKey::End);
+    let last = ui.focused().unwrap().position().unwrap();
+    let filter = || Query::name("Unread only");
+    ui.click(filter());
+    ui.click(filter());
+    assert!(ui.find(filter()).is_focused());
+    let row = ui.find(Query::selected(true).inside(Query::id("inbox")));
+    assert!(row.is_visible());
+    assert_eq!(row.position(), Some(last));
+}
+
+#[test]
 fn filtering_the_inbox_regroups_the_matches_and_keeps_message_identity() {
     let mut ui = show(Page::Inbox);
     let filter = || Query::name("Unread only");
@@ -438,14 +484,18 @@ fn filtering_the_inbox_regroups_the_matches_and_keeps_message_identity() {
     assert_eq!(selected.position(), Some((2, 3)));
     assert_eq!(selected.selected(), Some(true));
     assert_eq!(
-        ui.find(Query::name("Yesterday")).bounds().bottom,
+        ui.find(Query::role(Role::Text).and(Query::name("Yesterday")))
+            .bounds()
+            .bottom,
         selected.bounds().top
     );
     ui.right_click(sam());
     ui.click(Query::name("Mark as read"));
     assert!(ui.try_find(sam()).is_none());
     assert_eq!(
-        ui.find(Query::name("Yesterday")).bounds().bottom,
+        ui.find(Query::role(Role::Text).and(Query::name("Yesterday")))
+            .bounds()
+            .bottom,
         ui.find(Query::name("Maya, Design review, unread"))
             .bounds()
             .top

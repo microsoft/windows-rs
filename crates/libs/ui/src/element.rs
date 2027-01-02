@@ -75,7 +75,7 @@ pub struct Key(pub u64);
 pub(crate) enum ElementKey {
     Explicit(Key),
     Index(usize),
-    Group(usize),
+    Group(Key),
 }
 
 impl From<u64> for Key {
@@ -381,7 +381,7 @@ pub(crate) struct ListRows {
 pub(crate) struct ListGroups {
     pub starts: Box<[usize]>,
     pub height: f32,
-    pub title: Box<dyn Fn(usize) -> String>,
+    pub build: Box<dyn Fn(usize) -> (Key, String)>,
 }
 
 pub(crate) struct ListData {
@@ -1942,18 +1942,21 @@ pub struct List {
 framed!(List);
 
 impl List {
-    /// Inserts a scrolling text header before each row in `starts`. The list calls `title`
-    /// with the row index when it builds the header. Headers have their own height and are
-    /// neither selectable nor included in row indices, keyboard navigation or the item count.
+    /// Inserts a scrolling text header before each row in `starts`. `group` takes the first
+    /// row index and returns a stable group key and title. The list builds a group when its
+    /// header or any of its rows are built, so assistive technology can name the group even
+    /// when the header is out of view. Group keys are separate from row keys.
+    ///
+    /// Headers take space but not selection, keyboard stops or item positions.
     ///
     /// # Panics
     ///
-    /// The indices must be in range and strictly increasing.
-    pub fn group_headers(
+    /// The indices must be in range and strictly increasing. Built group keys must be unique.
+    pub fn group_headers<K: Into<Key>>(
         mut self,
         starts: impl IntoIterator<Item = usize>,
         height: f32,
-        title: impl Fn(usize) -> String + 'static,
+        group: impl Fn(usize) -> (K, String) + 'static,
     ) -> Self {
         let starts: Box<[_]> = starts.into_iter().collect();
         assert!(
@@ -1966,7 +1969,10 @@ impl List {
             Rc::new(ListGroups {
                 starts,
                 height,
-                title: Box::new(title),
+                build: Box::new(move |index| {
+                    let (key, title) = group(index);
+                    (key.into(), title)
+                }),
             })
         });
         self

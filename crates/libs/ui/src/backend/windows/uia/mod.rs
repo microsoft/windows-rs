@@ -10,8 +10,8 @@
 //! private `IRangeSpan` interface.
 //!
 //! A scroll view is a pane with the Scroll pattern, as WinUI exposes a ScrollViewer, except inside
-//! a list, tab list, or combo box, whose items stay their children. Every element supports
-//! ScrollItem, which scrolls enclosing lists and scroll views as keyboard focus does; reveals
+//! a list, tab list, or combo box. A list group exposes its built rows but has no scroll
+//! target of its own. ScrollItem scrolls enclosing lists and scroll views as focus does; reveals
 //! (ScrollIntoView on elements and text ranges) work on disabled elements. Only built list rows
 //! have elements: `GetSelection` returns only built rows, a grid's `GetItem` fails with
 //! `UIA_E_ELEMENTNOTAVAILABLE` for others, and ItemContainer and VirtualizedItem are not
@@ -723,6 +723,7 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
             toggle,
             selected,
             range,
+            list_group,
         ) = self.with(|_, node| {
             let text = node.text.is_some();
             (
@@ -737,6 +738,7 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
                 node.toggle.is_some(),
                 node.selected.is_some(),
                 node.range.is_some(),
+                node.list_group,
             )
         })?;
         if resizable && pattern == UIA_TransformPatternId {
@@ -744,7 +746,7 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
                 Transform(Element::new(&self.shared, self.id)).into();
             return Ok(transform.into());
         }
-        let supported = pattern == UIA_ScrollItemPatternId
+        let supported = !list_group && pattern == UIA_ScrollItemPatternId
             || invokable && pattern == UIA_InvokePatternId
             || cell && (pattern == UIA_GridItemPatternId || pattern == UIA_TableItemPatternId)
             || scroll && pattern == UIA_ScrollPatternId
@@ -1042,7 +1044,7 @@ impl ISelectionItemProvider_Impl for Element_Impl {
     }
 
     fn SelectionContainer(&self) -> Result<IRawElementProviderSimple> {
-        let parent = self.with(|tree, node| tree.parent(node.id))?;
+        let parent = self.with(|tree, node| tree.selection_container(node))?;
         match parent {
             Some(AccessTree::WINDOW) | None => Err(Error::empty()),
             Some(id) => Ok(Element::new(&self.shared, id).into()),
@@ -1054,14 +1056,7 @@ impl ISelectionProvider_Impl for Element_Impl {
     fn GetSelection(&self) -> Result<*mut SAFEARRAY> {
         // Only built items are exposed, so a selected row outside a list's viewport is not part
         // of the selection a client sees.
-        let selected: Vec<_> = self.with(|tree, node| {
-            node.children
-                .iter()
-                .map(|&index| &tree.nodes[index])
-                .filter(|item| item.selected == Some(true))
-                .map(|item| item.id)
-                .collect()
-        })?;
+        let selected: Vec<_> = self.with(|tree, node| tree.selection(node).collect())?;
         let providers: Vec<IRawElementProviderSimple> = selected
             .into_iter()
             .map(|id| Element::new(&self.shared, id).into())
