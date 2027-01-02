@@ -2178,6 +2178,68 @@ impl Component for Rows {
 }
 
 #[test]
+fn the_root_can_wait_without_windows_and_reopen_after_close() {
+    struct App(bool);
+
+    impl Component for App {
+        type Message = bool;
+
+        fn start(&mut self, cx: &Context<Self>) {
+            let timer = cx.timer(Duration::from_secs(1));
+            cx.spawn(async move {
+                timer.await;
+                true
+            })
+            .detach();
+        }
+
+        fn update(&mut self, open: bool, cx: &Context<Self>) {
+            self.0 = open;
+            if !open {
+                self.start(cx);
+            }
+        }
+
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
+            windows(
+                self.0
+                    .then(|| window(label("Open")).on_close(cx.callback(|_| false))),
+            )
+        }
+    }
+
+    assert!(new_ui(App(false)).exiting());
+    let log = Log::default();
+    let app = Application::new("app").keep_alive(true);
+    let ui = Ui::new(
+        TextSystem,
+        App(false),
+        app.keep_alive,
+        base(),
+        Waker::noop().clone(),
+        Default::default(),
+    );
+    let shell = Rc::new(Shell::new(ui, Fake::new(&log), app));
+    for second in 1..=2 {
+        assert_eq!(shell.frame(), Next::Wait);
+        shell.step(|driver| {
+            assert_eq!(driver.ui.windows().count(), 0);
+            assert_eq!(driver.platform.deadline, Some(at(second * 1000)));
+            driver.platform.elapsed = Duration::from_millis(second * 1000);
+        });
+        assert_eq!(shell.frame(), Next::Wait);
+        let id = shell.step(|driver| driver.ui.windows().next().unwrap());
+        shell.deliver(id, Input::Close);
+    }
+    assert_eq!(shell.frame(), Next::Wait);
+    let mut events = take(&log);
+    events.retain(|line| line.starts_with("show ") || line.starts_with("destroy "));
+    assert_eq!(events, ["show 0", "destroy 0", "show 1", "destroy 1"]);
+    shell.step(|driver| driver.ui.exit());
+    assert_eq!(shell.frame(), Next::Exit);
+}
+
+#[test]
 fn six_determinate_progress_bars_draw_only_on_their_one_second_ticks() {
     struct Progress(u32);
 

@@ -104,6 +104,7 @@ fn new_ui<C: Component>(component: C) -> Ui<C> {
     Ui::new(
         TextSystem,
         component,
+        false,
         base(),
         Waker::noop().clone(),
         Default::default(),

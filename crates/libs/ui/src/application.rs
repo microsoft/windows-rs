@@ -1,11 +1,12 @@
 use super::*;
 
-/// Runs a root [`Component`] in one or more windows.
+/// Runs a root [`Component`] and its windows.
 pub struct Application {
     pub(crate) title: String,
     pub(crate) width: f32,
     pub(crate) height: f32,
     pub(crate) placement: Option<Placement>,
+    pub(crate) keep_alive: bool,
 }
 
 /// Where a window is on the screen, for saving when it closes (see [`Window::on_close`]) and
@@ -33,6 +34,7 @@ impl Application {
             width: 800.0,
             height: 600.0,
             placement: None,
+            keep_alive: false,
         }
     }
 
@@ -49,6 +51,17 @@ impl Application {
     pub fn size(mut self, width: f32, height: f32) -> Self {
         self.width = extent(width);
         self.height = extent(height);
+        self
+    }
+
+    /// Keeps the root component and its tasks running when [`windows`] is empty, even at
+    /// startup. By default an empty declaration ends the application.
+    ///
+    /// Handle [`Window::on_close`] by removing the window from the view. A task can then
+    /// send a message to open another window. An unhandled close still exits, as does
+    /// [`Context::exit`].
+    pub fn keep_alive(mut self, keep_alive: bool) -> Self {
+        self.keep_alive = keep_alive;
         self
     }
 

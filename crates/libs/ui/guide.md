@@ -108,6 +108,10 @@ workspace without replacing its draft.
 
 Without `Window::on_close`, closing a window exits the app. To close just an editor, route its
 close request and its Close button to the same message. Stop declaring the window to close it.
+
+By default, `windows([])` exits. Use `Application::new("My app").keep_alive(true)` to let the
+root wait for a task with no windows open. Its next message can open a window or call `cx.exit()`.
+
 For an unsaved draft, keep declaring the window and add a `dialog` to its content instead.
 `Dialog::on_close` handles both Escape and the close button. For a destructive action, use
 `.default_button(DialogButton::Close)` to make Cancel the default. See the

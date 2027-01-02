@@ -55,6 +55,7 @@ pub(crate) struct Ui<C: Component> {
     /// after discarding compositions covered by explicit text ranges.
     departures: Vec<(WindowId, NodeId)>,
     windows: Vec<WindowState>,
+    keep_alive: bool,
     next_window: u32,
     stale_view: bool,
     stale_sessions: bool,
@@ -276,6 +277,7 @@ impl<C: Component> Ui<C> {
     pub fn new(
         text_system: TextSystem,
         component: C,
+        keep_alive: bool,
         now: Instant,
         waker: Waker,
         (blink, timeout, animate): (Option<Duration>, Option<Duration>, bool),
@@ -301,6 +303,7 @@ impl<C: Component> Ui<C> {
             selections: Vec::new(),
             departures: Vec::new(),
             windows: Vec::new(),
+            keep_alive,
             next_window: 0,
             stale_view: true,
             stale_sessions: false,
@@ -888,7 +891,7 @@ impl<C: Component> Ui<C> {
         for (w, data) in declared.into_iter().enumerate() {
             self.reconcile_window(w, data);
         }
-        if self.windows.is_empty() {
+        if self.windows.is_empty() && !self.keep_alive {
             self.requests.exit.set(true);
         }
     }

@@ -1768,8 +1768,8 @@ pub fn window(content: impl Into<Element>) -> Window {
 
 /// Declares the application's windows. A window is created when it is first declared and
 /// destroyed, with its content, when a view no longer declares it. Windows are matched by
-/// [key](Window::key), or by position among the windows without one. The application ends when
-/// a view declares no windows.
+/// [key](Window::key), or by position among the windows without one. An empty declaration ends
+/// the application unless [`Application::keep_alive`] is set.
 pub fn windows(windows: impl IntoIterator<Item = Window>) -> Element {
     let windows = windows.into_iter().map(|window| window.data).collect();
     Frame::default().build(Kind::Windows(windows))
