@@ -47,14 +47,19 @@ pub enum SelectionMessage {
 impl Component for Selection {
     type Message = SelectionMessage;
 
-    fn update(&mut self, message: SelectionMessage, _: &Context<Self>) {
+    fn update(&mut self, message: SelectionMessage, cx: &Context<Self>) {
         match message {
             SelectionMessage::ChooseSize(choose) => self.choose_size = choose,
             SelectionMessage::Extra(index, on) => self.extras[index] = on,
             SelectionMessage::AllExtras(on) => self.extras.fill(on),
             SelectionMessage::Size(size) => self.size = size,
             SelectionMessage::Notify(notify) => self.notify = notify,
-            SelectionMessage::Crust(crust) => self.crust = crust,
+            SelectionMessage::Crust(crust) => {
+                self.crust = crust;
+                if crust.is_none() {
+                    cx.focus("crust");
+                }
+            }
             SelectionMessage::Select(log) => self.log = log,
             SelectionMessage::ShortLabels(short) => self.short_labels = short,
             SelectionMessage::Reverse => self.reversed = !self.reversed,
@@ -112,6 +117,7 @@ impl Selection {
 
     pub fn combo(&self, cx: &ViewContext<Self>) -> Element {
         let crust = combo_box(CRUSTS.map(|(name, _)| name), self.crust)
+            .id("crust")
             .name("Crust")
             .placeholder("Pick a crust")
             .width(Length::Fixed(200.0))

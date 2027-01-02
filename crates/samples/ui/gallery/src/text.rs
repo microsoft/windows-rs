@@ -128,7 +128,7 @@ impl Text {
                 .width(Length::Fixed(280.0))
                 .enabled(false),
         );
-        cards([code, password, disabled])
+        cards([code, disabled, password])
     }
 
     pub fn areas(&self, cx: &ViewContext<Self>) -> Element {

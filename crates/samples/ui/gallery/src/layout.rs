@@ -41,9 +41,13 @@ pub fn scroll_example() -> Stack {
         ("16:00", "Closing remarks"),
     ];
     let schedule = column()
+        .roving_axis(Roving::Focus)
         .spacing(12.0)
         .children(sessions.map(|(time, title)| {
             row()
+                .focusable(true)
+                .role(Role::Group)
+                .name(format!("{time} {title}"))
                 .spacing(16.0)
                 .child(label(time).color(Color::TextSecondary))
                 .child(label(title).wrap())

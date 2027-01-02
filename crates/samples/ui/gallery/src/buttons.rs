@@ -85,17 +85,22 @@ impl Component for Buttons {
             .child(label(self.sent.unwrap_or("Not sent")));
         let mute =
             MUTE.map(|until| menu_item(until).on_click(cx.message(ButtonsMessage::Mute(until))));
-        let toggle = card("Toggle split button")
-            .child(
-                toggle_split_button(self.notify, "Notify me", mute)
-                    .icon('\u{EA8F}')
-                    .on_change(cx.callback(ButtonsMessage::Notify)),
-            )
-            .child(label(match self.muted {
-                Some(until) => format!("Muted: {}", until.to_lowercase()),
-                None if self.notify => "Notifications are on".to_string(),
-                None => "Notifications are off".to_string(),
-            }));
+        let status = match self.muted {
+            Some(until) => format!("Muted: {}", until.to_lowercase()),
+            None if self.notify => "Notifications are on".to_string(),
+            None => "Notifications are off".to_string(),
+        };
+        let toggle = card("Toggle split button").child(
+            row()
+                .spacing(8.0)
+                .align(Align::Center)
+                .child(
+                    toggle_split_button(self.notify, "Notify me", mute)
+                        .icon('\u{EA8F}')
+                        .on_change(cx.callback(ButtonsMessage::Notify)),
+                )
+                .child(label(status).wrap()),
+        );
         cards([buttons, favorite, split, toggle])
     }
 }

@@ -1,5 +1,9 @@
 use super::*;
 
+fn preview(title: &str) -> Stack {
+    card(title).focusable(true).role(Role::Group).name(title)
+}
+
 fn measurement(sample: impl Into<Element>, value: String) -> Stack {
     row()
         .align(Align::Center)
@@ -25,7 +29,7 @@ impl ThemePage {
                     format!("{} DIP", metrics.resolve(size)),
                 )
             }));
-        let article = card("Text hierarchy")
+        let article = preview("Text hierarchy")
             .child(
                 label("")
                     .size(Metric::SubtitleFontSize)
@@ -58,7 +62,7 @@ impl ThemePage {
             ("Caution", Color::CautionBackground, Color::Caution),
             ("Critical", Color::CriticalBackground, Color::Critical),
         ];
-        let pairs = card("Fill and foreground").children(samples.map(|(name, fill, text)| {
+        let pairs = preview("Fill and foreground").children(samples.map(|(name, fill, text)| {
             row()
                 .spacing(12.0)
                 .align(Align::Center)
@@ -128,7 +132,7 @@ impl ThemePage {
                     Metric::FieldPaddingX,
                     Metric::FieldPaddingY,
                 )),
-            card("Height and corners")
+            preview("Height and corners")
                 .child(corners("Control", Metric::CornerRadius))
                 .child(corners("Overlay", Metric::OverlayCornerRadius)),
         ])
@@ -151,7 +155,11 @@ pub fn icons() -> Element {
         ("People", '\u{E716}'),
     ];
     let tiles = symbols.map(|(name, glyph)| {
+        let code = format!("U+{:04X}", glyph as u32);
         column()
+            .focusable(true)
+            .role(Role::Group)
+            .name(format!("{name} {code}"))
             .width(Length::Fixed(96.0))
             .align(Align::Center)
             .spacing(4.0)
@@ -159,12 +167,13 @@ pub fn icons() -> Element {
             .child(icon(glyph).size(24.0).name(format!("{name} icon")))
             .child(label(name))
             .child(
-                label(format!("U+{:04X}", glyph as u32))
+                label(code)
                     .size(Metric::CaptionFontSize)
                     .color(Color::TextSecondary),
             )
     });
     card("Segoe Fluent Icons")
+        .roving(Roving::Focus)
         .child(wrap_panel(8.0).width(Length::Fill(1.0)).children(tiles))
         .into()
 }
