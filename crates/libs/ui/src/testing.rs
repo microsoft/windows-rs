@@ -1,12 +1,9 @@
-//! A headless harness for testing components through the input and accessibility a user and
-//! assistive technology have, without a native window.
+//! Test components on Windows without opening a native window.
 //!
-//! A [`Harness`] runs a component in a window painted offscreen with WARP. It finds elements in
-//! the accessibility snapshot of the last frame, as assistive technology sees them, and drives
-//! them with pointer and keyboard input hit-tested against that frame. After every action it
-//! delivers messages, settles focus requests, and paints a frame, so what a test reads is what
-//! would be on screen. Time is virtual: timers and tooltips move only with
-//! [`advance`](Harness::advance).
+//! A [`Harness`] paints offscreen with WARP. It finds elements in the last frame's accessibility
+//! tree and sends pointer and keyboard input through the same controls as a live window. Each
+//! action settles pending updates before returning. Use [`advance`](Harness::advance) for timers
+//! and [`wait_until`](Harness::wait_until) for work on other threads.
 //!
 //! ```no_run
 //! use windows_ui::testing::*;
@@ -39,10 +36,8 @@
 //! contents stay inside the harness, and file dialogs are not shown: each ends as if the user
 //! cancelled it. There is no IME.
 //!
-//! Most tests aim at elements. [`pointer`](Harness::pointer) sends input at exact points,
-//! [`keyboard`](Harness::keyboard) holds and releases keys one at a time, and
-//! [`screenshot`](Harness::screenshot) reads the painted frame, for what only a position or a
-//! color shows, such as where a cell's text ends or which style an element draws with.
+//! Use [`pointer`](Harness::pointer) for exact coordinates, [`keyboard`](Harness::keyboard) for
+//! individual key presses and releases, and [`screenshot`](Harness::screenshot) to check pixels.
 //!
 //! Each turn follows the host's order: deliver messages, run due tasks, resolve focus and text
 //! requests, paint, and submit the frame, until nothing is pending. A settle that never goes idle
@@ -81,7 +76,8 @@ pub struct Harness<C: Component> {
 
 impl<C: Component> Harness<C> {
     /// Starts a component in an 800 by 600 window with the light theme, animations off, and a
-    /// steady caret, and paints its first frame.
+    /// steady caret, and paints its first frame. A control may already have focus. Check
+    /// [`focused`](Self::focused) before pressing Tab to see where navigation starts.
     pub fn new(component: C) -> Self {
         let wake = Arc::new(Signal::default());
         let now = Instant::now();
@@ -284,15 +280,14 @@ impl<C: Component> Harness<C> {
         self.move_to(point);
     }
 
-    /// Clicks the element with the primary button: the center of its visible part, or, when
-    /// another element is over the center, as for a card partly under the next one, the point
-    /// nearest the center that a press reaches.
+    /// Clicks the center of the element's visible bounds with the primary button. If covered,
+    /// tries a grid of points from the center out. This can miss a narrow exposed strip.
     ///
     /// # Panics
     ///
-    /// If no press would reach the element, as when an open popup, a modal dialog, or another
-    /// element is over all of it. Use [`covered_by`](Self::covered_by) to check that something
-    /// blocks it, and [`click_over`](Self::click_over) to click there anyway.
+    /// If the element is outside the viewport or no sampled point reaches it.
+    /// Use [`covered_by`](Self::covered_by) to check for an obstruction or
+    /// [`click_over`](Self::click_over) to click the center anyway.
     #[track_caller]
     pub fn click(&mut self, query: impl Into<Query>) {
         let point = self.press_point(query.into());
@@ -336,11 +331,13 @@ impl<C: Component> Harness<C> {
         self.up(to);
     }
 
-    /// The element that would take a click aimed at the center of the element the query matches,
-    /// when no click reaches it: when it is outside the topmost open popup or modal dialog, the
-    /// element the click hits there or that content; otherwise another element over it. `None`
-    /// if a click reaches some part of it. An open popup's anchor is outside it: a press there
-    /// closes the popup.
+    /// Returns `None` if [`click`](Self::click) finds a point that reaches the element.
+    /// Otherwise returns what blocks its center, which can be a popup or modal dialog.
+    /// A popup blocks its own anchor: pressing there closes the popup.
+    ///
+    /// # Panics
+    ///
+    /// If the element has no visible bounds.
     #[track_caller]
     pub fn covered_by(&self, query: impl Into<Query>) -> Option<Found> {
         let element = self.find(query);
@@ -379,10 +376,8 @@ impl<C: Component> Harness<C> {
         });
     }
 
-    /// Sends pointer input at a point in the window, in device-independent pixels from its top
-    /// left, for what the methods that aim at elements do not do: aim off an element's center,
-    /// hold a press while the pointer moves, count presses, cancel a press, leave the window, or
-    /// turn the wheel horizontally.
+    /// Sends pointer input in device-independent pixels from the window's top left.
+    /// Use this to target a particular point or control each step of a drag.
     #[track_caller]
     pub fn pointer(&mut self, input: Pointer) {
         match input {
@@ -430,9 +425,8 @@ impl<C: Component> Harness<C> {
         }
     }
 
-    /// Sends keyboard input at the focused element, for what [`key`](Self::key) and
-    /// [`type_text`](Self::type_text) do not do: hold a key so that it repeats, release a key
-    /// alone, or hold Alt across other input.
+    /// Sends a single keyboard event to the focused element, for example to hold Alt across
+    /// other input. For a complete keystroke use [`key`](Self::key).
     #[track_caller]
     pub fn keyboard(&mut self, input: Keyboard) {
         let event = match input {
@@ -597,9 +591,8 @@ impl<C: Component> Harness<C> {
         self.dispatch(Event::Action { id, action });
     }
 
-    /// Moves the clock forward, running each timer and task that comes due on the way in order,
-    /// and painting after each. While anything animates, the clock moves a display frame at a
-    /// time, as the host presents frames.
+    /// Advances virtual time, settling work at each deadline along the way. While anything
+    /// animates, the clock advances one frame at a time.
     #[track_caller]
     pub fn advance(&mut self, duration: Duration) {
         let end = self.now() + duration;
@@ -629,9 +622,8 @@ impl<C: Component> Harness<C> {
         }
     }
 
-    /// Waits, in real time, until `done` holds for the component, delivering the messages that
-    /// work on other threads, such as [`background`] work, completes with. The clock does not
-    /// move.
+    /// Waits in real time for `done`, delivering messages from [`background`] work without
+    /// advancing virtual time.
     ///
     /// # Panics
     ///
@@ -878,7 +870,6 @@ impl<C: Component> Harness<C> {
         self.shell.driver.borrow().ui.deadline()
     }
 
-    /// Runs `f` with the driver. The headless platform makes no calls.
     fn step<R>(&self, f: impl FnOnce(&mut Driver<C, Headless>) -> R) -> R {
         self.shell.step(f)
     }
@@ -1300,7 +1291,7 @@ impl Found {
         }
     }
 
-    /// What the element is.
+    /// The element's accessibility role, if any.
     pub fn role(&self) -> Option<Role> {
         self.role
     }
@@ -1328,7 +1319,8 @@ impl Found {
         self.bounds
     }
 
-    /// Whether any part of the element can be seen.
+    /// Whether the element has nonempty bounds after clipping. Another element may cover it.
+    /// See [`Harness::covered_by`].
     pub fn is_visible(&self) -> bool {
         self.visible.width() > 0.0 && self.visible.height() > 0.0
     }
@@ -1351,7 +1343,7 @@ impl Found {
         self.live
     }
 
-    /// Whether what the element shows or hides is shown, for elements that expand.
+    /// Whether the element is expanded, or `None` if it cannot expand.
     pub fn expanded(&self) -> Option<bool> {
         self.expanded
     }

@@ -379,7 +379,7 @@ pub(crate) struct Placement<'a> {
     pub focused: Option<NodeId>,
     /// Widths before the first and after the last placement of the focused wrapping text area.
     pub wrap_widths: Option<(f32, f32)>,
-    /// The window's clock, for layouts that animate.
+    /// The current frame or input time, for layouts that animate.
     pub now: Instant,
     /// Whether this arrangement draws a frame, so the clock is current. Layout between frames
     /// reads the clock of the last one.
@@ -416,7 +416,7 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Placement
     arrange_kind(node, bounds, realize);
 }
 
-/// Moves a viewport's glides to their offsets at the window's clock.
+/// Advances a viewport's glides to the current time.
 /// A glide starts at the first frame after the wheel, so an idle gap before it is not
 /// skipped. With animation off, glides end at once.
 fn glide(node: &mut Node, realize: &Placement) {

@@ -1,8 +1,7 @@
 # Pulse - a Task Manager for windows-ui
 
-Can a dense, live application stay fast using ordinary windows-ui controls?
-Use Argus as a reference for information density
-and interaction, not as a design to copy or a measure of framework speed.
+Can a dense, live application stay fast using ordinary windows-ui controls? Use Argus as a
+reference for information density and interaction, not as a measure of framework speed.
 
 ## Scope
 
@@ -16,10 +15,10 @@ cargo test -p windows-pulse
 cargo clippy -p windows-pulse --all-targets -- -D warnings
 ```
 
-Use `--demo` for repeatable process churn and graph updates. Compare the same sample sequence,
-not wall time. Demo does not measure live collection or metadata lookup. Sampling stops at the
-frame limit, leaving the window open. Pause lets an in-flight read finish.
-Pulse excludes idle time (PID 0) from the workload list and totals.
+Use [demo mode](readme.md#try-a-repeatable-workload) for repeatable process churn and graph
+updates. Compare the same sample sequence, not wall time. The demo excludes live collection
+and metadata lookup. Pause lets an in-flight read finish. Pulse excludes idle time (PID 0)
+from the workload list and totals.
 
 ## Interaction
 

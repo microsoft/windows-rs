@@ -56,6 +56,7 @@ impl TableColumn {
 pub struct TableColumns(Rc<[TableColumn]>);
 
 impl TableColumns {
+    /// Collects the columns once so the header and row builders can share them.
     pub fn new(columns: impl IntoIterator<Item = TableColumn>) -> Self {
         Self(columns.into_iter().collect())
     }
@@ -334,6 +335,27 @@ pub struct Table {
 /// Creates a table from its columns and a list of rows built with [`TableColumns::row`]. The list
 /// fills the space under the header and keeps its selection, keyboard navigation, and
 /// virtualization. The table inherits the list's width and height unless set on the table.
+///
+/// Clone the columns for the row builder. The component handles [`on_sort`](Table::on_sort)
+/// by changing the order of the data, not the columns.
+///
+/// ```
+/// # use windows_ui::*;
+/// # enum Message { Sort(usize) }
+/// # fn files<C: Component<Message = Message>>(cx: &ViewContext<C>) {
+/// let columns = TableColumns::new([
+///     table_column("Name", ColumnWidth::Fill(1.0)),
+///     table_column("Size", ColumnWidth::Fixed(100.0)),
+/// ]);
+/// let cells = columns.clone();
+/// let files = [(1usize, "Notes", "2 KB"), (2, "Photo", "1 MB")];
+/// let rows = cx.list(files.len(), 36.0, move |_, index, _| {
+///     let (id, name, size) = files[index];
+///     cells.row([label(name), label(size)]).key(id).into()
+/// });
+/// table(&columns, rows).on_sort(cx.callback(Message::Sort));
+/// # }
+/// ```
 pub fn table(columns: &TableColumns, list: List) -> Table {
     Table {
         frame: Frame::default(),

@@ -10,7 +10,7 @@ cargo run -p sample_ui_gallery --release
 
 For another sample, replace `hello` with its folder name, using underscores for hyphens.
 For example, run [Title bar](title-bar/src/main.rs) with `cargo run -p sample_ui_title_bar`.
-See [windows-ui](../../libs/ui) for the programming model.
+See the [programming guide](../../libs/ui/guide.md) for how to put the examples together.
 
 ## Learn the basics
 
@@ -30,6 +30,9 @@ Search the Gallery by page name. Each link below goes to the code for that examp
 | Page | Try it |
 | --- | --- |
 | [Lists](gallery/src/lists.rs) | Filter 100,000 rows and keep the selected number. |
+| [Tables](gallery/src/tables.rs) | Sort and resize columns or expand a tree row. |
+| [Combo box](gallery/src/selection.rs) | Replace the placeholder by choosing a pizza crust. |
+| [Menus](gallery/src/menus.rs) | Share commands between a button and a menu bar. |
 | [Inbox](gallery/src/inbox.rs) | Scroll away, then focus the list to reveal the selected message. |
 | [Flyouts](gallery/src/flyouts.rs) | Toggle an option, then choose a format to close the flyout. |
 | [Theme](gallery/src/theme.rs) | Change the palette and spacing across the app. |

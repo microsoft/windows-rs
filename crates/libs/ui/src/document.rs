@@ -4,9 +4,9 @@
 //! after a break is dropped. An edit reshapes only the paragraphs between the unchanged head and
 //! tail, and paint, hit testing, and navigation touch only the paragraphs they need.
 //!
-//! A width change keeps paragraphs whose line breaks hold at the new width. Others wrap
-//! without shaping from their recorded break opportunities and font metrics (`Rewrap`). Each
-//! line takes the greatest distances above and below the baseline of the runs it covers.
+//! On resize, keep paragraphs whose line breaks still fit. `Rewrap` uses recorded break
+//! opportunities and font metrics to reflow the rest without shaping. Each line takes the
+//! greatest distances above and below the baseline of the runs it covers.
 //! Whitespace hangs, so whitespace-only segments join the previous segment's trailing whitespace.
 //! Shape again for tabs, vertical tabs, form feeds, missing or inconsistent run metrics, or a
 //! segment wider than the box (DirectWrite then breaks inside the word). Debug builds check

@@ -12,7 +12,19 @@ pub struct ComboBox {
     on_select: Option<Callback<usize>>,
 }
 
-/// Creates a combo box showing the item at `selected`.
+/// Shows the item at `selected`, or the [placeholder](ComboBox::placeholder) for `None`.
+/// Store the index from [`on_select`](ComboBox::on_select) and pass it back on the next view.
+///
+/// ```
+/// # use windows_ui::*;
+/// # enum Message { Output(usize) }
+/// # fn output<C: Component<Message = Message>>(cx: &ViewContext<C>, selected: Option<usize>) {
+/// combo_box(["Speakers", "Headphones"], selected)
+///     .name("Audio output")
+///     .placeholder("Choose an output")
+///     .on_select(cx.callback(Message::Output));
+/// # }
+/// ```
 pub fn combo_box<T: Into<String>>(
     items: impl IntoIterator<Item = T>,
     selected: Option<usize>,
@@ -65,7 +77,7 @@ impl From<ComboBox> for Element {
         let button = pressable(button, None);
 
         let (items, selected, on_select) = (value.items, value.selected, value.on_select);
-        // Built only while open, so a long list costs nothing while the combo box is closed.
+        // Defer building the rows until the popup opens.
         let list = move || options(items, selected, on_select);
         let mut popup = popup_with(button, list)
             .role(Role::ComboBox)
