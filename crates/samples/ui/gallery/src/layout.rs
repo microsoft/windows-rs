@@ -15,6 +15,68 @@ pub fn layout_page(width: f64, cx: &ViewContext<Gallery>, example: Stack) -> Ele
     column().spacing(12.0).child(slider).child(example).into()
 }
 
+pub fn stacks_example(width: f32) -> Stack {
+    let line = || row().width(Length::Fill(1.0)).max_width(width).spacing(8.0);
+    card("Rows in a column")
+        .child(line().justify(Align::Start).child(tile("Start")))
+        .child(line().justify(Align::Center).child(tile("Center")))
+        .child(line().justify(Align::End).child(tile("End")))
+        .child(
+            line()
+                .child(tile("One share").width(Length::Fill(1.0)))
+                .child(tile("Two shares").width(Length::Fill(2.0))),
+        )
+}
+
+pub fn scroll_example() -> Stack {
+    let sessions = [
+        ("09:00", "Registration"),
+        ("09:30", "Opening keynote"),
+        ("10:30", "Designing for touch"),
+        ("11:30", "Keyboard navigation"),
+        ("12:30", "Lunch"),
+        ("13:30", "Building custom controls"),
+        ("14:30", "Testing with a screen reader"),
+        ("15:30", "Questions and answers"),
+        ("16:00", "Closing remarks"),
+    ];
+    let schedule = column()
+        .spacing(12.0)
+        .children(sessions.map(|(time, title)| {
+            row()
+                .spacing(16.0)
+                .child(label(time).color(Color::TextSecondary))
+                .child(label(title).wrap())
+        }));
+    card("Conference schedule").child(
+        scroll_view(schedule)
+            .width(Length::Fill(1.0))
+            .height(Length::Fixed(144.0)),
+    )
+}
+
+pub fn borders_example() -> Stack {
+    let sample = |name: &str, style: Style, text: Color| {
+        row()
+            .width(Length::Fixed(240.0))
+            .justify(Align::Center)
+            .padding(16.0)
+            .role(Role::Text)
+            .name(name)
+            .style(style)
+            .child(label(name).color(text))
+    };
+    let filled = |name| sample(name, Style::new().fill(Color::Accent), Color::TextOnAccent);
+    card("Stroke and fill")
+        .child(sample(
+            "Outline",
+            Style::new().stroke(Color::Accent),
+            Color::Text,
+        ))
+        .child(filled("Square corners"))
+        .child(filled("Rounded corners").corner_radius(16.0))
+}
+
 pub fn grid_example(width: f32) -> Stack {
     let tracks = grid()
         .width(Length::Fill(1.0))

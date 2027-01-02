@@ -40,6 +40,27 @@ fn home_and_search_reach_examples_in_collapsed_groups() {
 }
 
 #[test]
+fn search_finds_examples_inside_pages_but_prefers_page_titles() {
+    let mut ui = show(Page::Home);
+    ui.click(Query::name("Find an example"));
+    for (query, page) in [
+        (" Password ", Page::Fields),
+        ("validation", Page::Fields),
+        ("favorite", Page::Buttons),
+        ("wrap", Page::Wrap),
+    ] {
+        ui.type_text(query);
+        if page == Page::Wrap {
+            ui.find(nav(Page::Labels));
+        }
+        ui.key(VirtualKey::Enter);
+        assert_eq!(ui.component().page, page, "{query}");
+        ui.key(VirtualKey::Escape);
+        assert_eq!(ui.find(nav(page)).selected(), Some(true));
+    }
+}
+
+#[test]
 fn search_from_a_scrolled_pane_can_be_cleared_without_leaving_the_page() {
     let mut ui = show(Page::ProgressRing).size(640.0, 400.0);
     ui.focus(nav(Page::ProgressRing));
@@ -109,7 +130,42 @@ fn a_page_keeps_its_state_while_another_is_shown() {
     ui.click(Query::name("Click me"));
     ui.click(nav(Page::Checks));
     ui.click(nav(Page::Buttons));
-    ui.find(Query::name("Clicked 1 times"));
+    ui.find(Query::name("Clicks: 1"));
+}
+
+#[test]
+fn the_favorite_button_reports_its_state_for_pointer_and_keyboard() {
+    let mut ui = show(Page::Buttons);
+    let star = || Query::role(Role::Button).and(Query::name("Favorite"));
+    ui.click(star());
+    assert_eq!(ui.find(star()).toggled(), Some(Toggle::On));
+    ui.find(Query::name("In favorites"));
+    ui.key(VirtualKey::Space);
+    assert_eq!(ui.find(star()).toggled(), Some(Toggle::Off));
+    ui.find(Query::name("Not in favorites"));
+}
+
+#[test]
+fn the_crust_description_follows_the_selection_and_clears_with_it() {
+    let mut ui = show(Page::Combo);
+    let combo = || Query::role(Role::ComboBox);
+    let clear = || Query::name("Clear choice");
+    assert!(!ui.find(clear()).is_enabled());
+    ui.click(combo());
+    ui.click(Query::role(Role::ListItem).and(Query::name("Deep dish")));
+    let description = || Query::name("A thick crust with a high edge.");
+    ui.find(description());
+    ui.key(VirtualKey::Enter);
+    ui.key(VirtualKey::Down);
+    ui.key(VirtualKey::Enter);
+    assert_eq!(ui.find(combo()).value(), Some("Stuffed"));
+    assert!(ui.try_find(description()).is_none());
+    let stuffed = || Query::name("Cheese baked into the rim.");
+    ui.find(stuffed());
+    ui.click(clear());
+    assert_eq!(ui.find(combo()).value(), Some(""));
+    assert!(ui.try_find(stuffed()).is_none());
+    assert!(!ui.find(clear()).is_enabled());
 }
 
 #[test]
@@ -165,6 +221,40 @@ fn the_report_context_menu_acts_on_the_clicked_or_keyboard_selected_row() {
     ui.key(Shortcut::new(VirtualKey::Function(10)).shift());
     ui.key(VirtualKey::Enter);
     ui.find(Query::name("Pinned: Orders"));
+}
+
+#[test]
+fn checking_a_code_selects_it_for_correction() {
+    let mut ui = show(Page::Fields);
+    let code = || Query::name("Pickup code").and(Query::role(Role::Edit));
+    ui.click(code());
+    ui.type_text("12é4");
+    ui.click(Query::name("Check code"));
+    let field = ui.find(code());
+    assert!(field.is_focused());
+    assert_eq!(field.selection(), Some(0.."12é4".len()));
+    let error = || Query::name("Enter four digits.");
+    assert_eq!(ui.find(error()).live(), Some(Politeness::Polite));
+    ui.type_text("0123");
+    assert!(ui.try_find(error()).is_none());
+    ui.key(VirtualKey::Enter);
+    ui.find(Query::name("Code accepted."));
+    assert_eq!(ui.find(code()).text(), Some("0123"));
+}
+
+#[test]
+fn the_password_is_masked_and_tab_skips_the_disabled_field() {
+    let mut ui = show(Page::Fields);
+    let password = || Query::role(Role::Edit).and(Query::name("Sample password"));
+    ui.click(password());
+    ui.type_text("abc");
+    assert_eq!(ui.find(password()).text(), Some("\u{25cf}\u{25cf}\u{25cf}"));
+    assert!(
+        !ui.find(Query::role(Role::Edit).and(Query::name("Account")))
+            .is_enabled()
+    );
+    ui.key(VirtualKey::Tab);
+    assert!(ui.find(Query::name("Find an example")).is_focused());
 }
 
 #[test]
@@ -499,6 +589,68 @@ fn resizing_a_column_moves_its_cells_with_the_header() {
 }
 
 #[test]
+fn stack_alignment_uses_the_available_width() {
+    let mut ui = show(Page::Grid).size(1100.0, 680.0);
+    ui.click(nav(Page::Stacks));
+    ui.focus(Query::name("Maximum width"));
+    let mut positions = |key| {
+        ui.key(key);
+        ["Start", "Center", "End"].map(|name| ui.find(Query::name(name)).bounds().left)
+    };
+    let narrow = positions(VirtualKey::Home);
+    let wide = positions(VirtualKey::End);
+    assert_eq!(wide[0], narrow[0]);
+    assert_eq!(wide[1] - narrow[1], (wide[2] - narrow[2]) / 2.0);
+    assert!(wide[2] > narrow[2]);
+}
+
+#[test]
+fn scrolling_the_schedule_keeps_its_heading_in_place() {
+    let mut ui = show(Page::Grid);
+    ui.click(nav(Page::ScrollViews));
+    let heading = || Query::name("Conference schedule");
+    let top = ui.find(heading()).bounds().top;
+    let first = || Query::name("Registration");
+    let last = || Query::name("Closing remarks");
+    assert!(!ui.find(last()).is_visible());
+    ui.wheel(first(), -12.0);
+    ui.advance(std::time::Duration::from_secs(1));
+    assert!(ui.find(last()).is_visible());
+    assert!(!ui.find(first()).is_visible());
+    assert_eq!(ui.find(heading()).bounds().top, top);
+}
+
+#[test]
+fn rounding_a_border_leaves_the_corner_outside_the_fill() {
+    let mut ui = show(Page::Grid);
+    ui.click(nav(Page::Borders));
+    let image = ui.screenshot();
+    let colors = |name| {
+        let bounds = ui.find(Query::name(name)).bounds();
+        [1, 10].map(|inset| image.pixel(bounds.left as u32 + inset, bounds.top as u32 + inset))
+    };
+    let square = colors("Square corners");
+    let rounded = colors("Rounded corners");
+    assert_eq!(square[0], square[1]);
+    assert_eq!(square[1], rounded[1]);
+    assert_ne!(rounded[0], rounded[1]);
+}
+
+#[test]
+fn volume_buttons_expose_their_hints_and_respond_to_access_keys() {
+    let mut ui = show(Page::Menus);
+    ui.click(nav(Page::Tooltips));
+    let up = ui.find(Query::name("Volume up"));
+    assert_eq!(up.help_text(), "Increase volume by 5");
+    assert_eq!(up.access_key(), Some('U'));
+    ui.alt();
+    ui.type_text("u");
+    ui.find(Query::name("Volume 45"));
+    ui.click(Query::name("Volume down"));
+    ui.find(Query::name("Volume 40"));
+}
+
+#[test]
 fn narrowing_the_preview_stacks_the_panes_and_wraps_the_last_item() {
     let mut ui = show(Page::Panes);
     let bounds = |ui: &Harness<Gallery>, name: &str| ui.find(Query::name(name)).bounds();
@@ -539,6 +691,55 @@ fn the_grid_shares_the_remaining_width_and_spans_both_fill_columns() {
     assert!((wide[2] - narrow[2] - added / 6.0).abs() <= 1.0);
     assert!((wide[3] - narrow[3] - added * 2.0 / 3.0).abs() <= 1.0);
     assert!((wide[4] - narrow[4] - added / 2.0).abs() <= 1.0);
+}
+
+#[test]
+fn compact_changes_the_type_scale_and_control_spacing_together() {
+    let mut ui = show(Page::Theme);
+    ui.click(nav(Page::Typography));
+    let title = || Query::name("Title");
+    let standard = ui.find(title()).bounds().height();
+    ui.click(Query::name("Compact"));
+    assert!(ui.find(title()).bounds().height() < standard);
+    ui.find(Query::name("20 DIP"));
+
+    ui.click(nav(Page::Spacing));
+    let sample = || Query::name("Control padding");
+    let compact = ui.find(sample()).bounds();
+    ui.click(Query::name("Compact"));
+    let regular = ui.find(sample()).bounds();
+    assert!(regular.height() > compact.height());
+    assert!(regular.width() > compact.width());
+    let left = |name| ui.find(Query::name(name)).bounds().left;
+    assert_eq!(left("11 x 5 DIP"), left("10 x 6 DIP"));
+}
+
+#[test]
+fn color_samples_follow_the_gallery_palette_and_appearance() {
+    let mut ui = show(Page::Theme);
+    ui.click(nav(Page::Colors));
+    let accent = |ui: &Harness<Gallery>| {
+        let bounds = ui.find(Query::name("Accent swatch")).bounds();
+        ui.screenshot()
+            .pixel(bounds.left as u32 + 8, bounds.top as u32 + 8)
+    };
+    ui.click(Query::name("Light"));
+    ui.click(Query::name("Rose").and(Query::role(Role::Tab)));
+    assert_eq!(accent(&ui), [0xA1, 0x41, 0x35]);
+    ui.click(Query::name("Dark"));
+    assert_eq!(accent(&ui), [0xD9, 0x8B, 0x7C]);
+}
+
+#[test]
+fn the_icon_catalog_wraps_whole_examples() {
+    let mut ui = show(Page::Theme).size(1100.0, 800.0);
+    ui.click(nav(Page::Icons));
+    let top = |ui: &Harness<Gallery>, name| ui.find(Query::name(name)).bounds().top;
+    assert_eq!(top(&ui, "Search"), top(&ui, "Mail"));
+    let ui = ui.size(640.0, 800.0);
+    assert!(top(&ui, "Search") < top(&ui, "Mail icon"));
+    assert!(top(&ui, "Mail icon") < top(&ui, "Mail"));
+    assert!(top(&ui, "U+E715") > top(&ui, "Mail"));
 }
 
 #[test]

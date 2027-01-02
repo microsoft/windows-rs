@@ -26,6 +26,29 @@ impl Component for Values {
 }
 
 impl Values {
+    pub fn tooltips(&self, cx: &ViewContext<Self>) -> Element {
+        let down = icon_button(icon('\u{E738}'), "Volume down")
+            .tooltip("Decrease volume by 5")
+            .access_key('D')
+            .enabled(self.volume > 0.0)
+            .on_click(cx.message(ValuesMessage(self.volume - 5.0)));
+        let up = icon_button(icon('\u{E710}'), "Volume up")
+            .tooltip("Increase volume by 5")
+            .access_key('U')
+            .enabled(self.volume < 100.0)
+            .on_click(cx.message(ValuesMessage(self.volume + 5.0)));
+        card("Hints and access keys")
+            .child(
+                row()
+                    .align(Align::Center)
+                    .spacing(8.0)
+                    .child(down)
+                    .child(up)
+                    .child(label(format!("Volume {}", self.volume))),
+            )
+            .into()
+    }
+
     fn slider(&self, cx: &ViewContext<Self>) -> Stack {
         card("Volume")
             .child(

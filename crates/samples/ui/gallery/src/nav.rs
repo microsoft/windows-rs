@@ -73,11 +73,18 @@ pub fn navigation(gallery: &Gallery, cx: &ViewContext<Gallery>) -> Stack {
             }
         }
     } else {
-        let mut matches = SECTIONS
-            .iter()
-            .flat_map(|(_, pages)| pages.iter().copied())
-            .filter(|page| page.title().to_lowercase().contains(&filter))
-            .peekable();
+        let mut titles = Vec::new();
+        let mut descriptions = Vec::new();
+        for &(_, pages) in SECTIONS {
+            for &page in pages {
+                if page.title().to_lowercase().contains(&filter) {
+                    titles.push(page);
+                } else if page.about().to_lowercase().contains(&filter) {
+                    descriptions.push(page);
+                }
+            }
+        }
+        let mut matches = titles.into_iter().chain(descriptions).peekable();
         if let Some(&first) = matches.peek() {
             search = search.on_key(
                 VirtualKey::Enter,

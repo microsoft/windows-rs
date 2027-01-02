@@ -7,7 +7,9 @@ const PARAGRAPH: &str = "Labels wrap at word boundaries to fit the width they ar
 #[derive(Default)]
 pub struct Text {
     clicks: u32,
-    name: String,
+    code: String,
+    code_valid: Option<bool>,
+    password: String,
     notes: String,
 }
 
@@ -15,18 +17,32 @@ pub struct Text {
 pub enum TextMessage {
     Click,
     Reset,
-    Name(String),
+    Code(String),
+    CheckCode,
+    Password(String),
     Notes(String),
 }
 
 impl Component for Text {
     type Message = TextMessage;
 
-    fn update(&mut self, message: TextMessage, _: &Context<Self>) {
+    fn update(&mut self, message: TextMessage, cx: &Context<Self>) {
         match message {
             TextMessage::Click => self.clicks += 1,
             TextMessage::Reset => self.clicks = 0,
-            TextMessage::Name(name) => self.name = name,
+            TextMessage::Code(code) => {
+                self.code = code;
+                self.code_valid = None;
+            }
+            TextMessage::CheckCode => {
+                let valid = self.code.len() == 4 && self.code.bytes().all(|b| b.is_ascii_digit());
+                self.code_valid = Some(valid);
+                if !valid {
+                    cx.focus("code");
+                    cx.select_text("code", 0..self.code.len());
+                }
+            }
+            TextMessage::Password(password) => self.password = password,
             TextMessage::Notes(notes) => self.notes = notes,
         }
     }
@@ -74,15 +90,45 @@ impl Text {
     }
 
     pub fn fields(&self, cx: &ViewContext<Self>) -> Element {
-        card("Single line")
+        let check = cx.message(TextMessage::CheckCode);
+        let code = card("Pickup code")
             .child(
-                text_field(self.name.as_str())
-                    .name("Name")
-                    .placeholder("Name")
-                    .width(Length::Fixed(280.0))
-                    .on_change(cx.callback(TextMessage::Name)),
+                row()
+                    .spacing(8.0)
+                    .child(
+                        text_field(&self.code)
+                            .id("code")
+                            .name("Pickup code")
+                            .placeholder("Four digits")
+                            .width(Length::Fixed(160.0))
+                            .on_change(cx.callback(TextMessage::Code))
+                            .on_key(VirtualKey::Enter, check.clone()),
+                    )
+                    .child(button("Check code").on_click(check)),
             )
-            .into()
+            .children(self.code_valid.map(|valid| {
+                let result = if valid {
+                    label("Code accepted.")
+                } else {
+                    label("Enter four digits.").color(Color::Critical)
+                };
+                result.live(Politeness::Polite)
+            }));
+        let password = card("Sample password").child(
+            text_field(&self.password)
+                .name("Sample password")
+                .placeholder("Try typing here")
+                .password()
+                .width(Length::Fixed(280.0))
+                .on_change(cx.callback(TextMessage::Password)),
+        );
+        let disabled = card("Disabled field").child(
+            text_field("Guest")
+                .name("Account")
+                .width(Length::Fixed(280.0))
+                .enabled(false),
+        );
+        cards([code, password, disabled])
     }
 
     pub fn areas(&self, cx: &ViewContext<Self>) -> Element {

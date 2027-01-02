@@ -5,6 +5,7 @@ const MUTE: [&str; 3] = ["For 1 hour", "Until tomorrow", "Until I turn it back o
 #[derive(Default)]
 pub struct Buttons {
     clicks: u32,
+    favorite: bool,
     sent: Option<&'static str>,
     notify: bool,
     muted: Option<&'static str>,
@@ -13,6 +14,7 @@ pub struct Buttons {
 #[derive(Clone)]
 pub enum ButtonsMessage {
     Click,
+    ToggleFavorite,
     Send(&'static str),
     Notify(bool),
     Mute(&'static str),
@@ -24,6 +26,7 @@ impl Component for Buttons {
     fn update(&mut self, message: ButtonsMessage, _: &Context<Self>) {
         match message {
             ButtonsMessage::Click => self.clicks += 1,
+            ButtonsMessage::ToggleFavorite => self.favorite = !self.favorite,
             ButtonsMessage::Send(how) => self.sent = Some(how),
             ButtonsMessage::Notify(notify) => {
                 self.notify = notify;
@@ -51,7 +54,23 @@ impl Component for Buttons {
                     .child(button("Accent").accent().on_click(click()))
                     .child(button("Disabled").enabled(false)),
             )
-            .child(label(format!("Clicked {} times", self.clicks)));
+            .child(label(format!("Clicks: {}", self.clicks)));
+        let (star, status) = if self.favorite {
+            ('\u{E735}', "In favorites")
+        } else {
+            ('\u{E734}', "Not in favorites")
+        };
+        let favorite = card("Icon button").child(
+            row()
+                .align(Align::Center)
+                .spacing(8.0)
+                .child(
+                    icon_button(icon(star), "Favorite")
+                        .toggled(self.favorite)
+                        .on_click(cx.message(ButtonsMessage::ToggleFavorite)),
+                )
+                .child(label(status)),
+        );
         let split = card("Split button")
             .child(
                 split_button(
@@ -77,6 +96,6 @@ impl Component for Buttons {
                 None if self.notify => "Notifications are on".to_string(),
                 None => "Notifications are off".to_string(),
             }));
-        cards([buttons, split, toggle])
+        cards([buttons, favorite, split, toggle])
     }
 }

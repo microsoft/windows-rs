@@ -1,7 +1,13 @@
 use super::*;
 
 const SIZES: [&str; 3] = ["Small", "Medium", "Large"];
-const CRUSTS: [&str; 5] = ["Thin", "Hand tossed", "Deep dish", "Stuffed", "Gluten free"];
+const CRUSTS: [(&str, &str); 5] = [
+    ("Thin", "Light and crisp."),
+    ("Hand tossed", "A soft center with a chewy edge."),
+    ("Deep dish", "A thick crust with a high edge."),
+    ("Stuffed", "Cheese baked into the rim."),
+    ("Gluten free", "Made with rice flour."),
+];
 const EXTRAS: [&str; 3] = ["Gift wrap", "Greeting card", "Printed receipt"];
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -31,7 +37,7 @@ pub enum SelectionMessage {
     AllExtras(bool),
     Size(usize),
     Notify(bool),
-    Crust(usize),
+    Crust(Option<usize>),
     Select(Log),
     ShortLabels(bool),
     Reverse,
@@ -48,7 +54,7 @@ impl Component for Selection {
             SelectionMessage::AllExtras(on) => self.extras.fill(on),
             SelectionMessage::Size(size) => self.size = size,
             SelectionMessage::Notify(notify) => self.notify = notify,
-            SelectionMessage::Crust(crust) => self.crust = Some(crust),
+            SelectionMessage::Crust(crust) => self.crust = crust,
             SelectionMessage::Select(log) => self.log = log,
             SelectionMessage::ShortLabels(short) => self.short_labels = short,
             SelectionMessage::Reverse => self.reversed = !self.reversed,
@@ -105,14 +111,17 @@ impl Selection {
     }
 
     pub fn combo(&self, cx: &ViewContext<Self>) -> Element {
+        let crust = combo_box(CRUSTS.map(|(name, _)| name), self.crust)
+            .name("Crust")
+            .placeholder("Pick a crust")
+            .width(Length::Fixed(200.0))
+            .on_select(cx.callback(|index| SelectionMessage::Crust(Some(index))));
+        let clear = button("Clear choice")
+            .enabled(self.crust.is_some())
+            .on_click(cx.message(SelectionMessage::Crust(None)));
         card("Pizza crust")
-            .child(
-                combo_box(CRUSTS, self.crust)
-                    .name("Crust")
-                    .placeholder("Pick a crust")
-                    .width(Length::Fixed(200.0))
-                    .on_select(cx.callback(SelectionMessage::Crust)),
-            )
+            .child(row().spacing(8.0).child(crust).child(clear))
+            .children(self.crust.map(|index| label(CRUSTS[index].1).wrap()))
             .into()
     }
 

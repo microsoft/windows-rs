@@ -57,24 +57,10 @@ impl Component for ThemePage {
     }
 
     fn view(&self, cx: &ViewContext<Self>) -> Element {
-        let modes = [
-            ("Same as Windows", Appearance::System),
-            ("Light", Appearance::Light),
-            ("Dark", Appearance::Dark),
-        ]
-        .map(|(name, mode)| {
-            radio_button(self.current.appearance == mode, name)
-                .on_select(cx.message(ThemeMessage::Appearance(mode)))
-        });
-        let appearance =
-            card("Appearance").child(row().spacing(16.0).roving(Roving::Select).children(modes));
-        let names = PALETTES.iter().map(|(name, ..)| *name);
+        let appearance = card("Appearance").child(self.appearance(cx));
         let style = card("Palette and density")
-            .child(tabs(names, self.palette).on_select(cx.callback(ThemeMessage::Palette)))
-            .child(
-                toggle_switch(self.current.metrics == COMPACT, "Compact")
-                    .on_change(cx.callback(ThemeMessage::Compact)),
-            )
+            .child(self.palettes(cx))
+            .child(self.compact(cx))
             .child(
                 button("Reset theme")
                     .accent()
@@ -103,6 +89,33 @@ impl Component for ThemePage {
             )
             .child(check_box(self.muted, "Mute").on_change(cx.callback(ThemeMessage::Mute)));
         cards([appearance, style, preview])
+    }
+}
+
+impl ThemePage {
+    pub fn appearance(&self, cx: &ViewContext<Self>) -> Stack {
+        let modes = [
+            ("Same as Windows", Appearance::System),
+            ("Light", Appearance::Light),
+            ("Dark", Appearance::Dark),
+        ]
+        .map(|(name, mode)| {
+            radio_button(self.current.appearance == mode, name)
+                .on_select(cx.message(ThemeMessage::Appearance(mode)))
+        });
+        row().spacing(16.0).roving(Roving::Select).children(modes)
+    }
+
+    pub fn palettes(&self, cx: &ViewContext<Self>) -> Element {
+        let names = PALETTES.iter().map(|(name, ..)| *name);
+        tabs(names, self.palette)
+            .on_select(cx.callback(ThemeMessage::Palette))
+            .into()
+    }
+
+    pub fn compact(&self, cx: &ViewContext<Self>) -> ToggleSwitch {
+        toggle_switch(self.current.metrics == COMPACT, "Compact")
+            .on_change(cx.callback(ThemeMessage::Compact))
     }
 }
 

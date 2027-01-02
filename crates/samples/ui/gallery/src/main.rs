@@ -5,6 +5,7 @@
 
 mod buttons;
 mod custom;
+mod design;
 mod drawing;
 mod flyouts;
 mod images;
@@ -49,6 +50,7 @@ enum Page {
     Dialogs,
     Popups,
     Flyouts,
+    Tooltips,
     ContextMenus,
     Checks,
     Radios,
@@ -69,12 +71,19 @@ enum Page {
     Status,
     Images,
     Drawing,
+    Stacks,
+    ScrollViews,
+    Borders,
     Grid,
     Panes,
     Wrap,
     Timers,
     Background,
     Theme,
+    Typography,
+    Colors,
+    Spacing,
+    Icons,
     NumberBox,
     DatePicker,
     SearchBox,
@@ -108,19 +117,37 @@ const SECTIONS: &[(&str, &[Page])] = &[
             Page::Dialogs,
             Page::Popups,
             Page::Flyouts,
+            Page::Tooltips,
         ],
     ),
     (
         "Text",
         &[Page::Labels, Page::Links, Page::Fields, Page::Areas],
     ),
-    ("Layout", &[Page::Grid, Page::Panes, Page::Wrap]),
+    (
+        "Layout",
+        &[
+            Page::Stacks,
+            Page::Grid,
+            Page::Panes,
+            Page::Wrap,
+            Page::ScrollViews,
+            Page::Borders,
+        ],
+    ),
     ("Media", &[Page::Images, Page::Drawing]),
     ("Status and feedback", &[Page::Status, Page::Progress]),
     (
-        "Application",
-        &[Page::Theme, Page::Timers, Page::Background],
+        "Design",
+        &[
+            Page::Typography,
+            Page::Colors,
+            Page::Spacing,
+            Page::Icons,
+            Page::Theme,
+        ],
     ),
+    ("Application", &[Page::Timers, Page::Background]),
     (
         "Build your own",
         &[
@@ -143,6 +170,7 @@ impl Page {
             Self::Dialogs => "Dialogs",
             Self::Popups => "Popups",
             Self::Flyouts => "Flyouts",
+            Self::Tooltips => "Tooltips",
             Self::Checks => "Check boxes",
             Self::Radios => "Radio buttons",
             Self::Switch => "Toggle switch",
@@ -162,12 +190,19 @@ impl Page {
             Self::Status => "Info bars",
             Self::Images => "Images",
             Self::Drawing => "Drawing",
+            Self::Stacks => "Stacks",
+            Self::ScrollViews => "Scroll views",
+            Self::Borders => "Borders",
             Self::Grid => "Grid",
             Self::Panes => "Responsive panes",
             Self::Wrap => "Wrap panel",
             Self::Timers => "Timers",
             Self::Background => "Background work",
             Self::Theme => "Theme",
+            Self::Typography => "Typography",
+            Self::Colors => "Colors",
+            Self::Spacing => "Spacing",
+            Self::Icons => "Icons",
             Self::NumberBox => "Number box",
             Self::DatePicker => "Date picker",
             Self::SearchBox => "Search box",
@@ -178,21 +213,20 @@ impl Page {
 
     fn about(self) -> &'static str {
         match self {
-            Self::Home => {
-                "Explore the controls and layouts in windows-ui. Pick an example below or search by name."
-            }
-            Self::Buttons => "Buttons that run a command, and buttons with a menu of others.",
+            Self::Home => "Pick an example below or search the gallery by title or description.",
+            Self::Buttons => "Run a command, toggle a favorite or open a split button's menu.",
             Self::Menus => "Share commands between a menu button, a menu bar and a context menu.",
             Self::ContextMenus => "Act on the row under the pointer or the keyboard selection.",
             Self::Dialogs => "Ask for confirmation before resetting a counter.",
             Self::Popups => "Anchor interactive content to a button. Press Escape to dismiss it.",
+            Self::Tooltips => "Hover over a button for a hint, or tap Alt to see its access key.",
             Self::Flyouts => {
                 "Choose a format to close the flyout, or press Escape to leave it unchanged."
             }
             Self::Checks => "Change several options together or select them individually.",
             Self::Radios => "Enable the group, then use the arrow keys to choose one size.",
             Self::Switch => "Turn notifications on or off with a click or the Space key.",
-            Self::Combo => "Choose an item from a drop-down list.",
+            Self::Combo => "Pick a crust to see its description, then clear the choice.",
             Self::Tabs => {
                 "Shorten both labels and reverse the order. The selected log stays the same."
             }
@@ -207,14 +241,25 @@ impl Page {
                  Use the Left and Right arrow keys to collapse and expand folders."
             }
             Self::Slider => "Adjust the volume in steps of five.",
-            Self::Progress => "Compare a known fraction with an operation of unknown duration.",
+            Self::Progress => "Move the slider to compare determinate and indeterminate progress.",
             Self::Labels => "Resize the window to compare wrapping and trimming.",
             Self::Links => "Mix text styles and keyboard-accessible links in a paragraph.",
-            Self::Fields => "Enter a single line of text.",
+            Self::Fields => {
+                "Press Enter to run validation on a four-digit code. Try the masked password field or Tab past the disabled one."
+            }
             Self::Areas => "Edit multiple lines and scroll through longer notes.",
-            Self::Status => "Messages about the state of the application.",
-            Self::Images => "One image, fitted to its space in four ways.",
-            Self::Drawing => "A chart drawn with lines and polygons that also takes input.",
+            Self::Status => {
+                "Dismiss a warning or error, then select Show all to restore the messages."
+            }
+            Self::Images => "Compare four ways to stretch an image to fit its frame.",
+            Self::Drawing => "Drag across the chart or use the arrow keys to inspect a sample.",
+            Self::Stacks => {
+                "Change the width to see how a row aligns its children or shares the space between them."
+            }
+            Self::ScrollViews => {
+                "Scroll through the sessions while the schedule heading stays in place."
+            }
+            Self::Borders => "Compare a stroke, a fill and rounded corners on the same stack.",
             Self::Grid => "Compare fixed, automatic and proportional columns with spanning cells.",
             Self::Panes => "Narrow the preview to stack the reading pane below the inbox.",
             Self::Wrap => "Change the available width to move whole items onto the next line.",
@@ -223,17 +268,22 @@ impl Page {
             Self::Theme => {
                 "Change colors and spacing across the gallery without resetting the controls."
             }
+            Self::Typography => "Switch to Compact to compare font sizes across the gallery.",
+            Self::Colors => "Switch appearance and palette to see how the same color roles adapt.",
+            Self::Spacing => {
+                "Switch to Compact to compare padding, height and corner radius across the gallery."
+            }
+            Self::Icons => {
+                "Pass a Unicode character to icon() to draw a glyph from Segoe Fluent Icons."
+            }
             Self::NumberBox => {
-                "A text field and two buttons that leave focus in it. The text is a draft until \
-                 Enter, a step, or a change of focus commits it."
+                "Type a number, then press Enter, use a spin button or leave the field to commit it."
             }
             Self::DatePicker => {
-                "A button and a popup holding a grid of days. The arrow keys, Page Up, and Page \
-                 Down move through the days."
+                "Open the calendar and use the arrow keys, Page Up or Page Down to move between dates."
             }
             Self::SearchBox => {
-                "A text field with an icon and a clear button over its ends. Ctrl+Z restores the \
-                 text that was cleared."
+                "Filter the toppings, then clear the search. Press Ctrl+Z to restore the text."
             }
             Self::Chips => "Rounded toggles in a wrap panel: one Tab stop, with arrow keys.",
             Self::ProgressRing => "A drawing that repaints itself while it is shown.",
@@ -336,6 +386,8 @@ impl Gallery {
         let selection = || cx.child(|g: &Self| &g.selection, Message::Selection);
         let menus = || cx.child(|g: &Self| &g.menus, Message::Menus);
         let text = || cx.child(|g: &Self| &g.text, Message::Text);
+        let theme = || cx.child(|g: &Self| &g.theme, Message::Theme);
+        let values = || cx.child(|g: &Self| &g.values, Message::Values);
         let layout = |example| layout_page(self.preview_width, cx, example);
         let width = self.preview_width as f32;
         match self.page {
@@ -359,15 +411,17 @@ impl Gallery {
             Page::Tables => cx.view(self, |g| &g.tables, Message::Tables),
             Page::Trees => cx.view(self, |g| &g.trees, Message::Trees),
             Page::Slider => cx.view(self, |g| &g.values, Message::Values),
-            Page::Progress => self
-                .values
-                .progress(&cx.child(|g: &Self| &g.values, Message::Values)),
+            Page::Progress => self.values.progress(&values()),
+            Page::Tooltips => self.values.tooltips(&values()),
             Page::Labels => self.text.view(&text()),
             Page::Links => self.text.links(&text()),
             Page::Fields => self.text.fields(&text()),
             Page::Areas => self.text.areas(&text()),
             Page::Status => cx.view(self, |g| &g.status, Message::Status),
             Page::Drawing => cx.view(self, |g| &g.chart, Message::Chart),
+            Page::Stacks => layout(stacks_example(width)),
+            Page::ScrollViews => scroll_example().into(),
+            Page::Borders => borders_example().into(),
             Page::Grid => layout(grid_example(width)),
             Page::Panes => layout(panes_example(width, cx)),
             Page::Wrap => layout(wrap_example(width)),
@@ -376,7 +430,11 @@ impl Gallery {
                 .tasks
                 .background_work(&cx.child(|g: &Self| &g.tasks, Message::Tasks)),
             Page::Images => images(&self.sunset),
-            Page::Theme => cx.view(self, |g| &g.theme, Message::Theme),
+            Page::Theme => self.theme.view(&theme()),
+            Page::Typography => self.theme.typography(&theme()),
+            Page::Colors => self.theme.colors(&theme()),
+            Page::Spacing => self.theme.spacing(&theme()),
+            Page::Icons => design::icons(),
             Page::NumberBox => number_box_page(self, cx),
             Page::DatePicker => date_picker_page(self, cx),
             Page::SearchBox => search_box_page(self, cx),
