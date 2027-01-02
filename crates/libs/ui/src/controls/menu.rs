@@ -94,7 +94,19 @@ impl MenuItem {
     }
 }
 
-/// Creates a button-like `anchor` that opens a menu of `items` below it when invoked.
+/// Opens a menu below `anchor` when the user invokes it.
+///
+/// ```
+/// # use windows_ui::*;
+/// # #[derive(Clone)]
+/// # enum Message { Rename, Delete }
+/// # fn actions<C: Component<Message = Message>>(cx: &ViewContext<C>) {
+/// menu(button("Actions"), [
+///     menu_item("Rename").on_click(cx.message(Message::Rename)),
+///     menu_item("Delete").on_click(cx.message(Message::Delete)),
+/// ]);
+/// # }
+/// ```
 pub fn menu(anchor: impl Into<Element>, items: impl IntoIterator<Item = MenuItem>) -> Popup {
     let items: Vec<MenuItem> = items.into_iter().collect();
     popup_with(anchor, move || content(items))

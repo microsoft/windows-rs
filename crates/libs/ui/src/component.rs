@@ -9,7 +9,8 @@ pub trait Component: 'static {
     /// The message type raised by this component's view and tasks.
     type Message: 'static;
 
-    /// Called once before the first view, for example to start tasks.
+    /// The framework calls this once on the root before its first view. To start a child,
+    /// call its `start` with a context from [`Context::child`].
     fn start(&mut self, _context: &Context<Self>) {}
 
     /// Applies a message raised by the view or a task.
@@ -51,7 +52,7 @@ pub(crate) type Queue<M> = Rc<RefCell<VecDeque<Queued<M>>>>;
 /// A message waiting for [`update`](Component::update).
 pub(crate) struct Queued<M> {
     message: M,
-    /// For a task's result, whether its [`Task`] is still held.
+    /// Whether the task's result is still wanted, even if the task has finished.
     live: Option<Live>,
 }
 
@@ -236,14 +237,13 @@ impl<C: Component> ViewContext<C> {
     }
 }
 
-/// A `Context::select_text` or `Context::replace_text` request for a field's id.
+/// A selection or replacement targeting a field by id or text session.
 pub(crate) enum TextRequest {
     Select(FieldTarget, Range<usize>),
     Replace(FieldTarget, Vec<Range<usize>>, String),
 }
 
-/// Requests a [`Context`] makes for the [`Ui`](crate::Ui) to apply after the update returns: each
-/// is a field here and a `Context` method.
+/// Requests the UI applies after an update.
 #[derive(Default)]
 pub(crate) struct Requests {
     /// The last [`Context::focus`] target, resolved once the view and layout are up to date.
@@ -260,10 +260,9 @@ pub(crate) struct Requests {
     pub files: FileRequests,
 }
 
-/// Starts work whose results return to a component as messages.
+/// Starts tasks and requests changes such as moving focus or activating a window.
 ///
-/// Tasks run on the window's UI thread, so their futures need not be `Send`. Timers follow the
-/// window's clock, which advances between frames.
+/// Tasks run on the UI thread, so their futures need not be `Send`. All windows share a clock.
 pub struct Context<'a, C: Component + ?Sized> {
     executor: &'a Executor,
     sink: Sink<C::Message>,
@@ -307,17 +306,16 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     }
 
     /// Ends the application once this update returns. Messages not yet delivered, input, and
-    /// tasks are dropped, and the window closes without another view or frame.
+    /// tasks are dropped, and all windows close without another view or frame.
     pub fn exit(&self) {
         self.requests.exit.set(true);
     }
 
-    /// Brings the window declared with [`key`](Window::key) to the foreground once the view is
-    /// up to date, restoring its [owner](Window::owner) and then the window if minimized.
-    /// The window may be one this update declares. A later request replaces an earlier one,
-    /// and a request for a key the view does not declare is dropped. Windows lets an application
-    /// take the foreground only while it has it, as when handling the user's input; otherwise
-    /// the window's taskbar button flashes.
+    /// Requests activation of the window with this [`key`](Window::key) after the view updates.
+    /// Restores its [owner](Window::owner) and then the window if minimized. Windows may flash
+    /// the taskbar button instead of bringing the window to the foreground.
+    ///
+    /// Only the last request applies. The new view must declare the window.
     pub fn activate(&self, key: impl Into<Key>) {
         self.requests.activate.set(Some(key.into()));
     }
@@ -377,11 +375,12 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         self.requests.text.borrow_mut().push(request);
     }
 
-    /// Runs a future and delivers its output as a message. Dropping the returned task cancels
-    /// the future and discards its output if that is still waiting to be delivered, so keep the
-    /// task in the component for as long as the result is wanted. Every delivered message
-    /// rebuilds, lays out, and paints the view, so a task should deliver one message per cycle,
-    /// awaiting a timer and [`background`] work together rather than delivering each.
+    /// Runs a future on the UI thread and delivers its output as a message. Dropping the
+    /// [`Task`] cancels the future and discards even a result queued for delivery. Keep the
+    /// task while you want the result, or [detach](Task::detach) it to let it run independently.
+    ///
+    /// For a delayed search, await a [`timer`](Self::timer) before starting [`background`]
+    /// work in the same future. Only the search result needs to reach the component.
     pub fn spawn(&self, future: impl Future<Output = C::Message> + 'static) -> Task {
         let sink = Rc::clone(&self.sink);
         let live = Rc::new(Cell::new(true));
@@ -391,8 +390,8 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
             .live(live)
     }
 
-    /// The window's clock: the time of the frame or input this update handles. It is the clock
-    /// that timers and [`Arrange::now`] use, so an update can record when an animation starts.
+    /// The time of the frame or input this update handles. Timers and [`Arrange::now`] use
+    /// the same clock, so an update can record when an animation starts.
     pub fn now(&self) -> Instant {
         self.executor.now()
     }
@@ -404,7 +403,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         self.animate
     }
 
-    /// Returns a future that completes after `duration` has elapsed on the window's clock.
+    /// Returns a future that completes after `duration` on the [application clock](Self::now).
     pub fn timer(&self, duration: Duration) -> Timer {
         self.executor.timer(duration)
     }
@@ -412,9 +411,13 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// Shows a system file dialog once this update returns, and returns a future for the path the
     /// user chooses. Pass the future to [`spawn`](Self::spawn) to receive it as a message:
     ///
-    /// ```ignore
+    /// ```no_run
+    /// # use windows_ui::*;
+    /// # enum Message { Chosen(Result<Option<std::path::PathBuf>>) }
+    /// # fn open<C: Component<Message = Message>>(cx: &Context<C>) -> Task {
     /// let choice = cx.choose_file(FileDialog::open().filter("Text", ["txt"]));
-    /// self.choosing = Some(cx.spawn(async move { Message::Chosen(choice.await) }));
+    /// cx.spawn(async move { Message::Chosen(choice.await) })
+    /// # }
     /// ```
     ///
     /// The dialog is modal to its [owner](FileDialog::owner) window only: other windows, tasks,

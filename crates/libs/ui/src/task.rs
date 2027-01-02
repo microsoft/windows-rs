@@ -19,7 +19,7 @@ type LocalFuture = Pin<Box<dyn Future<Output = ()>>>;
 /// Cleared when a task is dropped, so its result is not delivered.
 pub(crate) type Live = Rc<Cell<bool>>;
 
-/// Runs a window's futures on its UI thread against a clock the host advances.
+/// Runs tasks on the UI thread using the host's clock.
 ///
 /// Wakers may be called from any thread. They record the task as ready and call the host's
 /// waker, which wakes the UI thread to call [`run`](Executor::run).
@@ -185,7 +185,8 @@ impl Task {
         self
     }
 
-    /// Lets the future run until it completes or the window closes.
+    /// Lets the future run until it completes or the application exits.
+    /// Closing one of several windows does not cancel it.
     pub fn detach(mut self) {
         // Dropped without these, the handle neither cancels the future nor discards its result.
         self.shared = std::rc::Weak::new();
@@ -206,7 +207,7 @@ impl Drop for Task {
     }
 }
 
-/// Completes once the window's clock reaches a deadline.
+/// Completes once the application's clock reaches a deadline.
 pub struct Timer {
     deadline: Instant,
     id: u64,

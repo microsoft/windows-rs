@@ -7,30 +7,26 @@ giving up ordinary controls, native Windows behavior or a simple programming mod
 to replace Reactor. Keep Reactor maintained. Reconsider this direction if accessible controls or
 text editing require the same accumulation of workarounds we set out to avoid.
 
-This is the work list for windows-ui, its [samples](../../samples/ui) and Pulse. Take one
-independently reviewable change at a time. When it lands, remove the item, keep the regression
-in the owning crate and retain only decisions that constrain future work. Put feature behavior
-in rustdoc, not a change log here.
+## Current work
 
-## Plan
+| Question | Where to start |
+| --- | --- |
+| Can people navigate real apps without sight? | [Assistive technology](#assistive-technology) |
+| Does editing work across languages? | [Text input](#text-input) |
+| What survives device loss and window changes? | [Recovery and lifetime](#recovery-and-lifetime) |
+| Does the first action reach the app? | [First interaction](#first-interaction) |
+| Can an app author work from public APIs? | [Building apps](#building-apps) |
 
-The guiding principle should be that windows-ui earns its complexity. Every significant
-mechanism should either make applications materially easier to write, preserve an important
-user-visible behavior, or deliver a demonstrated performance benefit. If it does none of those,
-we should seriously consider deleting it.
+Take one independently reviewable change at a time. Follow the [design rules](#design-rules)
+and [check the result](#how-to-judge-a-change). Remove completed work, keep regressions in the
+owning crate and document feature behavior in rustdoc. Keep a mechanism only if it simplifies
+apps, preserves user-visible behavior or has a measured benefit.
 
-Count the work in the app and library together. Do not turn every diagnostic into a runtime
-guarantee.
+Before changing the architecture, check the [workloads](#workloads-and-deferred-features) and
+[decisions](#decisions-to-revisit-only-with-evidence). Reopen a decision only when the workload,
+observed behavior or cost changes.
 
-### Order of work
-
-1. Profile Pulse allocations, COM queries and object lifetimes. Then measure CPU, invalidation
-   and repeated work on the same actions without the probes.
-2. Use the profiles and ordinary app changes to pick one subsystem at a time for a removal
-   experiment. Start with the largest demonstrated cost or recurring source of app complexity.
-3. Refresh `ui-compare` and compare the work of changing the apps as well as running them.
-   Reconsider the architecture or a public primitive only for repeated problems the core can
-   remove. Keep the behavior and mechanism decision rules below.
+## Performance and comparison
 
 ### Pulse profile
 
@@ -95,29 +91,10 @@ test setup and supporting library code. Record missing functionality alongside t
 Compare startup, CPU, GPU, memory, latency and deployment size on matched workloads. Attribute
 binary growth to crates, features, generic instantiations and bindings.
 
-Use the next ten ordinary fixes and features to check the boundaries below. Note which core
-files each change touches. If the same pair keeps changing together, examine what they share
-before moving responsibilities.
+If the same core files keep changing together, examine what they share before moving
+responsibilities. Do not turn a diagnostic into a runtime guarantee.
 
-Keep the API in preview. Before adding more desktop features, establish what applications can
-rely on and what ordinary updates cost. Keep the programming model: the app owns its state,
-handles messages and describes the view. The framework owns the retained tree and the native
-windows. A failure in any of the following areas can block a feature.
-
-### 1. Check the first interaction
-
-Gallery's Start Invoke once returned success without an observed change right after show.
-An immediate read can still say Start: in 19 of 20 launches it did, but all 20 changed to Stop
-and enabled Lap after one Invoke. That does not establish what happened in the original case.
-If it recurs, trace the first connection, queued action and submitted state without a warm-up
-action or retry. The first snapshot can come from prepared layout. Establish whether that
-matters before changing publication.
-
-A UIA Toggle once brought the inspector to the foreground. Distinguish activation on show,
-activation of the window containing the check box and changes to the inspector's window style.
-Compare WinUI before assigning blame.
-
-### 2. Keep full declarations
+### Keep full declarations
 
 Three interleaved release runs at 144 DPI (bd17af2c35). Times in milliseconds from entry to
 `update` through submission of the last window, not input latency or physical display. Totals
@@ -175,32 +152,31 @@ Skipping view construction alone would save little in the form or Pulse. If decl
 matters in a workload like the dashboard, try reusing one subtree with explicit inputs and count
 the work the app must do to keep them correct before adding a mechanism.
 
-### 3. Learn the model by building small apps
+## Open questions
 
-Give each sample one idea and no shared sample framework. A shortcut for a static window
-stops helping at the first edit. Keep the same `Component` from [hello](../../samples/ui/hello)
-onward. A message can be the value itself (`String` or `Appearance`); use an enum when the
-app needs to distinguish actions, as in [counter](../../samples/ui/counter).
+### First interaction
 
-Use [converter](../../samples/ui/converter) for editing either field without rewriting the
-one being edited, [async](../../samples/ui/async) for discarding stale results by replacing
-the task, and [settings](../../samples/ui/settings) for changing and saving the app theme.
-Reuse an existing sample when it already teaches the idea clearly.
+Gallery's Start Invoke once returned success without an observed change right after show.
+An immediate read still said Start in 19 of 20 launches, but all 20 changed to Stop and enabled
+Lap after one Invoke. That does not explain the original failure. If it recurs, trace the first
+connection, queued action and submitted state without a warm-up action or retry. Check whether
+the first snapshot came from prepared layout before changing publication.
 
-Use [navigation](../../samples/ui/navigation) for independent windows sharing a theme. Key
-each window by workspace, not its position among open windows. Closing one drops its editing
-session without disturbing the other. Try building a reusable control with keyboard, pointer,
-theme and UIA support outside the crate.
+A UIA Toggle once brought the inspector to the foreground. Distinguish activation on show,
+activation of the window containing the check box and changes to the inspector's window style.
+Compare WinUI before assigning blame.
 
-Use [todo](../../samples/ui/todo) for editable rows and [components](../../samples/ui/components)
-for children with tasks. In [contacts](../../samples/ui/contacts), the contact id keys the
-detail editor and travels with each edit. Filtering out its row keeps the editor and its undo
-history; selecting another contact changes the owner even when both names match. Check parent
-inputs (`view` takes none) and repeated automation ids.
+### Building apps
 
-Use the "Build your own" pages in [gallery](../../samples/ui/gallery), `photos`, `feed` and `code`
-as examples of extensions outside the crate. Try a responsive command bar there first.
-Before stabilizing the API, have someone outside the project build a real tool with it.
+Keep each [sample](../../samples/ui/readme.md) focused on one idea. Use the same `Component`
+model from Hello onward, without a shared sample framework. Teach composition in the
+[programming guide](guide.md), not in a second set of examples here.
+
+The guide, samples and public API docs were enough to build a reusable rating control and
+check input, theme and accessibility tree behavior offscreen. Check a custom control with a
+screen reader. Try a responsive command bar in [Gallery](../../samples/ui/gallery) before
+adding API. Check parent inputs (`view` takes none) and repeated automation ids. Before
+stabilizing the API, have someone outside the project build a real tool with it.
 
 Settle popup focus before revisiting search suggestions. An overlapping grid lets clicks on
 padding reach the field underneath. A non-blocking popup stopped those clicks but exposed
@@ -212,14 +188,14 @@ focus request. Keep the reader's position in a visible text area so switching do
 not lose the passage being read. Revisit if restoring a window needs a different rule from
 switching documents.
 
-### 4. Use the controls with assistive technology
+### Assistive technology
 
 Walk a form and Pulse with Narrator and NVDA. Check names, focus and selection as virtual
 rows enter and leave the viewport. Navigate offscreen lines, check character units and text
 change events without Value events. Switch high contrast live with a popup open and check
 the title bar, system buttons, text, focus and selection.
 
-### 5. Exercise real text input
+### Text input
 
 - **IME ownership.** A composition belongs to the field and its text session, not the window.
   Keep the [Japanese partial commit fixture](../../tests/libs/ui/readme.md#japanese-ime) aligned
@@ -231,7 +207,7 @@ Check candidate placement across a real DPI change. Compare varied scripts,
 line breaks, hits and caret positions with DirectWrite. Keep the text scope and the conditions
 for reopening bidirectional editing below.
 
-### 6. Check native recovery and lifetime
+### Recovery and lifetime
 
 Exercise native device loss and resize failure through recovery. Check the next submitted
 frame, input targets and accessibility state, not just a successful draw. Track resource
@@ -409,6 +385,8 @@ core can avoid. In each case, show how the change simplifies the app and library
 
 ### Decisions to revisit only with evidence
 
+#### Layout, identity and tasks
+
 - **Place, then fill:** Placement has neither the component nor node ids. Once bounds are known,
   one walk fills list rows, panels and open popups. Even a panel with declared children can call
   `Arrange::build`. Only a layout with `BUILDS` can replace its children. Popup content sees the
@@ -479,6 +457,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   an item container. With no such stop, focus the list. Tab then reaches the first built
   control. Moving straight to the next Delete button let one held Enter delete five rows.
   Enter repeats must not activate the new focus, including a list's selected item.
+
+#### Editing and accessibility
+
 - **Session lifetime:** the document owns editing state through `TextSession`. A field without
   an explicit session has a private one. Check for duplicates across windows after layout and
   modal suppression, not while a move can still leave the old field in a panel. Record the
@@ -536,6 +517,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   - Preserve the clicked caret edge through UIA point ranges, cloning, selection and reveal.
     One offset can have two visual positions. Reveal the selected runs, not just the endpoints,
     and preserve distance from the leading edge through resize, measurement and session restore.
+
+#### Drawing and presentation
+
 - **Appearance:** resolve metrics during reconciliation and colors at paint. Use one app theme,
   system high-contrast colors and public chrome recipes. Add per-window themes, new roles or
   replaceable indicators only when a real design cannot use these.
@@ -595,6 +579,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   Indexing commands inside it cut median replay from 0.65-0.68 to 0.47 ms per frame. Walking
   content out of view costs about 0.1 ms per 1,000 labels in a plain scroll view; long content
   belongs in a list.
+
+#### Control costs
+
 - **Fill space:** Use the same running pixel rounding in measure and arrange. Only keep shares
   when a minimum binds. This saved 1,283 allocations per Pulse update with 18 rows and six columns.
 - **Narrow layouts:** Give variable content a share of the space. `max_width` caps the element,
@@ -614,7 +601,10 @@ core can avoid. In each case, show how the change simplifies the app and library
   without growing `Frame`, `Element` or `Node` on x64 or x86.
 - **Tree cells:** Indentation and the chevron belong to the first cell. Place them there rather
   than clipping every stack. A grid also contained the content but requested about 200 more
-  allocations per Pulse update than a two-child panel for 18 rows at 144 DPI.
+  allocations per Pulse update than a two-child panel for 18 rows at 144 DPI. Creating expansion
+  callbacks on demand saved 12 allocations per update in Tree and 16 in Groups, but did not
+  consistently reduce update time. Keep the shared builder unless a workload shows a timing
+  benefit that justifies a separate path for rows.
 - **Text reuse:** Share two single-line trimming formats per thread, not layouts. DirectWrite
   builds the ellipsis even for text that fits. With trimmed numeric cells, sharing the formats
   cut median Pulse layout from 0.89 to 0.72 ms at normal widths and 0.90 to 0.73 ms with all
@@ -636,6 +626,9 @@ core can avoid. In each case, show how the change simplifies the app and library
   the whole window and submitted 30.0-30.1 frames/s. Private commit rose by 0.2-1.6 MiB. This
   excludes compositor GPU work and does not measure display timing. Revisit broader caching only
   for a measured cost that moving one image cannot avoid.
+
+#### Window frame and resize
+
 - **Resize memory:** no workaround for device-lifetime retention on NVIDIA T1000. At 144 DPI,
   resize Pulse `--demo --frames 1` from 1280x800 to 1664x992 and back in 8x4 pixel steps with
   `SetWindowPos`. Over 200 cycles live heap grew 15.5 MiB on 595.79 and 14.4 MiB on 621.47,

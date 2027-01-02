@@ -1,35 +1,40 @@
-Live tests for `windows-ui`. Each test starts the `test-ui` fixture and drives it through UI
-Automation from the test process, as a screen reader would.
+# Testing windows-ui
 
-```sh
-cargo test -p test-ui
-```
+Before running live tests, unlock the desktop, quit Microsoft Teams and leave the mouse and
+keyboard alone. The clipboard test restores text only. Other formats are lost.
 
-The tests are grouped by what they drive:
+| What to check | Command |
+| --- | --- |
+| Internal state | `cargo test -p windows-ui --lib` |
+| Component behavior offscreen | `cargo test -p windows-ui --features testing --test behavior` |
+| Native windows and input | `cargo test -p test-ui` |
 
-| Module | Drives the fixture with | Needs |
-| --- | --- | --- |
-| `access` | UI Automation patterns, properties, and events | An unlocked desktop |
-| `posted` | Mouse, wheel, keyboard (including Alt and F10), context menu, and DPI messages posted to its window | An unlocked desktop |
-| `system` | `SendInput`: the pointer, a drag that leaves the window, Ctrl and Shift shortcuts, the clipboard, a click as the window appears, and a list reorder after a click | The foreground and hands off the keyboard and mouse |
-| `lifecycle` | Window close, saved placement, session end, background work, file dialogs, nested and system modal loops, and panics aborting from startup, tasks, and input | An unlocked desktop |
+## Live tests
+
+Each test starts a fixture and drives it from the test process.
+
+| Module | What it checks |
+| --- | --- |
+| `access` | UI Automation patterns, properties, events and hit testing |
+| `posted` | Mouse, wheel, keyboard, context menu and DPI messages |
+| `system` | `SendInput`, capture, shortcuts, clipboard, first click and list reorder |
+| `lifecycle` | Close, placement, session end, tasks, file dialogs, modal loops and panics |
+| `title_bar` | System buttons, borders, maximization and painting behind the caption |
 
 Posted messages do not move the system pointer or need the foreground, so those cases run with the
 window in the background. `system` cases refuse to inject unless the fixture has the foreground,
 owns the window under the target point, and no button or modifier is held; touching the keyboard or
 mouse during a run fails them with that message rather than sending input elsewhere. The drag case
 moves the pointer outside the window only while the fixture holds the capture, and releases the
-button if a step fails. The clipboard case saves the clipboard's text and restores it afterwards;
-other formats, including content without text, are cleared. The caret case samples five screen
-pixels in the empty name field to observe the system blink cycle when blinking is enabled. The
+button if a step fails.
+
+The caret case samples five screen pixels in the empty name field to observe blinking. The
 hit-test case asks UI Automation for the element at a screen point, so another window covering the
 fixture fails it. On a locked desktop, pattern calls such as Toggle or Invoke wait about 2 s each
 while UI Automation tries to focus the hosting window, and hit tests reach the lock screen.
 
-Quit Microsoft Teams before running the tests. It shows windows that it destroys within
-milliseconds, and UI Automation's event thread, which connects to each window as it is shown,
-then blocks the client for its 60 s connection timeout; the test waiting at that moment fails.
-Each fixture prints a warning, shown with a failing test's output, while Teams is running.
+Teams opens windows that disappear while UI Automation is connecting. The 60 s connection
+timeout can stall whichever test is running. The fixture warns if Teams is running.
 
 `ui.yml` runs `test-ui` in separate x64 and i686 jobs, outside the workspace test run. It checks
 the UI feature combinations and runs `cargo test -p windows-ui --features testing --test behavior`.
@@ -71,9 +76,8 @@ with the IME disabled. It does not drive a language profile or candidate convers
   `Harness` with virtual time, or in `crates/libs/ui/src/tests` when a case needs internal state.
   Live fixtures check only what the host adds: message translation, foreground, cursor, IME, UIA,
   and readiness.
-- Every wait observes an event the fixture raises after the state is committed (UIA events, or a
-  submitted-frame marker), with one generous ceiling. No sleeps before acting, no retries, and no
-  extra pointer moves to wake the window.
+- Wait for a UIA event, a submitted-frame marker or an observable condition with a bounded
+  timeout. Do not sleep before acting, retry the action or move the pointer to wake the window.
 - Readiness is a contract, not a delay: input sent as soon as the window is visible must be
   handled, because hit tests use submitted geometry and the frame loop creates, shows, and draws a
   window in one `render` call before it reads input. The `system` case clicks the moment
@@ -89,13 +93,17 @@ with the IME disabled. It does not drive a language profile or candidate convers
 
 ## Coverage
 
-Measure with `cargo llvm-cov --no-report -p windows-ui`, then `-p test-ui`, then
-`cargo llvm-cov report -p windows-ui -p test-ui --summary-only`. With the live cases, about 91% of
-lines and 95% of hand-written code are covered, and `backend/windows/host.rs` about 85%. Without
-live coverage: IME composition, theme, setting, and system color changes, high contrast,
-activation, the file dialog owner choice and queued or ownerless dialogs, a placement saved at
-another DPI, destruction by other code, and device loss.
+```powershell
+cargo llvm-cov --no-report -p windows-ui
+cargo llvm-cov --no-report -p test-ui
+cargo llvm-cov report -p windows-ui -p test-ui --summary-only
+```
 
-Unresolved: once, in a full run, `access::bounds_are_on_screen_and_points_find_elements` found that
-`ElementFromPoint` at the check box's center did not return it, so another window covered the
-point; which one was not captured. The assertion reports the element found and its window.
+Reference coverage with live tests: about 91% of lines, 95% of handwritten code and 85% of
+`backend/windows/host.rs`. Gaps include IME composition, theme, setting and system color changes,
+high contrast, activation, file dialog ownership and queuing, placement saved at another DPI,
+destruction by other code and device loss.
+
+Unresolved: in one full run of `access::bounds_are_on_screen_and_points_find_elements`,
+`ElementFromPoint` missed the check box at its center. The covering window was not identified.
+If it recurs, record the element and window reported by the assertion.

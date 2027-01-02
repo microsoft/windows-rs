@@ -71,8 +71,8 @@ impl Source {
     }
 }
 
-/// A synthetic snapshot one second after the previous one, with `processors` logical processors
-/// in groups of 64 and 256 processes. Process CPU usage varies, so the order by CPU changes in
+/// A synthetic snapshot one second after the previous one, with 256 processes and `processors`
+/// logical processors in groups of 64. CPU usage varies, so the order by CPU changes in
 /// every snapshot, and the last 16 processes exit and start again. The first six processes share
 /// a name, and so do the next three. Each process after the first was started by an earlier one,
 /// four to a parent. The 24-thread demo models eight SMT performance cores and eight

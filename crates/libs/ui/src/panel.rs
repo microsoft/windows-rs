@@ -10,25 +10,22 @@ use layout::*;
 /// ordinary elements: they paint, take input and focus, and appear to assistive technology on
 /// their own, and focus moves through them in the order they are added.
 ///
-/// Both passes can run more than once per frame and at different widths, so the result should
-/// depend only on the layout's fields, the sizes children report, and for an animated layout the
-/// clock ([`Arrange::now`]). The panel keeps its layout and hands each later view's declaration
-/// to [`update`](Self::update), which replaces the layout unless the layout overrides it. So
-/// `measure` can keep what it computes, such as column widths, for `arrange`, and a layout that
-/// overrides `update` can keep what it measured across views, such as the heights of rows it
-/// does not build. State the component decides, such as where each child's move started, belongs
-/// to the component. To animate, an update records where an element is drawn and when it starts
-/// moving ([`Context::now`]), keeping nothing while [`Context::animate`] is off, and the layout
-/// evaluates the motion at [`Arrange::now`], calling [`Arrange::request_frame`] until it ends.
+/// Both passes may run several times per frame at different widths. Base the result on the
+/// layout's fields, child measurements and, for animations, [`Arrange::now`]. `measure` can
+/// save column widths for `arrange`. To keep measurements across views, override
+/// [`update`](Self::update), which replaces the layout by default.
 ///
-/// A layout that sets [`BUILDS`](Self::BUILDS) builds its children while it arranges them, once
-/// it knows its size and which part of it can be seen ([`Arrange::visible`]), with the builders
-/// its view gave it ([`ViewContext::builder`]). It can then build only the children that can be
-/// seen, as a list builds only its visible rows.
+/// For animation, record the starting position and [`Context::now`] in the component when
+/// [`Context::animate`] is on. In the layout, use [`Arrange::now`] to compute the position
+/// and call [`Arrange::request_frame`] until the motion ends.
+///
+/// To build only visible children, set [`BUILDS`](Self::BUILDS) and pass a
+/// [`ViewContext::builder`] to the layout. During arrangement, [`Arrange::visible`] tells
+/// the layout which children to build.
 ///
 /// ```no_run
 /// # use windows_ui::*;
-/// /// Stacks children so each overlaps the last by `step`.
+/// // Offset each child by `step` along both axes.
 /// struct Cascade {
 ///     step: f32,
 /// }
@@ -220,8 +217,8 @@ impl<D> Arrange<'_, '_, D> {
         self.bounds.bottom = self.bounds.top + view.extent;
     }
 
-    /// The window's clock, for layouts that animate their children. It is the time of the
-    /// frame or of the input that led to this arrangement, and never moves backward.
+    /// The time of the frame or input that led to this arrangement. Shares the monotonic
+    /// clock used by [`Context::now`].
     pub fn now(&self) -> Instant {
         self.realize.placement.now
     }

@@ -1,6 +1,6 @@
 use super::*;
 
-/// Creates a window that presents a [`Component`].
+/// Runs a root [`Component`] in one or more windows.
 pub struct Application {
     pub(crate) title: String,
     pub(crate) width: f32,
@@ -52,7 +52,8 @@ impl Application {
         self
     }
 
-    /// Shows the window and runs the message loop until it is closed.
+    /// Shows the component's windows and runs the message loop until the application exits.
+    /// See [`Window::on_close`] to handle a close request without exiting.
     ///
     /// Returns an error only if startup fails, such as creating the message window. Once running,
     /// a native failure other than device loss, or a canvas error, panics; device loss recovers.

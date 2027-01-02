@@ -1995,13 +1995,11 @@ impl List {
         self
     }
 
-    /// Sets the handler invoked with a row index and whether to expand it when the user expands
-    /// or collapses a row of a [`tree`](Self::tree): with the keyboard, through assistive
-    /// technology, or with an element in the row that calls
-    /// [`expand_row`](ViewContext::expand_row), such as the chevron of a
-    /// [`TableColumns::tree_row`](crate::TableColumns::tree_row). As WinUI's `TreeView` raises one
-    /// `Expanding` event for each, this is the only handler. The index belongs to this view,
-    /// as in [`on_select`](Self::on_select).
+    /// Handles [`tree`](Self::tree) requests to expand (`true`) or collapse (`false`) a row.
+    /// The keyboard, assistive technology and [`expand_row`](ViewContext::expand_row) all
+    /// use this handler. The chevron in [`TableColumns::tree_row`](crate::TableColumns::tree_row)
+    /// calls `expand_row`.
+    /// As in [`on_select`](Self::on_select), the index belongs to this view.
     pub fn on_expand(mut self, callback: Callback<(usize, bool)>) -> Self {
         self.data.on_expand = Some(callback);
         self

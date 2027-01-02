@@ -315,8 +315,7 @@ impl<C: Component> Ui<C> {
         ui
     }
 
-    /// Advances the window's clock, runs tasks that are ready, delivers their messages, and
-    /// brings the tree and caret blink up to date.
+    /// Advances the clock, runs ready tasks and applies their messages before updating windows.
     pub fn tick(&mut self, now: Instant) {
         if self.requests.exit.get() {
             return;

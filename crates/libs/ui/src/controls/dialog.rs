@@ -8,22 +8,17 @@ pub enum DialogButton {
     Close,
 }
 
-/// A modal dialog with a title, content, and buttons, shown over the window while it is declared.
-/// Created with [`dialog`].
+/// A [`modal`](crate::modal) overlay with a title, content and buttons. Created with [`dialog`].
 ///
-/// The dialog is a [`modal`](crate::modal) overlay: it closes when the view stops declaring it,
-/// so its button handlers usually raise messages that do. The close button and Escape invoke
-/// [`on_close`](Self::on_close). Focus starts on the first focusable element in the content, or
-/// on the [default button](Self::default_button) if enabled, or the first enabled button.
-/// Left and Right move between enabled buttons, stopping at either end. Up and Down do not
-/// move focus, as in WinUI's `ContentDialog`. Frame properties such as the key and size
-/// apply to the dialog.
+/// To dismiss the dialog, stop declaring it. Escape and the close button both invoke
+/// [`on_close`](Self::on_close). Focus starts in the content if possible, then falls back
+/// to the enabled [default button](Self::default_button) or the first enabled button.
+/// Left and Right move between enabled buttons without wrapping. Up and Down do not move focus.
 ///
-/// The dialog is a card between 320 and 548 DIPs wide at elevation 64, with its buttons in
-/// WinUI `ContentDialog` order: primary, secondary, close. A window narrower than 320 clips it.
-/// In a window too short for the dialog, the title and content are clipped above the buttons.
-/// Put content that can be tall in a [`scroll_view`] with a `Fill` height.
-/// Assistive technology sees a pane marked as a dialog, as browsers expose dialogs.
+/// Frame properties apply to the dialog. The card is 320 to 548 DIPs wide at elevation 64.
+/// Narrower windows clip it. Short windows clip the title and content above the buttons
+/// (primary, secondary, close). Put tall content in a [`scroll_view`] with `Fill` height.
+/// Assistive technology sees a pane marked as a dialog.
 ///
 /// ```no_run
 /// # use windows_ui::*;
