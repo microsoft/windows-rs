@@ -7,6 +7,39 @@ mod picker;
 mod resize;
 mod title_bar;
 
+struct Windowless(bool);
+
+impl Component for Windowless {
+    type Message = bool;
+
+    fn start(&mut self, cx: &Context<Self>) {
+        let timer = cx.timer(std::time::Duration::from_millis(10));
+        cx.spawn(async move {
+            timer.await;
+            true
+        })
+        .detach();
+    }
+
+    fn update(&mut self, open: bool, cx: &Context<Self>) {
+        self.0 = open;
+        if !open {
+            cx.spawn(background(|| {
+                std::io::stdin().read_line(&mut String::new()).unwrap();
+                true
+            }))
+            .detach();
+        }
+    }
+
+    fn view(&self, cx: &ViewContext<Self>) -> Element {
+        windows(
+            self.0
+                .then(|| window(label("Open")).on_close(cx.callback(|_| false))),
+        )
+    }
+}
+
 struct Owned(bool);
 
 impl Component for Owned {
@@ -638,6 +671,9 @@ fn main() -> Result<()> {
         });
     }
     let application = Application::new("windows-ui test fixture").size(720.0, 620.0);
+    if std::env::args().any(|arg| arg == "--windowless") {
+        return application.keep_alive(true).run(Windowless(false));
+    }
     if std::env::args().any(|arg| arg == "--ime") {
         return application.run(ime::Fields::default());
     }

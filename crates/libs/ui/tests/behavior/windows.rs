@@ -1,5 +1,34 @@
 use super::*;
 
+#[test]
+fn removing_the_last_window_retires_its_controls_but_keeps_the_root() {
+    struct App(bool);
+
+    impl Component for App {
+        type Message = bool;
+
+        fn update(&mut self, open: bool, _: &Context<Self>) {
+            self.0 = open;
+        }
+
+        fn view(&self, cx: &ViewContext<Self>) -> Element {
+            windows(
+                self.0
+                    .then(|| window(button("Close").on_click(cx.message(false)))),
+            )
+        }
+    }
+
+    let mut ui = Harness::with_application(Application::new("App").keep_alive(true), App(false));
+    let close = || Query::name("Close");
+    ui.send(true);
+    ui.click(close());
+    assert!(ui.try_find(close()).is_none());
+    assert!(ui.focused().is_none());
+    ui.send(true);
+    ui.find(close());
+}
+
 /// A main window keyed 0 and a set of document windows, each with a button and a text field.
 #[derive(Default)]
 struct Documents {

@@ -214,6 +214,21 @@ frame, input targets and accessibility state, not just a successful draw. Track 
 retention through repeated resize and window creation and destruction. Distinguish growth
 while a device lives from resources retained after its release.
 
+For apps that outlive their windows (#5780), keep the root and its executor, not a hidden
+application window or a second dispatcher. The Windows wake window must receive broadcasts
+while no windows are declared. Keep notification icons separate from this lifetime policy.
+
+Check the cost of recreating the last window before retaining a graphics device between opens.
+In three x64 release runs, a root waiting for a worker used 2 MiB private before first show,
+54-55 MiB with one 260x120 DIP label window and 19-20 MiB after closing it. Median time from
+sending the worker command to a visible HWND was 178-181 ms on reopen, not time to display.
+In a 200-cycle run, private bytes after close reached 29 MiB at 50, 31 MiB at 100 and 31 MiB
+at 200 with 248 handles throughout. On the NVIDIA T1000 (621.47), GPU Process Memory reported
+no entry before opening, about 10 MiB committed while open and 16 KiB after closing.
+Bare hardware `D3D11CreateDevice` took 148 ms median and private bytes grew 12 MiB over 100
+creations despite final release. WARP took 2.4 ms and stayed flat. This does not account for
+all retained memory. Recheck on other drivers before trading idle memory for faster opens.
+
 Keep resize cost separate from alignment. Drag the editor's bottom right with 22 MB of varied
 prose at 144 DPI (1600x1080, 72 steps of 3x2 pixels in and back at 60 steps/s). Match caption
 and status text separately against all 73 sizes. The same prose can match several widths.

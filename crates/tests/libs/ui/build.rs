@@ -142,6 +142,7 @@ fn main() {
             "WM_CLOSE",
             "WM_ENDSESSION",
             "GetWindowRect",
+            "GetDesktopWindow",
             "GetClassNameW",
             "IsWindow",
             "IsWindowEnabled",

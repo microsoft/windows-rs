@@ -4,7 +4,7 @@
 //! windows-window. The host receives each window's messages from `WM_NCCREATE`, and the loop
 //! renders after every message. The turn order shared with tests is in `driver`; this module
 //! supplies its native side. Tasks and swap chains wake the loop by posting `WM_APP` to a
-//! message-only window that also owns the clipboard. Wakes between turns post one message.
+//! hidden window that also owns the clipboard. Wakes between turns post one message.
 //! A task deadline sets a high-resolution waitable timer the loop waits on with the message
 //! queue, since window timers round to the 15.6 ms system tick and can fire early. Once it
 //! fires, the host sets it again even for the same deadline. The system's move, size, and menu
@@ -43,7 +43,17 @@ const MODAL_TIMER: usize = 1;
 /// Shows the windows `component` declares and runs the message loop until the application ends.
 pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
     let timer = DeadlineTimer::new()?;
-    let messages = window::create_message_only()?;
+    let listener = app.keep_alive.then(|| {
+        Rc::new(Listener {
+            shell: OnceCell::new(),
+            settings: Cell::new(false),
+        })
+    });
+    let messages = if let Some(listener) = &listener {
+        window::create("", 0, 0, core::ptr::null_mut(), listener.clone())?.as_ptr()
+    } else {
+        window::create_message_only()?
+    };
     let platform = Win32 {
         wake: Arc::new(WakeWindow::new(messages)),
         timer,
@@ -53,6 +63,7 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
     let mut ui = Ui::new(
         TextSystem,
         component,
+        app.keep_alive,
         Instant::now(),
         Arc::clone(&platform.wake).into(),
         platform.motion(),
@@ -60,9 +71,15 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
     ui.clipboard = Rc::new(SystemClipboard(messages));
     let timer = platform.timer.handle;
     let shell = Rc::new(Shell::new(ui, platform, app));
+    if let Some(listener) = &listener {
+        listener.shell.set(Rc::downgrade(&shell)).unwrap();
+    }
     shell.step(Driver::appearance);
 
-    window::run(timer, |fired| turn(&shell, fired));
+    window::run(timer, |fired| match &listener {
+        Some(listener) => listener.turn(&shell, fired),
+        None => turn(&shell, fired),
+    });
 
     // The loop ends with windows open when the application exits.
     shell.close_all();
@@ -75,6 +92,48 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
         .store(0, Ordering::Release);
     unsafe { DestroyWindow(messages).ok().unwrap() };
     Ok(())
+}
+
+/// A message-only window misses broadcasts. Keep the wake window on the desktop when the
+/// application can outlive its last visible window.
+struct Listener<C: Component> {
+    shell: OnceCell<std::rc::Weak<Shell<C, Win32>>>,
+    settings: Cell<bool>,
+}
+
+impl<C: Component> Listener<C> {
+    fn turn(&self, shell: &Rc<Shell<C, Win32>>, fired: bool) -> Next {
+        if self.settings.take() {
+            shell.step(Driver::appearance);
+            shell.step(Driver::motion);
+        }
+        // A nested message loop can deliver a broadcast during the update.
+        match turn(shell, fired) {
+            Next::Wait if self.settings.get() => Next::Frame,
+            next => next,
+        }
+    }
+}
+
+impl<C: Component> window::Handler for Listener<C> {
+    fn message(&self, _: HWND, message: u32, wparam: usize, _: isize) -> Option<isize> {
+        match message as i32 {
+            WM_CLOSE => return Some(0),
+            WM_SETTINGCHANGE | WM_SYSCOLORCHANGE => self.settings.set(true),
+            WM_ENDSESSION if wparam != 0 => end_session(self.shell.get()?.upgrade()?.as_ref()),
+            _ => {}
+        }
+        None
+    }
+}
+
+// Windows may terminate the process on return. Deliver the close requests and drop the root
+// now, but never reenter an update or queue the work behind a nested loop.
+fn end_session<C: Component>(shell: &Shell<C, Win32>) {
+    if let Ok(mut driver) = shell.driver.try_borrow_mut() {
+        let Driver { ui, platform, .. } = &mut *driver;
+        drop(ui.end_session(|id| platform.placement(id)));
+    }
 }
 
 /// One turn of the frame loop, with whether the deadline timer fired. Wakes are rearmed before
@@ -1379,16 +1438,8 @@ impl<C: Component> Port<C> {
             // Without a handler, closing any window ends the application. A window the view no
             // longer declares is about to be destroyed, so closing it does nothing.
             WM_CLOSE => (Some(0), Input::Close),
-            // Windows can end the process once this returns, so every window's request and its
-            // messages run now and the app ends, dropping the component, whether or not it asked
-            // to exit. Each window receives the message; once the app has ended, the others do
-            // nothing. While the driver is busy, the application cannot run, and the process
-            // ends without it.
-            WM_ENDSESSION if !busy && wparam != 0 => {
-                let mut driver = shell.driver.borrow_mut();
-                let Driver { ui, platform, .. } = &mut *driver;
-                let component = ui.end_session(|id| platform.placement(id));
-                drop(component);
+            WM_ENDSESSION if wparam != 0 => {
+                end_session(shell);
                 return Some(0);
             }
             _ => return None,
@@ -1462,7 +1513,7 @@ fn position_ime(hwnd: HWND, caret: Rect, scale: f32) {
     }
 }
 
-/// Wakes the frame loop from any thread by posting to the message-only window, while it exists.
+/// Wakes the frame loop from any thread by posting to the hidden window, while it exists.
 /// One wake is posted per turn: a fast producer would otherwise fill the queue, whose posted
 /// messages are retrieved before input.
 struct WakeWindow {
@@ -2116,6 +2167,7 @@ mod tests {
         let mut ui = Ui::new(
             TextSystem,
             component,
+            false,
             Instant::now(),
             Waker::noop().clone(),
             Default::default(),
@@ -2456,6 +2508,51 @@ mod tests {
     }
 
     #[test]
+    fn a_settings_broadcast_during_update_cannot_leave_the_root_asleep() {
+        struct App;
+
+        impl Component for App {
+            type Message = Rc<Listener<Self>>;
+
+            fn update(&mut self, listener: Self::Message, _: &Context<Self>) {
+                use window::Handler;
+                listener.message(core::ptr::null_mut(), WM_SETTINGCHANGE as u32, 0, 0);
+            }
+
+            fn view(&self, _: &ViewContext<Self>) -> Element {
+                windows([])
+            }
+        }
+
+        let listener = Rc::new(Listener {
+            shell: OnceCell::new(),
+            settings: Cell::new(false),
+        });
+        let platform = Win32 {
+            wake: Arc::new(WakeWindow::new(core::ptr::null_mut())),
+            timer: DeadlineTimer::new().unwrap(),
+            natives: Vec::new(),
+            calls: Vec::new(),
+        };
+        let ui = Ui::new(
+            TextSystem,
+            App,
+            true,
+            Instant::now(),
+            Waker::noop().clone(),
+            platform.motion(),
+        );
+        ui.queue(listener.clone());
+        let shell = Rc::new(Shell::new(
+            ui,
+            platform,
+            Application::new("test").keep_alive(true),
+        ));
+        assert_eq!(listener.turn(&shell, false), Next::Frame);
+        assert_eq!(listener.turn(&shell, false), Next::Wait);
+    }
+
+    #[test]
     fn a_wake_from_another_thread_posts_to_the_message_window() {
         let hwnd = window::create_message_only().unwrap();
         let wake = Arc::new(WakeWindow::new(hwnd));
@@ -2491,6 +2588,7 @@ mod tests {
         let ui = Ui::new(
             TextSystem,
             Rearm,
+            false,
             Instant::now(),
             wake.clone().into(),
             Default::default(),

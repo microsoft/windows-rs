@@ -446,6 +446,44 @@ fn background_work_completes_inside_the_system_modal_loops() {
 }
 
 #[test]
+fn a_timer_opens_the_first_window_and_a_worker_reopens_it_after_close() {
+    let mut fixture = Fixture::start_args(&["--windowless"]);
+    unsafe { fixture.client.RemoveAllEventHandlers().ok().unwrap() };
+    let close = |hwnd| {
+        post_close(hwnd, "the only window");
+        wait_until("the window is destroyed", &|| {
+            !unsafe { IsWindow(hwnd) }.as_bool()
+        });
+    };
+    let pid = fixture.child.id();
+    close(fixture.hwnd());
+    std::io::Write::write_all(fixture.child.stdin.as_mut().unwrap(), b"\n").unwrap();
+    close(system::first_window(pid));
+
+    // With no visible window, the host must still receive session shutdown.
+    let mut hwnd = core::ptr::null_mut();
+    unsafe {
+        loop {
+            hwnd = FindWindowExW(
+                GetDesktopWindow(),
+                hwnd,
+                w!("windows-ui.Window"),
+                PCWSTR::null(),
+            );
+            assert!(!hwnd.is_null(), "no window listening for session shutdown");
+            let mut owner = 0;
+            GetWindowThreadProcessId(hwnd, &mut owner);
+            if owner == pid {
+                assert!(!IsWindowVisible(hwnd).as_bool());
+                SendMessageW(hwnd, WM_ENDSESSION as u32, 1, 0);
+                break;
+            }
+        }
+    }
+    fixture.exited();
+}
+
+#[test]
 fn session_end_cannot_reenter_an_update_or_wait_like_an_ordinary_close() {
     let fixture = Fixture::start_with(env!("CARGO_BIN_EXE_test-ui-modal"));
     invoke_element(&fixture.find("other"));

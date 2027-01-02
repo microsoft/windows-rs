@@ -54,9 +54,6 @@ use std::rc::Rc;
 use std::sync::{Arc, Condvar, Mutex};
 use std::task::Wake;
 
-/// The window size a harness starts with, in device-independent pixels.
-const SIZE: Vector2 = Vector2 { x: 800.0, y: 600.0 };
-
 /// How many turns settling may take before the component is assumed never to settle.
 const TURNS: usize = 1000;
 
@@ -79,12 +76,18 @@ impl<C: Component> Harness<C> {
     /// steady caret, and paints its first frame. A control may already have focus. Check
     /// [`focused`](Self::focused) before pressing Tab to see where navigation starts.
     pub fn new(component: C) -> Self {
+        Self::with_application(Application::new(""), component)
+    }
+
+    /// Starts with the application's size and [lifetime](Application::keep_alive). The harness
+    /// does not restore native window placement.
+    pub fn with_application(app: Application, component: C) -> Self {
         let wake = Arc::new(Signal::default());
         let now = Instant::now();
         let platform = Headless {
             now,
             offscreen: Offscreen::new().unwrap(),
-            size: SIZE,
+            size: Vector2::new(app.width, app.height),
             scale: 1.0,
             driven: None,
             captured: false,
@@ -96,16 +99,11 @@ impl<C: Component> Harness<C> {
         let ui = Ui::new(
             TextSystem,
             component,
+            app.keep_alive,
             now,
             Waker::from(Arc::clone(&wake)),
             platform.motion(),
         );
-        let app = Application {
-            title: String::new(),
-            width: SIZE.x,
-            height: SIZE.y,
-            placement: None,
-        };
         let mut harness = Self {
             shell: Rc::new(Shell::new(ui, platform, app)),
             target: None,
