@@ -94,19 +94,34 @@ pub(super) fn caret_blink() -> Option<(Duration, Duration)> {
     (!interval.is_zero() && interval < TIMEOUT && interval < idle).then_some((interval, idle))
 }
 
+fn screen_pixels<const N: usize>(points: [POINT; N]) -> [u32; N] {
+    unsafe {
+        let dc = GetDC(core::ptr::null_mut());
+        assert!(!dc.is_null());
+        let colors = points.map(|p| GetPixel(dc, p.x, p.y));
+        ReleaseDC(core::ptr::null_mut(), dc);
+        colors
+    }
+}
+
+#[test]
+fn software_rendering_survives_device_loss_reported_by_a_canvas() {
+    let fixture = start(&["--software"]);
+    ready(&fixture);
+    let point = center(&fixture.window);
+    wait_until("green frame from the replacement device", &|| {
+        screen_pixels([point]) == [0x00ff00]
+    });
+    fixture.close();
+}
+
 #[test]
 fn separated_repairs_reach_the_screen_across_buffer_flips() {
     let fixture = start(&["--repairs"]);
     ready(&fixture);
     let points = ["first", "middle", "last"].map(|id| center(&fixture.find(id)));
     let swap = fixture.find("swap");
-    let pixels = || unsafe {
-        let dc = GetDC(core::ptr::null_mut());
-        assert!(!dc.is_null());
-        let colors = points.map(|p| GetPixel(dc, p.x, p.y));
-        ReleaseDC(core::ptr::null_mut(), dc);
-        colors
-    };
+    let pixels = || screen_pixels(points);
     let (red, green, blue, white) = (0x0000ff, 0x00ff00, 0xff0000, 0xffffff);
     wait_until("initial markers", &|| pixels() == [blue, green, red]);
     for expected in [
@@ -162,11 +177,8 @@ pub(super) fn caret_shown(hwnd: HWND, field: &IUIAutomationElement) -> bool {
         let x = bounds.left + padding.floor() as i32;
         let y = (bounds.top + bounds.bottom) / 2;
         assert_eq!(WindowFromPoint(POINT { x, y }), hwnd, "field covered");
-        let dc = GetDC(core::ptr::null_mut());
-        assert!(!dc.is_null());
         // Only the caret differs from the empty field's fill along this short horizontal line.
-        let pixels = [-1, 0, 1, 2, 12].map(|dx| GetPixel(dc, x + dx, y));
-        ReleaseDC(core::ptr::null_mut(), dc);
+        let pixels = screen_pixels([-1, 0, 1, 2, 12].map(|dx| POINT { x: x + dx, y }));
         assert!(!pixels.contains(&u32::MAX));
         pixels[..4].iter().any(|pixel| *pixel != pixels[4])
     }

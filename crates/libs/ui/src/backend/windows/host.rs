@@ -55,6 +55,7 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
         window::create_message_only()?
     };
     let platform = Win32 {
+        software_rendering: app.software_rendering,
         wake: Arc::new(WakeWindow::new(messages)),
         timer,
         natives: Vec::new(),
@@ -166,6 +167,7 @@ fn modal_turn<C: Component>(shell: &Rc<Shell<C, Win32>>) {
 
 /// The Win32 platform: native windows, their graphics, the IME, and UI Automation.
 struct Win32 {
+    software_rendering: bool,
     wake: Arc<WakeWindow>,
     timer: DeadlineTimer,
     /// The windows created for the declared windows, until the view stops declaring them.
@@ -738,6 +740,7 @@ impl Platform for Win32 {
             }
             let device = match self.natives.iter().find_map(|n| n.graphics.as_ref()) {
                 Some(other) => Ok(other.device.clone()),
+                None if self.software_rendering => GpuDevice::new_warp(),
                 None => GpuDevice::new(),
             };
             match device.and_then(|device| {
@@ -2159,6 +2162,7 @@ mod tests {
         component: C,
     ) -> (Rc<Shell<C, Win32>>, WindowId, std::vec::IntoIter<Call>) {
         let platform = Win32 {
+            software_rendering: true,
             wake: Arc::new(WakeWindow::new(core::ptr::null_mut())),
             timer: DeadlineTimer::new().unwrap(),
             natives: Vec::new(),
@@ -2307,15 +2311,12 @@ mod tests {
     fn paint_on_warp(paint: impl Fn(HWND, &Surface) -> Damage) -> Drawn {
         let (shell, id, _) = hidden_window(Page);
         let drawn = shell.step(|driver| {
-            let wake = driver.platform.wake.clone();
-            let (hwnd, native) = driver.platform.native_mut(id).unwrap();
-            let device = GpuDevice::new_warp().unwrap();
-            native.graphics = Some(Graphics::new(device, wake, native, hwnd, 100, 100).unwrap());
+            let (hwnd, _) = driver.platform.native(id).unwrap();
             driver.platform.draw(
                 id,
                 Vector2::new(100.0, 100.0),
                 1.0,
-                false,
+                true,
                 &mut |surface, _| paint(hwnd, surface),
             )
         });
@@ -2354,22 +2355,19 @@ mod tests {
         .unwrap();
         shell.step(|driver| {
             let platform = &mut driver.platform;
-            let wake = platform.wake.clone();
-            let (hwnd, native) = platform.native_mut(first).unwrap();
-            let device = GpuDevice::new_warp().unwrap();
-            native.graphics =
-                Some(Graphics::new(device.clone(), wake, native, hwnd, 100, 100).unwrap());
-            let drawn = platform.draw(
-                second,
-                Vector2::new(100.0, 100.0),
-                1.0,
-                true,
-                &mut |surface, _| {
-                    assert_eq!(surface.device.d3d_device(), device.d3d_device());
-                    surface.fail(windows_canvas::device_lost_error());
-                    None
-                },
-            );
+            let size = Vector2::new(100.0, 100.0);
+            let mut device = None;
+            let drawn = platform.draw(first, size, 1.0, true, &mut |surface, _| {
+                device = Some(surface.device.clone());
+                Some(Vec::new())
+            });
+            assert!(matches!(drawn, Drawn::Retained));
+            let device = device.unwrap();
+            let drawn = platform.draw(second, size, 1.0, true, &mut |surface, _| {
+                assert_eq!(surface.device.d3d_device(), device.d3d_device());
+                surface.fail(windows_canvas::device_lost_error());
+                None
+            });
             assert!(matches!(drawn, Drawn::Lost));
             assert!(!platform.has_surface(first));
             assert!(!platform.has_surface(second));
@@ -2529,6 +2527,7 @@ mod tests {
             settings: Cell::new(false),
         });
         let platform = Win32 {
+            software_rendering: false,
             wake: Arc::new(WakeWindow::new(core::ptr::null_mut())),
             timer: DeadlineTimer::new().unwrap(),
             natives: Vec::new(),
@@ -2595,6 +2594,7 @@ mod tests {
         );
         ui.queue(wake.clone().into());
         let platform = Win32 {
+            software_rendering: false,
             wake: wake.clone(),
             timer: DeadlineTimer::new().unwrap(),
             natives: Vec::new(),

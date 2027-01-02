@@ -7,6 +7,7 @@ pub struct Application {
     pub(crate) height: f32,
     pub(crate) placement: Option<Placement>,
     pub(crate) keep_alive: bool,
+    pub(crate) software_rendering: bool,
 }
 
 /// Where a window is on the screen, for saving when it closes (see [`Window::on_close`]) and
@@ -35,6 +36,7 @@ impl Application {
             height: 600.0,
             placement: None,
             keep_alive: false,
+            software_rendering: false,
         }
     }
 
@@ -62,6 +64,16 @@ impl Application {
     /// [`Context::exit`].
     pub fn keep_alive(mut self, keep_alive: bool) -> Self {
         self.keep_alive = keep_alive;
+        self
+    }
+
+    /// Draws all windows with the Windows software rasterizer (WARP) instead of the default
+    /// hardware adapter. The choice also applies when the device is recreated.
+    ///
+    /// This can reduce startup time and memory use for a small utility. Scrolling and
+    /// animation can use more CPU. Windows still handles presentation and composition.
+    pub fn software_rendering(mut self) -> Self {
+        self.software_rendering = true;
         self
     }
 
